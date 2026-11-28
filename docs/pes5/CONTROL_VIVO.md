@@ -777,3 +777,15 @@ solo porque escribir en el juego no es parte de esta tarea):
   DLI). Queda confirmar con Jimbo si su regla —una sola familia por banda— es
   de la formación base o también del selector; la web aplica la regla estricta
   y el puente rechaza la otra familia.
+
+## Reglas confirmadas en el juego (FV12)
+
+Probadas en PES5 (previa y pausa, solo teclas, sin guardar). Solo se listan las que se vieron en el juego:
+
+- **Intercambio de titulares** (en la previa y en la pausa, en «Cambios»): el juego solo cambia el orden. Posición (`pos`/`codigo`), profundidad, lateral, flechas de ataque, actitud y marcaje se quedan en la casilla. El puente hace lo mismo con `intercambiar`.
+- **Dorsal** (arreglo de 32 bytes por índice de plantel, en `rec-0x6EE`, `rec+0x4B6`, `rec+0x1107`): no cambia con el intercambio; sigue al jugador. La captura confirma que el número sigue al nombre.
+- **Titular ↔ suplente en pausa**: «Cambios» lo encola (`rec-20` / `rec-19` / `rec-6`, contador «Supl. Res.» baja). Al volver al partido y reabrir la alineación en pausa, la cola no se aplicó en la prueba. Quedó pendiente de la siguiente detención o del entretiempo.
+- **En pausa, «Ajuste de alineación» no hace intercambios**: «Cambio» abre el selector de formación y «Selec. posición» / «Editar posición» abren el editor de posición. Para intercambiar titulares hay que ir a «Cambios» del menú de pausa.
+- **Resistencia** (`0x3BD3E00`, por jugador): en pausa, idx 1 = 187 y idx 11 = 93, con `maxSaque` igual al actual (primera lectura).
+
+Pendiente: qué toma el que entra de la casilla (posición, flechas, actitud), si conserva su resistencia y si hereda marcas o capitán cuando la cola se aplica. Ver [docs/reportes/FV12.md](../reportes/FV12.md).
