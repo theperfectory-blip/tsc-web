@@ -784,8 +784,9 @@ Probadas en PES5 (previa y pausa, solo teclas, sin guardar). Solo se listan las 
 
 - **Intercambio de titulares** (en la previa y en la pausa, en «Cambios»): el juego solo cambia el orden. Posición (`pos`/`codigo`), profundidad, lateral, flechas de ataque, actitud y marcaje se quedan en la casilla. El puente hace lo mismo con `intercambiar`.
 - **Dorsal** (arreglo de 32 bytes por índice de plantel, en `rec-0x6EE`, `rec+0x4B6`, `rec+0x1107`): no cambia con el intercambio; sigue al jugador. La captura confirma que el número sigue al nombre.
-- **Titular ↔ suplente en pausa**: «Cambios» lo encola (`rec-20` / `rec-19` / `rec-6`, contador «Supl. Res.» baja). Al volver al partido y reabrir la alineación en pausa, la cola no se aplicó en la prueba. Quedó pendiente de la siguiente detención o del entretiempo.
+- **Titular ↔ suplente en pausa**: «Cambios» lo encola (`rec-20` / `rec-19` / `rec-6`; «Supl. Res.» baja). La cola se aplica con un balón parado seguido de reabrir «Ajuste de alineación» en pausa. Sin balón parado, reabrir la alineación no la aplica. Al aplicarse, `rec-6` vuelve a 0 y el que entra ocupa la casilla del que sale.
 - **En pausa, «Ajuste de alineación» no hace intercambios**: «Cambio» abre el selector de formación y «Selec. posición» / «Editar posición» abren el editor de posición. Para intercambiar titulares hay que ir a «Cambios» del menú de pausa.
 - **Resistencia** (`0x3BD3E00`, por jugador): en pausa, idx 1 = 187 y idx 11 = 93, con `maxSaque` igual al actual (primera lectura).
 
-Pendiente: qué toma el que entra de la casilla (posición, flechas, actitud), si conserva su resistencia y si hereda marcas o capitán cuando la cola se aplica. Ver [docs/reportes/FV12.md](../reportes/FV12.md).
+- **Sustitución aplicada (prueba final)**: el que entra ocupa la casilla del que sale. Posición (`codigo`), prof/lat, flechas, actitud y marcaje **se quedan en la casilla** (los toma el que entra). Condición (`estadoJugador`) y resistencia **siguen al índice** (cada uno conserva la suya). El dorsal **sigue al índice**. Capitán, lanzador de penal (`pk`) y tiro libre (`tll`/`tlc`) **pasan al que entra** (índice que queda en la casilla); el que sale los pierde. Córner no cambia si el que sale no lo tenía.
+- Ver [docs/reportes/FV12.md](../reportes/FV12.md).
