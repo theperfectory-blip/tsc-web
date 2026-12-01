@@ -40,8 +40,14 @@ borradorEditor.estrategia.modo = 1;
 borradorEditor.lanzadores.penal = 1;
 assert.deepEqual(JSON.parse(JSON.stringify(armar(publicada, borradorEditor))), {
   bloques: { principal: { slots: [{ slot: 0, actitudDef: 2 }] }, a: { linea: 2 } },
-  estrategia: { modo: 1 }, lanzadores: { penal: 21 },
-}, 'FC3: el estado editado del formulario se convierte al parcial correcto');
+  lanzadores: { penal: 21 },
+}, 'FC4X: abrir el modal o cambiar solo modo no genera un pedido de estrategia');
+const soloModo = JSON.parse(JSON.stringify(publicada.formacionCompleta));
+soloModo.estrategia.modo = 1;
+assert.equal(armar(publicada, soloModo), null, 'FC4X: el modo se fija solo cuando cambian Auto 1–3');
+const soloL2 = JSON.parse(JSON.stringify(publicada.formacionCompleta));
+soloL2.estrategia.botones[0] = 9;
+assert.equal(armar(publicada, soloL2), null, 'FC4X: la comparación de estrategia ignora L2');
 
 const toolSource = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'pes5-tool.js'), 'utf8');
 const inicioTool = toolSource.indexOf('function _ptTacticaAExtra(');
@@ -108,6 +114,29 @@ const textoOrden = filaFlechas.split('casilla 0..10: ')[1].split('(0/1)')[0];
 const ordenDocumento = [...textoOrden.matchAll(/[←↖↑↗→↘↓↙]/g)].map(coincidencia => nombresDireccion.get(coincidencia[0]));
 assert.deepEqual(ordenDocumento, [...PES5_PLANTILLA.FLECHAS_ATAQUE],
   'el orden de bytes compartido coincide con el texto del mapa');
+assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba', true)), [0, -1], 'FC4: flecha vertical comparte vector de cancha');
+assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba', false)), [1, 0], 'FC4: flecha horizontal comparte vector de cancha');
+assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba-dcha', true)), [1, -1], 'FC4X: flecha diagonal comparte vector de cancha');
+assert.deepEqual(PES5_PLANTILLA.origenFlechaCancha(1.45), { x: 0, y: 0, desplazamiento: 1.225, largo: 1.45 },
+  'FC4: origen compartido desplaza el SVG hasta que su asta parte del borde del círculo');
+assert.equal(PES5_PLANTILLA.diametroPuntoCancha(400), 13.6, 'FC4X: el radio de flecha usa el mismo diámetro de punto en ambas vistas');
+for (const [actitud, color, largo] of [[0, '#2F7DE1', 1.9], [1, '#7FD3F7', 1.45], [2, '#FFFFFF', 1.05]]) {
+  const vertical = PES5_PLANTILLA.flechaDefensaHTML(actitud, true);
+  const horizontal = PES5_PLANTILLA.flechaDefensaHTML(actitud, false);
+  assert.match(vertical, new RegExp(`color:${color};--fv-ang:90deg;--fv-d:${largo}`),
+    `FC4: actitud defensiva ${actitud} comparte color, longitud y dirección vertical`);
+  assert.match(horizontal, new RegExp(`color:${color};--fv-ang:180deg;--fv-d:${largo}`),
+    `FC4: actitud defensiva ${actitud} apunta al arco propio en cancha horizontal`);
+}
+for (const direccion of ['arriba', 'dcha', 'arriba-dcha', 'abajo-izq']) {
+  assert.match(PES5_PLANTILLA.flechaAtaqueHTML(direccion, true), /--fv-offset:1\.225/,
+    `FC4: flecha ${direccion} aplica el mismo desplazamiento desde el origen`);
+}
+const dobleDiagonal = ['izq', 'arriba-dcha'].map(direccion =>
+  `<span class="fv-ov" style="left:50%;top:50%;">${PES5_PLANTILLA.flechaAtaqueHTML(direccion, true)}</span>`
+).join('');
+assert.equal((dobleDiagonal.match(/--fv-offset:1\.225/g) || []).length, 2,
+  'FC4X: las dos flechas de una combinación doble diagonal comparten el origen centrado y salen del círculo');
 assert.match(source, /PES5_PLANTILLA\.etiquetaCampoTactica\(campo\)/,
   'FC3 arma el resumen con las etiquetas compartidas con la Tool');
 assert.match(source, /function fc3Copiar\(destino\)[\s\S]{0,500}ep-confirm-wrap[\s\S]{0,900}fc3ConfirmarCopiar/,
@@ -119,6 +148,8 @@ assert.doesNotMatch(source.slice(source.indexOf('function fc3Copiar('), source.i
 assert.match(source, /escHtml\(_fc3NombreEnCasilla\(FORM_TACTICA_SLOT\)/,
   'el nombre de jugador en la brújula FC3 usa el escape único del proyecto');
 const vivoSource = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'formacion-vivo.js'), 'utf8');
+assert.match(vivoSource, /PES5_PLANTILLA\.flechaDefensaHTML\(s\.act, v\)/,
+  'FC4: En vivo utiliza el mismo SVG y correspondencia de actitud que la formación predeterminada');
 assert.match(source, /PES5_PLANTILLA\.brujulaFlechasHTML\(/, 'FC3 usa la brújula visual compartida');
 assert.match(vivoSource, /PES5_PLANTILLA\.brujulaFlechasHTML\(/, 'Formación en vivo usa la misma brújula');
 assert.doesNotMatch(source, /['"]□['"]|['"]△['"]|['"]○['"]|['"]✕['"]/, 'FC3 usa nombres de texto para los botones');
@@ -133,10 +164,39 @@ const adminSource = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 
 assert.ok(adminSource.indexOf("'js/pes5-plantilla.js'") < adminSource.indexOf("'js/pes5-editor.js'"),
   'la Tool carga PES5_PLANTILLA antes del editor que delega en ella');
 const mejorasCss = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'css', 'mejoras-editor.css'), 'utf8');
+const vivoCss = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'css', 'formacion-vivo.css'), 'utf8');
+assert.match(vivoCss, /\.fv-arr\{position:absolute;left:0;top:0;[^}]*--fv-offset/s,
+  'FC4X: el SVG y su desplazamiento se definen una vez para la vista en vivo y la predeterminada');
+assert.doesNotMatch(mejorasCss, /\.fc3-pitch-arrow\s*\{/,
+  'FC4X: el editor no duplica la geometría de flecha del vivo');
+assert.match(source, /<span class="fv-ov" style="left:50%;top:50%;">\$\{PES5_PLANTILLA\.flechaAtaqueHTML/,
+  'FC4X: las flechas predeterminadas parten del centro del punto, también si hay varias');
+assert.match(source, /FC3_SECCIONES\.ataque \? flechas\.map/,
+  'FC4X: la capa de flechas se activa solo con Ataque');
+assert.match(source, /const flechaDefensaHTML = FC3_SECCIONES\.defensa && tacticaSlot[\s\S]{0,180}PES5_PLANTILLA\.flechaDefensaHTML\(tacticaSlot\.actitudDef, PITCH_VERTICAL\)/,
+  'FC4: Defensa dibuja en cada titular la actitud de su casilla con el vector compartido');
+assert.match(source, /function fc3Select\(elemento\)[\s\S]*?if \(redibujarCancha\) renderFormationModal\(\)/,
+  'FC4: cambiar la actitud defensiva repinta la cancha inmediatamente');
+assert.match(source, /const etiquetaHTML = FC3_SECCIONES\.posicion\s*\?/,
+  'FC4X: la capa de etiquetas de posición depende de Posición');
+assert.match(source, /FC3_SECCIONES\.posicion && zonaPos/,
+  'FC4X: la zona resaltada de posición también se oculta al desactivar Posición');
+assert.match(vivoSource, /D\.conexion === 'ok' \|\| D\.conexion === 'sin-partido'/,
+  'FC4X: el estado en vivo incluye puente conectado sin partido cargado');
+assert.match(source, /await window\.FORMACION_VIVO\.sondearEstado\(\)/,
+  'FC4X: el sondeo periódico consulta estado sin ejecutar una lectura del save');
+assert.match(vivoSource, /if \(!soloEstado && D\.conexion === 'ok' && releer\)/,
+  'FC4X: la consulta de estado sola nunca dispara /leer');
+assert.match(source, /await window\.FORMACION_VIVO\.consultar\(true\)/,
+  'FC4X: al pulsar Estrategia se refresca una vez antes de abrir el panel vivo');
+assert.match(source, /if \(claveEstado === FC3_ESTADO_ESTRATEGIA\) return;[\s\S]{0,180}if \(FORM_ABIERTO\) _fc3Render\(\)/,
+  'FC4X: el formulario solo se reconstruye cuando cambia el estado o la condición');
 assert.match(mejorasCss, /\.ep-root \.fc3-editor select\.fv-sel\s*\{[^}]*min-height:\s*44px/s,
   'FC3 da estilo local a sus selectores con altura táctil mínima');
 assert.match(mejorasCss, /\.ep-root \.fc3-toolbar \.fv-mi\s*\{[^}]*min-height:\s*44px/s,
   'FC3 da estilo local a sus botones con altura táctil mínima');
+assert.match(mejorasCss, /\.ep-root \.ep-pitch-posrow\[hidden\]\s*\{\s*display:\s*none!important;/,
+  'FC4: la regla display:flex de la fila no puede anular hidden');
 assert.match(mejorasCss, /\.ep-root \.fc3-section summary::after/,
   'FC3 conserva un indicador visible en los details');
 assert.match(mejorasCss, /\.fc3-toolbar\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,

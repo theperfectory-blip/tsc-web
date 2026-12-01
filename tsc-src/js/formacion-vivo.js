@@ -49,18 +49,6 @@ const FLECHAS = PES5_PLANTILLA.FLECHAS_ATAQUE;
 const FLECHA_TXT = PES5_PLANTILLA.TEXTO_FLECHA;
 /* Brújula de Config. individual: 3x3 (el centro es el nombre del jugador). */
 const BRUJULA = PES5_PLANTILLA.BRUJULA_FLECHAS;
-/* Vector de cada flecha en la CRUZ del juego: es relativa al jugador, como el
-   selector de Config. individual. «arriba» = avanzar hacia el arco rival,
-   «abajo» = retroceder, «izq»/«dcha» = hacia su banda izquierda/derecha.
-   La cancha no usa estos vectores directamente: pasan por vectorCancha(). */
-const CRUZ = {
-  'izq': [-1, 0], 'arriba-izq': [-1, -1], 'arriba': [0, -1], 'arriba-dcha': [1, -1],
-  'dcha': [1, 0], 'abajo-dcha': [1, 1], 'abajo': [0, 1], 'abajo-izq': [-1, 1],
-};
-const ACT_COLOR = ['#2F7DE1', '#7FD3F7', '#FFFFFF'];   // Alto azul, Normal celeste, Bajo blanca
-/* FV9: largo de la flecha defensiva en diámetros del punto del jugador (el
-   mismo criterio que la flecha de ataque). Alto larga, Normal mediana, Bajo corta. */
-const ACT_LARGO = [1.9, 1.45, 1.05];
 const SIGLA_MARCAJE = ['MR', 'ZN', 'HN', 'HA'];
 
 const ESTRATEGIAS = PES5_PLANTILLA.NOMBRES_ESTRATEGIA;
@@ -706,6 +694,9 @@ function condIcono(c){
   return '<span class="fv-cond c' + i + '" role="img" aria-label="Estado: ' + escA(TEXTO_COND[i]) + '" title="Estado: ' + escA(TEXTO_COND[i]) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
+function etiquetaCondicion(c){
+  return Number.isInteger(c) && c >= 0 && c < TEXTO_COND.length ? TEXTO_COND[c] : '';
+}
 function condMini(c, pos){
   if (c == null) return '';
   const i = Math.max(0, Math.min(5, c));
@@ -764,24 +755,13 @@ function canchaHTML(m, opciones){
     clase: o.mini ? 'fv-mini' : '', alto: o.alto,
   });
 }
-/* Flecha de la cruz del juego -> vector de la cancha. Vertical (teléfono,
-   ataque hacia arriba): la cruz coincide. Horizontal (ataque a la derecha,
-   banda izquierda arriba): la cruz gira 90°, dx = -py, dy = px. Así «arriba»
-   (avanzar) sale a la derecha, «abajo» a la izquierda e «izq»/«dcha» hacia
-   arriba/abajo. */
-function vectorCancha(px, py, v){ return v ? [px, py] : [-py, px]; }
-/* Vector expresado ya en la cancha horizontal -> cancha vertical (giro de
-   90°). Solo para vectores de la cancha, como la flecha defensiva. */
-function rotar(dx, dy, v){ return v ? [dy, -dx] : [dx, dy]; }
 /* FV9: flecha del minimapa del juego, proporcional al punto del jugador.
-   `diametros` es el largo total en diámetros del punto (el ataque usa 1,45;
-   la actitud defensiva, ACT_LARGO). El trazo oscuro del borde va en el mismo
+   `diametros` es el largo total en diámetros del punto. El trazo oscuro del borde va en el mismo
    path (stroke), así se ve nítido en tema claro y oscuro. El tamaño real lo
    pone el CSS con `--fv-diam` (lo mide `ajustarFlechas`) y `--fv-d`, que
    viaja acá. */
 function flechaHTML(dx, dy, color, diametros){
-  return PES5_PLANTILLA.flechaVectorHTML(dx, dy, color, diametros)
-    .replace('fc3-pitch-arrow', 'fv-arr');
+  return PES5_PLANTILLA.flechaVectorHTML(dx, dy, color, diametros);
 }
 /* FV9: la flecha se mide en diámetros del punto, así que cada capa recibe el
    diámetro real del punto de su cancha (3,4 % del ancho del campo, el mismo
@@ -795,7 +775,8 @@ function ajustarFlechas(raiz){
     const campo = capa.closest ? capa.closest('.ep-pitch-field') : null;
     if (!campo) return;
     const ancho = campo.clientWidth;
-    if (ancho) capa.style.setProperty('--fv-diam', (ancho * 0.034).toFixed(2) + 'px');
+    const diametro = PES5_PLANTILLA.diametroPuntoCancha(ancho);
+    if (diametro) capa.style.setProperty('--fv-diam', diametro + 'px');
   });
 }
 /* Durante el arrastre no se repinta (se perdería el punto): se mueve también
@@ -820,8 +801,7 @@ function capaHTML(m, v){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const pos = 'left:' + x + '%;top:' + y + '%';
     if (c === 'ataque') (s.flechas || []).forEach(function(f){
-      const d = CRUZ[f]; if (!d) return;
-      const r = vectorCancha(d[0], d[1], v);
+      const r = PES5_PLANTILLA.vectorFlechaCancha(f, v); if (!r) return;
       h += '<span class="fv-ov" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], '#FFFFFF', 1.45) + '</span>';
     });
     if (c === 'defensa'){
@@ -829,9 +809,7 @@ function capaHTML(m, v){
       // FV6: apunta al arco propio: izquierda en horizontal, abajo en vertical.
       // FV9: el largo (Alto/Normal/Bajo) va en diámetros del punto, igual que
       // la flecha de ataque; ya no se acorta en la cancha vertical.
-      const act = Math.max(0, Math.min(2, num(s.act) == null ? 1 : num(s.act)));
-      const r = rotar(-1, 0, v);
-      h += '<span class="fv-ov" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], ACT_COLOR[act], ACT_LARGO[act]) + '</span>';
+      h += '<span class="fv-ov" data-slot="' + i + '" style="' + pos + '">' + PES5_PLANTILLA.flechaDefensaHTML(s.act, v) + '</span>';
     }
     if (c === 'pos'){
       const linea = SIGLA_LINEA[s.pos] || 'mid';
@@ -1707,7 +1685,7 @@ async function aplicar(items){
 
 /* ---------- conexión ---------- */
 function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || ''); }
-async function consultar(forzar){
+async function consultar(forzar, soloEstado){
   if (_consultando) return;
   _consultando = true;
   const antes = claveEstado();
@@ -1769,7 +1747,7 @@ async function consultar(forzar){
     _consultando = false;
   }
   D.fallos = respuesta ? 0 : D.fallos + 1;
-  if (D.conexion === 'ok' && releer){
+  if (!soloEstado && D.conexion === 'ok' && releer){
     if (!D.order.length && !D.sent.length){
       try { await leer(); releyo = true; } catch(e){ D.error = (e && e.message) || D.error; }
     } else {
@@ -2350,6 +2328,17 @@ return {
   cerrar: cerrar,
   montar: montarPanel,
   desmontar: desmontarPanel,
-  consultar: function(){ return consultar(true); },
+  consultar: function(forzar){ return consultar(!!forzar); },
+  sondearEstado: function(){ return consultar(false, true); },
+  condicionHTML: condIcono,
+  etiquetaCondicion: etiquetaCondicion,
+  estadoBoton: function(){
+    return {
+      conectado: D.conexion === 'ok' || D.conexion === 'sin-partido',
+      equipos: D.conexion === 'ok' ? Object.values(D.equipos).map(function(eq){
+        return { ids: Array.isArray(eq.ids) ? eq.ids.slice() : [], condiciones: Array.isArray(eq.cond) ? eq.cond.slice() : null };
+      }) : [],
+    };
+  },
 };
 })();

@@ -58,6 +58,32 @@
     Object.freeze(['abajo-dcha', 'M7 7l10 10M17 8v9H8']),
   ]);
 
+  /* Vectores de la cruz del juego llevados a la cancha y posición del origen
+     de la flecha. El origen está en el centro del jugador; el SVG se desplaza
+     media longitud más el radio para que el asta empiece en el borde del círculo. */
+  const VECTOR_CRUZ = Object.freeze({
+    izq: Object.freeze([-1, 0]), 'arriba-izq': Object.freeze([-1, -1]),
+    arriba: Object.freeze([0, -1]), 'arriba-dcha': Object.freeze([1, -1]),
+    dcha: Object.freeze([1, 0]), 'abajo-dcha': Object.freeze([1, 1]),
+    abajo: Object.freeze([0, 1]), 'abajo-izq': Object.freeze([-1, 1]),
+  });
+
+  function vectorFlechaCancha(direccion, vertical) {
+    const vector = VECTOR_CRUZ[direccion];
+    if (!vector) return null;
+    return vertical ? vector.slice() : [-vector[1], vector[0]];
+  }
+
+  function origenFlechaCancha(diametros) {
+    const largo = Math.max(0.9, Number(diametros) || 1.45);
+    return Object.freeze({ x: 0, y: 0, desplazamiento: 0.5 + largo / 2, largo });
+  }
+
+  function diametroPuntoCancha(ancho) {
+    const px = Number(ancho);
+    return Number.isFinite(px) && px > 0 ? Number((px * 0.034).toFixed(2)) : 0;
+  }
+
   function etiquetaCampoTactica(campo) {
     return CAMPOS_TACTICA[campo] || campo;
   }
@@ -104,26 +130,33 @@
   }
 
   function flechaAtaqueHTML(direccion, vertical) {
-    const vector = {
-      izq: [-1, 0], 'arriba-izq': [-1, -1], arriba: [0, -1],
-      'arriba-dcha': [1, -1], dcha: [1, 0], 'abajo-dcha': [1, 1],
-      abajo: [0, 1], 'abajo-izq': [-1, 1],
-    }[direccion];
+    const vector = vectorFlechaCancha(direccion, vertical);
     if (!vector) return '';
-    const dx = vertical ? vector[0] : -vector[1];
-    const dy = vertical ? vector[1] : vector[0];
-    return flechaVectorHTML(dx, dy, '#FFFFFF', 1.45);
+    return flechaVectorHTML(vector[0], vector[1], '#FFFFFF', 1.45);
+  }
+
+  /* Actitud defensiva: dirección al arco propio y correspondencia de color y
+     longitud compartidas por En vivo y la formación predeterminada. */
+  const COLOR_ACTITUD_DEF = Object.freeze(['#2F7DE1', '#7FD3F7', '#FFFFFF']);
+  const LARGO_ACTITUD_DEF = Object.freeze([1.9, 1.45, 1.05]);
+  function flechaDefensaHTML(actitud, vertical) {
+    const valor = Number(actitud);
+    const indice = Number.isFinite(valor) ? Math.max(0, Math.min(2, valor)) : 1;
+    const vector = vectorFlechaCancha('abajo', vertical);
+    return flechaVectorHTML(vector[0], vector[1], COLOR_ACTITUD_DEF[indice], LARGO_ACTITUD_DEF[indice]);
   }
 
   function flechaVectorHTML(dx, dy, color, diametros) {
     const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-    const largo = Math.max(0.9, Number(diametros) || 1.45);
+    const origen = origenFlechaCancha(diametros);
+    const largo = origen.largo;
     const ancho = Math.round(largo / 1.15 * 100);
     const cabeza = Math.min(48, Math.round(ancho * 0.55));
     const codo = ancho - cabeza;
     const path = 'M2 32H' + codo + 'V0L' + (ancho - 1) + ' 50L' + codo + ' 100V68H2Z';
-    return '<svg class="fc3-pitch-arrow" viewBox="0 0 ' + ancho + ' 100" aria-hidden="true" focusable="false"'
-      + ' style="color:' + color + ';--fv-ang:' + angle + 'deg;--fv-d:' + largo + '"><path d="' + path + '"></path></svg>';
+    return '<svg class="fv-arr" viewBox="0 0 ' + ancho + ' 100" aria-hidden="true" focusable="false"'
+      + ' style="color:' + color + ';--fv-ang:' + angle + 'deg;--fv-d:' + largo
+      + ';--fv-offset:' + origen.desplazamiento.toFixed(3) + '"><path d="' + path + '"></path></svg>';
   }
 
   const STAT_MAP = { atk:'Ataque', def:'Defensa', equ:'Equilibrio', res:'Resistencia', vm:'Vel. maxima',
@@ -564,6 +597,9 @@
 
   return {
     FLECHAS_ATAQUE,
+    vectorFlechaCancha,
+    origenFlechaCancha,
+    diametroPuntoCancha,
     NOMBRES_ESTRATEGIA,
     CAMPOS_TACTICA,
     VALORES_TACTICA,
@@ -574,6 +610,7 @@
     TEXTO_FLECHA,
     brujulaFlechasHTML,
     flechaAtaqueHTML,
+    flechaDefensaHTML,
     flechaVectorHTML,
     publicadoConAplicados: publicadoConAplicados,
     jugadorReglasDeEditor: jugadorReglasDeEditor,

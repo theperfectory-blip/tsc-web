@@ -340,6 +340,22 @@ let bufferCompleto;
     const e = lanza(() => ED.aplicarFormacionPedido(b, club, [1,2,3,4,5,6,7,8,9,10,12], slots, [], { bloques: { a: { sistemaDef: 3 } } }));
     assert(e && e.codigo === 'sistemaDef' && igual(Array.from(b), Array.from(antes)), 'FC1 · extra inválido revierte también el reorden de titulares (transacción atómica)');
   }
+  {
+    const b = bufferCompleto(), rec = 716932 + club * 628;
+    const titulares = Array.from({length:11}, (_,i)=>i+1);
+    const slots = titulares.map((jugador,slot)=>({slot,jugador,prof:20,lat:slot?50:null,pos:slot?7:0,posNombre:slot?'CT':'PT'}));
+    b[rec + 100] = 9; // L2 ya tenía un valor guardado distinto de cero.
+    ED.aplicarFormacionPedido(b, club, titulares, slots, [], { estrategia: { botones: [0,5,6,7], modo: 1 } });
+    assert(b[rec + 100] === 9 && b[rec + 101] === 5 && b[rec + 102] === 6 && b[rec + 103] === 7 && b[rec + 105] === 1,
+      'FC4 · pedido de estrategia guarda Auto 1–3 y modo=1, preservando un byte L2 previo no nulo');
+  }
+  {
+    const b = bufferCompleto(), rec = 716932 + club * 628;
+    b[rec + 100] = 9;
+    ED.escribirFormacionCompleta(b, club, { estrategia: { botones: [2,5,6,7], modo: 1 } });
+    assert(b[rec + 100] === 2 && b[rec + 101] === 5 && b[rec + 102] === 6 && b[rec + 103] === 7,
+      'FC4X · escribirFormacionCompleta conserva su contrato y escribe L2 incluso en modo=1');
+  }
   const ida = ED.leerFormacionCompleta(original, club);
   const copiaA = ED.copiarBloque(ida, 'principal', 'a');
   copiaA.bloques.a.slots[0].prof = 1;

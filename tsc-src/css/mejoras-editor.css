@@ -520,10 +520,6 @@
 .ep-root .ep-pitch-dot.gk{background:#f2d24a;}
 .ep-root .ep-pitch-dot.gk.me{background:#f07b28;}
 .ep-root .ep-pitch-dot.tactica-mode{outline:2px solid rgba(255,255,255,.9);outline-offset:3px;}
-.ep-root .fc3-pitch-arrow{position:absolute;left:0;top:0;width:calc(var(--fv-diam) * var(--fv-d,1.45));height:calc(var(--fv-diam) * 1.15);
-  fill:currentColor;stroke:rgba(0,0,0,.62);stroke-width:16;stroke-linejoin:round;transform-origin:50% 50%;
-  transform:translate(-50%,-50%) rotate(var(--fv-ang,0deg)) translateX(calc(var(--fv-diam) * (0.5 + var(--fv-d,1.45) * 0.5)));
-  filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));pointer-events:none;}
 .ep-root .ep-pitch-dot.dragging{transform:translate(-50%,-50%) scale(1.4);z-index:4;cursor:grabbing;}
 /* Arrastre (2.0-2): la cancha no hace scroll ni zoom con el dedo ni selecciona texto */
 .ep-root .ep-pitch-field{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
@@ -536,6 +532,7 @@
 .ep-root .ep-pitch-info-name{font-family:'Bebas Neue';font-size:16px;color:var(--txt);display:flex;align-items:center;gap:8px;}
 .ep-root .ep-pitch-info-zone{font-family:'Barlow Condensed';font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--txt3);}
 .ep-root .ep-pitch-posrow{display:flex;align-items:center;gap:6px;}
+.ep-root .ep-pitch-posrow[hidden]{display:none!important;}
 .ep-root .ep-pitch-possel{background:var(--card2);border:1px solid var(--gold-b);color:var(--gold);
   font-family:'Bebas Neue';font-size:14px;letter-spacing:0.5px;padding:3px 8px;border-radius:4px;cursor:pointer;}
 .ep-root .ep-pitch-possel:disabled{opacity:0.6;cursor:default;}
@@ -808,6 +805,11 @@ html.ep-lock body{overflow:hidden;}
 
 /* FC3: tácticas del save reutilizan ciclo, selector, brújula y menús FV. */
 .ep-root .fc3-editor{width:100%;min-width:0;display:grid;gap:8px;margin:4px 0;padding:10px;border:1px solid var(--brd);border-radius:12px;background:var(--card);}
+.ep-root .fc3-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;}
+.ep-root .fc3-tab{min-height:44px;padding:8px 6px;border:1px solid var(--brd2);border-radius:10px;background:var(--card2);color:var(--txt2);
+  font:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;}
+.ep-root .fc3-tab.on{background:var(--gold-l);border-color:var(--gold-b);color:var(--gold-ink);}
+.ep-root .fc3-tab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;}
 .ep-root .fc3-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;min-width:0}
 .ep-root .fc3-toolbar label,.ep-root .fc3-field{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:var(--txt2)}
 .ep-root .fc3-editor select.fv-sel{box-sizing:border-box;min-width:0;max-width:65%;min-height:44px;height:auto;padding:8px 10px;
@@ -836,6 +838,11 @@ html.ep-lock body{overflow:hidden;}
 .ep-root .fc3-arrows button.on{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold)}
 .ep-root .fc3-arrows button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ep-root .fc3-section .fv-hint{font-size:12px;color:var(--muted)}
+.ep-root .fc3-condiciones h3{margin:0 0 8px;font-size:14px;color:var(--txt);}
+.ep-root .fc3-condiciones ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:0;padding:0;list-style:none;}
+.ep-root .fc3-condiciones li{display:flex;justify-content:space-between;gap:8px;min-width:0;padding:5px 0;border-bottom:1px solid var(--brd);font-size:12px;color:var(--txt2);}
+.ep-root .fc3-condiciones li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ep-root .fc3-condiciones li b{flex:none;color:var(--gold-ink);font-weight:600;}
 .ep-root .fc3-editor .fv-compass{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));grid-template-rows:repeat(3,44px);gap:5px;
   width:max-content;max-width:100%;margin:8px auto;}
 .ep-root .fc3-editor .fv-compass button,.ep-root .fc3-editor .fv-compass .fv-centro{min-width:44px;min-height:44px;border:1px solid var(--brd);

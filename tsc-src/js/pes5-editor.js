@@ -439,7 +439,7 @@ const PES5_EDITOR = (() => {
       lanzadores: { cornerIzq: bytes[cab + 6], cornerDer: bytes[cab + 7], tlLargo: bytes[cab + 8], tlCorto: bytes[cab + 9], penal: bytes[cab + 10], capitan: bytes[cab + 11] },
     };
   }
-  function _escribirFormacionCompletaMutable(bytes, indiceEquipo, datos) {
+  function _escribirFormacionCompletaMutable(bytes, indiceEquipo, datos, opciones) {
     if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw _errorFormacion('formacion', 'Los datos de formación deben ser un objeto.');
     const codigos = _codigosEquipo(bytes, indiceEquipo), rec = _buscarRegistroFormacion(bytes, codigos, indiceEquipo);
     if (rec < 0) throw _errorFormacion('registro', `No hay registro de formación para el club ${indiceEquipo}.`);
@@ -488,7 +488,16 @@ const PES5_EDITOR = (() => {
     }
     if (datos.estrategia != null) {
       const x = datos.estrategia; if (!x || typeof x !== 'object') throw _errorFormacion('estrategia', 'estrategia debe ser un objeto.');
-      if (x.botones != null) { if (!Array.isArray(x.botones) || x.botones.length !== 4) throw _errorFormacion('botones', 'La estrategia requiere cuatro botones.'); x.botones.forEach((v, i) => { _validarNumero('botones', v, 0, 12, 'botón de estrategia'); add(rec + f.estrategiaBoton + i, v); }); }
+      if (x.botones != null) {
+        if (!Array.isArray(x.botones) || x.botones.length !== 4) throw _errorFormacion('botones', 'La estrategia requiere cuatro botones.');
+        x.botones.forEach((v, i) => {
+          _validarNumero('botones', v, 0, 12, 'botón de estrategia');
+          // Solo la aplicación de pedidos semi-automáticos preserva L2. La
+          // escritura completa mantiene su contrato y escribe los cuatro bytes.
+          if (i === 0 && opciones && opciones.preservarL2 && x.modo === 1) return;
+          add(rec + f.estrategiaBoton + i, v);
+        });
+      }
       if (x.modo != null) { _validarNumero('modo', x.modo, 0, 1, 'modo de estrategia'); add(rec + f.modoEstrategia, x.modo); }
     }
     if (datos.lanzadores != null) {
@@ -577,7 +586,7 @@ const PES5_EDITOR = (() => {
     const cambios = ordenarTitulares(trabajo, indiceEquipo, registros);
     if (bancaSwaps !== undefined && bancaSwaps !== null) ordenarBancaSwaps(trabajo, indiceEquipo, bancaSwaps); // despues de los titulares
     escribirFormacionEquipo(trabajo, indiceEquipo, slots);
-    if (extra != null) _escribirFormacionCompletaMutable(trabajo, indiceEquipo, extra);
+    if (extra != null) _escribirFormacionCompletaMutable(trabajo, indiceEquipo, extra, { preservarL2: true });
     bytes.set(trabajo);
     return cambios;
   }

@@ -15,9 +15,7 @@
 .fv-root.fv-inline .fv-modal-inline{max-width:none;max-height:none;border:none;border-radius:0;background:transparent;overflow:visible;}
 .fv-root.fv-inline .fv-body{overflow:visible;padding:12px 0 calc(12px + env(safe-area-inset-bottom));}
 
-/* ---------- botón «En vivo» del editor de mejoras ----------
-   Va al lado de «Formación». El acento es el rojo de la transmisión; el punto
-   queda fijo porque todavía no hay estado de transmisión publicado. */
+/* ---------- botón «Estrategia» del editor de mejoras ---------- */
 .ep-root .ep-acc.live{border-color:rgba(198,67,63,.45);}
 .ep-root .ep-acc.live .ep-acc-t{display:inline-flex;align-items:center;gap:6px;}
 .ep-root .ep-acc.live .ep-acc-t::before{content:'';width:7px;height:7px;border-radius:50%;
@@ -185,26 +183,26 @@
    se sigue viendo por fuera, como en el minimapa del juego. El margen interno
    que deja lugar a las flechas está en `.fv-cancha`. */
 .fv-root .fv-capa{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:visible;--fv-diam:12px;}
-.fv-root .fv-ov{position:absolute;width:0;height:0;}
+.fv-ov{position:absolute;width:0;height:0;}
 /* Flecha de FV9: largo en diámetros del punto (`--fv-d`, lo escribe flechaHTML)
    y diámetro real del punto en `--fv-diam` (lo mide ajustarFlechas). El viewBox
    de la flecha usa 100 de alto = 1,15 diámetros: punta más alta que el punto y
    asta de 0,41, como el juego. Arranca pegada al borde del punto y el borde
    oscuro va en el mismo trazo. */
-.fv-root .fv-arr{position:absolute;left:0;top:0;width:calc(var(--fv-diam) * var(--fv-d,1.45));height:calc(var(--fv-diam) * 1.15);
+.fv-arr{position:absolute;left:0;top:0;width:calc(var(--fv-diam) * var(--fv-d,1.45));height:calc(var(--fv-diam) * 1.15);
   fill:currentColor;stroke:rgba(0,0,0,.62);stroke-width:16;stroke-linejoin:round;transform-origin:50% 50%;
   transform:translate(-50%,-50%) rotate(var(--fv-ang,0deg))
-    translateX(calc(var(--fv-diam) * (0.5 + var(--fv-d,1.45) * 0.5)));
-  filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));}
-.fv-root .fv-sig{transform:translate(-50%,-135%);width:auto;height:auto;font-family:'Bebas Neue',Impact,sans-serif;
+    translateX(calc(var(--fv-diam) * var(--fv-offset, calc(0.5 + var(--fv-d,1.45) * 0.5))));
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));pointer-events:none;}
+.fv-root .fv-sig,.ep-root .fv-sig{transform:translate(-50%,-135%);width:auto;height:auto;font-family:'Bebas Neue',Impact,sans-serif;
   font-size:15px;letter-spacing:.5px;line-height:1;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;}
 .fv-root .fv-sig.m0{color:#FFD45A;} .fv-root .fv-sig.m1{color:#7FD3F7;}
 .fv-root .fv-sig.m2{color:#5FCB8B;} .fv-root .fv-sig.m3{color:#FF8B6B;}
 /* FV8: la sigla de la capa «Posición» y la etiqueta del jugador llevan el color
    de su línea (mediocampo verde también para DLI/DLD). */
-.fv-root .fv-sig.l-def{color:var(--linea-def);}
-.fv-root .fv-sig.l-mid{color:var(--linea-mid);}
-.fv-root .fv-sig.l-att{color:var(--linea-att);}
+.fv-root .fv-sig.l-def,.ep-root .fv-sig.l-def{color:var(--linea-def);}
+.fv-root .fv-sig.l-mid,.ep-root .fv-sig.l-mid{color:var(--linea-mid);}
+.fv-root .fv-sig.l-att,.ep-root .fv-sig.l-att{color:var(--linea-att);}
 .fv-root .ep-pitch-tag.l-def{color:var(--linea-def);}
 .fv-root .ep-pitch-tag.l-mid{color:var(--linea-mid);}
 .fv-root .ep-pitch-tag.l-att{color:var(--linea-att);}
@@ -222,17 +220,17 @@
 .fv-root .fv-prev-dot.gk{background:rgba(255,214,92,.95);}
 
 /* estado (flechas de condición) del juego */
-.fv-root .fv-cond{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;flex:none;}
-.fv-root .fv-cond svg{width:16px;height:16px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-cond,.ep-root .fv-cond{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;flex:none;}
+.fv-root .fv-cond svg,.ep-root .fv-cond svg{width:16px;height:16px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-dotcond{position:absolute;transform:translate(35%,-120%);width:14px;height:14px;border-radius:3px;
   z-index:3;pointer-events:none;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond svg{width:10px;height:10px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-sincond{width:24px;height:24px;flex:none;}
 /* colores del juego (flecha roja, naranja, verde, azul, gris y cruz amarilla) */
-.fv-root .c0{background:#E2452B;} .fv-root .c1{background:#E89A1E;} .fv-root .c2{background:#2FA84F;}
-.fv-root .c3{background:#2D86C9;} .fv-root .c4{background:#6B7280;}
-.fv-root .c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A;}
-.fv-root .c5 svg{stroke:#F2D24A;}
+.fv-root .fv-cond.c0,.ep-root .fv-cond.c0{background:#E2452B;} .fv-root .fv-cond.c1,.ep-root .fv-cond.c1{background:#E89A1E;} .fv-root .fv-cond.c2,.ep-root .fv-cond.c2{background:#2FA84F;}
+.fv-root .fv-cond.c3,.ep-root .fv-cond.c3{background:#2D86C9;} .fv-root .fv-cond.c4,.ep-root .fv-cond.c4{background:#6B7280;}
+.fv-root .fv-cond.c5,.ep-root .fv-cond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A;}
+.fv-root .fv-cond.c5 svg,.ep-root .fv-cond.c5 svg{stroke:#F2D24A;}
 
 /* ---------- filas de la lista (mismas clases del editor) ---------- */
 /* FV7: una sola línea — condición · nombre · posición — con la tarjeta
