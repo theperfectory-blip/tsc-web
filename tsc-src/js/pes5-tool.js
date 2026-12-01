@@ -2552,6 +2552,37 @@ async function renderPedidosTab(opts){
 /* Acordeón de pedidos (3 niveles: equipo › tipo › pedido). Solo arma HTML: las
    casillas .ped-sel conservan value = id del pedido y aplicarPedidosSeleccionados
    las lee igual que antes. Los grupos nacen cerrados. */
+/* FC2: convierte los registros persistentes del pedido a casillas del plantel
+   que quedará tras titulares e intercambios de banca. */
+function _ptTacticaAExtra(tactica, roster, titulares, bancaSwaps){
+  if (!tactica) return null;
+  const extra = JSON.parse(JSON.stringify(tactica));
+  if (!extra.lanzadores) return extra;
+  const despues = roster.slice();
+  for (let s = 0; s < 11; s++){
+    const reg = titulares[s];
+    if (despues[s] === reg) continue;
+    const k = despues.indexOf(reg);
+    if (k < 0) { const e = new Error('El jugador del lanzador ya no está en el plantel.'); e.codigo = 'lanzador'; e.registro = reg; throw e; }
+    [despues[s], despues[k]] = [despues[k], despues[s]];
+  }
+  for (let i = 0; i < (bancaSwaps || []).length; i += 2){
+    const a = despues.indexOf(bancaSwaps[i]), b = despues.indexOf(bancaSwaps[i + 1]);
+    if (a < 11) { const e = new Error('El jugador ya no está en la banca.'); e.codigo = 'banca'; e.registro = bancaSwaps[i]; throw e; }
+    if (b < 11) { const e = new Error('El jugador ya no está en la banca.'); e.codigo = 'banca'; e.registro = bancaSwaps[i + 1]; throw e; }
+    [despues[a], despues[b]] = [despues[b], despues[a]];
+  }
+  const indices = {};
+  for (const [campo, registro] of Object.entries(extra.lanzadores)){
+    if (!Number.isInteger(registro) || !roster.includes(registro)){
+      const e = new Error('El jugador asignado como lanzador ya no está en el plantel.'); e.codigo = 'lanzador'; e.registro = registro; throw e;
+    }
+    indices[campo] = despues.indexOf(registro);
+    if (indices[campo] < 0){ const e = new Error('No se pudo ubicar al jugador asignado como lanzador.'); e.codigo = 'lanzador'; e.registro = registro; throw e; }
+  }
+  extra.lanzadores = indices;
+  return extra;
+}
 const PT_PED_TIPOS = [
   { key: 'mejoras', label: 'Mejoras' },
   { key: 'alineacion', label: 'Alineación' },
@@ -2641,6 +2672,64 @@ function _ptLineasDetalle(p){
     if (c.pieDominante !== undefined && falta('Pie dominante')) push('Pie dominante', '—', c.pieDominante);
     if (c.altura !== undefined && falta('Altura')) push('Altura', '—', c.altura + ' cm');
     if (c.edad !== undefined && falta('Edad')) push('Edad', '—', c.edad);
+  }
+  // FC2: cambios del parcial táctico. Todo nombre se deja como texto y
+  // _ptDetalleLineaHTML lo escapa antes de insertarlo en el DOM.
+  if (p.tactica && typeof p.tactica === 'object'){
+    const nombreRegistro = reg => {
+      const n = PLANO && Number.isInteger(reg) ? PES5_EDITOR.nombreDeRegistro(PLANO, reg) : '';
+      return n || ('registro ' + reg);
+    };
+    const nombreSlot = slot => {
+      const s = (p.formacion && p.formacion.slots || []).find(x => x && x.slot === slot);
+      return s && Number.isInteger(s.jugador) ? nombreRegistro(s.jugador) : ('casilla ' + (slot + 1));
+    };
+    let tacticaActual = null, rosterActual = [];
+    try {
+      if (PLANO && Number.isInteger(p.pes5ClubIdx)){
+        tacticaActual = PES5_EDITOR.leerFormacionCompleta(PLANO, p.pes5ClubIdx);
+        rosterActual = PES5_EDITOR.leerPlantillaEquipo(PLANO, p.pes5ClubIdx);
+      }
+    } catch (_){}
+    const labelsBloque = { principal: 'Principal', a: 'A', b: 'B' };
+    const etiquetaValor = (campo, v) => campo === 'presion' || campo === 'linea' || campo === 'fueraJuego' || campo === 'contra'
+      ? ['A', 'B', 'C'][v] || String(v) : String(v);
+    for (const [clave, b] of Object.entries(p.tactica.bloques || {})){
+      const bloque = labelsBloque[clave] || clave;
+      for (const s of b.slots || []){
+        const jugador = nombreSlot(s.slot);
+        const campos = [];
+        if (s.flechas) campos.push('flechas de ataque');
+        if (s.actitudDef != null) campos.push('actitud defensiva');
+        if (s.prof != null || s.lat != null || s.pos != null || s.posNombre != null) campos.push('posición');
+        if (campos.length) push(`Bloque ${bloque}: ${campos.join(' y ')} de ${jugador}`, '', 'actualizado');
+      }
+      for (const campo of ['linea', 'presion', 'fueraJuego', 'contra', 'sistemaDef', 'liberoSlot', 'nivel']){
+        if (!Object.prototype.hasOwnProperty.call(b, campo)) continue;
+        const label = ({ linea:'Línea', presion:'Presión', fueraJuego:'Fuera de juego', contra:'Contraataque', sistemaDef:'Sistema defensivo', liberoSlot:'Líbero', nivel:'Nivel ataque/defensa' })[campo];
+        const antes = tacticaActual && tacticaActual.bloques && tacticaActual.bloques[clave]
+          ? tacticaActual.bloques[clave][campo] : null;
+        push(label, antes == null ? '' : etiquetaValor(campo, antes), etiquetaValor(campo, b[campo]));
+      }
+    }
+    const estrategia = p.tactica.estrategia || {};
+    (estrategia.botones || []).forEach((v, i) => {
+      const antes = tacticaActual && tacticaActual.estrategia && tacticaActual.estrategia.botones
+        ? tacticaActual.estrategia.botones[i] : null;
+      if (antes != null && antes === v) return;
+      push(`Estrategia ${i + 1}`, antes == null ? '' : 'Código ' + antes, 'Código ' + v);
+    });
+    if (estrategia.modo != null){
+      const antes = tacticaActual && tacticaActual.estrategia ? tacticaActual.estrategia.modo : null;
+      if (antes == null || antes !== estrategia.modo)
+        push('Modo de estrategia', antes == null ? '' : antes === 0 ? 'Manual' : 'Semiautomático', estrategia.modo === 0 ? 'Manual' : 'Semiautomático');
+    }
+    const roles = { cornerIzq:'Córner izquierdo', cornerDer:'Córner derecho', tlLargo:'Tiro libre largo', tlCorto:'Tiro libre corto', penal:'Penal', capitan:'Capitán' };
+    for (const [campo, reg] of Object.entries(p.tactica.lanzadores || {})) if (roles[campo]){
+      const indiceAnterior = tacticaActual && tacticaActual.lanzadores ? tacticaActual.lanzadores[campo] : null;
+      const registroAnterior = Number.isInteger(indiceAnterior) ? rosterActual[indiceAnterior] : null;
+      push(roles[campo], registroAnterior == null ? '' : nombreRegistro(registroAnterior), nombreRegistro(reg));
+    }
   }
   return out;
 }
@@ -3175,8 +3264,13 @@ async function aplicarPedidosSeleccionados(){
         let cambiosTitulares = 0;
         try {
           // ORD-4: los intercambios de banca (pares) se aplican en la misma operacion, en orden, o no se aplica nada
-          cambiosTitulares = PES5_EDITOR.aplicarFormacionPedido(copia, team.pes5ClubIdx, titularesPedido.map(x => x.jugador), p.formacion.slots, p.bancaSwaps);
+          const extraTactica = _ptTacticaAExtra(p.tactica, roster, titularesPedido.map(x => x.jugador), p.bancaSwaps);
+          cambiosTitulares = PES5_EDITOR.aplicarFormacionPedido(copia, team.pes5ClubIdx, titularesPedido.map(x => x.jugador), p.formacion.slots, p.bancaSwaps, extraTactica);
         } catch (e) {
+          if (e && e.codigo === 'lanzador'){
+            const nombre = PES5_EDITOR.nombreDeRegistro(copia, e.registro) || ('el jugador ' + e.registro);
+            rechazados.push({ pedido: p, motivo: `${nombre} ya no está en el plantel para el rol de lanzador o capitán; el presidente debe enviar de nuevo la formación.` }); continue;
+          }
           if (e && e.codigo === 'banca'){
             const nombre = PES5_EDITOR.nombreDeRegistro(copia, e.registro) || ('el jugador ' + e.registro);
             rechazados.push({ pedido: p, motivo: `${nombre} ya no está en la banca; el presidente debe pedir la alineación de nuevo` }); continue;

@@ -654,6 +654,65 @@ const FORMATION_COORDS = [
 ];
 let FORMATION_NAME = '4-1-2-3 compacto';
 let FORMACION_PUBLICADA = null; // formacion leida del save y publicada por la Tool (opcion B)
+/* FC2: construye el parcial que viaja en un pedido. `publicada` es el documento
+   pes5_plantillas (formacionCompleta + jugadores en orden de casilla); `editada`
+   tiene la misma forma de formacionCompleta. Los lanzadores se convierten a
+   registros para que sigan al jugador si cambia de casilla. */
+function armarTacticaPedido(publicada, editada){
+  const base = publicada && (publicada.formacionCompleta || publicada);
+  if (!base || !editada) return null;
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const tactica = {};
+  const bloques = {};
+  for (const nombre of ['principal', 'a', 'b']){
+    const antes = base.bloques && base.bloques[nombre];
+    const despues = editada.bloques && editada.bloques[nombre];
+    if (!antes || !despues) continue;
+    const parcial = {};
+    const oldSlots = new Map((antes.slots || []).map(s => [s.slot, s]));
+    const nuevosSlots = [];
+    for (const slot of (despues.slots || [])){
+      const old = oldSlots.get(slot.slot);
+      if (!old) continue;
+      const cambio = { slot: slot.slot };
+      let cambioSlot = false;
+      for (const campo of ['prof', 'lat', 'pos', 'posNombre', 'flechas', 'actitudDef']){
+        if (Object.prototype.hasOwnProperty.call(slot, campo) && !igual(old[campo], slot[campo])){
+          cambio[campo] = slot[campo]; cambioSlot = true;
+        }
+      }
+      if (cambioSlot) nuevosSlots.push(cambio);
+    }
+    if (nuevosSlots.length) parcial.slots = nuevosSlots;
+    for (const campo of ['sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra']){
+      if (Object.prototype.hasOwnProperty.call(despues, campo) && !igual(antes[campo], despues[campo])) parcial[campo] = despues[campo];
+    }
+    if (Object.keys(parcial).length) bloques[nombre] = parcial;
+  }
+  if (Object.keys(bloques).length) tactica.bloques = bloques;
+  if (base.estrategia && editada.estrategia){
+    const estrategia = {};
+    if (Array.isArray(editada.estrategia.botones) && !igual(base.estrategia.botones, editada.estrategia.botones)) estrategia.botones = editada.estrategia.botones.slice();
+    if (Object.prototype.hasOwnProperty.call(editada.estrategia, 'modo') && !igual(base.estrategia.modo, editada.estrategia.modo)) estrategia.modo = editada.estrategia.modo;
+    if (Object.keys(estrategia).length) tactica.estrategia = estrategia;
+  }
+  if (base.lanzadores && editada.lanzadores){
+    const lanzadores = {};
+    const roster = (publicada.jugadores || publicada.roster || []).slice().sort((a,b) => Number(a.slot ?? 999) - Number(b.slot ?? 999));
+    for (const campo of ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan']){
+      const indice = editada.lanzadores[campo];
+      if (!Object.prototype.hasOwnProperty.call(editada.lanzadores, campo) || igual(base.lanzadores[campo], indice)) continue;
+      const jugador = roster[indice];
+      const id = jugador && jugador.id;
+      const registro = Number.isInteger(jugador && jugador.registro) ? jugador.registro
+        : (typeof id === 'string' && /^r\d+$/.test(id) ? Number(id.slice(1)) : null);
+      if (registro == null) throw Object.assign(new Error(`No se pudo resolver el registro del lanzador ${campo}.`), { codigo: 'lanzador' });
+      lanzadores[campo] = registro;
+    }
+    if (Object.keys(lanzadores).length) tactica.lanzadores = lanzadores;
+  }
+  return Object.keys(tactica).length ? tactica : null;
+}
 function _formationKey(){ return 'tsc_ep_formation_' + (EQUIPO_TSC?.id ?? AUTH?.teamId ?? 'x'); }
 
 /* Lateral del save: 6..99 (2 unidades por casilla) -> fila 1..47 de la grilla. */
@@ -4322,7 +4381,7 @@ function _nombreFormacionDraft(draft){
 }
 /* Opcion B: el presidente manda la formacion como pedido y la Tool la
    escribe en el save. No cuesta YunaCoins. */
-async function confirmFormation(){
+async function confirmFormation(tactica){
   if (_bloqueadoPorPausa()) return;
   // FORMFIX: sin formacion publicada no se manda pedido de formacion/alineacion.
   if (!_formacionPublicadaUsable()){ _avisarFormacionNoDisponible(); return; }
@@ -4357,6 +4416,7 @@ async function confirmFormation(){
       cliente: MEJORAS_CLIENTE,
       pes5ClubIdx: EQUIPO_TSC ? EQUIPO_TSC.pes5ClubIdx : null,
       formacion: { nombre, slots },
+      ...(tactica ? { tactica } : {}),
       lines: lineasPedido,
       totalCost: 0,
       estado: 'pendiente',
@@ -4365,7 +4425,7 @@ async function confirmFormation(){
     });
     FORMATION_NAME = nombre;
     // presentacion: la formacion recien enviada ya cuenta como pendiente (aviso y globito)
-    APP.pendientes.push({ _id: 'local-' + Date.now(), tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...extraBanca });
+    APP.pendientes.push({ _id: 'local-' + Date.now(), tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...(tactica ? { tactica } : {}), ...extraBanca });
     renderPending();
     closeFormationModal();
     showMiniToast('Formación enviada. La Tool la aplica al save.');
@@ -5368,6 +5428,7 @@ window.closeFormationHelp = closeFormationHelp;
 window.closeIfBackdrop = closeIfBackdrop;
 window.commitChanges = commitChanges;
 window.confirmFormation = confirmFormation;
+window.armarTacticaPedido = armarTacticaPedido;
 window.confirmarSolicitarEmparejar = confirmarSolicitarEmparejar;
 window.cycleFormationPlayer = cycleFormationPlayer;
 window.discardChanges = discardChanges;

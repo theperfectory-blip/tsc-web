@@ -15,6 +15,53 @@ service cloud.firestore {
     function isAdmin()     { return signedIn() && meExists() && me().role == 'admin'; }
     function isPresident() { return signedIn() && meExists() && me().role == 'president'; }
 
+    // FC2: valida el parcial táctico del pedido sin relajar la allowlist existente.
+    function tacticaSlotValido(s) {
+      return s is map
+        && s.keys().hasOnly(['slot', 'prof', 'lat', 'pos', 'posNombre', 'flechas', 'actitudDef']);
+    }
+    // Firestore limita las expresiones por escritura. En listas de hasta 3
+    // slots se valida la allowlist de cada mapa; para listas mayores se
+    // mantienen las allowlists del pedido y del bloque y el límite de 11.
+    // La Tool vuelve a validar el pedido completo antes de aplicarlo.
+    function tacticaSlotValoresValidos(s) {
+      return (!s.keys().hasAny(['pos']) || (s.pos is int && s.pos >= 0 && s.pos <= 40))
+        && (!s.keys().hasAny(['flechas']) || (s.flechas is list && s.flechas.size() == 8));
+    }
+    function tacticaCamposBloqueValidos(b) {
+      return (!b.keys().hasAny(['sistemaDef']) || b.sistemaDef is int)
+        && (!b.keys().hasAny(['liberoSlot']) || b.liberoSlot is int)
+        && (!b.keys().hasAny(['nivel']) || b.nivel is int)
+        && (!b.keys().hasAny(['linea']) || b.linea is int)
+        && (!b.keys().hasAny(['presion']) || b.presion is int)
+        && (!b.keys().hasAny(['fueraJuego']) || b.fueraJuego is int)
+        && (!b.keys().hasAny(['contra']) || b.contra is int);
+    }
+    function tacticaBloqueValido(b) {
+      return b is map && b.keys().hasOnly(['slots', 'sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra'])
+        && (!b.keys().hasAny(['slots']) || (b.slots is list && b.slots.size() <= 11
+          // La allowlist de cada slot se evalúa en parciales pequeños para
+          // dejar margen al límite de expresiones del pedido máximo.
+          && (b.slots.size() > 3 || ((b.slots.size() < 1 || tacticaSlotValido(b.slots[0]))
+            && (b.slots.size() < 2 || tacticaSlotValido(b.slots[1]))
+            && (b.slots.size() < 3 || tacticaSlotValido(b.slots[2]))
+            && (b.slots.size() != 1 || tacticaSlotValoresValidos(b.slots[0]))))))
+        && ((b.keys().hasAny(['slots']) && b.slots.size() > 3) || tacticaCamposBloqueValidos(b));
+    }
+    function tacticaValida(t) {
+      return t is map && t.keys().hasOnly(['bloques', 'estrategia', 'lanzadores'])
+        && (!t.keys().hasAny(['bloques']) || (t.bloques is map && t.bloques.keys().hasOnly(['principal', 'a', 'b'])
+          && (!t.bloques.keys().hasAny(['principal']) || tacticaBloqueValido(t.bloques.principal))
+          && (!t.bloques.keys().hasAny(['a']) || tacticaBloqueValido(t.bloques.a))
+          && (!t.bloques.keys().hasAny(['b']) || tacticaBloqueValido(t.bloques.b))))
+        && (!t.keys().hasAny(['estrategia']) || (t.estrategia is map && t.estrategia.keys().hasOnly(['botones', 'modo'])
+          && (!t.estrategia.keys().hasAny(['botones']) || (t.estrategia.botones is list && t.estrategia.botones.size() == 4
+            ))
+          && (!t.estrategia.keys().hasAny(['modo']) || (t.estrategia.modo is int && t.estrategia.modo in [0, 1]))))
+        && (!t.keys().hasAny(['lanzadores']) || (t.lanzadores is map && t.lanzadores.keys().hasOnly(['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan'])
+          ));
+    }
+
     // --- PAUSA-1 · mejoras pausadas mientras Luis edita el save ---
     // pes5_config/pausa = { pausado: bool, por: uid, desde: timestamp, motivo?: string }. Lo escribe solo el admin
     // (pes5_config/{id}); lo leen los usuarios autenticados. Si el documento no existe, no esta pausado.
@@ -277,11 +324,12 @@ service cloud.firestore {
                          (request.resource.data.tipo == 'formacion'
                           && request.resource.data.keys().hasOnly([
                                'uid', 'teamId', 'teamName', 'pes5Club', 'tipo', 'pes5ClubIdx',
-                               'formacion', 'lines', 'totalCost', 'estado', 'creadoEn', 'bancaSwaps', 'cliente'])
+                               'formacion', 'lines', 'totalCost', 'estado', 'creadoEn', 'bancaSwaps', 'cliente', 'tactica'])
                           && request.resource.data.formacion.keys().hasOnly(['nombre', 'slots'])
                           && request.resource.data.formacion.slots.size() <= 11
                           && request.resource.data.formacion.nombre.size() <= 100
-                          && (!request.resource.data.keys().hasAny(['bancaSwaps']) || (request.resource.data.bancaSwaps is list && request.resource.data.bancaSwaps.size() <= 32 && request.resource.data.bancaSwaps.size() % 2 == 0)))
+                          && (!request.resource.data.keys().hasAny(['bancaSwaps']) || (request.resource.data.bancaSwaps is list && request.resource.data.bancaSwaps.size() <= 32 && request.resource.data.bancaSwaps.size() % 2 == 0))
+                          && (!request.resource.data.keys().hasAny(['tactica']) || tacticaValida(request.resource.data.tactica)))
                          ||
                          // EMP-80-1 · «emparejar»: costo SIEMPRE 0 (no descuenta ni reserva saldo). El perfil es
                          // 'base' o 'suscriptor', y su nivel no puede pasar del maximo del perfil en reglas.
