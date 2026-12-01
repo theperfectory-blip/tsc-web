@@ -350,5 +350,62 @@
    "gotcha_escritura": "el JUEGO internamente hace swap con otro jugador del mismo grupo posicional al dar de baja (arquero/defensa/medio/delantero) - esa regla exacta no esta resuelta. PERO no hace falta reproducirla: escribir con un swap-and-pop simple (mover el ultimo slot activo al hueco, sin importar posicion) FUNCIONA - probado en PES5 real: baja de Harkins en Blackburn Rovers + traspaso de Forssell de Birmingham City a Aston Villa, ambos cargaron bien en el juego (arquero se mantuvo primero, plantel sin huecos ni corrupcion). Ver tools/write-team-test.js."
   },
   "seleccion_vs_club": "un jugador puede estar referenciado en la lista de su seleccion nacional Y en la de su club a la vez, mismo id de jugador, listas independientes. Antes de la seccion de clubes (que arranca en 667458) el bloque 5 tiene las listas de selecciones nacionales, en otro formato/tamano no mapeado (no hace falta para la TSC, que trabaja con clubes)."
+ }  ,
+ "formacionPredeterminada": {
+  "fecha_verificacion": "2026-12-01",
+  "_nota": "Offsets del registro del option file confirmados leyendo una copia temporal descifrada; comparte el formato de 628 B con el registro en vivo. La validacion visual cubre los menus y la prueba reversible descritos en docs/reportes/FPRED.md, no cada campo por separado.",
+  "registro": {
+   "base": 716932,
+   "stride": 628,
+   "total_clubes": 138,
+   "formula": "716932 + indice_club*628",
+   "ejemplos": { "Arsenal": { "club": 0, "offset": 716932, "memoria_edicion": "0x3956f5e" }, "GAF": { "club": 5, "offset": 720072, "hex": "0xAFCC8" }, "FKC": { "club": 42, "offset": 743308, "hex": "0xB578C" } },
+   "cola": { "offset": 625, "len": 3, "estado": "sin identificar; no modificar" }
+  },
+  "orden": {
+   "offset": 4,
+   "len": 32,
+   "codificacion": "uint8 por casilla (0..31); cada valor es el indice del jugador en la plantilla"
+  },
+  "plantel": {
+   "base": 667458,
+   "stride": 64,
+   "formula": "667458 + indice_club*64 + slot*2",
+   "slots": 32,
+   "ancho": 2,
+   "codificacion": "uint16 little-endian; 0 = vacio. Los 64 B de rec+36..99 del registro de formacion estan en cero en el save."
+  },
+  "cabecera": {
+   "offset": 100,
+   "len": 12,
+   "campos": {
+    "estrategiaBoton": { "offset": 100, "len": 4, "codificacion": "uint8; 0..12 segun codificaciones.estrategia; en semi-automatico son L2/AUTO1-3" },
+    "desconocido": { "offset": 104, "len": 1, "save": 0, "memoria_vivo": 1 },
+    "modoEstrategia": { "offset": 105, "len": 1, "codificacion": "uint8; 0 manual, 1 semi-automatico" },
+    "lanzadoresCapitan": { "offset": 106, "len": 6, "codificacion": "uint8 roster index 0..31: corner izquierdo, corner derecho, tiro libre largo, tiro libre corto, penal, capitan" }
+   }
+  },
+  "bloques": {
+   "principal": 112,
+   "A": 283,
+   "B": 454,
+   "stride_bloque": 171,
+   "campos_relativos": {
+    "profundidad": { "offset": 0, "len": 11, "codificacion": "uint8 por casilla, 1..47" },
+    "lateral": { "offset": 11, "len": 10, "codificacion": "uint8 por casilla 1..10, 6..99" },
+    "posicion": { "offset": 21, "len": 11, "codificacion": "uint8 por casilla; codigos de codificaciones.posicion" },
+    "reservadoA": { "offset": 32, "len": 3, "estado": "sin identificar; +33 tambien cambia con configuracion rapida" },
+    "flechasAtaque": { "offset": 35, "len": 88, "codificacion": "11 grupos de 8 uint8 (casillas 0..10; direcciones codificaciones.flechas; 0 apagada, 1 encendida)" },
+    "sinIdentificar": { "offset": 123, "len": 8, "estado": "sin identificar; cambia en algunas capturas de vivo, no atribuir a flechas" },
+    "actitudDefensiva": { "offset": 131, "len": 11, "codificacion": "uint8 por casilla; 0 alto, 1 normal, 2 bajo" },
+    "tipoMarcaje": { "offset": 142, "len": 11, "codificacion": "uint8 por casilla; 0 marcaje, 1 zonas, 2 hombre normal, 3 hombre agresivo" },
+    "rivalMarcado": { "offset": 153, "len": 11, "codificacion": "uint8 casilla rival; 255 = ninguno" },
+    "sistemaDefensivo": { "offset": 164, "len": 1, "codificacion": "uint8; 0 normal, 1 libero, 2 defensa en linea; 3 observado sin explicar" },
+    "libero": { "offset": 165, "len": 1, "codificacion": "uint8, indice de casilla 0..11" },
+    "nivelAtaqueDefensa": { "offset": 166, "len": 1, "codificacion": "uint8; 0 manual, 1 auto defensa, 2 normal, 3 auto ataque" },
+    "lineaPresionFueraContra": { "offset": 167, "len": 4, "codificacion": "uint8 por campo; 0 A, 1 B, 2 C: linea, presion, fuera de juego, contraataque" }
+   }
+  },
+  "evidencia": "En PES5: menu principal > Editar > Editar equipo > The Barclaycard Premier League > Arsenal > Alineacion (fuera de partido). live-agent leer --lado local identifico rec=0x3956f5e; orden rec+4..35, cabecera +100..111 y bloques +112..624 coincidieron byte a byte con el club 0 de una copia descifrada del option file. En la pantalla se midio una prueba reversible: presion B en rec+280 paso a A al confirmar y volvio a B al restaurarla. Ajustes equipo mostro linea/presion/fuera/contraataque; Ajustes estrategia muestra Manual, Semi-automatico, A, B y copiar a A/B. Capturas en docs/reportes/FPRED/35_alineacion_screen.png, 43_ajustes_equipo.png y 47_estrategias.png. La ubicacion/codificacion de save tambien se comprobo para GAF 5 y FKC 42."
  }
 }
