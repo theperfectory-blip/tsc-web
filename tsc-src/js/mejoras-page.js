@@ -654,64 +654,332 @@ const FORMATION_COORDS = [
 ];
 let FORMATION_NAME = '4-1-2-3 compacto';
 let FORMACION_PUBLICADA = null; // formacion leida del save y publicada por la Tool (opcion B)
+let FORM_TACTICA = null, FORM_BLOQUE = 'principal', FORM_TACTICA_SLOT = 0;
+let FC3_COPIA_PENDIENTE = null;
+const FORM_TACTICA_KEY = () => _formationKey() + '_tactica';
+const FC3_FLECHAS = PES5_PLANTILLA.FLECHAS_ATAQUE;
+const FC3_ESTRATEGIAS = PES5_PLANTILLA.NOMBRES_ESTRATEGIA;
+let FORM_TACTICA_MODE = false;
 /* FC2: construye el parcial que viaja en un pedido. `publicada` es el documento
    pes5_plantillas (formacionCompleta + jugadores en orden de casilla); `editada`
    tiene la misma forma de formacionCompleta. Los lanzadores se convierten a
    registros para que sigan al jugador si cambia de casilla. */
-function armarTacticaPedido(publicada, editada){
+function armarTacticaPedido(publicada, editada) {
   const base = publicada && (publicada.formacionCompleta || publicada);
   if (!base || !editada) return null;
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const tactica = {};
   const bloques = {};
-  for (const nombre of ['principal', 'a', 'b']){
+  for (const nombre of ['principal', 'a', 'b']) {
     const antes = base.bloques && base.bloques[nombre];
     const despues = editada.bloques && editada.bloques[nombre];
     if (!antes || !despues) continue;
     const parcial = {};
-    const oldSlots = new Map((antes.slots || []).map(s => [s.slot, s]));
+    const slotsAntes = new Map((antes.slots || []).map(slot => [slot.slot, slot]));
     const nuevosSlots = [];
-    for (const slot of (despues.slots || [])){
-      const old = oldSlots.get(slot.slot);
-      if (!old) continue;
+    for (const slot of (despues.slots || [])) {
+      const slotAnterior = slotsAntes.get(slot.slot);
+      if (!slotAnterior) continue;
       const cambio = { slot: slot.slot };
-      let cambioSlot = false;
-      for (const campo of ['prof', 'lat', 'pos', 'posNombre', 'flechas', 'actitudDef']){
-        if (Object.prototype.hasOwnProperty.call(slot, campo) && !igual(old[campo], slot[campo])){
-          cambio[campo] = slot[campo]; cambioSlot = true;
+      let tieneCambios = false;
+      for (const campo of ['prof', 'lat', 'pos', 'posNombre', 'flechas', 'actitudDef']) {
+        const existeCampo = Object.prototype.hasOwnProperty.call(slot, campo);
+        if (existeCampo && !igual(slotAnterior[campo], slot[campo])) {
+          cambio[campo] = slot[campo];
+          tieneCambios = true;
         }
       }
-      if (cambioSlot) nuevosSlots.push(cambio);
+      if (tieneCambios) nuevosSlots.push(cambio);
     }
     if (nuevosSlots.length) parcial.slots = nuevosSlots;
-    for (const campo of ['sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra']){
-      if (Object.prototype.hasOwnProperty.call(despues, campo) && !igual(antes[campo], despues[campo])) parcial[campo] = despues[campo];
+    for (const campo of ['sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra']) {
+      const existeCampo = Object.prototype.hasOwnProperty.call(despues, campo);
+      if (existeCampo && !igual(antes[campo], despues[campo])) {
+        parcial[campo] = despues[campo];
+      }
     }
     if (Object.keys(parcial).length) bloques[nombre] = parcial;
   }
   if (Object.keys(bloques).length) tactica.bloques = bloques;
-  if (base.estrategia && editada.estrategia){
+  if (base.estrategia && editada.estrategia) {
     const estrategia = {};
-    if (Array.isArray(editada.estrategia.botones) && !igual(base.estrategia.botones, editada.estrategia.botones)) estrategia.botones = editada.estrategia.botones.slice();
-    if (Object.prototype.hasOwnProperty.call(editada.estrategia, 'modo') && !igual(base.estrategia.modo, editada.estrategia.modo)) estrategia.modo = editada.estrategia.modo;
+    const botonesEditados = editada.estrategia.botones;
+    if (Array.isArray(botonesEditados) && !igual(base.estrategia.botones, botonesEditados)) {
+      estrategia.botones = botonesEditados.slice();
+    }
+    const tieneModo = Object.prototype.hasOwnProperty.call(editada.estrategia, 'modo');
+    if (tieneModo && !igual(base.estrategia.modo, editada.estrategia.modo)) {
+      estrategia.modo = editada.estrategia.modo;
+    }
     if (Object.keys(estrategia).length) tactica.estrategia = estrategia;
   }
-  if (base.lanzadores && editada.lanzadores){
+  if (base.lanzadores && editada.lanzadores) {
     const lanzadores = {};
-    const roster = (publicada.jugadores || publicada.roster || []).slice().sort((a,b) => Number(a.slot ?? 999) - Number(b.slot ?? 999));
-    for (const campo of ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan']){
-      const indice = editada.lanzadores[campo];
-      if (!Object.prototype.hasOwnProperty.call(editada.lanzadores, campo) || igual(base.lanzadores[campo], indice)) continue;
-      const jugador = roster[indice];
-      const id = jugador && jugador.id;
-      const registro = Number.isInteger(jugador && jugador.registro) ? jugador.registro
-        : (typeof id === 'string' && /^r\d+$/.test(id) ? Number(id.slice(1)) : null);
-      if (registro == null) throw Object.assign(new Error(`No se pudo resolver el registro del lanzador ${campo}.`), { codigo: 'lanzador' });
-      lanzadores[campo] = registro;
+    const roster = (publicada.jugadores || publicada.roster || []).slice();
+    const registroDelValor = valor => {
+      if (valor == null || valor === '') return null;
+      const esId = typeof valor === 'string' && /^r\d+$/.test(valor);
+      const persona = esId
+        ? roster.find(jugador => jugador.id === valor)
+        : roster.find(jugador => Number(jugador.slot) === Number(valor));
+      if (persona) return PES5_PLANTILLA.registroDeId(persona.id);
+      const registro = PES5_PLANTILLA.registroDeId(valor);
+      return registro == null ? null : registro;
+    };
+    for (const campo of ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan']) {
+      const valorEditado = editada.lanzadores[campo];
+      if (!Object.prototype.hasOwnProperty.call(editada.lanzadores, campo)) continue;
+      const registroAntes = registroDelValor(base.lanzadores[campo]);
+      const registroDespues = registroDelValor(valorEditado);
+      if (registroAntes === registroDespues) continue;
+      if (registroDespues == null) {
+        throw Object.assign(
+          new Error(`No se pudo resolver el registro del lanzador ${campo}.`),
+          { codigo: 'lanzador' }
+        );
+      }
+      lanzadores[campo] = registroDespues;
     }
     if (Object.keys(lanzadores).length) tactica.lanzadores = lanzadores;
   }
   return Object.keys(tactica).length ? tactica : null;
+}
+function _fc3Guardar() {
+  try {
+    if (FORM_TACTICA) FORM_TACTICA.fc3Version = 2;
+    localStorage.setItem(FORM_TACTICA_KEY(), JSON.stringify(FORM_TACTICA));
+  } catch (error) {
+    console.warn('[formacion] No se pudo guardar la táctica local.', error);
+  }
+}
+
+function _fc3Recuperar(base) {
+  if (!base) return null;
+  try {
+    const guardada = JSON.parse(localStorage.getItem(FORM_TACTICA_KEY()) || 'null');
+    if (!guardada || !guardada.bloques) return JSON.parse(JSON.stringify(base));
+    if (guardada.fc3Version !== 2) {
+      const rosterOrdenado = PLAYERS.slice().sort((a, b) => Number(a.slot) - Number(b.slot));
+      for (const campo of ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan']) {
+        const indiceAntiguo = guardada.lanzadores && guardada.lanzadores[campo];
+        const valorPublicado = base.lanzadores && base.lanzadores[campo];
+        if (indiceAntiguo === valorPublicado) continue;
+        const jugadorAntiguo = Number.isInteger(indiceAntiguo) ? rosterOrdenado[indiceAntiguo] : null;
+        if (jugadorAntiguo) guardada.lanzadores[campo] = Number(jugadorAntiguo.slot);
+      }
+      guardada.fc3Version = 2;
+    }
+    return guardada;
+  } catch (error) {
+    return JSON.parse(JSON.stringify(base));
+  }
+}
+
+function _fc3NombreEnCasilla(slotIndex) {
+  const jugador = FORM.draft && FORM.draft[slotIndex];
+  return jugador && PLAYER_BY_ID[jugador.id] ? PLAYER_BY_ID[jugador.id].name : `Titular ${slotIndex + 1}`;
+}
+
+function _fc3SlotConfig(bloque, indice) {
+  if (!bloque || !Array.isArray(bloque.slots)) return null;
+  return bloque.slots.find((slot, posicion) =>
+    (Number.isInteger(Number(slot.slot)) ? Number(slot.slot) : posicion) === indice
+  ) || null;
+}
+
+function _fc3Render() {
+  const host = document.getElementById('ep-form-tactica');
+  if (!host) return;
+  const tactica = FORM_TACTICA;
+  if (!tactica || !tactica.bloques) {
+    host.innerHTML = '<p class="fv-hint">Disponible cuando el admin vuelva a publicar la plantilla.</p>';
+    return;
+  }
+  const bloque = tactica.bloques[FORM_BLOQUE];
+  if (!bloque) return;
+
+  const select = (label, key, valores, valor) => {
+    const opciones = valores.map((opcion, indice) => {
+      const seleccionado = Number(valor) === indice ? ' selected' : '';
+      return `<option value="${indice}"${seleccionado}>${escHtml(opcion)}</option>`;
+    }).join('');
+    return `<label class="fc3-field"><span>${escHtml(label)}</span><select class="fv-sel" data-onchange="fc3Select(this)" data-key="${escAttr(key)}">${opciones}</select></label>`;
+  };
+
+  const personas = PLAYERS.slice();
+  const opcionesPersonas = personas.map(persona =>
+    `<option value="${escAttr(persona.slot)}">${escHtml(persona.name)}</option>`
+  ).join('');
+  const roles = ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan'];
+  const posiciones = bloque.slots || [];
+  const opcionesTitular = posiciones.map((slot, indice) => {
+    const casilla = Number.isInteger(Number(slot.slot)) ? Number(slot.slot) : indice;
+    const seleccionado = casilla === FORM_TACTICA_SLOT ? ' selected' : '';
+    return `<option value="${casilla}"${seleccionado}>${escHtml(_fc3NombreEnCasilla(casilla))}</option>`;
+  }).join('');
+  let html = `<div class="fc3-toolbar">
+    <label>Alineación <select class="fv-sel" data-onchange="fc3Bloque(this.value)">
+      <option value="principal"${FORM_BLOQUE === 'principal' ? ' selected' : ''}>Principal</option>
+      <option value="a"${FORM_BLOQUE === 'a' ? ' selected' : ''}>A</option>
+      <option value="b"${FORM_BLOQUE === 'b' ? ' selected' : ''}>B</option>
+    </select></label>
+    <button type="button" class="fv-mi" data-onclick="fc3CambiarModo()" aria-pressed="${FORM_TACTICA_MODE}">${FORM_TACTICA_MODE ? 'Salir de Táctica' : 'Táctica en cancha'}</button>
+    <button type="button" class="fv-mi" data-onclick="fc3Copiar('a')">Copiar principal a A</button>
+    <button type="button" class="fv-mi" data-onclick="fc3Copiar('b')">Copiar principal a B</button>
+  </div>
+  <details class="fc3-section" open><summary>Jugador titular</summary>
+    <label class="fc3-field"><span>Casilla y jugador actual</span><select class="fv-sel" data-onchange="fc3Slot(this.value)">${opcionesTitular}</select></label>`;
+
+  const slot = _fc3SlotConfig(bloque, FORM_TACTICA_SLOT);
+  if (slot) {
+    const direcciones = FC3_FLECHAS.filter((_, indice) => slot.flechas && slot.flechas[indice]);
+    const compas = PES5_PLANTILLA.brujulaFlechasHTML(
+      direcciones, escHtml(_fc3NombreEnCasilla(FORM_TACTICA_SLOT).slice(0, 9)), 'fc3Flecha'
+    );
+    html += `${compas}${select('Actitud defensiva', 'actitudDef', ['Alta', 'Normal', 'Baja'], slot.actitudDef)}</details>`;
+  } else {
+    html += '</details>';
+  }
+
+  html += `<details class="fc3-section"><summary>Equipo · ${FORM_BLOQUE === 'principal' ? 'Principal' : FORM_BLOQUE.toUpperCase()}</summary>`;
+  html += select('Sistema defensivo', 'sistemaDef', ['Normal', 'Líbero', 'Defensa en línea'], bloque.sistemaDef);
+  if (Number(bloque.sistemaDef) === 1) {
+    const liberables = posiciones.slice(1).map((personaSlot, indice) =>
+      _fc3NombreEnCasilla(Number.isInteger(Number(personaSlot.slot)) ? Number(personaSlot.slot) : indice + 1)
+    );
+    html += select('Jugador líbero', 'liberoSlot', liberables, Math.max(0, Number(bloque.liberoSlot) - 1));
+  }
+  html += select('Nivel de ataque y defensa', 'nivel', ['Manual', 'Auto defensa', 'Normal', 'Auto ataque'], bloque.nivel);
+  html += select('Línea defensiva', 'linea', ['A', 'B', 'C'], bloque.linea);
+  html += select('Presión', 'presion', ['A', 'B', 'C'], bloque.presion);
+  html += select('Fuera de juego', 'fueraJuego', ['A', 'B', 'C'], bloque.fueraJuego);
+  html += `${select('Contraataque', 'contra', ['A', 'B', 'C'], bloque.contra)}</details>`;
+
+  const botones = tactica.estrategia && tactica.estrategia.botones || [0, 0, 0, 0];
+  const nombresBoton = Number(tactica.estrategia && tactica.estrategia.modo) === 1
+    ? ['L2', 'Auto 1', 'Auto 2', 'Auto 3']
+    : ['Cuadrado', 'Triángulo', 'Círculo', 'Equis'];
+  html += `<details class="fc3-section"><summary>Estrategias de botones</summary>`;
+  html += select('Modo', 'modo', ['Manual', 'Semiautomático'], tactica.estrategia && tactica.estrategia.modo || 0);
+  html += botones.map((valor, indice) => select(`Botón ${nombresBoton[indice]}`, `boton:${indice}`, FC3_ESTRATEGIAS, valor)).join('');
+  html += '</details>';
+  html += '<details class="fc3-section"><summary>Lanzadores y capitán</summary>';
+  html += roles.map(clave => {
+    const etiqueta = PES5_PLANTILLA.etiquetaCampoTactica(clave);
+    return `<label class="fc3-field"><span>${etiqueta}</span><select class="fv-sel" data-onchange="fc3Role(this)" data-key="${clave}">${opcionesPersonas}</select></label>`;
+  }).join('');
+  html += '</details>';
+  host.innerHTML = html;
+  host.querySelectorAll('select[data-key]').forEach(elemento => {
+    if (roles.includes(elemento.dataset.key)) {
+      const valor = tactica.lanzadores && tactica.lanzadores[elemento.dataset.key];
+      elemento.value = valor == null ? '' : String(valor);
+    }
+  });
+}
+
+function fc3Bloque(valor) {
+  if (!['principal', 'a', 'b'].includes(valor)) return;
+  FORM_BLOQUE = valor;
+  _fc3Render();
+}
+
+function fc3Slot(valor) {
+  const indice = Number(valor);
+  if (!Number.isInteger(indice) || indice < 0) return;
+  FORM_TACTICA_SLOT = indice;
+  if (FORM_TACTICA_MODE) FORM.sel = indice;
+  _fc3Render();
+  if (FORM_TACTICA_MODE) renderFormationModal();
+}
+
+function fc3CambiarModo() {
+  FORM_TACTICA_MODE = !FORM_TACTICA_MODE;
+  if (FORM_TACTICA_MODE) {
+    FORM_TACTICA_SLOT = Math.max(0, FORM.sel);
+  }
+  _fc3Render();
+  renderFormationModal();
+}
+
+function fc3Flecha(elemento) {
+  const direccion = elemento && elemento.dataset.dir;
+  const indice = FC3_FLECHAS.indexOf(direccion);
+  const bloque = FORM_TACTICA && FORM_TACTICA.bloques && FORM_TACTICA.bloques[FORM_BLOQUE];
+  const slot = _fc3SlotConfig(bloque, FORM_TACTICA_SLOT);
+  if (indice < 0 || !slot) return;
+  slot.flechas = slot.flechas || Array(8).fill(0);
+  slot.flechas[indice] = slot.flechas[indice] ? 0 : 1;
+  _fc3Guardar();
+  _fc3Render();
+  renderFormationModal();
+}
+
+function fc3Select(elemento) {
+  const clave = elemento.dataset.key;
+  const valor = Number(elemento.value);
+  const bloque = FORM_TACTICA && FORM_TACTICA.bloques && FORM_TACTICA.bloques[FORM_BLOQUE];
+  if (clave === 'modo') {
+    FORM_TACTICA.estrategia.modo = valor;
+  } else if (clave.startsWith('boton:')) {
+    FORM_TACTICA.estrategia.botones[Number(clave.split(':')[1])] = valor;
+  } else if (bloque) {
+    if (clave === 'actitudDef') {
+      const slot = _fc3SlotConfig(bloque, FORM_TACTICA_SLOT);
+      if (slot) slot.actitudDef = valor;
+    } else if (clave === 'liberoSlot') {
+      bloque.liberoSlot = valor + 1;
+    } else {
+      bloque[clave] = valor;
+    }
+  }
+  _fc3Guardar();
+  _fc3Render();
+}
+
+function fc3Role(elemento) {
+  const clave = elemento.dataset.key;
+  const indicePlantilla = elemento.value === '' ? null : Number(elemento.value);
+  if (indicePlantilla != null && (!Number.isInteger(indicePlantilla) || indicePlantilla < 0 || indicePlantilla > 31)) return;
+  FORM_TACTICA.lanzadores[clave] = indicePlantilla;
+  _fc3Guardar();
+}
+
+function fc3Copiar(destino) {
+  if ((destino !== 'a' && destino !== 'b') || !FORM_TACTICA
+      || !FORM_TACTICA.bloques.principal || !FORM_TACTICA.bloques[destino]) return;
+  const wrap = document.getElementById('ep-confirm-wrap');
+  if (!wrap) return;
+  FC3_COPIA_PENDIENTE = destino;
+  wrap.innerHTML = `
+  <div class="ep-overlay ep-overlay-sheet" data-onclick="closeIfBackdrop(event,fc3CancelarCopiar)">
+    <section class="ep-sheet" role="alertdialog" aria-modal="true" aria-labelledby="ep-fc3-copiar-tit">
+      <div class="ep-grab" aria-hidden="true"></div>
+      <div class="ep-sheet-hd">
+        <h2 id="ep-fc3-copiar-tit">Copiar alineación</h2>
+        <span>Se reemplazará el bloque ${destino.toUpperCase()} con la alineación principal.</span>
+      </div>
+      <div class="ep-sheet-act">
+        <button type="button" class="ep-btn" data-onclick="fc3CancelarCopiar()">Cancelar</button>
+        <button type="button" class="ep-btn primary" data-onclick="fc3ConfirmarCopiar('${destino}')">Copiar a ${destino.toUpperCase()}</button>
+      </div>
+    </section>
+  </div>`;
+  _syncScrollLock();
+}
+function fc3CancelarCopiar() {
+  FC3_COPIA_PENDIENTE = null;
+  const wrap = document.getElementById('ep-confirm-wrap');
+  if (wrap) wrap.innerHTML = '';
+  _syncScrollLock();
+}
+function fc3ConfirmarCopiar(destino) {
+  if (FC3_COPIA_PENDIENTE !== destino || !FORM_TACTICA) return;
+  fc3CancelarCopiar();
+  FORM_TACTICA = PES5_PLANTILLA.copiarBloque(FORM_TACTICA, 'principal', destino);
+  _fc3Guardar();
+  _fc3Render();
+  renderFormationModal();
 }
 function _formationKey(){ return 'tsc_ep_formation_' + (EQUIPO_TSC?.id ?? AUTH?.teamId ?? 'x'); }
 
@@ -1219,7 +1487,7 @@ async function cargarPlantillaReal(teamId, pes5ClubActual){
   const equipo = snap.data();
   PLAYERS = (equipo.jugadores || []).map(j => jugadorDesdePlantillaReal(j, equipo));
   PLAYER_BY_ID = Object.fromEntries(PLAYERS.map(p=>[p.id,p]));
-  FORMACION_PUBLICADA = equipo.formacion || null;
+  FORMACION_PUBLICADA = equipo.formacion ? { ...equipo.formacion, formacionCompleta: equipo.formacionCompleta || null, jugadores: equipo.jugadores || [] } : null;
   return PLAYERS.length > 0;
 }
 
@@ -3286,9 +3554,10 @@ async function openAuditModal(tab){
   };
   _renderAuditModal();
 }
-/* La ventana se cierra con X, tocando fuera o con Esc. */
+/* Los diálogos propios se cierran con X, tocando fuera o con Esc. */
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape') return;
+  if (FC3_COPIA_PENDIENTE != null) { fc3CancelarCopiar(); return; }
   const wrap = document.getElementById('ep-audit-wrap');
   if (wrap && wrap.innerHTML) closeAuditModal();
 });
@@ -3389,6 +3658,9 @@ function openFormationModal(){
   FORMATION = formacionVigente();
   FORMATION_NAME = (FORMACION_PUBLICADA && FORMACION_PUBLICADA.nombre) || FORMATION_NAME;
   FORM.draft = JSON.parse(JSON.stringify(FORMATION));
+  FORM_TACTICA = _fc3Recuperar(FORMACION_PUBLICADA?.formacionCompleta || null);
+  FORM_BLOQUE = 'principal'; FORM_TACTICA_SLOT = 0;
+  FORM_TACTICA_MODE = false;
   // Si la formacion publicada es vieja y no trae posiciones, se completan
   // con la primera opcion valida de cada bloque (asi las reglas tienen datos).
   completarPosiciones();
@@ -3453,6 +3725,7 @@ function _montarModalCancha(){
             </div>
           </div>
           <div class="ep-form-bench" id="ep-form-bench" role="group" aria-label="Banca y reservas"></div>
+          <section class="fc3-editor" id="ep-form-tactica" aria-label="Táctica de la formación"></section>
           <div class="ep-form-stats" id="ep-form-stats" hidden></div>
         </div>
       </div>
@@ -3467,6 +3740,7 @@ function _montarModalCancha(){
     <div class="ep-form-help" id="ep-form-help"></div>
   </div>`;
   renderFormationModal();
+  _fc3Render();
   _engancharArrastreCampo();
   _formObservarAlto();
 }
@@ -3842,6 +4116,14 @@ function _formPointerDown(e){
   });
   if (mejor < 0 || mejorDist > FORM_RADIO_TOQUE) return; // toque lejos de los puntos: no hace nada
   // FORM-2: el toque decide (seleccionar, intercambiar o entrar). Si cambio la formacion, no hay arrastre.
+  if (FORM_TACTICA_MODE) {
+    FORM.sel = mejor;
+    FORM_TACTICA_SLOT = mejor;
+    FORM.verId = null;
+    _fc3Render();
+    renderFormationModal();
+    return;
+  }
   if (formacionTocarTitular(mejor)) return;
   // INTEG: si ese toque abrio el panel de comparacion, el gesto termina aca (no hay arrastre).
   if (FORM_CMP) return;
@@ -3901,6 +4183,8 @@ function _engancharArrastreCampo(){
 function renderFormationModal(){
   const wrap = document.getElementById('ep-pitch-wrap');
   if(!wrap.innerHTML) return;
+  const cancha = _canchaEditor('#ep-pitch-field');
+  const diametroPunto = cancha ? Math.max(8, Math.round(cancha.clientWidth * .034)) : 12;
   const dots = FORM.draft.map((slot,i)=>{
     const pl = PLAYER_BY_ID[slot.id];
     const xPct = pitchPctX(slot.x, slot.y);
@@ -3908,9 +4192,15 @@ function renderFormationModal(){
     const isSel = i===FORM.sel;
     const label = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
     const arrastrando = FORM_DRAG && FORM_DRAG.activo && FORM_DRAG.idx === i && !isKeeperSlot(slot);
-    return `<div class="ep-pitch-dot ${isSel?'me':''} ${isKeeperSlot(slot)?'gk':''} ${arrastrando?'dragging':''} ${FORM_FLASH===slot.id?'flash':''}"
-      style="left:${xPct}%;top:${yPct}%;" title="${escHtml(pl.name)}">
-      ${isSel?`<span class="ep-pitch-tag">${label}</span>`:''}
+    const tacticaBloque = FORM_TACTICA && FORM_TACTICA.bloques && FORM_TACTICA.bloques[FORM_BLOQUE];
+    const tacticaSlot = _fc3SlotConfig(tacticaBloque, i);
+    const flechas = tacticaSlot && tacticaSlot.flechas || [];
+    const flechasHTML = flechas.map((activa, indice) => activa
+      ? PES5_PLANTILLA.flechaAtaqueHTML(FC3_FLECHAS[indice], true)
+      : '').join('');
+    return `<div class="ep-pitch-dot ${isSel?'me':''} ${isKeeperSlot(slot)?'gk':''} ${arrastrando?'dragging':''} ${FORM_FLASH===slot.id?'flash':''} ${FORM_TACTICA_MODE?'tactica-mode':''}"
+      style="left:${xPct}%;top:${yPct}%;--fv-diam:${diametroPunto}px;" title="${escHtml(pl.name)}">
+      ${flechasHTML}${isSel?`<span class="ep-pitch-tag">${escHtml(label)}</span>`:''}
     </div>`;
   }).join('');
   const contPuntos = _canchaEditor('#ep-pitch-dots');
@@ -3954,6 +4244,8 @@ function renderFormationModal(){
       posCont.innerHTML = ''; // arquero: no tiene zona de posicion
     }
   }
+
+  _fc3Render();
 
   const slot = FORM.draft[FORM.sel];
   const pl = PLAYER_BY_ID[slot.id];
@@ -4363,6 +4655,10 @@ function resetFormationDraft(){
   const base = formacionVigente();
   if (!base){ closeFormationModal(); _avisarFormacionNoDisponible(); return; }
   FORM.draft = JSON.parse(JSON.stringify(base));
+  FORM_TACTICA = _fc3Recuperar(FORMACION_PUBLICADA?.formacionCompleta || null);
+  FORM_BLOQUE = 'principal'; FORM_TACTICA_SLOT = 0;
+  FORM_TACTICA_MODE = false;
+  try { localStorage.removeItem(FORM_TACTICA_KEY()); } catch(e){}
   FORM.bancaOrden = _rosterVigente().slice(11); FORM.bancaPares = []; FORM.banca = null; FORM.armado = false;
   FORM.verId = null;   // CMP3: restablecer también quita la ficha
   completarPosiciones();
@@ -4378,6 +4674,66 @@ function _nombreFormacionDraft(draft){
     if (s && Number.isFinite(s.x)) cuenta[pitchThird(s.x)]++;
   }
   return `${cuenta.def}-${cuenta.mid}-${cuenta.att}`;
+}
+function armarLineasTacticaPedido(tactica, publicada, editada, borrador) {
+  if (!tactica) return [];
+  const lineas = [];
+  const valoresBloque = ['sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra'];
+  for (const [claveBloque, cambios] of Object.entries(tactica.bloques || {})) {
+    const nombreBloque = claveBloque === 'principal' ? 'Principal' : claveBloque.toUpperCase();
+    for (const campo of valoresBloque) {
+      if (!Object.prototype.hasOwnProperty.call(cambios, campo)) continue;
+      lineas.push({
+        label: `${PES5_PLANTILLA.etiquetaCampoTactica(campo)} · ${nombreBloque}`,
+        from: '',
+        to: PES5_PLANTILLA.etiquetaValorTactica(campo, cambios[campo]),
+      });
+    }
+    for (const cambioSlot of cambios.slots || []) {
+      const indice = Number(cambioSlot.slot);
+      const jugadorDraft = borrador && borrador[indice];
+      const jugador = jugadorDraft && PLAYER_BY_ID[jugadorDraft.id];
+      const nombre = jugador ? jugador.name : `Titular ${indice + 1}`;
+      if (Object.prototype.hasOwnProperty.call(cambioSlot, 'flechas')) {
+        const activas = (cambioSlot.flechas || []).map((activa, i) => activa
+          ? PES5_PLANTILLA.TEXTO_FLECHA[FC3_FLECHAS[i]]
+          : '').filter(Boolean);
+        lineas.push({
+          label: `${PES5_PLANTILLA.etiquetaCampoTactica('flechasAtaque')} · ${nombre}`,
+          from: '', to: activas.length ? activas.join(', ') : 'Sin flechas',
+        });
+      }
+      if (Object.prototype.hasOwnProperty.call(cambioSlot, 'actitudDef')) {
+        lineas.push({
+          label: `${PES5_PLANTILLA.etiquetaCampoTactica('actitudDef')} · ${nombre}`,
+          from: '', to: PES5_PLANTILLA.etiquetaValorTactica('actitudDef', cambioSlot.actitudDef),
+        });
+      }
+    }
+  }
+  if (tactica.estrategia) {
+    if (Object.prototype.hasOwnProperty.call(tactica.estrategia, 'modo')) {
+      lineas.push({
+        label: PES5_PLANTILLA.etiquetaCampoTactica('modo'), from: '',
+        to: PES5_PLANTILLA.etiquetaValorTactica('modo', tactica.estrategia.modo),
+      });
+    }
+    if (Array.isArray(tactica.estrategia.botones)) {
+      const etiquetas = tactica.estrategia.botones.map(codigo => FC3_ESTRATEGIAS[codigo] || 'Sin estrategia');
+      lineas.push({
+        label: PES5_PLANTILLA.etiquetaCampoTactica('estrategiasBotones'),
+        from: '', to: etiquetas.join(' · '),
+      });
+    }
+  }
+  for (const [campo, registro] of Object.entries(tactica.lanzadores || {})) {
+    const jugador = PLAYERS.find(persona => PES5_PLANTILLA.registroDeId(persona.id) === Number(registro));
+    lineas.push({
+      label: PES5_PLANTILLA.etiquetaCampoTactica(campo), from: '',
+      to: jugador ? jugador.name : 'Jugador actualizado',
+    });
+  }
+  return lineas;
 }
 /* Opcion B: el presidente manda la formacion como pedido y la Tool la
    escribe en el save. No cuesta YunaCoins. */
@@ -4405,6 +4761,10 @@ async function confirmFormation(tactica){
   const lineasBanca = FORM.bancaPares.map(([a, b]) => ({ label: 'Banca', from: '', to: `${PLAYER_BY_ID[a].name} ↔ ${PLAYER_BY_ID[b].name}` }));
   const lineasPedido = [...(titularesCambian ? _lineasFormacion(base, FORMATION, nombre) : []), ...lineasBanca];
   const bancaSwaps = FORM.bancaPares.flatMap(([a, b]) => [PES5_PLANTILLA.registroDeId(a), PES5_PLANTILLA.registroDeId(b)]);
+  tactica = tactica || armarTacticaPedido(FORMACION_PUBLICADA, FORM_TACTICA);
+  const tacticaLineas = armarLineasTacticaPedido(tactica, FORMACION_PUBLICADA, FORM_TACTICA, FORMATION);
+  lineasPedido.push(...tacticaLineas);
+  if(!titularesCambian && !lineasBanca.length && !tactica){showMiniToast('No hay cambios para enviar.');return;}
   const extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
   try {
     await firebase.firestore().collection('pedidos_pes5').add({
@@ -4424,6 +4784,7 @@ async function confirmFormation(tactica){
       ...extraBanca,
     });
     FORMATION_NAME = nombre;
+    try { localStorage.removeItem(FORM_TACTICA_KEY()); } catch(e){}
     // presentacion: la formacion recien enviada ya cuenta como pendiente (aviso y globito)
     APP.pendientes.push({ _id: 'local-' + Date.now(), tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...(tactica ? { tactica } : {}), ...extraBanca });
     renderPending();
@@ -5429,6 +5790,16 @@ window.closeIfBackdrop = closeIfBackdrop;
 window.commitChanges = commitChanges;
 window.confirmFormation = confirmFormation;
 window.armarTacticaPedido = armarTacticaPedido;
+window.armarLineasTacticaPedido = armarLineasTacticaPedido;
+window.fc3Bloque = fc3Bloque;
+window.fc3Slot = fc3Slot;
+window.fc3Flecha = fc3Flecha;
+window.fc3CambiarModo = fc3CambiarModo;
+window.fc3Select = fc3Select;
+window.fc3Role = fc3Role;
+window.fc3Copiar = fc3Copiar;
+window.fc3CancelarCopiar = fc3CancelarCopiar;
+window.fc3ConfirmarCopiar = fc3ConfirmarCopiar;
 window.confirmarSolicitarEmparejar = confirmarSolicitarEmparejar;
 window.cycleFormationPlayer = cycleFormationPlayer;
 window.discardChanges = discardChanges;

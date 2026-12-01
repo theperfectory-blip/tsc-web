@@ -2692,8 +2692,6 @@ function _ptLineasDetalle(p){
       }
     } catch (_){}
     const labelsBloque = { principal: 'Principal', a: 'A', b: 'B' };
-    const etiquetaValor = (campo, v) => campo === 'presion' || campo === 'linea' || campo === 'fueraJuego' || campo === 'contra'
-      ? ['A', 'B', 'C'][v] || String(v) : String(v);
     for (const [clave, b] of Object.entries(p.tactica.bloques || {})){
       const bloque = labelsBloque[clave] || clave;
       for (const s of b.slots || []){
@@ -2706,10 +2704,10 @@ function _ptLineasDetalle(p){
       }
       for (const campo of ['linea', 'presion', 'fueraJuego', 'contra', 'sistemaDef', 'liberoSlot', 'nivel']){
         if (!Object.prototype.hasOwnProperty.call(b, campo)) continue;
-        const label = ({ linea:'Línea', presion:'Presión', fueraJuego:'Fuera de juego', contra:'Contraataque', sistemaDef:'Sistema defensivo', liberoSlot:'Líbero', nivel:'Nivel ataque/defensa' })[campo];
+        const label = PES5_PLANTILLA.etiquetaCampoTactica(campo);
         const antes = tacticaActual && tacticaActual.bloques && tacticaActual.bloques[clave]
           ? tacticaActual.bloques[clave][campo] : null;
-        push(label, antes == null ? '' : etiquetaValor(campo, antes), etiquetaValor(campo, b[campo]));
+        push(label, antes == null ? '' : PES5_PLANTILLA.etiquetaValorTactica(campo, antes), PES5_PLANTILLA.etiquetaValorTactica(campo, b[campo]));
       }
     }
     const estrategia = p.tactica.estrategia || {};
@@ -2717,18 +2715,22 @@ function _ptLineasDetalle(p){
       const antes = tacticaActual && tacticaActual.estrategia && tacticaActual.estrategia.botones
         ? tacticaActual.estrategia.botones[i] : null;
       if (antes != null && antes === v) return;
-      push(`Estrategia ${i + 1}`, antes == null ? '' : 'Código ' + antes, 'Código ' + v);
+      const nombres = PES5_PLANTILLA.NOMBRES_ESTRATEGIA;
+      push(`Estrategia ${i + 1}`, antes == null ? '' : nombres[antes] || 'Código ' + antes, nombres[v] || 'Código ' + v);
     });
     if (estrategia.modo != null){
       const antes = tacticaActual && tacticaActual.estrategia ? tacticaActual.estrategia.modo : null;
       if (antes == null || antes !== estrategia.modo)
-        push('Modo de estrategia', antes == null ? '' : antes === 0 ? 'Manual' : 'Semiautomático', estrategia.modo === 0 ? 'Manual' : 'Semiautomático');
+        push(PES5_PLANTILLA.etiquetaCampoTactica('modo'),
+          antes == null ? '' : PES5_PLANTILLA.etiquetaValorTactica('modo', antes),
+          PES5_PLANTILLA.etiquetaValorTactica('modo', estrategia.modo));
     }
-    const roles = { cornerIzq:'Córner izquierdo', cornerDer:'Córner derecho', tlLargo:'Tiro libre largo', tlCorto:'Tiro libre corto', penal:'Penal', capitan:'Capitán' };
-    for (const [campo, reg] of Object.entries(p.tactica.lanzadores || {})) if (roles[campo]){
+    for (const [campo, reg] of Object.entries(p.tactica.lanzadores || {})) {
+      const etiqueta = PES5_PLANTILLA.etiquetaCampoTactica(campo);
+      if (etiqueta === campo) continue;
       const indiceAnterior = tacticaActual && tacticaActual.lanzadores ? tacticaActual.lanzadores[campo] : null;
       const registroAnterior = Number.isInteger(indiceAnterior) ? rosterActual[indiceAnterior] : null;
-      push(roles[campo], registroAnterior == null ? '' : nombreRegistro(registroAnterior), nombreRegistro(reg));
+      push(etiqueta, registroAnterior == null ? '' : nombreRegistro(registroAnterior), nombreRegistro(reg));
     }
   }
   return out;

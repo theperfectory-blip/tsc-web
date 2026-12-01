@@ -510,11 +510,7 @@ const PES5_EDITOR = (() => {
     return rec;
   }
   function copiarBloque(datos, origen, destino) {
-    if (origen !== 'principal' || (destino !== 'a' && destino !== 'b')) throw _errorFormacion('bloque', 'Solo se puede copiar principal a A o B.');
-    if (!datos || !datos.bloques || !datos.bloques[origen] || !datos.bloques[destino]) throw _errorFormacion('bloque', 'No existen los bloques para copiar.');
-    const copia = JSON.parse(JSON.stringify(datos));
-    copia.bloques[destino] = JSON.parse(JSON.stringify(copia.bloques[origen]));
-    return copia;
+    return PES5_PLANTILLA.copiarBloque(datos, origen, destino);
   }
   function escribirFormacionEquipo(bytes, indiceEquipo, slots) {
     const codigos = _codigosEquipo(bytes, indiceEquipo);

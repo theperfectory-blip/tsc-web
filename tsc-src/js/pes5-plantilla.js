@@ -22,6 +22,110 @@
   }
 })(typeof self !== 'undefined' ? self : this, function () {
 
+  /* Orden fijo de los ocho bytes del option file. Mantenerlo compartido con
+     la brújula de En vivo y el editor de la formación predeterminada. */
+  const FLECHAS_ATAQUE = Object.freeze(['izq', 'arriba-izq', 'arriba', 'arriba-dcha', 'dcha', 'abajo-dcha', 'abajo', 'abajo-izq']);
+  const NOMBRES_ESTRATEGIA = Object.freeze(['Sin estrategia','Normal','Ataque centro','Ataque drcha','Ataque izqda','Atq. lado opuesto','Cambio banda','Desborde DC','Zona presión','Contraataque','Fuera de juego','Alineación A','Alineación B']);
+  const CAMPOS_TACTICA = Object.freeze({
+    sistemaDef: 'Sistema defensivo', liberoSlot: 'Líbero', nivel: 'Nivel ataque/defensa',
+    linea: 'Línea', presion: 'Presión', fueraJuego: 'Fuera de juego', contra: 'Contraataque',
+    actitudDef: 'Actitud defensiva', modo: 'Modo de estrategia',
+    flechasAtaque: 'Flechas de ataque', estrategiasBotones: 'Estrategias de botones',
+    cornerIzq: 'Córner izquierdo', cornerDer: 'Córner derecho', tlLargo: 'Tiro libre largo',
+    tlCorto: 'Tiro libre corto', penal: 'Penal', capitan: 'Capitán',
+  });
+  const VALORES_TACTICA = Object.freeze({
+    sistemaDef: ['Normal', 'Líbero', 'Defensa en línea'],
+    nivel: ['Manual', 'Auto defensa', 'Normal', 'Auto ataque'],
+    linea: ['A', 'B', 'C'], presion: ['A', 'B', 'C'],
+    fueraJuego: ['A', 'B', 'C'], contra: ['A', 'B', 'C'],
+    actitudDef: ['Alta', 'Normal', 'Baja'], modo: ['Manual', 'Semiautomático'],
+  });
+  const TEXTO_FLECHA = Object.freeze({
+    izq: 'izquierda', 'arriba-izq': 'arriba izquierda', arriba: 'arriba',
+    'arriba-dcha': 'arriba derecha', dcha: 'derecha',
+    'abajo-dcha': 'abajo derecha', abajo: 'abajo', 'abajo-izq': 'abajo izquierda',
+  });
+  const BRUJULA_FLECHAS = Object.freeze([
+    Object.freeze(['arriba-izq', 'M17 17 7 7M7 16V7h9']),
+    Object.freeze(['arriba', 'M12 19V5M5 12l7-7 7 7']),
+    Object.freeze(['arriba-dcha', 'M7 17 17 7M8 7h9v9']),
+    Object.freeze(['izq', 'M19 12H5M12 19l-7-7 7-7']),
+    null,
+    Object.freeze(['dcha', 'M5 12h14M12 5l7 7-7 7']),
+    Object.freeze(['abajo-izq', 'M17 7 7 17M16 17H7V8']),
+    Object.freeze(['abajo', 'M12 5v14M19 12l-7 7-7-7']),
+    Object.freeze(['abajo-dcha', 'M7 7l10 10M17 8v9H8']),
+  ]);
+
+  function etiquetaCampoTactica(campo) {
+    return CAMPOS_TACTICA[campo] || campo;
+  }
+
+  function etiquetaValorTactica(campo, valor) {
+    const valores = VALORES_TACTICA[campo];
+    return valores && valores[valor] != null ? valores[valor] : String(valor == null ? '' : valor);
+  }
+
+  /* Copia un bloque de formación sin mutar la entrada. Se comparte entre la
+     página del presidente y el editor del save para mantener una sola lógica. */
+  function copiarBloque(datos, origen, destino) {
+    const error = (mensaje) => {
+      const e = new Error(mensaje);
+      e.codigo = 'bloque';
+      return e;
+    };
+    if (origen !== 'principal' || (destino !== 'a' && destino !== 'b')) {
+      throw error('Solo se puede copiar principal a A o B.');
+    }
+    if (!datos || !datos.bloques || !datos.bloques[origen] || !datos.bloques[destino]) {
+      throw error('No existen los bloques para copiar.');
+    }
+    const copia = JSON.parse(JSON.stringify(datos));
+    copia.bloques[destino] = JSON.parse(JSON.stringify(copia.bloques[origen]));
+    return copia;
+  }
+
+  function brujulaFlechasHTML(direcciones, centro, handler) {
+    const activas = new Set(direcciones || []);
+    const accion = handler === 'fc3Flecha'
+      ? 'data-onclick="fc3Flecha(this)"'
+      : 'data-onclick="fvFlecha(this)"';
+    // `centro` lo pasan escHtml/esc desde cada vista; no se duplica el escape aquí.
+    return '<div class="fv-compass" role="group" aria-label="Flechas de ataque">'
+      + BRUJULA_FLECHAS.map(d => {
+        if (!d) return '<span class="fv-centro">' + (centro || '') + '</span>';
+        const on = activas.has(d[0]);
+        return '<button type="button" class="' + (on ? 'on' : '') + '" ' + accion
+          + ' data-dir="' + d[0] + '" aria-pressed="' + on + '" aria-label="Flecha '
+          + TEXTO_FLECHA[d[0]] + '"><svg viewBox="0 0 24 24"><path d="' + d[1]
+          + '"/></svg></button>';
+      }).join('') + '</div>';
+  }
+
+  function flechaAtaqueHTML(direccion, vertical) {
+    const vector = {
+      izq: [-1, 0], 'arriba-izq': [-1, -1], arriba: [0, -1],
+      'arriba-dcha': [1, -1], dcha: [1, 0], 'abajo-dcha': [1, 1],
+      abajo: [0, 1], 'abajo-izq': [-1, 1],
+    }[direccion];
+    if (!vector) return '';
+    const dx = vertical ? vector[0] : -vector[1];
+    const dy = vertical ? vector[1] : vector[0];
+    return flechaVectorHTML(dx, dy, '#FFFFFF', 1.45);
+  }
+
+  function flechaVectorHTML(dx, dy, color, diametros) {
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const largo = Math.max(0.9, Number(diametros) || 1.45);
+    const ancho = Math.round(largo / 1.15 * 100);
+    const cabeza = Math.min(48, Math.round(ancho * 0.55));
+    const codo = ancho - cabeza;
+    const path = 'M2 32H' + codo + 'V0L' + (ancho - 1) + ' 50L' + codo + ' 100V68H2Z';
+    return '<svg class="fc3-pitch-arrow" viewBox="0 0 ' + ancho + ' 100" aria-hidden="true" focusable="false"'
+      + ' style="color:' + color + ';--fv-ang:' + angle + 'deg;--fv-d:' + largo + '"><path d="' + path + '"></path></svg>';
+  }
+
   const STAT_MAP = { atk:'Ataque', def:'Defensa', equ:'Equilibrio', res:'Resistencia', vm:'Vel. maxima',
     ace:'Aceleracion', rsp:'Respuesta', agi:'Agilidad', pcd:'Prec. conduccion', vcd:'Vel. conduccion',
     ppc:'Prec. pase corto', vpc:'Vel. pase corto', ppl:'Prec. pase largo', vpl:'Vel. pase largo',
@@ -459,6 +563,18 @@
   }
 
   return {
+    FLECHAS_ATAQUE,
+    NOMBRES_ESTRATEGIA,
+    CAMPOS_TACTICA,
+    VALORES_TACTICA,
+    etiquetaCampoTactica,
+    etiquetaValorTactica,
+    copiarBloque,
+    BRUJULA_FLECHAS,
+    TEXTO_FLECHA,
+    brujulaFlechasHTML,
+    flechaAtaqueHTML,
+    flechaVectorHTML,
     publicadoConAplicados: publicadoConAplicados,
     jugadorReglasDeEditor: jugadorReglasDeEditor,
     pedidosEnOrdenDeCreacion: pedidosEnOrdenDeCreacion,

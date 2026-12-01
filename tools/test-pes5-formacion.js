@@ -6,9 +6,11 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), cp = requi
 const JS_DIR = path.join(__dirname, '..', 'tsc-src', 'js');
 
 function cargarPES5_EDITOR() {
+  const plantillaSrc = fs.readFileSync(path.join(JS_DIR, 'pes5-plantilla.js'), 'utf8');
   const src = fs.readFileSync(path.join(JS_DIR, 'pes5-editor.js'), 'utf8');
   const sandbox = { console, TextDecoder, fetch: async url => ({ json: async () => JSON.parse(fs.readFileSync(path.join(JS_DIR, 'pes5', path.basename(url)), 'utf8')) }) };
   vm.createContext(sandbox);
+  vm.runInContext(plantillaSrc, sandbox, { filename: 'pes5-plantilla.js' });
   vm.runInContext(src + '\nthis.__PES5_EDITOR__ = PES5_EDITOR;', sandbox, { filename: 'pes5-editor.js' });
   return sandbox.__PES5_EDITOR__;
 }
@@ -343,6 +345,9 @@ let bufferCompleto;
   copiaA.bloques.a.slots[0].prof = 1;
   assert(copiaA !== ida && copiaA.bloques.a !== ida.bloques.a && copiaA.bloques.a.slots[0].prof === 1
     && ida.bloques.principal.slots[0].prof === 20 && ida.bloques.a.slots[0].prof === 20, 'FC1 · copiarBloque es puro, profundo, y copia principal a A');
+  const eCopia = lanza(() => ED.copiarBloque(ida, 'a', 'b'));
+  assert(eCopia && eCopia.codigo === 'bloque' && eCopia.message === 'Solo se puede copiar principal a A o B.',
+    'FC3C · copiarBloque conserva el código y mensaje de validación de FC1');
 }
 
 // Si hay una copia local (ignorada por Git), contrastar los tres clubes de FPRED y el round-trip real.

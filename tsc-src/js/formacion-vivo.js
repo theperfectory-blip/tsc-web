@@ -45,17 +45,10 @@ const SVG_COND = [
 ];
 /* Las 8 flechas de ataque, en el orden de los bytes del juego
    (←, ↖, ↑, ↗, →, ↘, ↓, ↙). El índice es el bit de `flechasAtaque`. */
-const FLECHAS = ['izq', 'arriba-izq', 'arriba', 'arriba-dcha', 'dcha', 'abajo-dcha', 'abajo', 'abajo-izq'];
-const FLECHA_TXT = {
-  'izq': 'izquierda', 'arriba-izq': 'arriba izquierda', 'arriba': 'arriba', 'arriba-dcha': 'arriba derecha',
-  'dcha': 'derecha', 'abajo-dcha': 'abajo derecha', 'abajo': 'abajo', 'abajo-izq': 'abajo izquierda',
-};
+const FLECHAS = PES5_PLANTILLA.FLECHAS_ATAQUE;
+const FLECHA_TXT = PES5_PLANTILLA.TEXTO_FLECHA;
 /* Brújula de Config. individual: 3x3 (el centro es el nombre del jugador). */
-const BRUJULA = [
-  ['arriba-izq', 'M17 17 7 7M7 16V7h9'], ['arriba', 'M12 19V5M5 12l7-7 7 7'], ['arriba-dcha', 'M7 17 17 7M8 7h9v9'],
-  ['izq', 'M19 12H5M12 19l-7-7 7-7'], null, ['dcha', 'M5 12h14M12 5l7 7-7 7'],
-  ['abajo-izq', 'M17 7 7 17M16 17H7V8'], ['abajo', 'M12 5v14M19 12l-7 7-7-7'], ['abajo-dcha', 'M7 7l10 10M17 8v9H8'],
-];
+const BRUJULA = PES5_PLANTILLA.BRUJULA_FLECHAS;
 /* Vector de cada flecha en la CRUZ del juego: es relativa al jugador, como el
    selector de Config. individual. «arriba» = avanzar hacia el arco rival,
    «abajo» = retroceder, «izq»/«dcha» = hacia su banda izquierda/derecha.
@@ -70,8 +63,7 @@ const ACT_COLOR = ['#2F7DE1', '#7FD3F7', '#FFFFFF'];   // Alto azul, Normal cele
 const ACT_LARGO = [1.9, 1.45, 1.05];
 const SIGLA_MARCAJE = ['MR', 'ZN', 'HN', 'HA'];
 
-const ESTRATEGIAS = ['Sin estrategia', 'Normal', 'Ataque centro', 'Ataque drcha', 'Ataque izqda', 'Atq. lado opuesto',
-  'Cambio banda', 'Desborde DC', 'Zona presión', 'Contraataque', 'Fuera de juego', 'Alineación A', 'Alineación B'];
+const ESTRATEGIAS = PES5_PLANTILLA.NOMBRES_ESTRATEGIA;
 const NIVEL = ['Manual', 'Auto def.', 'Normal', 'Auto atq.'];
 const SISTEMA = ['Normal', 'Líbero', 'Defensa en línea'];
 const ABC = ['A', 'B', 'C'];
@@ -788,18 +780,8 @@ function rotar(dx, dy, v){ return v ? [dy, -dx] : [dx, dy]; }
    pone el CSS con `--fv-diam` (lo mide `ajustarFlechas`) y `--fv-d`, que
    viaja acá. */
 function flechaHTML(dx, dy, color, diametros){
-  const ang = Math.atan2(dy, dx) * 180 / Math.PI;
-  /* El viewBox mide 100 de alto = 1,15 diámetros del punto (el alto de la
-     punta, como el juego): así la punta es más alta que el punto y el asta
-     queda en 0,41. El ancho del viewBox sale del largo en diámetros. */
-  const ALTO = 1.15;
-  const d = Math.max(0.9, Number(diametros) || 1.45);
-  const ancho = Math.round(d / ALTO * 100);          // largo total en unidades
-  const cabeza = Math.min(48, Math.round(ancho * 0.55));
-  const codo = ancho - cabeza;
-  const cuerpo = 'M2 32H' + codo + 'V0L' + (ancho - 1) + ' 50L' + codo + ' 100V68H2Z';
-  return '<svg class="fv-arr" viewBox="0 0 ' + ancho + ' 100" aria-hidden="true" focusable="false"'
-    + ' style="color:' + color + ';--fv-ang:' + ang + 'deg;--fv-d:' + d + '"><path d="' + cuerpo + '"/></svg>';
+  return PES5_PLANTILLA.flechaVectorHTML(dx, dy, color, diametros)
+    .replace('fc3-pitch-arrow', 'fv-arr');
 }
 /* FV9: la flecha se mide en diámetros del punto, así que cada capa recibe el
    diámetro real del punto de su cancha (3,4 % del ancho del campo, el mismo
@@ -1165,12 +1147,10 @@ function individualHTML(){
     h += '<p class="fv-hint">Elige un titular para ver sus flechas de ataque, su actitud defensiva y su marcaje.</p>';
   } else {
     const s = m.slots[D.indSlot];
-    const compas = BRUJULA.map(function(d){
-      if (!d) return '<span class="fv-centro">' + esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)) + '</span>';
-      const on = (s.flechas || []).indexOf(d[0]) >= 0;
-      return '<button type="button" class="' + (on ? 'on' : '') + '" data-onclick="fvFlecha(this)" data-dir="' + d[0] + '" aria-pressed="' + on + '" aria-label="Flecha ' + escA(FLECHA_TXT[d[0]] || d[0]) + '"><svg viewBox="0 0 24 24"><path d="' + d[1] + '"/></svg></button>';
-    }).join('');
-    h += '<div class="ep-form-grp">Flechas de ataque (hasta 2)</div><div class="fv-compass">' + compas + '</div>'
+    const compas = PES5_PLANTILLA.brujulaFlechasHTML(
+      s.flechas || [], esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)), 'fvFlecha'
+    );
+    h += '<div class="ep-form-grp">Flechas de ataque (hasta 2)</div>' + compas
       + '<p class="fv-hint">↑ = hacia el arco rival. La cancha gira la cruz a su vista: en horizontal, la banda izquierda queda arriba.</p>';
     h += cicloHTML('Actitud defensiva', ACTITUD, s.act || 0, 'ind', 'act');
     h += cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
