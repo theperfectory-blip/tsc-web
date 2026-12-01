@@ -57,9 +57,7 @@ const SISTEMA = ['Normal', 'Líbero', 'Defensa en línea'];
 const ABC = ['A', 'B', 'C'];
 const ACTITUD = ['Alto', 'Normal', 'Bajo'];
 const MARCAJE = ['Marcaje', 'Zonas', 'Al hombre normal', 'Al hombre agresivo'];
-const MODO = ['Manual', 'Semi-automático'];
-const BOTONES = ['□', '△', '○', '✕'];
-const BOTONES_L2 = ['L2', 'AUTO 1', 'AUTO 2', 'AUTO 3'];
+const BOTONES_AUTO = ['AUTO 1', 'AUTO 2', 'AUTO 3'];
 
 /* Ajustes de equipo: clave local -> campo del mapa del puente, etiqueta y lista. */
 const AJUSTES = [
@@ -172,13 +170,19 @@ const D = {
   lado: 'local',
   ladoMio: 'local',
   eleccionManual: false,   // solo la Tool deja elegir el lado a editar
-  nombres: new Map(),      // registro (u16) -> jugador publicado
+  nombresPropios: new Map(), // registro -> jugador del propio equipo
+  nombresRival: new Map(),  // registro -> jugador del rival TSC resuelto
+  plantillasPublicadas: [],
+  equiposTsc: [],
+  nombresSeq: 0,
   registrosPropios: new Set(),
   equipoPropio: '',
   nombrePropio: '',
   capa: 'estado',
   sel: null, banca: null, ver: null, cmp: null,
   menu: null, indSlot: null,
+  pedidoAbierto: false,
+  modoAutoPrevio: null,
   esqSel: null, varSel: null, variantes: null,
   order: [], sent: [], msg: null,
   salidos: [],
@@ -191,6 +195,7 @@ let _timer = 0;
 let _consultando = false;
 let _oyentes = false;
 let _arrastre = null;
+let _pedidoFocus = null;
 
 /* ---------- ayudas ---------- */
 function util(){ return (window.MEJORAS_EDITOR && window.MEJORAS_EDITOR.vivo) || null; }
@@ -254,6 +259,7 @@ function olvidarEquipos(){
   D.equipos = {}; D.mio = null; D.rival = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null; D.menu = null;
   D.esqSel = null; D.varSel = null; D.indSlot = null;
+  D.nombresRival = new Map();
   D.nombrePropio = '';
 }
 function puedeEscribir(){
@@ -433,6 +439,7 @@ function modeloDe(eq, lado){
   const capitan = indiceDe(cab.capitan, null);
   return {
     lado: String(eq.lado || lado || 'local').toLowerCase(),
+    pes5ClubIdx: num(eq.pes5ClubIdx),
     ids: ids,
     orden: orden,
     slots: slots,
@@ -522,56 +529,58 @@ function equipoDeAjustes(){
   return (u && u.equipo) ? u.equipo() : null;
 }
 async function cargarNombres(){
+  const seq = ++D.nombresSeq;
   const u = util();
-  const mapa = new Map();
+  const propiosMapa = new Map();
   const propios = new Set();
-  const agregar = function(raw, esPropio){
-    const r = reg(raw && raw.id);
-    if (r == null) return;
-    if (esPropio) propios.add(r);
-    const nuevo = jugadorPublicado(raw);
-    const prev = mapa.get(r);
-    if (!prev || esPropio || (!prev.stats && nuevo && nuevo.stats)) mapa.set(r, nuevo);
+  const plantillas = new Map();
+  const agregarPropio = function(raw){
+    const id = reg(raw && raw.id);
+    if (id == null) return;
+    propios.add(id);
+    propiosMapa.set(id, jugadorPublicado(raw));
   };
-  // 1) El plantel que ya tiene cargado el editor (equipo del presidente en
-  //    mejoras.html; en la Tool, el que se está editando).
-  if (u && u.jugadores){
-    u.jugadores().forEach(function(j){ agregar(j, true); });
-  }
+  const guardarPlantilla = function(teamId, data){
+    if (teamId == null || !data || !Array.isArray(data.jugadores)) return;
+    plantillas.set(String(teamId), { teamId: String(teamId), data: data });
+  };
+  if (u && u.jugadores) u.jugadores().forEach(agregarPropio);
   let fs = null;
-  try {
-    fs = (window.firebase && typeof firebase.firestore === 'function') ? firebase.firestore() : null;
-  } catch(e){ fs = null; }   // SDK cargado pero app sin inicializar: se sigue con el editor
+  try { fs = (window.firebase && typeof firebase.firestore === 'function') ? firebase.firestore() : null; }
+  catch(e){ fs = null; }
   const auth = (typeof AUTH !== 'undefined' && AUTH) ? AUTH : null;
-  const teamId = (auth && auth.teamId != null) ? String(auth.teamId) : null;
-  if (fs){
-    const pedidos = [];
-    // 2) El documento del equipo propio: las reglas lo dejan leer siempre, y
-    //    así el nombre del equipo sale aunque el editor no esté montado.
-    if (teamId){
-      pedidos.push(fs.collection('pes5_plantillas').doc(teamId).get().then(function(snap){
-        if (!snap.exists) return;
-        (snap.data().jugadores || []).forEach(function(raw){ agregar(raw, true); });
-      }).catch(function(){ /* sin permiso o sin documento: se sigue con el editor */ }));
-    }
-    // 3) Todos los planteles publicados (admin; cualquier rol si las reglas
-    //    llegan a permitirlo). Si Firestore lo niega, se usa solo el propio.
-    pedidos.push(fs.collection('pes5_plantillas').get().then(function(snap){
-      snap.docs.forEach(function(d){
-        const data = d.data() || {};
-        const propio = teamId != null && String(data.teamId) === teamId;
-        (data.jugadores || []).forEach(function(raw){ agregar(raw, propio); });
-      });
-    }).catch(function(){ /* reglas: el presidente solo lee el suyo */ }));
-    await Promise.all(pedidos.map(function(p){ return p.catch(function(){}); }));
+  const teamId = auth && auth.teamId != null ? String(auth.teamId) : null;
+  const pedidos = [];
+  if (fs && teamId){
+    pedidos.push(fs.collection('pes5_plantillas').doc(teamId).get().then(function(snap){
+      if (!snap.exists) return;
+      const data = snap.data() || {};
+      guardarPlantilla(teamId, data);
+      (data.jugadores || []).forEach(agregarPropio);
+    }).catch(function(){}));
   }
-  D.nombres = mapa;
+  if (fs){
+    pedidos.push(fs.collection('pes5_plantillas').get().then(function(snap){
+      snap.docs.forEach(function(doc){
+        const data = doc.data() || {};
+        guardarPlantilla(doc.id, data);
+        if (teamId != null && String(doc.id) === teamId) (data.jugadores || []).forEach(agregarPropio);
+      });
+    }).catch(function(){}));
+  }
+  let equiposTsc = [];
+  pedidos.push(dbGetAll('teams').then(function(items){ equiposTsc = Array.isArray(items) ? items : []; }).catch(function(){}));
+  await Promise.all(pedidos);
+  if (!nombresCargaVigente(seq)) return;
+  D.nombresPropios = propiosMapa;
+  D.plantillasPublicadas = Array.from(plantillas.values());
+  D.equiposTsc = equiposTsc;
   D.registrosPropios = propios;
   const propio = equipoDeAjustes();
   D.equipoPropio = propio && propio.name ? String(propio.name) : '';
-  // Si la alineación llegó antes que los nombres, reasignar el lado propio.
   if (Object.keys(D.equipos || {}).length) asignarLados();
 }
+function nombresCargaVigente(seq){ return D.abierto && seq === D.nombresSeq; }
 function jugadorDe(m, indice){
   if (!m || indice == null || indice < 0) return null;
   let r = (m.ids && indice < m.ids.length) ? m.ids[indice] : null;
@@ -580,7 +589,8 @@ function jugadorDe(m, indice){
     const casilla = m.orden.indexOf(indice);
     if (casilla >= 0 && m.slots[casilla]) r = m.slots[casilla].id;
   }
-  const j = r != null ? D.nombres.get(Number(r)) : null;
+  const nombres = m.lado === D.ladoMio ? D.nombresPropios : D.nombresRival;
+  const j = r != null ? nombres.get(Number(r)) : null;
   if (j) return j;
   const nombre = r != null ? ('Jugador #' + r) : ('Jugador ' + (indice + 1));
   const casilla = m.orden.indexOf(indice);
@@ -647,6 +657,7 @@ function deshacer(k){
   if (!it) return;
   if (typeof it.undo === 'function') it.undo();
   D.order.splice(k, 1);
+  sincronizarModoAuto(D.mio);
   D.msg = null;
   pintar();
   if (!D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
@@ -744,7 +755,8 @@ function canchaHTML(m, opciones){
       if (o.soloLectura){
         return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(etiqueta) + '"></span>' + cond;
       }
-      const clase = ['ep-pitch-dot', yo ? 'me' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
+      const focoIndividual = D.menu === 'individual' && D.indSlot === i;
+      const clase = ['ep-pitch-dot', yo ? 'me' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
       const tag = yo ? '<span class="ep-pitch-tag l-' + (SIGLA_LINEA[s.pos] || 'mid') + '">' + esc(s.pos) + '</span>' : '';
       return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + tag + '</button>' + cond;
     }).join('');
@@ -1103,12 +1115,11 @@ function ajustesHTML(){
 function estrategiaHTML(){
   const m = D.mio;
   if (!m) return '';
-  const A = m.aj;
-  const etiquetas = (A.modo || 0) === 1 ? BOTONES_L2 : BOTONES;
-  let h = cicloHTML('Modo', MODO, A.modo || 0, 'modo', null);
-  h += '<div class="ep-form-grp">Estrategias de los botones</div>';
-  h += (m.cab.botones || [0, 0, 0, 0]).map(function(codigo, i){
-    return '<div class="fv-linea"><span>Botón ' + esc(etiquetas[i]) + '</span><select class="fv-sel" data-onchange="fvEstrategia(this)" data-i="' + i + '" aria-label="Estrategia del botón ' + escA(etiquetas[i]) + '">'
+  let h = '<div class="ep-form-grp">Estrategias automáticas</div>';
+  h += BOTONES_AUTO.map(function(etiqueta, offset){
+    const i = offset + 1;
+    const codigo = (m.cab.botones || [0, 0, 0, 0])[i] || 0;
+    return '<div class="fv-linea"><span>' + esc(etiqueta) + '</span><select class="fv-sel" data-onchange="fvEstrategia(this)" data-i="' + i + '" aria-label="Estrategia ' + escA(etiqueta) + '">'
       + ESTRATEGIAS.map(function(s, j){ return '<option value="' + j + '"' + (codigo === j ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('')
       + '</select></div>';
   }).join('');
@@ -1126,13 +1137,15 @@ function individualHTML(){
   } else {
     const s = m.slots[D.indSlot];
     const compas = PES5_PLANTILLA.brujulaFlechasHTML(
-      s.flechas || [], esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)), 'fvFlecha'
+      s.flechas || [], esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)), 'fvFlecha', esVertical()
     );
     h += '<div class="ep-form-grp">Flechas de ataque (hasta 2)</div>' + compas
-      + '<p class="fv-hint">↑ = hacia el arco rival. La cancha gira la cruz a su vista: en horizontal, la banda izquierda queda arriba.</p>';
+      + '<p class="fv-hint">La cruz apunta en la misma dirección que las flechas dibujadas en la cancha.</p>';
     h += cicloHTML('Actitud defensiva', ACTITUD, s.act || 0, 'ind', 'act');
-    h += cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
-    if ((s.mark || 0) >= 2){
+    if (D.indSlot !== 0){
+      h += cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
+    }
+    if (D.indSlot !== 0 && (s.mark || 0) >= 2){
       const rival = D.rival;
       h += '<div class="fv-linea"><span>Marca a</span><select class="fv-sel" data-onchange="fvRival(this.value)">'
         + '<option value="">Ninguno</option>'
@@ -1409,23 +1422,32 @@ function listaCardHTML(editable){
   return '<section class="fv-card fv-card-lista">' + listaHTML(m, editable === false) + fichaHTML() + '</section>';
 }
 function pedidoHTML(){
-  const items = D.order.length
-    ? '<ol class="fv-ol">' + D.order.map(function(it, k){
+  const total = D.order.length + D.sent.length;
+  const estado = puedeEscribir() ? 'Se aplica ya' : 'En espera';
+  const detalle = D.order.length
+    ? '<h4>Cambios pendientes</h4><ol class="fv-ol">' + D.order.map(function(it, k){
       return '<li><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvDeshacer(this)" data-k="' + k + '">Deshacer</button></li>';
     }).join('') + '</ol>'
-    : '<span class="fv-vacio">Sin cambios todavía. Lo que armes en la cancha o en los menús se suma acá y se puede deshacer uno por uno.</span>';
+    : '';
   const enviados = D.sent.length
-    ? '<div class="ep-form-grp">Enviados, esperando que se abra la alineación</div><ol class="fv-ol">' + D.sent.map(function(it, k){
-      return '<li class="wait"><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvCancelarEnviado(this)" data-k="' + k + '">Cancelar</button></li>';
+    ? '<h4>En espera de que se abra la alineación</h4><ol class="fv-ol">' + D.sent.map(function(it, k){
+      return '<li class="wait"><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvCancelarEnviado(this)" data-k="' + k + '">Deshacer</button></li>';
     }).join('') + '</ol>'
     : '';
   const aviso = D.msg ? '<span class="fv-msg' + (D.msg.w ? ' wait' : '') + '">' + esc(D.msg.t) + '</span>' : '';
-  return '<section class="fv-card fv-pedido"><h3>Pedido en vivo <span class="fv-chip ' + (puedeEscribir() ? 'ok' : 'wait') + '">' + (puedeEscribir() ? 'Se aplica ya' : 'En espera') + '</span></h3>'
-    + items + enviados + aviso
-    + '<div class="fv-acts">'
-    + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button>'
-    + '</div></section>';
+  const dialogo = D.pedidoAbierto
+    ? '<div class="fv-pedido-velo" data-onclick="fvPedidoFondo(event)"><section class="fv-pedido-dialog" role="dialog" aria-modal="true" aria-labelledby="fv-pedido-titulo" tabindex="-1">'
+      + '<header><div><h3 id="fv-pedido-titulo">Pedido en vivo</h3><span>' + total + ' cambios · ' + esc(estado) + '</span></div><button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar pedido">' + ICONO.cerrar + '</button></header>'
+      + (total ? detalle + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>') + aviso
+      + '<footer><button type="button" class="ep-btn" data-onclick="fvPedidoCerrar()">Cerrar</button>'
+      + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
+      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button></footer></section></div>'
+    : '';
+  return '<section class="fv-card fv-pedido"><h3>Pedido en vivo <span class="fv-chip ' + (puedeEscribir() ? 'ok' : 'wait') + '">' + estado + '</span></h3>'
+    + '<button type="button" class="fv-pedido-contador" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '"><span>' + total + '</span><span>' + (total === 1 ? 'cambio en el pedido' : 'cambios en el pedido') + '</span>' + ICONO.next + '</button>'
+    + aviso + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button></div>'
+    + dialogo + '</section>';
 }
 function rivalCardHTML(){
   const R = D.rival;
@@ -1469,6 +1491,15 @@ function asignarLados(){
   D.lado = lado; D.ladoMio = lado;
   D.mio = D.equipos[lado];
   D.rival = D.equipos[lado === 'local' ? 'visitante' : 'local'] || null;
+  const coincidencia = PES5_PLANTILLA.resolverPlantillaRival(D.rival, D.equiposTsc, D.plantillasPublicadas);
+  const nombres = new Map();
+  if (coincidencia && coincidencia.plantilla && Array.isArray(coincidencia.plantilla.jugadores)){
+    coincidencia.plantilla.jugadores.forEach(function(raw){
+      const id = reg(raw && raw.id);
+      if (id != null && raw && String(raw.name || '').trim()) nombres.set(id, jugadorPublicado(raw));
+    });
+  }
+  D.nombresRival = nombres;
   D.nombrePropio = esMiEquipo(D.mio) && D.equipoPropio ? D.equipoPropio : '';
 }
 function panelHTML(){
@@ -1662,6 +1693,7 @@ async function aplicar(items){
     if (r && r.ok){
       D.order = quitarItems(D.order, items);
       D.sent = quitarItems(D.sent, items);
+      if (items.some(function(it){ return it.modoAuto; })) D.modoAutoPrevio = null;
       if (Array.isArray(r.salieron)) D.salidos = r.salieron.map(function(v){ return num(v); }).filter(function(v){ return v != null; });
       msg('Aplicado en el juego. Luis ve los cambios en su pantalla.');
       D.aplicando = false;
@@ -1820,9 +1852,12 @@ function reiniciar(){
   D.equipos = {}; D.mio = null; D.rival = null; D.lado = 'local'; D.ladoMio = 'local'; D.eleccionManual = false;
   D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.esqSel = null; D.varSel = null;
+  D.pedidoAbierto = false; D.nombresSeq++;
+  D.nombresPropios = new Map(); D.nombresRival = new Map(); D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set();
+  D.modoAutoPrevio = null;
   D.order = []; D.sent = []; D.msg = null; D.salidos = []; D.aplicando = false; D.releerPendiente = false;
   D.arrastrado = false; D.autoPausa = false;
-  D.nombrePropio = '';
+  D.nombrePropio = ''; D.equipoPropio = '';
 }
 async function abrir(){
   if (D.abierto) return;
@@ -1853,6 +1888,10 @@ function cerrar(){
   if (!D.inline) document.documentElement.classList.remove('ep-lock');
   D.host = null;
   D.equipos = {}; D.mio = null; D.rival = null; D.order = []; D.sent = []; D.cmp = null;
+  D.menu = null; D.indSlot = null; D.pedidoAbierto = false;
+  D.nombresSeq++; D.nombresPropios = new Map(); D.nombresRival = new Map();
+  D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set(); D.modoAutoPrevio = null;
+  D.nombrePropio = ''; D.equipoPropio = '';
   D.arrastrado = false; D.autoPausa = false;
 }
 async function montarPanel(contenedor){
@@ -1882,9 +1921,18 @@ function enganchar(){
   document.addEventListener('keydown', function(e){
     if (!D.abierto) return;
     if (e.key === 'Escape'){
+      if (D.pedidoAbierto){ fvPedidoCerrar(); e.preventDefault(); return; }
       if (D.panelConexion){ D.panelConexion = false; pintar(); e.preventDefault(); return; }
-      if (D.menu){ D.menu = null; D.esqSel = null; D.varSel = null; pintar(); e.preventDefault(); return; }
+      if (D.menu){ D.menu = null; D.esqSel = null; D.varSel = null; D.indSlot = null; pintar(); e.preventDefault(); return; }
       if (!D.inline){ cerrar(); e.preventDefault(); }
+      return;
+    }
+    if (D.pedidoAbierto && e.key === 'Tab'){
+      const focos = D.host ? Array.from(D.host.querySelectorAll('.fv-pedido-dialog button:not([disabled])')) : [];
+      if (!focos.length) return;
+      const primero = focos[0], ultimo = focos[focos.length - 1];
+      if (e.shiftKey && document.activeElement === primero){ ultimo.focus(); e.preventDefault(); }
+      else if (!e.shiftKey && document.activeElement === ultimo){ primero.focus(); e.preventDefault(); }
       return;
     }
     if (D.sel == null || D.sel === 0 || D.cmp || D.menu === 'esquema' || focoEnCampo()) return;
@@ -1956,6 +2004,22 @@ function enganchar(){
 
 /* ---------- handlers (data-on*) ---------- */
 function fvFondo(e){ if (e && e.target === e.currentTarget) cerrar(); }
+function fvPedidoAbrir(el){
+  _pedidoFocus = el || document.activeElement;
+  D.pedidoAbierto = true;
+  pintar();
+  const cerrarBtn = D.host && D.host.querySelector('.fv-pedido-cerrar');
+  if (cerrarBtn) cerrarBtn.focus();
+}
+function fvPedidoCerrar(){
+  const origen = _pedidoFocus;
+  D.pedidoAbierto = false;
+  pintar();
+  const foco = origen && origen.isConnected ? origen : (D.host && D.host.querySelector('.fv-pedido-contador'));
+  if (foco) foco.focus();
+  _pedidoFocus = null;
+}
+function fvPedidoFondo(e){ if (e && e.target === e.currentTarget) fvPedidoCerrar(); }
 function fvFondoHoja(e){
   if (e && e.target === e.currentTarget){
     D.menu = null; D.esqSel = null; D.varSel = null;
@@ -2033,6 +2097,7 @@ function fvSelPos(valor){
 }
 function fvCancelar(){
   D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
+  D.indSlot = null;
   pintar();
 }
 function fvCmpVolver(){ D.cmp = null; pintar(); }
@@ -2048,6 +2113,7 @@ function fvMenu(el){
   const clave = el && el.dataset ? el.dataset.m : null;
   if (!clave) return;
   D.menu = D.menu === clave ? null : clave;
+  if (D.menu !== 'individual') D.indSlot = null;
   D.esqSel = null; D.varSel = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   pintar();
@@ -2060,6 +2126,7 @@ function fvCancelarEnviado(el){
   if (!el || !el.dataset) return;
   const it = D.sent.splice(Number(el.dataset.k), 1)[0];
   if (it && typeof it.undo === 'function') it.undo();
+  sincronizarModoAuto(D.mio);
   msg('Cancelado: no se aplicará en el juego.');
   pintar();
   if (!D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
@@ -2071,6 +2138,7 @@ function fvRestablecer(){
     if (it && typeof it.undo === 'function') it.undo();
   }
   D.order = [];
+  sincronizarModoAuto(D.mio);
   D.msg = null;
   D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
   pintar();
@@ -2100,7 +2168,6 @@ function fvCiclo(el){
   const grupo = el.dataset.g, clave = el.dataset.k, delta = Number(el.dataset.d);
   if (grupo === 'ajuste') fvAjuste(clave, delta);
   else if (grupo === 'ind') fvIndAjuste(clave, delta);
-  else if (grupo === 'modo') fvModo(delta);
 }
 function fvAjuste(clave, delta){
   const m = D.mio;
@@ -2143,30 +2210,45 @@ function fvLibero(valor){
     [{ op: 'campo', nombre: 'libero', valor: casilla }], 'libero', casilla, antes);
   pintar();
 }
-function fvModo(delta){
-  const m = D.mio;
-  if (!puedeEditar() || !m) return;
-  const antes = m.aj.modo || 0;
-  const nuevo = (antes + (Number(delta) >= 0 ? 1 : -1) + MODO.length) % MODO.length;
-  m.aj.modo = nuevo;
-  pedir('Modo de estrategia: ' + MODO[nuevo],
-    function(){ m.aj.modo = antes; },
-    [{ op: 'campo', nombre: 'modoEstrategia', valor: nuevo, bloque: 'cabecera' }], 'modo', nuevo, antes);
-  pintar();
-}
 function fvEstrategia(el){
   const m = D.mio;
   if (!puedeEditar() || !m || !el || !el.dataset) return;
   const k = Number(el.dataset.i);
-  if (!(k >= 0 && k <= 3)) return;
+  if (!(k >= 1 && k <= 3)) return;
   const codigo = Number(el.value);
   const antes = m.cab.botones[k] || 0;
+  if (codigo === antes) return;
+  const modoAntes = m.aj.modo || 0;
+  if (modoAntes === 0 && D.modoAutoPrevio == null) D.modoAutoPrevio = modoAntes;
+  m.aj.modo = 1;
   m.cab.botones[k] = codigo;
+  const ops = [{ op: 'campo', nombre: 'modoEstrategia', valor: 1, bloque: 'cabecera' }];
+  ops.push({ op: 'campo', nombre: 'estrategiaBoton', valor: codigo, indice: k, bloque: 'cabecera' });
   pedir('Estrategia del botón ' + (k + 1) + ': ' + ESTRATEGIAS[codigo],
     function(){ m.cab.botones[k] = antes; },
-    [{ op: 'campo', nombre: 'estrategiaBoton', valor: codigo, indice: k, bloque: 'cabecera' }],
+    ops,
     'estrategia:' + k, codigo, antes);
+  if (D.modoAutoPrevio != null){
+    D.order.filter(function(it){ return /^estrategia:[1-3]$/.test(it.clave || ''); }).forEach(function(it){ it.modoAuto = true; });
+  }
+  sincronizarModoAuto(m);
   pintar();
+}
+function sincronizarModoAuto(m){
+  if (!m) return;
+  const pendientes = D.order.concat(D.sent).filter(function(it){ return it && it.modoAuto; });
+  if (pendientes.length){
+    m.aj.modo = 1;
+    pendientes.forEach(function(it){
+      it.ops = (it.ops || []).filter(function(op){ return op.nombre !== 'modoEstrategia'; });
+      it.ops.unshift({ op: 'campo', nombre: 'modoEstrategia', valor: 1, bloque: 'cabecera' });
+    });
+    return;
+  }
+  if (D.modoAutoPrevio != null){
+    m.aj.modo = D.modoAutoPrevio;
+    D.modoAutoPrevio = null;
+  }
 }
 function fvIndSlot(valor){
   if (!puedeEditar()) return;
@@ -2200,6 +2282,7 @@ function fvIndAjuste(clave, delta){
   const m = D.mio;
   if (!puedeEditar() || !m || D.indSlot == null) return;
   if (clave !== 'act' && clave !== 'mark') return;
+  if (clave === 'mark' && D.indSlot === 0) return;
   const s = m.slots[D.indSlot];
   const lista = clave === 'act' ? ACTITUD : MARCAJE;
   const antes = s[clave] || 0;
@@ -2221,6 +2304,7 @@ function fvIndAjuste(clave, delta){
 function fvRival(valor){
   const m = D.mio;
   if (!puedeEditar() || !m || D.indSlot == null) return;
+  if (D.indSlot === 0) return;
   const s = m.slots[D.indSlot];
   const antes = s.rival;
   const clave = 'rival:' + D.indSlot;
@@ -2288,6 +2372,9 @@ async function fvEnviar(){ await enviar(); }
 /* Los handlers de data-on* tienen que existir como propiedad de window
    (js/events.js resuelve window[nombre]). */
 window.fvFondo = fvFondo;
+window.fvPedidoAbrir = fvPedidoAbrir;
+window.fvPedidoCerrar = fvPedidoCerrar;
+window.fvPedidoFondo = fvPedidoFondo;
 window.fvFondoHoja = fvFondoHoja;
 window.fvCerrar = fvCerrar;
 window.fvReintentar = fvReintentar;

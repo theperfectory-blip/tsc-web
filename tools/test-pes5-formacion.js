@@ -416,6 +416,83 @@ let bufferCompleto;
   assert(n1 === n2 && igual(Array.from(nowBytes), Array.from(oldBytes)), 'FC1 · aplicarFormacionPedido sin extra conserva el comportamiento exacto de HEAD');
 }
 
+// FV14: la cruz enlaza sus ocho direcciones con el orden documentado de bytes.
+{
+  const sb = {};
+  vm.createContext(sb);
+  vm.runInContext(fs.readFileSync(path.join(JS_DIR, 'pes5-plantilla.js'), 'utf8'), sb);
+  const P = sb.PES5_PLANTILLA;
+  const bytes = ['izq', 'arriba-izq', 'arriba', 'arriba-dcha', 'dcha', 'abajo-dcha', 'abajo', 'abajo-izq'];
+  assert(JSON.stringify(Array.from(P.FLECHAS_ATAQUE)) === JSON.stringify(bytes), 'FV14 · orden de botones coincide con los bytes del puente');
+  const dirs = html => Array.from(html.matchAll(/data-dir="([^"]+)"/g), m => m[1]);
+  assert(JSON.stringify(dirs(P.brujulaFlechasHTML([], '', 'fvFlecha', true))) === JSON.stringify(['arriba-izq','arriba','arriba-dcha','izq','dcha','abajo-izq','abajo','abajo-dcha']), 'FV14 · botones verticales escriben la dirección que muestran');
+  assert(JSON.stringify(dirs(P.brujulaFlechasHTML([], '', 'fvFlecha', false))) === JSON.stringify(['abajo-izq','izq','arriba-izq','abajo','arriba','abajo-dcha','dcha','arriba-dcha']), 'FV14 · botones horizontales escriben la dirección que muestran');
+  const horizontal = P.brujulaFlechasHTML([], '', 'fvFlecha', false);
+  const etiquetas = Array.from(horizontal.matchAll(/data-dir="([^"]+)"[\s\S]*?aria-label="Flecha ([^"]+)"/g), m => [m[1], m[2]]);
+  assert(JSON.stringify(etiquetas) === JSON.stringify([
+    ['abajo-izq','arriba izquierda'], ['izq','arriba'], ['arriba-izq','arriba derecha'],
+    ['abajo','izquierda'], ['arriba','derecha'], ['abajo-dcha','abajo izquierda'], ['dcha','abajo'], ['arriba-dcha','abajo derecha'],
+  ]), 'FV14 · aria-label anuncia el sentido visible y data-dir conserva el byte');
+  const makeTeam = (id, idx) => ({ id, pes5ClubIdx: idx });
+  const makePlayers = base => Array.from({length:14}, (_,i) => ({ id: base+i+1, name: `TSC ${base+i+1}` }));
+  const ownIds = Array.from({length:14}, (_,i) => i+1);
+  const rivalNoIdx = { lado:'visitante', ids:ownIds.slice(), slots:[] };
+  const published = [{ teamId:'tsc-a', data:{ pes5ClubIdx:27, jugadores:makePlayers(0) } }];
+  const resolved = P.resolverPlantillaRival(rivalNoIdx, [makeTeam('tsc-a',27)], published);
+  assert(resolved && resolved.teamId === 'tsc-a' && resolved.coincidencias === 14, 'FV14X · reconoce un rival TSC por mayoría aunque el puente omita pes5ClubIdx');
+  assert(P.resolverPlantillaRival(rivalNoIdx, [makeTeam('tsc-a',27), makeTeam('tsc-b',28)], [
+    ...published, { teamId:'tsc-b', data:{ pes5ClubIdx:28, jugadores:makePlayers(0) } },
+  ]) === null, 'FV14X · una mayoría empatada entre dos equipos conserva Jugador #id');
+  const external = { lado:'visitante', ids:[1,101,102,103,104,105,106,107,108,109,110,111,112,113], slots:[] };
+  assert(P.resolverPlantillaRival(external, [makeTeam('tsc-a',27)], published) === null, 'FV14X · un ID coincidente no asigna nombres TSC a un rival externo');
+  const explicit = { ...rivalNoIdx, pes5ClubIdx:27 };
+  assert(P.resolverPlantillaRival(explicit, [makeTeam('tsc-a',27)], published).teamId === 'tsc-a', 'FV14X · prefiere el índice explícito del puente cuando está disponible');
+  const vivo = fs.readFileSync(path.join(JS_DIR, 'formacion-vivo.js'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'css', 'formacion-vivo.css'), 'utf8');
+  assert(vivo.includes("if (clave === 'mark' && D.indSlot === 0) return;") && vivo.includes('if (D.indSlot !== 0){'), 'FV14 · el arquero no recibe marcaje');
+  assert(vivo.includes("if (!(k >= 1 && k <= 3)) return;") && vivo.includes('BOTONES_AUTO.map') && !vivo.includes("nombre: 'estrategiaBoton', valor: codigo, indice: 0"), 'FV14X · la interfaz solo expone Auto 1–3 y nunca ofrece L2');
+  assert(vivo.includes("const ops = [{ op: 'campo', nombre: 'modoEstrategia', valor: 1, bloque: 'cabecera' }];") && vivo.includes("it.modoAuto = true") && vivo.includes('D.modoAutoPrevio = null;'), 'FV14XX · cada cambio Auto envía modo=1 y conserva el modo previo hasta deshacer o aplicar');
+  assert(vivo.includes('fv-pedido-dialog') && vivo.includes('fvPedidoCerrar()') && !vivo.includes('confirm('), 'FV14 · pedido con diálogo propio y sin confirm nativo');
+  assert(vivo.includes("if (D.menu !== 'individual') D.indSlot = null;") && vivo.includes("D.indSlot === i"), 'FV14 · el foco individual se limpia al salir del modo');
+  assert(vivo.includes('if (!nombresCargaVigente(seq)) return;') && vivo.includes('D.nombresSeq++'), 'FV14X · descarta respuestas tardías al cambiar de rival o cerrar el panel');
+  const vigencia = vivo.match(/function nombresCargaVigente\(seq\)\{[^}]+\}/)[0];
+  const staleSandbox = { D:{ abierto:true, nombresSeq:4 } };
+  vm.createContext(staleSandbox);
+  vm.runInContext(vigencia + '\nthis.vigente=nombresCargaVigente;', staleSandbox);
+  const respuestaTardiaTrasCambio = staleSandbox.vigente(3);
+  staleSandbox.D.abierto = false;
+  const respuestaTardiaTrasCerrar = staleSandbox.vigente(4);
+  assert(!respuestaTardiaTrasCambio && !respuestaTardiaTrasCerrar, 'FV14X · una respuesta vieja no actualiza nombres tras cambio de rival ni cierre');
+  assert(vivo.includes("const origen = _pedidoFocus;") && vivo.includes("D.host.querySelector('.fv-pedido-contador')") && vivo.includes('fvPedidoCerrar(); e.preventDefault();'), 'FV14X · Escape cierra el diálogo y devuelve foco al contador tras repintar');
+  assert(css.includes('animation:fv-ind-blink 1s steps(1,end)') && css.includes('opacity:0') && !css.includes('brightness(') && !css.includes('scale('), 'FV14XX · el punto se apaga por opacidad sin cambiar color ni escala');
+  assert(css.includes('@media (prefers-reduced-motion: reduce)') && css.includes('.fv-root .fv-ind-focus{animation:none;outline:'), 'FV14X · movimiento reducido mantiene una marca estática');
+  const startSync = vivo.indexOf('function sincronizarModoAuto(m){');
+  const endSync = vivo.indexOf('\nfunction fvIndSlot(', startSync);
+  const syncSandbox = { D:{ order:[], sent:[], modoAutoPrevio:0 } };
+  vm.createContext(syncSandbox);
+  const syncFunction = vivo.slice(startSync, endSync).match(/function sincronizarModoAuto\(m\)\{[\s\S]*?\n\}/)[0];
+  const startEstrategia = vivo.indexOf('function fvEstrategia(el){');
+  const endEstrategia = vivo.indexOf('\nfunction sincronizarModoAuto(', startEstrategia);
+  const estrategiaFunction = vivo.slice(startEstrategia, endEstrategia);
+  syncSandbox.D.mio = { aj:{ modo:1 }, cab:{ botones:[0,0,0,0] } };
+  syncSandbox.D.modoAutoPrevio = null;
+  syncSandbox.puedeEditar = () => true;
+  syncSandbox.ESTRATEGIAS = ['Sin estrategia','Normal','Ataque'];
+  syncSandbox.pedir = (txt, undo, ops, clave) => syncSandbox.D.order.push({ txt, undo, ops, clave });
+  syncSandbox.pintar = () => {};
+  vm.runInContext(estrategiaFunction + '\n' + syncFunction + '\nthis.cambiar=fvEstrategia; this.sync=sincronizarModoAuto;', syncSandbox);
+  syncSandbox.cambiar({ dataset:{ i:'1' }, value:'2' });
+  assert(syncSandbox.D.order[0].ops.some(op => op.nombre === 'modoEstrategia' && op.valor === 1), 'FV14XX · cambia Auto con modo inicial 1 y conserva modo=1 en el pedido');
+  const mode = { aj:{ modo:1 } };
+  syncSandbox.D.modoAutoPrevio = 0;
+  syncSandbox.D.order = [{ modoAuto:true, ops:[{op:'campo',nombre:'estrategiaBoton',valor:2,indice:1}] }, { modoAuto:true, ops:[] }];
+  syncSandbox.sync(mode);
+  syncSandbox.D.order.pop(); syncSandbox.sync(mode);
+  assert(mode.aj.modo === 1 && syncSandbox.D.modoAutoPrevio === 0, 'FV14X · deshacer una estrategia mantiene modo semiautomático mientras queda otra pendiente');
+  syncSandbox.D.order = []; syncSandbox.sync(mode);
+  assert(mode.aj.modo === 0 && syncSandbox.D.modoAutoPrevio === null, 'FV14X · deshacer el último cambio Auto restaura el modo previo');
+}
+
 console.log(fallas ? `\n${fallas} FALLO(S)` : '\nTODO OK');
 process.exit(fallas ? 1 : 0);
 }

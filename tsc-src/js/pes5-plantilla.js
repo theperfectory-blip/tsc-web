@@ -112,19 +112,87 @@
     return copia;
   }
 
-  function brujulaFlechasHTML(direcciones, centro, handler) {
+  function direccionFlechaCancha(direccion, vertical) {
+    const vector = vectorFlechaCancha(direccion, vertical !== false);
+    if (!vector) return direccion;
+    return FLECHAS_ATAQUE.find(function(candidato){
+      const visible = vectorFlechaCancha(candidato, true);
+      return visible[0] === vector[0] && visible[1] === vector[1];
+    }) || direccion;
+  }
+
+  function resolverPlantillaRival(equipo, equiposTsc, plantillas) {
+    if (!equipo) return null;
+    const ids = new Set();
+    (Array.isArray(equipo.ids) ? equipo.ids : []).forEach(function(v){
+      const n = Number(String(v == null ? '' : v).replace(/^r/i, ''));
+      if (Number.isInteger(n) && n > 0) ids.add(n);
+    });
+    (Array.isArray(equipo.slots) ? equipo.slots : []).forEach(function(slot){
+      const n = Number(String(slot && slot.id != null ? slot.id : '').replace(/^r/i, ''));
+      if (Number.isInteger(n) && n > 0) ids.add(n);
+    });
+    const docs = new Map();
+    (Array.isArray(plantillas) ? plantillas : []).forEach(function(item){
+      if (!item || !item.data) return;
+      const teamId = item.teamId != null ? item.teamId : item.id;
+      if (teamId != null) docs.set(String(teamId), item.data);
+    });
+    let candidatos = (Array.isArray(equiposTsc) ? equiposTsc : []).filter(function(team){
+      if (!team || team.pes5ClubIdx == null) return false;
+      const teamId = team.id != null ? team.id : team._id;
+      const plantilla = teamId == null ? null : docs.get(String(teamId));
+      return !!(plantilla && Number(plantilla.pes5ClubIdx) === Number(team.pes5ClubIdx)
+        && Array.isArray(plantilla.jugadores));
+    }).map(function(team){
+      const teamId = team.id != null ? team.id : team._id;
+      const plantilla = docs.get(String(teamId));
+      const rosterIds = new Set();
+      plantilla.jugadores.forEach(function(jugador){
+        const n = Number(String(jugador && jugador.id != null ? jugador.id : '').replace(/^r/i, ''));
+        if (Number.isInteger(n) && n > 0) rosterIds.add(n);
+      });
+      let coincidencias = 0;
+      ids.forEach(function(id){ if (rosterIds.has(id)) coincidencias++; });
+      return { team: team, teamId: teamId, plantilla: plantilla, coincidencias: coincidencias };
+    });
+    const clubIdx = equipo.pes5ClubIdx == null ? null : Number(equipo.pes5ClubIdx);
+    if (clubIdx != null && Number.isFinite(clubIdx)) {
+      candidatos = candidatos.filter(function(c){ return Number(c.team.pes5ClubIdx) === clubIdx; });
+      if (candidatos.length === 1) return candidatos[0];
+    } else {
+      if (ids.size < 11) return null;
+      candidatos = candidatos.filter(function(c){ return c.coincidencias > ids.size / 2; });
+      if (candidatos.length === 1) return candidatos[0];
+      return null;
+    }
+    if (ids.size < 11) return null;
+    candidatos = candidatos.filter(function(c){ return c.coincidencias > ids.size / 2; });
+    return candidatos.length === 1 ? candidatos[0] : null;
+  }
+
+  function brujulaFlechasHTML(direcciones, centro, handler, vertical) {
     const activas = new Set(direcciones || []);
     const accion = handler === 'fc3Flecha'
       ? 'data-onclick="fc3Flecha(this)"'
       : 'data-onclick="fvFlecha(this)"';
     // `centro` lo pasan escHtml/esc desde cada vista; no se duplica el escape aquí.
+    const flechaPorDireccion = new Map(BRUJULA_FLECHAS.filter(Boolean).map(d => [d[0], d]));
+    const visual = new Map();
+    FLECHAS_ATAQUE.forEach(direccion => {
+      const vista = direccionFlechaCancha(direccion, vertical !== false);
+      visual.set(vista, { direccion, icono: flechaPorDireccion.get(vista) });
+    });
     return '<div class="fv-compass" role="group" aria-label="Flechas de ataque">'
       + BRUJULA_FLECHAS.map(d => {
         if (!d) return '<span class="fv-centro">' + (centro || '') + '</span>';
-        const on = activas.has(d[0]);
+        const item = visual.get(d[0]);
+        const direccion = item ? item.direccion : d[0];
+        const icono = item && item.icono ? item.icono : d;
+        const on = activas.has(direccion);
         return '<button type="button" class="' + (on ? 'on' : '') + '" ' + accion
-          + ' data-dir="' + d[0] + '" aria-pressed="' + on + '" aria-label="Flecha '
-          + TEXTO_FLECHA[d[0]] + '"><svg viewBox="0 0 24 24"><path d="' + d[1]
+          + ' data-dir="' + direccion + '" aria-pressed="' + on + '" aria-label="Flecha '
+          + TEXTO_FLECHA[d[0]] + '"><svg viewBox="0 0 24 24"><path d="' + icono[1]
           + '"/></svg></button>';
       }).join('') + '</div>';
   }
@@ -597,6 +665,8 @@
 
   return {
     FLECHAS_ATAQUE,
+    direccionFlechaCancha,
+    resolverPlantillaRival,
     vectorFlechaCancha,
     origenFlechaCancha,
     diametroPuntoCancha,
