@@ -223,8 +223,10 @@
   }
   /* Lo que se publica de UN equipo (jugadores + formacion). Solo depende de los registros de ESE
      club: el teamHash cambia cuando cambia este equipo, no cuando cambia otro. */
-  function contenidoDelEquipo(jugadores, formacion) {
-    return canonicoJSON({ jugadores: jugadores || [], formacion: formacion == null ? null : formacion });
+  function contenidoDelEquipo(jugadores, formacion, formacionCompleta) {
+    const contenido = { jugadores: jugadores || [], formacion: formacion == null ? null : formacion };
+    if (formacionCompleta !== undefined) contenido.formacionCompleta = formacionCompleta == null ? null : formacionCompleta;
+    return canonicoJSON(contenido);
   }
   /* Plantilla publicada (pes5_plantillas/{teamId}) frente al save abierto. Desactualizada =
      el contenido del equipo cambio (teamHash distinto), o el club vinculado cambio (pes5ClubIdx

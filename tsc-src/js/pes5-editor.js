@@ -204,13 +204,54 @@ const PES5_EDITOR = (() => {
       bytes[off + s * 2 + 1] = (v >> 8) & 0xFF;
     }
   }
+  function _mapaFormacion() {
+    const f = MAPA && MAPA.formacionPredeterminada;
+    if (!f) return {
+      base: 716932, stride: 628, total: 138, cabecera: 100, bloques: { principal: 112, a: 283, b: 454 },
+      campos: { profundidad: 0, lateral: 11, posicion: 21, flechasAtaque: 35, actitudDefensiva: 131,
+        sistemaDefensivo: 164, libero: 165, nivelAtaqueDefensa: 166, lineaPresionFueraContra: 167 },
+      estrategiaBoton: 100, modoEstrategia: 105, lanzadores: 106,
+    };
+    const c = f.bloques.campos_relativos;
+    return {
+      base: f.registro.base, stride: f.registro.stride, total: f.registro.total_clubes,
+      bloques: { principal: f.bloques.principal, a: f.bloques.A, b: f.bloques.B },
+      cabecera: f.cabecera.offset,
+      campos: {
+        profundidad: c.profundidad.offset, lateral: c.lateral.offset, posicion: c.posicion.offset,
+        flechasAtaque: c.flechasAtaque.offset, actitudDefensiva: c.actitudDefensiva.offset,
+        sistemaDefensivo: c.sistemaDefensivo.offset, libero: c.libero.offset,
+        nivelAtaqueDefensa: c.nivelAtaqueDefensa.offset, lineaPresionFueraContra: c.lineaPresionFueraContra.offset,
+      },
+      estrategiaBoton: f.cabecera.campos.estrategiaBoton.offset,
+      modoEstrategia: f.cabecera.campos.modoEstrategia.offset,
+      lanzadores: f.cabecera.campos.lanzadoresCapitan.offset,
+    };
+  }
+  function _ajustarReferenciaLanzadores(bytes, indiceEquipo, mapeo) {
+    const f = _mapaFormacion();
+    const rec = f.base + indiceEquipo * f.stride;
+    for (let i = 0; i < 6; i++) {
+      const off = rec + f.cabecera + (f.lanzadores - f.cabecera) + i;
+      if (Object.prototype.hasOwnProperty.call(mapeo, bytes[off])) bytes[off] = mapeo[bytes[off]];
+    }
+  }
+  function _intercambiarSlotsRoster(bytes, indiceEquipo, slots, a, b) {
+    [slots[a], slots[b]] = [slots[b], slots[a]];
+    _ajustarReferenciaLanzadores(bytes, indiceEquipo, { [a]: b, [b]: a });
+  }
   function darDeBajaJugador(bytes, indiceEquipo, idJugador) {
     const slots = _leerSlots(bytes, indiceEquipo);
     const idx = slots.indexOf(idJugador);
     if (idx < 0) throw new Error('jugador ' + idJugador + ' no esta en el equipo ' + indiceEquipo);
     let ultimoActivo = -1;
     for (let s = 0; s < SLOTS; s++) if (slots[s] !== 0) ultimoActivo = s;
-    if (idx !== ultimoActivo) slots[idx] = slots[ultimoActivo];
+    if (idx !== ultimoActivo) {
+      slots[idx] = slots[ultimoActivo];
+      // El jugador dado de baja no tiene ya un slot; sus roles pasan al portero
+      // (slot 0), mientras que el jugador que se compacta conserva los suyos.
+      _ajustarReferenciaLanzadores(bytes, indiceEquipo, { [idx]: 0, [ultimoActivo]: idx });
+    } else _ajustarReferenciaLanzadores(bytes, indiceEquipo, { [idx]: 0 });
     slots[ultimoActivo] = 0;
     _escribirSlots(bytes, indiceEquipo, slots);
   }
@@ -244,7 +285,6 @@ const PES5_EDITOR = (() => {
   // forma segura de encontrar el registro propio. Ademas, cuando dos clubes
   // comparten codigo (FC Nantes y Nurnberg = FCN, Arsenal y AS Nancy = ASN)
   // la busqueda por codigo devolvia el registro del primero para los dos.
-  const FORM_REGISTRO_BASE = 716932, FORM_REGISTRO_STRIDE = 628, FORM_TOTAL_CLUBES = 138;
   const FORM_REL_DEPTH = 12, FORM_REL_LATERAL = 23, FORM_OFF_REGISTRO = 100;
   //   +33 .. +43  11 bytes = posicion declarada de cada slot (codigo interno
   //   del juego), independiente de la ubicacion en la cancha.
@@ -261,6 +301,14 @@ const PES5_EDITOR = (() => {
     0: 'PT', 1: 'CT', 7: 'CT', 8: 'DI', 9: 'DD',
     12: 'CCD', 14: 'CCD', 15: 'DLI', 16: 'DLD', 19: 'CC', 22: 'CIZ', 23: 'CDR',
     26: 'MP', 29: 'EI', 30: 'ED', 35: 'SD', 36: 'DC', 40: 'DC',
+  };
+  // La codificación canónica es limitada para conservar el editor anterior;
+  // el lector completo reconoce también todas las variantes observadas en vivo.
+  const POS_POR_CODIGO_COMPLETA = {
+    ...POS_POR_CODIGO,
+    2: 'CT', 3: 'CT', 4: 'LIB', 5: 'LIB', 6: 'CT', 10: 'CCD', 11: 'CCD', 13: 'CCD',
+    17: 'CC', 18: 'CC', 20: 'CC', 21: 'CC', 24: 'MP', 25: 'MP', 27: 'MP', 28: 'MP',
+    31: 'SD', 32: 'SD', 33: 'SD', 34: 'SD', 37: 'DC', 38: 'DC', 39: 'DC',
   };
   function nomPosicion(codigo) { return POS_POR_CODIGO[codigo] || null; }
   function codPosicion(nombre) { return POS_CODIGO[nombre] != null ? POS_CODIGO[nombre] : null; }
@@ -309,7 +357,8 @@ const PES5_EDITOR = (() => {
   // FORMFIX: registro propio por posicion (no depende de que el codigo del
   // registro coincida con el nombre/codigo actual del club).
   function _registroPropioValido(bytes, i) {
-    if (!Number.isInteger(i) || i < FORM_BUSCAR_DESDE || i + 4 + 32 > FORM_BUSCAR_HASTA) return false;
+    const f = _mapaFormacion(), fin = f.base + f.stride * f.total;
+    if (!Number.isInteger(i) || i < f.base || i + f.stride > fin || i + f.stride > bytes.length) return false;
     // dos o tres letras y relleno con 0 hasta el byte 4
     if (bytes[i] < 65 || bytes[i] > 90 || bytes[i + 1] < 65 || bytes[i + 1] > 90) return false;
     for (let k = 2; k < 4; k++) {
@@ -320,18 +369,20 @@ const PES5_EDITOR = (() => {
     return _esPermutacion32(bytes, i + 4);
   }
   function _buscarRegistroFormacion(bytes, codigos, indiceEquipo) {
+    const f = _mapaFormacion();
     // 1) el registro del propio club (posicion fija en el bloque 5). Es el
     //    unico criterio que distingue clubes con el mismo codigo y el que
     //    sigue funcionando cuando el club se renombro y el registro conserva
     //    el codigo viejo.
-    if (Number.isInteger(indiceEquipo) && indiceEquipo >= 0 && indiceEquipo < FORM_TOTAL_CLUBES) {
-      const propio = FORM_REGISTRO_BASE + indiceEquipo * FORM_REGISTRO_STRIDE;
+    if (Number.isInteger(indiceEquipo) && indiceEquipo >= 0 && indiceEquipo < f.total) {
+      const propio = f.base + indiceEquipo * f.stride;
       if (_registroPropioValido(bytes, propio)) return propio;
     }
     // 2) respaldo: buscar por codigo dentro del rango, aceptando cualquier
     //    permutacion de 0..31 (asi se encuentran los registros que el juego
     //    reordeno y los buffers sin la posicion del club).
-    for (let i = FORM_BUSCAR_DESDE; i + 40 <= FORM_BUSCAR_HASTA; i++) {
+    const desde = FORM_BUSCAR_DESDE, hasta = Math.min(FORM_BUSCAR_HASTA, f.base + f.stride * f.total);
+    for (let i = desde; i + 40 <= hasta; i++) {
       if (_registroValidoEn(bytes, i, codigos)) return i;
     }
     return -1;
@@ -355,6 +406,115 @@ const PES5_EDITOR = (() => {
       });
     }
     return { codigo: codigos[0] || null, offset: rec, nombre: nombreFormacion(slots), slots };
+  }
+  function _errorFormacion(codigo, mensaje) { const e = new Error(mensaje); e.codigo = codigo; return e; }
+  function _validarNumero(codigo, valor, min, max, campo) {
+    if (!Number.isInteger(valor) || valor < min || valor > max) throw _errorFormacion(codigo, `${campo}: valor fuera de rango (${min}..${max})`);
+  }
+  function leerFormacionCompleta(bytes, indiceEquipo) {
+    const codigos = _codigosEquipo(bytes, indiceEquipo), rec = _buscarRegistroFormacion(bytes, codigos, indiceEquipo);
+    if (rec < 0) return null;
+    const f = _mapaFormacion(), b = f.campos, cab = rec + f.cabecera;
+    const nombres = ['principal', 'a', 'b'], bases = nombres.map(n => f.bloques[n]);
+    const bloques = {};
+    for (let bi = 0; bi < 3; bi++) {
+      const nombre = nombres[bi], base = rec + bases[bi], slots = [];
+      for (let s = 0; s < 11; s++) slots.push({
+        slot: s, prof: bytes[base + b.profundidad + s],
+        lat: s === 0 ? null : bytes[base + b.lateral + s - 1],
+        pos: bytes[base + b.posicion + s], posNombre: POS_POR_CODIGO_COMPLETA[bytes[base + b.posicion + s]] || null,
+        flechas: Array.from(bytes.slice(base + b.flechasAtaque + s * 8, base + b.flechasAtaque + s * 8 + 8)),
+        actitudDef: bytes[base + b.actitudDefensiva + s],
+      });
+      const estrategia = Array.from(bytes.slice(base + b.lineaPresionFueraContra, base + b.lineaPresionFueraContra + 4));
+      bloques[nombre] = {
+        slots, sistemaDef: bytes[base + b.sistemaDefensivo], liberoSlot: bytes[base + b.libero],
+        nivel: bytes[base + b.nivelAtaqueDefensa], linea: estrategia[0], presion: estrategia[1],
+        fueraJuego: estrategia[2], contra: estrategia[3],
+      };
+    }
+    return {
+      codigo: codigos[0] || null, offset: rec, bloques,
+      estrategia: { botones: Array.from(bytes.slice(cab + (f.estrategiaBoton - f.cabecera), cab + (f.estrategiaBoton - f.cabecera) + 4)), modo: bytes[cab + (f.modoEstrategia - f.cabecera)] },
+      lanzadores: { cornerIzq: bytes[cab + 6], cornerDer: bytes[cab + 7], tlLargo: bytes[cab + 8], tlCorto: bytes[cab + 9], penal: bytes[cab + 10], capitan: bytes[cab + 11] },
+    };
+  }
+  function _escribirFormacionCompletaMutable(bytes, indiceEquipo, datos) {
+    if (!datos || typeof datos !== 'object' || Array.isArray(datos)) throw _errorFormacion('formacion', 'Los datos de formación deben ser un objeto.');
+    const codigos = _codigosEquipo(bytes, indiceEquipo), rec = _buscarRegistroFormacion(bytes, codigos, indiceEquipo);
+    if (rec < 0) throw _errorFormacion('registro', `No hay registro de formación para el club ${indiceEquipo}.`);
+    const f = _mapaFormacion(), b = f.campos;
+    const bases = { principal: rec + f.bloques.principal, a: rec + f.bloques.a, b: rec + f.bloques.b };
+    const cambios = [];
+    const add = (off, valor) => cambios.push([off, valor]);
+    if (datos.bloques != null) {
+      if (!datos.bloques || typeof datos.bloques !== 'object' || Array.isArray(datos.bloques)) throw _errorFormacion('bloques', 'bloques debe ser un objeto.');
+      for (const nombre of Object.keys(datos.bloques)) {
+        if (!Object.prototype.hasOwnProperty.call(bases, nombre)) throw _errorFormacion('bloque', `Bloque desconocido: ${nombre}.`);
+        const x = datos.bloques[nombre]; if (!x || typeof x !== 'object') throw _errorFormacion('bloque', `El bloque ${nombre} no es válido.`);
+        const base = bases[nombre];
+        if (x.slots != null) {
+          if (!Array.isArray(x.slots) || x.slots.length > 11) throw _errorFormacion('slots', `Los slots de ${nombre} deben ser una lista de hasta 11 elementos.`);
+          for (const s of x.slots) {
+            if (!s || !Number.isInteger(s.slot) || s.slot < 0 || s.slot > 10) throw _errorFormacion('slot', 'El slot debe ser un entero entre 0 y 10.');
+            const k = s.slot;
+            for (const [prop, rel, min, max, label] of [['prof', b.profundidad, 1, 47, 'prof'], ['lat', b.lateral, 6, 99, 'lat']]) if (s[prop] != null) {
+              if (prop === 'lat' && k === 0) throw _errorFormacion('lat', 'El arquero no tiene lateral.');
+              _validarNumero(prop, s[prop], min, max, label); add(base + rel + (prop === 'lat' ? k - 1 : k), s[prop]);
+            }
+            let pos = null;
+            if (s.pos != null) pos = s.pos;
+            else if (s.posNombre != null) {
+              pos = codPosicion(s.posNombre);
+              if (pos == null) throw _errorFormacion('pos', 'El nombre de posición no es válido.');
+            }
+            if (pos != null) { if (!Number.isInteger(pos) || !Object.prototype.hasOwnProperty.call(POS_POR_CODIGO_COMPLETA, pos)) throw _errorFormacion('pos', 'El código de posición no es válido.'); add(base + b.posicion + k, pos); }
+            if (s.flechas != null) {
+              if (!Array.isArray(s.flechas) || s.flechas.length !== 8) throw _errorFormacion('flechas', 'Cada slot debe tener exactamente 8 flechas.');
+              s.flechas.forEach((v, i) => { _validarNumero('flechas', v, 0, 1, 'flechas'); add(base + b.flechasAtaque + k * 8 + i, v); });
+            }
+            if (s.actitudDef != null) { _validarNumero('actitudDef', s.actitudDef, 0, 2, 'actitud defensiva'); add(base + b.actitudDefensiva + k, s.actitudDef); }
+          }
+        }
+        if (x.sistemaDef != null) { _validarNumero('sistemaDef', x.sistemaDef, 0, 2, 'sistema defensivo'); add(base + b.sistemaDefensivo, x.sistemaDef); }
+        if (x.liberoSlot != null) {
+          const preservarSinCambio = x.liberoSlot === 0 && bytes[base + b.libero] === 0 && bytes[base + b.sistemaDefensivo] !== 1;
+          if (x.liberoSlot !== 255 && !preservarSinCambio) _validarNumero('liberoSlot', x.liberoSlot, 1, 10, 'casilla del líbero');
+          add(base + b.libero, x.liberoSlot);
+        }
+        if (x.nivel != null) { _validarNumero('nivel', x.nivel, 0, 3, 'nivel'); add(base + b.nivelAtaqueDefensa, x.nivel); }
+        for (const [prop, idx] of [['linea', 0], ['presion', 1], ['fueraJuego', 2], ['contra', 3]]) if (x[prop] != null) { _validarNumero(prop, x[prop], 0, 2, prop); add(base + b.lineaPresionFueraContra + idx, x[prop]); }
+      }
+    }
+    if (datos.estrategia != null) {
+      const x = datos.estrategia; if (!x || typeof x !== 'object') throw _errorFormacion('estrategia', 'estrategia debe ser un objeto.');
+      if (x.botones != null) { if (!Array.isArray(x.botones) || x.botones.length !== 4) throw _errorFormacion('botones', 'La estrategia requiere cuatro botones.'); x.botones.forEach((v, i) => { _validarNumero('botones', v, 0, 12, 'botón de estrategia'); add(rec + f.estrategiaBoton + i, v); }); }
+      if (x.modo != null) { _validarNumero('modo', x.modo, 0, 1, 'modo de estrategia'); add(rec + f.modoEstrategia, x.modo); }
+    }
+    if (datos.lanzadores != null) {
+      const x = datos.lanzadores; if (!x || typeof x !== 'object') throw _errorFormacion('lanzadores', 'lanzadores debe ser un objeto.');
+      const props = ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan'], roster = _leerSlots(bytes, indiceEquipo);
+      for (let i = 0; i < props.length; i++) if (x[props[i]] != null) {
+        const v = x[props[i]]; _validarNumero('lanzadores', v, 0, 31, props[i]);
+        if (!roster[v]) throw _errorFormacion('lanzadores', `${props[i]} apunta a una casilla vacía (${v}).`);
+        add(rec + f.lanzadores + i, v);
+      }
+    }
+    for (const [off, v] of cambios) bytes[off] = v;
+    return rec;
+  }
+  function escribirFormacionCompleta(bytes, indiceEquipo, datos) {
+    const trabajo = Uint8Array.from(bytes);
+    const rec = _escribirFormacionCompletaMutable(trabajo, indiceEquipo, datos);
+    bytes.set(trabajo);
+    return rec;
+  }
+  function copiarBloque(datos, origen, destino) {
+    if (origen !== 'principal' || (destino !== 'a' && destino !== 'b')) throw _errorFormacion('bloque', 'Solo se puede copiar principal a A o B.');
+    if (!datos || !datos.bloques || !datos.bloques[origen] || !datos.bloques[destino]) throw _errorFormacion('bloque', 'No existen los bloques para copiar.');
+    const copia = JSON.parse(JSON.stringify(datos));
+    copia.bloques[destino] = JSON.parse(JSON.stringify(copia.bloques[origen]));
+    return copia;
   }
   function escribirFormacionEquipo(bytes, indiceEquipo, slots) {
     const codigos = _codigosEquipo(bytes, indiceEquipo);
@@ -384,7 +544,7 @@ const PES5_EDITOR = (() => {
       const quiere = registros[s];
       if (slots[s] === quiere) continue;
       const k = slots.indexOf(quiere); // k > s: los slots 0..s-1 ya tienen su titular
-      [slots[s], slots[k]] = [slots[k], slots[s]];
+      _intercambiarSlotsRoster(bytes, indiceEquipo, slots, s, k);
       cambios++;
     }
     if (cambios) _escribirSlots(bytes, indiceEquipo, slots);
@@ -411,16 +571,17 @@ const PES5_EDITOR = (() => {
     for (const r of pares) if (!banca.includes(r)) throw fallo('banca', 'ya no esta en la banca', r);
     for (let k = 0; k < pares.length; k += 2) {
       const a = slots.indexOf(pares[k]), b = slots.indexOf(pares[k + 1]);
-      [slots[a], slots[b]] = [slots[b], slots[a]];
+      _intercambiarSlotsRoster(bytes, indiceEquipo, slots, a, b);
     }
     _escribirSlots(bytes, indiceEquipo, slots);
     return pares.length / 2;
   }
-  function aplicarFormacionPedido(bytes, indiceEquipo, registros, slots, bancaSwaps) {
+  function aplicarFormacionPedido(bytes, indiceEquipo, registros, slots, bancaSwaps, extra) {
     const trabajo = Uint8Array.from(bytes);
     const cambios = ordenarTitulares(trabajo, indiceEquipo, registros);
     if (bancaSwaps !== undefined && bancaSwaps !== null) ordenarBancaSwaps(trabajo, indiceEquipo, bancaSwaps); // despues de los titulares
     escribirFormacionEquipo(trabajo, indiceEquipo, slots);
+    if (extra != null) _escribirFormacionCompletaMutable(trabajo, indiceEquipo, extra);
     bytes.set(trabajo);
     return cambios;
   }
@@ -704,7 +865,7 @@ const PES5_EDITOR = (() => {
     leerBanda, escribirBanda,
     buscarEquipoPorNombre, nombreEquipo, leerPlantillaEquipo,
     darDeBajaJugador, darDeAltaJugador, transferirJugador,
-    codigoCortoEquipo, leerFormacionEquipo, escribirFormacionEquipo, nombreFormacion, ordenarTitulares, ordenarBancaSwaps, aplicarFormacionPedido,
+    codigoCortoEquipo, leerFormacionEquipo, escribirFormacionEquipo, leerFormacionCompleta, escribirFormacionCompleta, copiarBloque, nombreFormacion, ordenarTitulares, ordenarBancaSwaps, aplicarFormacionPedido,
     POS_CODIGO, POS_POR_CODIGO, nomPosicion, codPosicion,
     leerJugadorCompleto, escribirJugadorCompleto,
     leerPlantillaCompleta, equiposDelJugador,

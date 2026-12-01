@@ -3427,8 +3427,9 @@ async function _hashPlano(){
 async function _contenidoEquipo(t){
   const jugadores = PES5_PLANTILLA.plantillaParaEditor(PES5_EDITOR, PLANO, t.pes5ClubIdx);
   const formacion = PES5_EDITOR.leerFormacionEquipo(PLANO, t.pes5ClubIdx);
-  const teamHash = await _sha256Texto(PES5_PLANTILLA.contenidoDelEquipo(jugadores, formacion));
-  return { jugadores, formacion, teamHash };
+  const formacionCompleta = PES5_EDITOR.leerFormacionCompleta(PLANO, t.pes5ClubIdx);
+  const teamHash = await _sha256Texto(PES5_PLANTILLA.contenidoDelEquipo(jugadores, formacion, formacionCompleta));
+  return { jugadores, formacion, formacionCompleta, teamHash };
 }
 async function _teamHashDe(t){ return (await _contenidoEquipo(t)).teamHash; }
 async function _sha256Texto(texto){
@@ -3464,7 +3465,7 @@ function publicarPlantillaDeEquipo(id){ return publicarPlantillas([id]); }
 async function _escribirPlantillas(equipos, escritos, linea, sinFormacion){
   const saveHash = await _hashPlano();
   for (const t of equipos){
-    const { jugadores, formacion, teamHash } = await _contenidoEquipo(t);
+    const { jugadores, formacion, formacionCompleta, teamHash } = await _contenidoEquipo(t);
     if (!formacion && sinFormacion && !sinFormacion.includes(t.name)) sinFormacion.push(t.name);
     // EMP-80-2: al publicar, los jugadores nuevos (fichajes) quedan con su perfil; los fijados no se tocan.
     try {
@@ -3480,7 +3481,7 @@ async function _escribirPlantillas(equipos, escritos, linea, sinFormacion){
     }
     await refPlantilla.set({
       teamId: t.id, teamName: t.name, pes5ClubIdx: t.pes5ClubIdx, pes5Club: CLUBES_PES5[t.pes5ClubIdx] || null,
-      jugadores, formacion, saveHash, teamHash, publicadoPor: AUTH.user.email,
+      jugadores, formacion, formacionCompleta, saveHash, teamHash, publicadoPor: AUTH.user.email,
       publicadoEn: firebase.firestore.FieldValue.serverTimestamp(),
     });
     escritos.push(t.name);

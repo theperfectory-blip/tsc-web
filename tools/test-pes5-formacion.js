@@ -1,13 +1,13 @@
 // FORM-1: cambiar titulares y suplentes en el roster del save (bloque 5).
 // Los titulares son los slots 0-10 del roster; el arquero queda en el slot 0. ordenarTitulares
 // reordena intercambiando slots, con buffer sintetico (no hace falta el save real).
-const fs = require('fs'), path = require('path'), vm = require('vm');
+const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 
 const JS_DIR = path.join(__dirname, '..', 'tsc-src', 'js');
 
 function cargarPES5_EDITOR() {
   const src = fs.readFileSync(path.join(JS_DIR, 'pes5-editor.js'), 'utf8');
-  const sandbox = { console, TextDecoder, fetch: async () => ({ json: async () => ({}) }) };
+  const sandbox = { console, TextDecoder, fetch: async url => ({ json: async () => JSON.parse(fs.readFileSync(path.join(JS_DIR, 'pes5', path.basename(url)), 'utf8')) }) };
   vm.createContext(sandbox);
   vm.runInContext(src + '\nthis.__PES5_EDITOR__ = PES5_EDITOR;', sandbox, { filename: 'pes5-editor.js' });
   return sandbox.__PES5_EDITOR__;
@@ -31,7 +31,9 @@ function assert(cond, msg) {
 const igual = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 function lanza(fn) { try { fn(); return null; } catch (e) { return e; } }
 
+async function runFormacionTests() {
 const ED = cargarPES5_EDITOR();
+await ED.cargarMapa();
 // 11 titulares (1..11, el 1 es el arquero) y 3 suplentes (12..14)
 const PLANTEL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
 const TITULARES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
@@ -260,5 +262,140 @@ const TITULARES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   }
 }
 
-console.log(fallas ?`\n${fallas} FALLO(S)` : '\nTODO OK');
+// FC1: registros, lectura completa, escritura por campo y protección de bytes ajenos.
+let bufferCompleto;
+{
+  const mapa = JSON.parse(fs.readFileSync(path.join(JS_DIR, 'pes5', 'pes5-map.json'), 'utf8')).formacionPredeterminada;
+  const total = Math.max(mapa.plantel.base + mapa.plantel.stride * mapa.registro.total_clubes,
+    mapa.registro.base + mapa.registro.stride * mapa.registro.total_clubes) + 16;
+  const club = 7, rec = mapa.registro.base + club * mapa.registro.stride, roff = mapa.plantel.base + club * mapa.plantel.stride;
+  bufferCompleto = function() {
+    const b = new Uint8Array(total);
+    for (let i = 0; i < mapa.registro.total_clubes; i++) {
+      const r = mapa.registro.base + i * mapa.registro.stride;
+      b.set([65, 65, 65, 0], r); for (let s = 0; s < 32; s++) b[r + 4 + s] = s;
+    }
+    b.set([65, 66, 67, 0], rec);
+    for (let s = 0; s < 32; s++) { const id = s < 16 ? s + 1 : 0; b[roff + s * 2] = id; }
+    // Ajustes sintéticos válidos y distintos por campo/bloque.
+    for (const start of [112, 283, 454]) {
+      const base = rec + start;
+      for (let s = 0; s < 11; s++) {
+        b[base + s] = 20; if (s < 10) b[base + 11 + s] = 50;
+        b[base + 21 + s] = [0, 7, 8, 9, 12, 15, 16, 19, 22, 23, 26][s];
+        for (let d = 0; d < 8; d++) b[base + 35 + s * 8 + d] = 0;
+        b[base + 131 + s] = 1;
+      }
+      b[base + 164] = 0; b[base + 165] = 255; b[base + 166] = 2;
+      b.set([0, 1, 2, 0], base + 167);
+    }
+    b.set([1, 2, 3, 4], rec + 100); b[rec + 105] = 1;
+    for (let i = 0; i < 6; i++) b[rec + 106 + i] = i;
+    return b;
+  };
+  const original = bufferCompleto();
+  for (const idx of [0, 5, 42]) {
+    const b = Uint8Array.from(original), offset = mapa.registro.base + idx * mapa.registro.stride;
+    assert(ED.leerFormacionCompleta(b, idx)?.offset === offset,
+      `FPRED · club ${idx}: localiza su registro esperado en ${offset} (datos sintéticos; sin copia de save)`);
+  }
+  const leida = ED.leerFormacionCompleta(original, club);
+  assert(leida && leida.bloques.principal.slots.length === 11 && leida.estrategia.botones.length === 4,
+    'FC1 · la lectura completa devuelve tres bloques de 11 slots, estrategia y lanzadores');
+  const vuelta = Uint8Array.from(original);
+  ED.escribirFormacionCompleta(vuelta, club, leida);
+  assert(igual(Array.from(vuelta), Array.from(original)), 'FC1 · leer y escribir el mismo objeto conserva el save byte a byte');
+
+  for (const nombre of ['principal', 'a', 'b']) {
+    const b = Uint8Array.from(original), antes = Uint8Array.from(b), base = rec + ({ principal: 112, a: 283, b: 454 })[nombre];
+    ED.escribirFormacionCompleta(b, club, { bloques: { [nombre]: {
+      slots: [{ slot: 1, prof: 21, lat: 51, pos: 14, flechas: [1,0,1,0,1,0,1,0], actitudDef: 2 }],
+      sistemaDef: 2, liberoSlot: 5, nivel: 3, linea: 2, presion: 0, fueraJuego: 1, contra: 2,
+    } } });
+    const expected = new Set([base + 1, base + 11, base + 22, ...Array.from({length:8}, (_,i)=>base+35+8+i), base+132, base+164, base+165, base+166, base+167, base+168, base+169, base+170]);
+    const dif = []; for (let i=0;i<b.length;i++) if (b[i]!==antes[i]) dif.push(i);
+    assert(dif.every(i=>expected.has(i)), `FC1 · ${nombre}: solo cambian bytes de los campos solicitados`);
+  }
+  for (const [dato, codigo] of [
+    [{ bloques: { principal: { sistemaDef: 3 } } }, 'sistemaDef'],
+    [{ bloques: { a: { slots: [{ slot: 0, prof: 48 }] } } }, 'prof'],
+    [{ bloques: { a: { slots: [{ slot: 1, lat: 5 }] } } }, 'lat'],
+    [{ bloques: { b: { slots: [{ slot: 1, flechas: [0,0,0,0,0,0,0,2] }] } } }, 'flechas'],
+    [{ bloques: { b: { slots: [{ slot: 1, actitudDef: 3 }] } } }, 'actitudDef'],
+    [{ bloques: { principal: { liberoSlot: 0 } } }, 'liberoSlot'],
+    [{ bloques: { principal: { nivel: 4 } } }, 'nivel'],
+    [{ bloques: { principal: { linea: 3 } } }, 'linea'],
+    [{ estrategia: { botones: [0,1,2,13] } }, 'botones'],
+    [{ estrategia: { modo: 2 } }, 'modo'],
+    [{ lanzadores: { capitan: 31 } }, 'lanzadores'],
+  ]) {
+    const b = Uint8Array.from(original), antes = Uint8Array.from(b), e = lanza(() => ED.escribirFormacionCompleta(b, club, dato));
+    assert(e && e.codigo === codigo && /valor|casilla|exactamente|slots|bloque/i.test(e.message) && igual(Array.from(b), Array.from(antes)), `FC1 · ${codigo} inválido: error codificado en español y sin escritura parcial`);
+  }
+  {
+    const b = Uint8Array.from(original), antes = Uint8Array.from(b);
+    const slots = Array.from({length:11}, (_,slot)=>({slot,prof:20,lat:slot?50:null,pos:7}));
+    const e = lanza(() => ED.aplicarFormacionPedido(b, club, [1,2,3,4,5,6,7,8,9,10,12], slots, [], { bloques: { a: { sistemaDef: 3 } } }));
+    assert(e && e.codigo === 'sistemaDef' && igual(Array.from(b), Array.from(antes)), 'FC1 · extra inválido revierte también el reorden de titulares (transacción atómica)');
+  }
+  const ida = ED.leerFormacionCompleta(original, club);
+  const copiaA = ED.copiarBloque(ida, 'principal', 'a');
+  copiaA.bloques.a.slots[0].prof = 1;
+  assert(copiaA !== ida && copiaA.bloques.a !== ida.bloques.a && copiaA.bloques.a.slots[0].prof === 1
+    && ida.bloques.principal.slots[0].prof === 20 && ida.bloques.a.slots[0].prof === 20, 'FC1 · copiarBloque es puro, profundo, y copia principal a A');
+}
+
+// Si hay una copia local (ignorada por Git), contrastar los tres clubes de FPRED y el round-trip real.
+{
+  const savePath = process.env.PES5_SAVE_COPY || path.join(__dirname, 'pes5', 'test-save-copy', 'KONAMI-WIN32PES5OPT');
+  if (fs.existsSync(savePath)) {
+    const { descifrar } = require('./pes5/pes5-crypt.js');
+    const bytes = descifrar(fs.readFileSync(savePath));
+    for (const [idx, offset, nombre] of [[0,716932,'4-4-2'], [5,720072,'4-3-3'], [42,743308,'4-3-3']]) {
+      const f = ED.leerFormacionCompleta(bytes, idx), legacy = ED.leerFormacionEquipo(bytes, idx);
+      assert(f && f.offset === offset && legacy && legacy.nombre === nombre,
+        `FPRED · save copia, club ${idx}: registro ${offset} y formación ${nombre}`);
+    }
+    const copia = Uint8Array.from(bytes);
+    for (const idx of [0,5,42]) ED.escribirFormacionCompleta(copia, idx, ED.leerFormacionCompleta(copia, idx));
+    assert(igual(Array.from(copia), Array.from(bytes)), 'FC1 · ida y vuelta real de los tres clubes conserva todos los bytes del save');
+  } else console.log('SKIP FPRED · copia local de save no encontrada (pruebas sintéticas ejecutadas)');
+}
+
+// Los lanzadores son índices de roster: cada permutación de casillas conserva al jugador asignado.
+{
+  const b = bufferCompleto(), rec = 716932 + CLUB * 628, base = 667458 + CLUB * 64;
+  const registrar = (i, v) => { b[rec + 106 + i] = v; };
+  registrar(0, 11); registrar(1, 12); registrar(2, 13); registrar(3, 14); registrar(4, 10); registrar(5, 15);
+  const jugadoresAntes = Array.from({length:32}, (_,s)=>b[base+s*2]);
+  ED.ordenarTitulares(b, CLUB, [1,2,3,4,5,6,7,8,9,10,12]);
+  const jugadoresDespues = Array.from({length:32}, (_,s)=>b[base+s*2]);
+  for (let i=0;i<6;i++) assert(jugadoresDespues[b[rec+106+i]] === jugadoresAntes[[11,12,13,14,10,15][i]], `FC1 · ordenarTitulares conserva jugador de lanzador/capitán ${i}`);
+  const bancaAntes = Array.from({length:32}, (_,s)=>b[base+s*2]), jugadorLanzador = bancaAntes[b[rec+108]];
+  ED.ordenarBancaSwaps(b, CLUB, [13,14]);
+  assert(Array.from({length:32},(_,s)=>b[base+s*2])[b[rec+108]] === jugadorLanzador, 'FC1 · ordenarBancaSwaps mantiene la referencia del lanzador al intercambiar reservas');
+  const beforeTransfer = jugadoresDespues.slice();
+  ED.darDeBajaJugador(b, CLUB, beforeTransfer[13]);
+  const current = Array.from({length:32}, (_,s)=>b[base+s*2]);
+  assert(current[b[rec+106+5]] === beforeTransfer[15], 'FC1 · darDeBajaJugador conserva al jugador asignado cuyo slot se compactó');
+  ED.transferirJugador(b, CLUB, CLUB+1, current[b[rec+106+3]]);
+  assert(b[rec+106+3] === 0, 'FC1 · al dar de baja al lanzador transferido, su referencia cae al slot de portero y no a otro jugador');
+}
+
+// Con extra omitido se mantiene exactamente el resultado de HEAD para un caso sin referencias que remapear.
+{
+  const gitRoot = path.join(__dirname, '..');
+  const oldSource = cp.execFileSync('git', ['show', 'HEAD:tsc-src/js/pes5-editor.js'], { cwd: gitRoot, encoding: 'utf8' });
+  const sb = { console, TextDecoder, fetch: async url => ({ json: async () => JSON.parse(fs.readFileSync(path.join(JS_DIR, 'pes5', path.basename(url)), 'utf8')) }) };
+  vm.createContext(sb); vm.runInContext(oldSource + '\nthis.__PES5_EDITOR__=PES5_EDITOR;', sb);
+  const old = sb.__PES5_EDITOR__, nowBytes = bufferCompleto(), oldBytes = Uint8Array.from(nowBytes);
+  const tit = Array.from({length:11},(_,i)=>i+1), slots = tit.map((jugador,slot)=>({slot,jugador,prof:20,lat:slot?50:null,pos:slot?7:0,posNombre:slot?'CT':'PT'}));
+  const n1 = ED.aplicarFormacionPedido(nowBytes, CLUB, [...tit.slice(0,9),12,11], slots, []);
+  const n2 = old.aplicarFormacionPedido(oldBytes, CLUB, [...tit.slice(0,9),12,11], slots, []);
+  assert(n1 === n2 && igual(Array.from(nowBytes), Array.from(oldBytes)), 'FC1 · aplicarFormacionPedido sin extra conserva el comportamiento exacto de HEAD');
+}
+
+console.log(fallas ? `\n${fallas} FALLO(S)` : '\nTODO OK');
 process.exit(fallas ? 1 : 0);
+}
+runFormacionTests().catch(e => { console.error(e); process.exit(1); });
