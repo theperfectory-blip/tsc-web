@@ -215,6 +215,35 @@ function goPublicPage(page, navEl){
   renderPublicPage(page);
 }
 
+/* Consume ?ir=formacion-vivo al terminar el arranque. La pestaña admin se
+   carga bajo demanda; el presidente usa la página propia de mejoras. */
+function procesarEnlaceFormacionVivo(authInicial){
+  const url = new URL(window.location.href);
+  if(url.searchParams.get('ir') !== 'formacion-vivo') return;
+  url.searchParams.delete('ir');
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+
+  const irSegunRol = async (auth)=>{
+    if(auth?.role === 'admin' && auth.user){
+      setMode('admin');
+      goAdminPage('pes5-admin');
+      await window.PES5_ADMIN?.abrirVivo?.();
+    } else if(auth?.role === 'president' && auth.user){
+      window.location.assign('mejoras.html?ir=formacion-vivo');
+    }
+  };
+  if(authInicial && typeof authInicial.then === 'function'){
+    authInicial.then(auth => irSegunRol(auth)).catch(error=>console.error('[enlace formacion-vivo]', error));
+  } else if(typeof AUTH !== 'undefined' && AUTH.user){
+    irSegunRol(AUTH).catch(error=>console.error('[enlace formacion-vivo]', error));
+  } else {
+    openAuthModal();
+    window.addEventListener('tsc:auth', (event)=>{
+      if(event.detail?.user) irSegunRol(event.detail).catch((error)=>console.error('[enlace formacion-vivo]', error));
+    }, { once:true });
+  }
+}
+
 /* ----------------------------------------------------------
    NAVEGACIÓN ADMIN
    ---------------------------------------------------------- */

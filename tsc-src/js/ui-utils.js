@@ -925,7 +925,15 @@ window.addEventListener('load', async ()=>{
     }, { once:true });
   }
   // Inicializar autenticación (Firebase Auth + roles)
+  const urlInicial = new URL(window.location.href);
+  const requiereRutaVivo = urlInicial.searchParams.get('ir') === 'formacion-vivo';
+  const authInicialVivo = requiereRutaVivo
+    ? new Promise(resolve => window.addEventListener('tsc:auth', event => resolve(event.detail), { once: true }))
+    : null;
   if(typeof onAuthInit === 'function') await _bootStep('onAuthInit', onAuthInit);
+
+  // Enlace del puente local: se consume después de resolver el arranque y el rol.
+  await _bootStep('enlaceFormacionVivo', ()=>procesarEnlaceFormacionVivo(authInicialVivo));
 
   // Aviso automático de actualización (Slice C2) — la app ya está usable acá
   // (initDB/migraciones/seeds/loadSeasons ya terminaron arriba). setTimeout

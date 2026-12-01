@@ -26,6 +26,7 @@ Uso:
 
 import argparse
 import contextlib
+import errno
 import json
 import os
 import sys
@@ -41,8 +42,12 @@ if _DIR not in sys.path:
 import pes5_vivo as vivo  # noqa: E402
 
 PUERTO_POR_DEFECTO = 8765
+MAX_CUERPO_BYTES = 64 * 1024
 ORIGENES_POR_DEFECTO = ("http://localhost:3000,http://localhost:3001,"
-                        "http://127.0.0.1:3000")
+                        "http://127.0.0.1:3000,"
+                        "https://teamsubscup.web.app,"
+                        "https://tsc-web-yuna.web.app,"
+                        "https://tsc-web-yuna.firebaseapp.com")
 BASE_BIN_POR_DEFECTO = "0x3940000"
 LADOS = ("local", "visitante", "ambos")
 
@@ -229,7 +234,15 @@ class Manejador(BaseHTTPRequestHandler):
         origen = self._origen()
         return origen is None or origen in self.server.puente.origenes
 
-    def _cabeceras_cors(self):
+    def _host_permitido(self):
+        host = self.headers.get("Host", "").strip().lower()
+        puerto = self.server.server_address[1]
+        permitidos = {"127.0.0.1:%d" % puerto, "localhost:%d" % puerto}
+        if puerto == 80:
+            permitidos.update(("127.0.0.1", "localhost"))
+        return host in permitidos
+
+    def _cabeceras_cors(self, red_privada=False):
         origen = self._origen()
         if origen is None:
             return
@@ -237,7 +250,8 @@ class Manejador(BaseHTTPRequestHandler):
         self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
+        if red_privada:
+            self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Access-Control-Max-Age", "600")
 
     def _responder(self, codigo, datos):
@@ -255,11 +269,16 @@ class Manejador(BaseHTTPRequestHandler):
         self._responder(403, {"ok": False,
                               "error": "origen no permitido: %s" % (origen or "(ninguno)")})
 
+    def _error_host(self):
+        self._responder(403, {"error": "host no permitido"})
+
     def _cuerpo_json(self):
         try:
             largo = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             return None, "«Content-Length» inválido"
+        if largo > MAX_CUERPO_BYTES:
+            return None, "cuerpo demasiado grande (maximo 64 KB)"
         if largo <= 0:
             return None, "falta el cuerpo JSON"
         crudo = self.rfile.read(largo)
@@ -271,15 +290,23 @@ class Manejador(BaseHTTPRequestHandler):
     # -- rutas
 
     def do_OPTIONS(self):
+        if not self._host_permitido():
+            self._error_host()
+            return
         if not self._origen_permitido():
             self._error_origen()
             return
         self.send_response(204)
         self.send_header("Content-Length", "0")
-        self._cabeceras_cors()
+        pide_red_privada = (self.headers.get(
+            "Access-Control-Request-Private-Network", "").lower() == "true")
+        self._cabeceras_cors(red_privada=pide_red_privada)
         self.end_headers()
 
     def do_GET(self):
+        if not self._host_permitido():
+            self._error_host()
+            return
         if not self._origen_permitido():
             self._error_origen()
             return
@@ -303,6 +330,17 @@ class Manejador(BaseHTTPRequestHandler):
         self._responder(404, {"ok": False, "error": "ruta desconocida: %s" % ruta.path})
 
     def do_POST(self):
+        if not self._host_permitido():
+            self._error_host()
+            return
+        try:
+            largo = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            largo = 0
+        if largo > MAX_CUERPO_BYTES:
+            self._responder(413, {"ok": False,
+                                  "error": "cuerpo demasiado grande (maximo 64 KB)"})
+            return
         if not self._origen_permitido():
             self._error_origen()
             return
@@ -312,7 +350,8 @@ class Manejador(BaseHTTPRequestHandler):
             return
         datos, error = self._cuerpo_json()
         if error is not None:
-            self._responder(400, {"ok": False, "error": error})
+            codigo = 413 if error.startswith("cuerpo demasiado grande") else 400
+            self._responder(codigo, {"ok": False, "error": error})
             return
         if not isinstance(datos, dict):
             self._responder(400, {"ok": False, "error": "el cuerpo tiene que ser un objeto JSON"})
@@ -339,7 +378,8 @@ class Manejador(BaseHTTPRequestHandler):
 
 class ServidorPuente(ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+    # Evita que Windows permita que dos instancias compartan el mismo puerto.
+    allow_reuse_address = False
 
     def __init__(self, direccion, puente):
         self.puente = puente
@@ -366,7 +406,7 @@ def construir_parser():
     return parser
 
 
-def main(argv=None):
+def main(argv=None, al_iniciar=None):
     for flujo in (sys.stdout, sys.stderr):
         try:
             flujo.reconfigure(encoding="utf-8")
@@ -391,7 +431,11 @@ def main(argv=None):
     try:
         servidor = ServidorPuente(("127.0.0.1", args.puerto), puente)
     except OSError as e:
-        sys.stderr.write("ERROR: no puedo escuchar en 127.0.0.1:%d: %s\n" % (args.puerto, e))
+        if getattr(e, "winerror", None) == 10048 or e.errno in (errno.EADDRINUSE, 48):
+            sys.stderr.write("El puerto %d ya est\u00e1 ocupado. Cierra la otra instancia "
+                             "del puente y vuelve a abrirlo.\n" % args.puerto)
+        else:
+            sys.stderr.write("ERROR: no puedo escuchar en 127.0.0.1:%d: %s\n" % (args.puerto, e))
         return 1
 
     puerto = servidor.server_address[1]
@@ -404,6 +448,8 @@ def main(argv=None):
         sys.stderr.write("Memoria: proceso %s\n" % args.proceso)
     sys.stderr.write("Ctrl+C para parar\n")
     sys.stderr.flush()
+    if callable(al_iniciar):
+        al_iniciar(puerto)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:

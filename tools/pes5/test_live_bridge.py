@@ -40,6 +40,11 @@ puente_mod = _cargar_puente()
 
 ORIGEN = "http://localhost:3001"
 ORIGEN_MALO = "http://malo.example"
+ORIGENES_PRODUCCION = (
+    "https://teamsubscup.web.app",
+    "https://tsc-web-yuna.web.app",
+    "https://tsc-web-yuna.firebaseapp.com",
+)
 
 
 class TestPuente(base.Base):
@@ -73,8 +78,11 @@ class TestPuente(base.Base):
 
     # -- utilidades HTTP
 
-    def pedir(self, ruta, *, metodo="GET", cuerpo=None, crudo=None, origen=ORIGEN):
+    def pedir(self, ruta, *, metodo="GET", cuerpo=None, crudo=None, origen=ORIGEN,
+              cabeceras_extra=None):
         cabeceras = {}
+        if cabeceras_extra:
+            cabeceras.update(cabeceras_extra)
         if origen is not None:
             cabeceras["Origin"] = origen
         datos = None
@@ -330,6 +338,35 @@ class TestPuente(base.Base):
             self.assertFalse(datos["ok"])
             self.assertNotIn("Access-Control-Allow-Origin", cabeceras)
 
+    def test_host_no_permitido_da_403_antes_de_cors_y_rutas(self):
+        host_malo = "evil.example:%d" % self.servidor.server_address[1]
+        for ruta, metodo in (("/estado", "GET"), ("/aplicar", "POST"),
+                             ("/aplicar", "OPTIONS")):
+            estado, cabeceras, datos = self.pedir(
+                ruta, metodo=metodo, origen=ORIGEN,
+                cuerpo={"lado": "local", "ops": []} if metodo == "POST" else None,
+                cabeceras_extra={"Host": host_malo})
+            self.assertEqual(estado, 403, ruta)
+            self.assertEqual(datos, {"error": "host no permitido"})
+            self.assertNotIn("Access-Control-Allow-Origin", cabeceras)
+
+    def test_host_localhost_con_puerto_del_servidor_es_permitido(self):
+        puerto = self.servidor.server_address[1]
+        estado, _cabeceras, datos = self.pedir(
+            "/estado", origen=None,
+            cabeceras_extra={"Host": "localhost:%d" % puerto})
+        self.assertEqual(estado, 200)
+        self.assertTrue(datos["ok"])
+
+    def test_post_mayor_a_64_kb_da_413(self):
+        cuerpo = (b'{"lado":"local","ops":[]}' +
+                  b" " * (64 * 1024 + 1))
+        for ruta in ("/aplicar", "/otra"):
+            estado, _cabeceras, datos = self.pedir(
+                ruta, metodo="POST", crudo=cuerpo)
+            self.assertEqual(estado, 413, ruta)
+            self.assertIn("demasiado grande", datos["error"])
+
     def test_preflight_options(self):
         estado, cabeceras, _datos = self.pedir("/aplicar", metodo="OPTIONS")
         self.assertEqual(estado, 204)
@@ -340,11 +377,48 @@ class TestPuente(base.Base):
         self.assertEqual(estado, 403)
         self.assertFalse(datos["ok"])
 
+    def test_origenes_publicados_permitidos_y_malo_rechazado(self):
+        self.reiniciar(self.mem, origenes=list(ORIGENES_PRODUCCION))
+        for origen in ORIGENES_PRODUCCION:
+            estado, cabeceras, _datos = self.pedir("/estado", origen=origen)
+            self.assertEqual(estado, 200, origen)
+            self.assertEqual(cabeceras.get("Access-Control-Allow-Origin"), origen)
+        estado, cabeceras, datos = self.pedir("/estado", origen=ORIGEN_MALO)
+        self.assertEqual(estado, 403)
+        self.assertFalse(datos["ok"])
+        self.assertNotIn("Access-Control-Allow-Origin", cabeceras)
+
+    def test_red_privada_solo_se_autoriza_si_se_solicita_en_preflight(self):
+        estado, cabeceras, _datos = self.pedir("/aplicar", metodo="OPTIONS")
+        self.assertEqual(estado, 204)
+        self.assertNotIn("Access-Control-Allow-Private-Network", cabeceras)
+
+        estado, cabeceras, _datos = self.pedir(
+            "/aplicar", metodo="OPTIONS",
+            cabeceras_extra={"Access-Control-Request-Private-Network": "true"})
+        self.assertEqual(estado, 204)
+        self.assertEqual(cabeceras.get("Access-Control-Allow-Private-Network"), "true")
+
+        estado, cabeceras, datos = self.pedir(
+            "/aplicar", metodo="OPTIONS", origen=ORIGEN_MALO,
+            cabeceras_extra={"Access-Control-Request-Private-Network": "true"})
+        self.assertEqual(estado, 403)
+        self.assertFalse(datos["ok"])
+        self.assertNotIn("Access-Control-Allow-Private-Network", cabeceras)
+
     def test_sin_origen_no_se_bloquea(self):
         estado, cabeceras, datos = self.pedir("/estado", origen=None)
         self.assertEqual(estado, 200)
         self.assertTrue(datos["ok"])
         self.assertNotIn("Access-Control-Allow-Origin", cabeceras)
+        estado, _cabeceras, datos = self.pedir("/leer", origen=None)
+        self.assertEqual(estado, 200)
+        self.assertTrue(datos["ok"])
+        estado, _cabeceras, datos = self.pedir(
+            "/aplicar", metodo="POST", cuerpo={"lado": "local", "ops": []},
+            origen=None)
+        self.assertEqual(estado, 200)
+        self.assertIn("ok", datos)
 
     def test_ruta_desconocida(self):
         estado, _cabeceras, datos = self.pedir("/otra")

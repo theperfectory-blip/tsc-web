@@ -77,6 +77,10 @@ tools/pes5/snapshots/*.bin
 # ─── PES5: copia de prueba del save para probar PES5_SAVE.escribir() /
 #     escribirJugadorCompleto() sin tocar nunca el save real del juego ───
 tools/pes5/test-save-copy/
+__pycache__/
+tools/pes5/build/
+tools/pes5/dist/
+*.spec
 
 # ─── Originales de alta resolución (fuente de scripts/optimize-trophies.mjs) ───
 assets-src/

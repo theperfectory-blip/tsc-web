@@ -5321,7 +5321,33 @@ function iniciarPagina(){
   if (typeof window.openModal !== 'function') window.openModal = openModal;
   if (typeof window.closeModal !== 'function') window.closeModal = closeModal;
   if (typeof window.showToast !== 'function') window.showToast = showToast;
+  const urlInicial = new URL(window.location.href);
+  const authInicialVivo = urlInicial.searchParams.get('ir') === 'formacion-vivo'
+    ? new Promise(resolve => window.addEventListener('tsc:auth', event => resolve(event.detail), { once: true }))
+    : null;
   if (typeof initDB === 'function') initDB().then(() => { if (typeof onAuthInit === 'function') onAuthInit(); });
+  window.addEventListener('load', ()=>procesarEnlaceFormacionVivoPresidente(authInicialVivo), { once: true });
+}
+
+function procesarEnlaceFormacionVivoPresidente(authInicial){
+  const url = new URL(window.location.href);
+  if(url.searchParams.get('ir') !== 'formacion-vivo') return;
+  url.searchParams.delete('ir');
+  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  const abrir = (auth)=>{
+    if(auth?.user && (auth.role === 'president' || auth.role === 'admin')) abrirFormacionVivo();
+    else if(auth?.user) window.location.replace('index.html');
+    else if(!auth?.user && typeof openAuthModal === 'function') openAuthModal();
+  };
+  if(authInicial && typeof authInicial.then === 'function'){
+    authInicial.then(abrir).catch(error=>console.error('[enlace formacion-vivo]', error));
+  } else if(typeof AUTH !== 'undefined' && AUTH.user) abrir(AUTH);
+  else {
+    window.addEventListener('tsc:auth', (event)=>{
+      if(event.detail?.user) abrir(event.detail);
+    });
+    abrir(typeof AUTH !== 'undefined' ? AUTH : null);
+  }
 }
 
 // Handlers de data-on* (events.js solo llama funciones globales, sin puntos).

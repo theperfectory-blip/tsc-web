@@ -27,6 +27,7 @@ window.PES5_ADMIN = (() => {
     'js/pes5-tool.js',
   ];
   let _cargando = null;   // promesa de la carga; si falla se reintenta al volver a entrar
+  let _entrando = null;
 
   function _cargarCss(href){
     return new Promise((res, rej) => {
@@ -67,6 +68,12 @@ window.PES5_ADMIN = (() => {
   let _audioPausado = false;
 
   async function entrar(){
+    if (_entrando) return _entrando;
+    _entrando = _entrar();
+    try { await _entrando; } finally { _entrando = null; }
+  }
+
+  async function _entrar(){
     const cont = document.getElementById('pes5-admin-content');
     if (!cont) return;
     if (typeof window.pauseAllAppAudio === 'function'){
@@ -84,6 +91,11 @@ window.PES5_ADMIN = (() => {
     window.PES5_TOOL?.montar(cont);
   }
 
+  async function abrirVivo(){
+    await entrar();
+    window.PES5_TOOL?.abrirVivo?.();
+  }
+
   function salir(){
     window.PES5_TOOL?.salir();
     if (_audioPausado){
@@ -92,5 +104,5 @@ window.PES5_ADMIN = (() => {
     }
   }
 
-  return { entrar: entrar, salir: salir };
+  return { entrar: entrar, salir: salir, abrirVivo: abrirVivo };
 })();

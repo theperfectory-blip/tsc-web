@@ -4176,5 +4176,5 @@ window.ptPausaToggle = ptPausaToggle;
 window.ptPausaVolver = () => document.getElementById('pt-pausa-ov')?.remove();
 window.ptPausaIgual = () => escribirPausaTool(true);
 // Ciclo de vida: lo llaman js/pes5-admin.js (entrar/salir de la seccion).
-window.PES5_TOOL = { montar: montar, salir: salir };
+window.PES5_TOOL = { montar: montar, salir: salir, abrirVivo: () => switchTab('vivo') };
 })();

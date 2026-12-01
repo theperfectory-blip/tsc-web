@@ -8,6 +8,10 @@ agente (sin Firestore): los pedidos de los presidentes llegarán después.
   `ctypes`).
 - CLI: `tools/pes5/live-agent.py`.
 - Puente HTTP local: `tools/pes5/live-bridge.py` (ver [Puente local](#puente-local)).
+- Ejecutable para Luis: `tools/pes5/puente-exe.py` empaquetado con
+  `tools/pes5/build-exe.ps1`. Al iniciar abre `https://teamsubscup.web.app/?ir=formacion-vivo`
+  una sola vez, después de reservar el puerto; admite `--sin-navegador` y
+  `--url`.
 - Pruebas: `tools/pes5/test_pes5_vivo.py` (107) y `tools/pes5/test_live_bridge.py`
   (20), sin juego.
 - Mapa de referencia: [MAPA_ALINEACION_VIVO.md](MAPA_ALINEACION_VIVO.md).
@@ -519,7 +523,7 @@ python tools/pes5/live-bridge.py --desde-bin captura.bin --base 0x3940000
 | Opción | Defecto | Qué hace |
 |---|---|---|
 | `--puerto` | `8765` | Puerto local (`0` elige uno libre). |
-| `--origenes` | `http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000` | Lista CORS exacta, separada por comas. |
+| `--origenes` | `http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,https://teamsubscup.web.app,https://tsc-web-yuna.web.app,https://tsc-web-yuna.firebaseapp.com` | Lista CORS exacta, separada por comas. |
 | `--desde-bin ARCHIVO` | — | Usa `MemoriaFalsa` con una captura; no abre el juego. |
 | `--base` | `0x3940000` | Dirección base del `.bin`. |
 | `--proceso` | `PES5.exe` | Ejecutable a leer. |
@@ -589,17 +593,28 @@ Aplica con `pes5_vivo.aplicar`: todo o nada, y solo con la pantalla de
 alineación abierta. Devuelve **200 siempre que el JSON sea válido** (aunque
 `ok` sea `false` por validación) y **400** si el cuerpo no es JSON, no es un
 objeto o falta `lado`/`ops`. `403` para un `Origin` que no esté en
-`--origenes`; `OPTIONS` responde el preflight (204). Las peticiones sin
-`Origin` (curl, scripts) se aceptan.
+`--origenes`; `OPTIONS` responde el preflight (204). Si el preflight de un
+origen permitido incluye `Access-Control-Request-Private-Network: true`, la
+respuesta agrega `Access-Control-Allow-Private-Network: true`, que permite a
+Chrome desde la web HTTPS acceder a `127.0.0.1`. El encabezado solo se envía
+cuando se solicita y nunca para orígenes no permitidos.
+Las peticiones sin `Origin` (curl, scripts) requieren un `Host` valido. Esto
+mantiene `GET /estado` disponible para diagnostico local.
 
 ### Seguridad
 
-- Solo escucha en `127.0.0.1`: no queda expuesto a la red local.
-- CORS por lista exacta de orígenes. Un origen desconocido recibe `403` y no se
-  le agrega ninguna cabecera CORS.
-- **Nunca escribe saves ni el option file.** Solo usa `WriteProcessMemory`
-  sobre `PES5.exe`, y `aplicar` se niega si la pantalla de alineación no está
-  abierta (`cerrada: true`), que es la regla verificada en el juego.
+- Solo escucha en `127.0.0.1`, en el PC donde se ejecuta; no queda expuesto
+  a otros equipos de la red.
+- CORS permite los origenes exactos de la web publicada y conserva `localhost`
+  para desarrollo. `Host` debe ser
+  `127.0.0.1:<puerto>` o `localhost:<puerto>`; cualquier otro valor recibe
+  `403` antes de procesar GET, POST u OPTIONS. Sin `Origin`, el `Host` valido
+  permite curl y diagnostico local.
+- `TSC-Puente.exe` solo abre el proceso `PES5.exe`; no ejecuta comandos ni lee
+  archivos personales.
+- Nunca escribe saves ni el option file. `POST /aplicar` solo escribe memoria
+  del proceso con la alineacion abierta.
+- Rechaza POST con `Content-Length` mayor a 64 KB con `413` sin leer el cuerpo.
 - No hay endpoint de escritura fuera de `POST /aplicar`; `GET /estado` y
   `GET /leer` son de solo lectura.
 - El log va a la consola (`127.0.0.1 "GET /leer?lado=ambos HTTP/1.1" 200 -`).
@@ -715,10 +730,11 @@ python -m unittest tools/pes5/test_pes5_vivo.py -v
     `{id: máximo}` por partido y se reinicia cuando `partidoEmpezado` vuelve a
     0. Antes del saque, o si el id no está en la tabla, la entrada es `null`.
     `estadoJugador` se lee de `rec-1678`; la copia `rec+1302` no se usa.
-18. **El puente no escribe saves** y solo escucha en `127.0.0.1`. CORS por
-    lista exacta: un `Origin` no permitido recibe 403; sin `Origin` (curl) se
-    acepta. `POST /aplicar` devuelve 200 si el JSON es válido aunque la
-    validación falle, y 400 si el cuerpo no es JSON o no trae `lado`/`ops`.
+18. **El puente no escribe saves** y escucha solo en `127.0.0.1`. CORS por
+    lista exacta: un `Origin` no permitido recibe 403. Valida `Host`; las
+    peticiones sin `Origin` requieren un `Host` valido. `POST /aplicar` da
+    200 si falla la validacion del lote, 400 si falta o es invalido el JSON,
+    y 413 si `Content-Length` supera 64 KB.
 19. **DLI/DLD son medio por banda y la familia la fija la formación (FV8).**
     No hay un byte de «familia base»: se lee de los códigos de posición
     (`rec+133..143`), que es lo que escribe `variante`. Una banda sin medio de
