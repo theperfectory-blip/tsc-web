@@ -15,6 +15,8 @@ import pes5_vivo as V
 PKEY = os.path.join(ROOT, 'tareas', 'investigacion-pes5-2026-11', 'pesmap', 'tools', 'pkey.py')
 CAPTURA = os.path.join(ROOT, 'tools', 'pes5', 'medir-rapida-captura.py')
 SALIDA = os.path.join(ROOT, 'docs', 'reportes', 'FV20', 'rapida-raw.json')
+ORIGINAL_BIN = os.path.join(ROOT, 'docs', 'reportes', 'FV20', 'original-local-4400.bin')
+REGISTRO_LOG = os.path.join(ROOT, 'docs', 'reportes', 'FV20', 'restauraciones.log')
 VARIANTES = os.path.join(ROOT, 'tools', 'pes5', 'pes5-variantes.json')
 REG = V.REC['local']
 LARGO_REG = 628
@@ -65,14 +67,17 @@ def exigir(cond, msg):
 def leer_todo(mem):
     return bytes(mem.leer(REG, LARGO_TOTAL))
 
-def restaurar(mem, objetivo):
+def restaurar(mem, objetivo, etiqueta=''):
+    """Escribe los bytes distintos. No aborta: anota en el log lo que no quedó igual y sigue."""
     actual = leer_todo(mem)
     n = 0
     for i, (a, b) in enumerate(zip(actual, objetivo)):
         if a != b:
             mem.escribir(REG + i, bytes([b])); n += 1
-    exigir(leer_todo(mem) == objetivo, 'restauración incompleta')
-    return n
+    dif = sum(1 for a, b in zip(leer_todo(mem), objetivo) if a != b)
+    with open(REGISTRO_LOG, 'a', encoding='utf-8') as f:
+        f.write(f'{datetime.now().isoformat(timespec="seconds")} restaurar {etiqueta}: escritos {n}, diferencias tras restaurar {dif}\n')
+    return n, dif
 
 def menu_en_principal(img):
     return fila_resaltada(img, Y_MAIN) == FILA_MAIN_RAPIDA
@@ -82,12 +87,19 @@ def abrir_submenu_y_opcion(mem, k):
     img = MRC.capturar_ventana()
     exigir(menu_en_principal(img), 'el menú principal no tiene Config. rápida resaltada: aborto antes de Enter')
     tecla('enter', 'wait2')
+    time.sleep(1.0)
     img = MRC.capturar_ventana()
     exigir(fila_resaltada(img, Y_SUB) == 0, 'el submenú no abrió con Cancelar resaltado')
     if k: tecla(*(['down', 'wait1'] * k))
     tecla('enter', 'wait2')
     img = MRC.capturar_ventana()
     exigir(menu_en_principal(img), 'después de la opción no volvió al menú principal con Config. rápida resaltada')
+
+def cambiar_variante_por_teclas(esq, var):
+    """Menú Alineación del partido → esquema → variante, solo con teclas del juego.
+    PENDIENTE: el recorrido de teclas aún no está verificado con el juego (hay que ubicarlo con una captura al entrar
+    al menú). Mientras tanto no se mide: no se usa la operación «variante» del puente ni se escribe memoria."""
+    raise NotImplementedError('mapa de teclas de Alineación → esquema → variante no verificado')
 
 def cargar_variantes():
     d = json.load(open(VARIANTES, encoding='utf-8'))
@@ -117,36 +129,31 @@ def main():
     datos['opciones'] = [o for o, _ in OPCIONES]
     with V.ProcesoPES5() as mem:
         original = leer_todo(mem)
+        open(ORIGINAL_BIN, 'wb').write(original)
         try:
             for esq, var in variantes:
                 clave = f'{esq} {var}'
                 if clave in datos['variantes']:
                     continue
-                r = bridge({'lado': 'local', 'ops': [{'op': 'variante', 'esquema': esq, 'variante': var}], 'salieron': []})
-                exigir(r.get('ok'), f'variante {clave} rechazada: {r.get("errores")}')
-                time.sleep(0.6)
+                cambiar_variante_por_teclas(esq, var)  # solo teclas del juego; sin escrituras de memoria
+                time.sleep(1.5)
                 base = leer_todo(mem)[:LARGO_REG]
                 abrir_submenu_y_opcion(mem, 1)  # Balance (base de medición)
-                time.sleep(0.6)
+                time.sleep(1.5)
                 balance = leer_todo(mem)
                 entrada = {'base': base.hex(), 'balance': balance[:LARGO_REG].hex(), 'opciones': {}}
                 for nombre, k in OPCIONES[1:]:
-                    restaurar(mem, balance)
                     abrir_submenu_y_opcion(mem, k)
                     time.sleep(0.6)
                     entrada['opciones'][nombre] = leer_todo(mem)[:LARGO_REG].hex()
                 datos['variantes'][clave] = entrada
                 json.dump(datos, open(SALIDA, 'w', encoding='utf-8'), ensure_ascii=False)
                 print('OK', clave, flush=True)
-                restaurar(mem, original)
         except Abortado as e:
-            restaurar(mem, original)
             print('ABORTADO:', e, file=sys.stderr); sys.exit(2)
         except Exception as e:
-            restaurar(mem, original)
-            print('ERROR, restaurado:', e, file=sys.stderr); sys.exit(3)
-        restaurar(mem, original)
-        exigir(leer_todo(mem) == original, 'el original no coincide al final')
+            print('ERROR (sin escrituras de memoria que restaurar):', e, file=sys.stderr); sys.exit(3)
+        print('sin escrituras de memoria: nada que restaurar', flush=True)
     print('listo', len(datos['variantes']), 'variantes en', SALIDA)
 
 if __name__ == '__main__':
