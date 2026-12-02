@@ -102,6 +102,7 @@ const PPRINCIPAL_LINEA = { GK: 'gk', CB: 'def', CWP: 'def', SB: 'def', WB: 'def'
 
 /* Menús del juego (el mismo árbol de la pantalla de alineación de PES5). */
 const MENUS = [
+  ['alineacion', 'Alineación'],
   ['equipo', 'Ajustes equipo'],
   ['estrategia', 'Ajustes estrategia'],
   ['individual', 'Config. individual'],
@@ -1221,16 +1222,6 @@ function miniPitch(prev){
   }
   return u.cancha({ vertical: false, pref: 'fvp', dots: '', capas: '', prev: puntos, clase: 'fv-mini', alto: 210 });
 }
-async function alternarEsquema(){
-  const abrir = D.menu !== 'esquema';
-  D.menu = abrir ? 'esquema' : null;
-  D.esqSel = null; D.varSel = null;
-  D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
-  D.msg = null;
-  pintar();
-  if (abrir){ await cargarVariantes(); pintar(); }
-}
-
 /* ---------- menús ---------- */
 /* Los dos botones de cada ajuste. El handler es uno solo (fvCiclo) y el grupo
    y la clave viajan en data-*: así el marcado que arma este módulo es siempre
@@ -1348,7 +1339,8 @@ function menuHTML(){
     return '<button type="button" class="fv-mi' + (D.menu === m[0] ? ' on' : '') + '" data-onclick="fvMenu(this)" data-m="' + m[0] + '" aria-expanded="' + (D.menu === m[0]) + '">' + m[1] + '</button>';
   }).join('');
   let sub = '';
-  if (D.menu && D.mio){
+  if (D.menu === 'alineacion') sub = esquemaSubHTML();
+  else if (D.menu && D.mio){
     if (D.menu === 'equipo') sub = ajustesHTML();
     else if (D.menu === 'estrategia') sub = estrategiaHTML();
     else if (D.menu === 'individual') sub = individualHTML();
@@ -1699,7 +1691,6 @@ function panelHTML(){
       + '</div></div>';
     pie = editable ? '<div class="fv-foot">'
       + '<button type="button" class="ep-btn fv-soon-btn" data-onclick="fvAuto()" aria-disabled="true" title="El puente todavía no tiene esta operación">Alineación auto. <small>Próximamente</small></button>'
-      + '<button type="button" class="ep-btn" data-onclick="fvEsquema()" aria-expanded="' + (D.menu === 'esquema') + '">Esquema</button>'
       + '<span class="fv-foot-sp"></span>'
       + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp) ? '' : ' disabled') + '>Cancelar</button>'
       + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
@@ -1710,46 +1701,48 @@ function panelHTML(){
     // estado claro (y el panel de conexión, si el admin lo abrió).
     cuerpo = '<div class="fv-body fv-body-vacio">' + panel + estadoVacioHTML() + '</div>';
   }
-  const hoja = (editable && D.menu === 'esquema') ? hojaEsquemaHTML() : '';
   const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="Formación en vivo">'
-    + cabecera + cuerpo + pie + hoja + '</div>';
+    + cabecera + cuerpo + pie + '</div>';
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }
-function hojaEsquemaHTML(){
+/* Alineación dentro del menú del juego (FV19): primero la lista de esquemas con el
+   actual marcado; al elegir uno, solo sus variantes y «‹ Volver». Al elegir una
+   variante se aplica (pedido variante), se cierra el menú y la cancha se redibuja. */
+function esquemaActual(){
   const cat = D.variantes;
-  const E = (cat && cat.esquemas) || [];
-  const cur = varianteSel();
-  let h = '<div class="fv-sheet" data-onclick="fvFondoHoja(event)"><div class="fv-sheet-in" role="dialog" aria-label="Esquema y variante">'
-    + '<div class="fv-grab" aria-hidden="true"></div><h3>Esquema y variante</h3>';
-  if (!cat){
-    h += '<p class="fv-hint">Cargando el catálogo del juego…</p>';
-  } else if (!E.length){
-    h += '<p class="fv-hint">No se pudo cargar el catálogo de esquemas.</p>';
-  } else {
-    const total = E.reduce(function(a, x){ return a + x.variantes.length; }, 0);
-    h += '<p class="fv-hint">' + E.length + ' esquemas y ' + total + ' variantes del juego. Aplicar una variante reinicia las flechas y pone la actitud, como en el juego.</p>';
-    h += '<div class="fv-esq-sch" role="group" aria-label="Esquemas">' + E.map(function(x, i){
-      return '<button type="button" class="fv-esq-schb" data-onclick="fvEsqEsquema(this)" data-i="' + i + '" aria-pressed="' + (D.esqSel === i) + '">' + esc(x.nombre) + '</button>';
-    }).join('') + '</div>';
-    const e = D.esqSel != null ? E[D.esqSel] : null;
-    if (e){
-      h += '<div class="fv-esq-vars" role="group" aria-label="Variantes ' + escA(e.nombre) + '">' + e.variantes.map(function(v, i){
-        return '<button type="button" class="fv-esq-var' + (D.varSel === i ? ' on' : '') + '" data-onclick="fvEsqVariante(this)" data-i="' + i + '" aria-pressed="' + (D.varSel === i) + '">' + esc(v.nombre) + '</button>';
-      }).join('') + '</div>';
-    }
-    if (cur){
-      const n = lineasDeVariante(cur.variante);
-      h += '<div class="fv-esq-cancha">' + miniPitch(cur.variante) + '</div>'
-        + '<div class="fv-esq-sum"><b>' + esc(cur.esquema.nombre + ' ' + cur.variante.nombre) + '</b><span>' + n.def + ' defensas · ' + n.mid + ' medios · ' + n.att + ' delanteros</span></div>';
-    } else {
-      h += '<p class="fv-hint">Elige un esquema y toca una variante para verla en la cancha antes de aplicarla. El pedido no cambia hasta tocar Aplicar.</p>';
+  const m = D.mio;
+  if (!cat || !cat.esquemas || !m || !m.slots) return null;
+  const codigos = m.slots.slice(0, 11).map(function(s){ return Number(s.codigo); });
+  for (let e = 0; e < cat.esquemas.length; e++){
+    const vs = cat.esquemas[e].variantes || [];
+    for (let v = 0; v < vs.length; v++){
+      const pu = vs[v].puestos || [];
+      if (pu.length === 11 && pu.every(function(p, i){ return Number(p.codigo) === codigos[i]; })) return { e: e, v: v };
     }
   }
-  h += '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvEsqCancelar()">Cancelar</button>'
-    + '<button type="button" class="ep-btn primary" data-onclick="fvEsqAplicar()"' + (cur ? '' : ' disabled') + '>Aplicar</button></div>'
-    + '</div></div>';
-  return h;
+  return null;
+}
+function esquemaSubHTML(){
+  const cat = D.variantes;
+  const E = (cat && cat.esquemas) || [];
+  if (!cat) return '<div class="fv-sub"><p class="fv-hint">Cargando el catálogo del juego…</p></div>';
+  if (!E.length) return '<div class="fv-sub"><p class="fv-hint">No se pudo cargar el catálogo de esquemas.</p></div>';
+  const act = esquemaActual();
+  const e = D.esqSel != null ? E[D.esqSel] : null;
+  if (!e){
+    return '<div class="fv-sub"><p class="fv-hint">Elige un esquema. Luego verás solo sus variantes; al tocar una se aplica en la cancha.</p>'
+      + '<div class="fv-esq-lista" role="group" aria-label="Esquemas">' + E.map(function(x, i){
+        const esta = !!act && act.e === i;
+        return '<button type="button" class="fv-mi" data-onclick="fvEsqEsquema(this)" data-i="' + i + '" aria-pressed="' + (D.esqSel === i) + '">' + esc(x.nombre) + (esta ? '<small>Actual</small>' : '') + '</button>';
+      }).join('') + '</div></div>';
+  }
+  return '<div class="fv-sub"><button type="button" class="fv-mi fv-esq-volver" data-onclick="fvEsqVolver()" aria-label="Volver a la lista de esquemas">' + ICONO.prev + '<span>Volver</span></button>'
+    + '<p class="fv-hint">' + esc(e.nombre) + ': toca una variante para aplicarla.</p>'
+    + '<div class="fv-esq-vars" role="group" aria-label="Variantes ' + escA(e.nombre) + '">' + (e.variantes || []).map(function(v, i){
+      const esta = !!act && act.e === D.esqSel && act.v === i;
+      return '<button type="button" class="fv-esq-var' + (esta ? ' on' : '') + '" data-onclick="fvEsqVariante(this)" data-i="' + i + '" aria-pressed="' + esta + '">' + esc(v.nombre) + '</button>';
+    }).join('') + '</div></div>';
 }
 function pintar(){
   const host = D.host;
@@ -2098,7 +2091,7 @@ function enganchar(){
       else if (!e.shiftKey && document.activeElement === ultimo){ primero.focus(); e.preventDefault(); }
       return;
     }
-    if (D.sel == null || D.sel === 0 || D.cmp || D.menu === 'esquema' || focoEnCampo()) return;
+    if (D.sel == null || D.sel === 0 || D.cmp || D.menu === 'alineacion' || focoEnCampo()) return;
     const paso = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!paso) return;
     e.preventDefault();
@@ -2114,7 +2107,7 @@ function enganchar(){
     pintar();
   });
   document.addEventListener('pointerdown', function(e){
-    if (!D.abierto || D.cmp || D.menu === 'esquema') return;
+    if (!D.abierto || D.cmp || D.menu === 'alineacion') return;
     const dot = (e.target && e.target.closest) ? e.target.closest('#fv-pitch-dots .ep-pitch-dot[data-slot]') : null;
     if (!dot || !D.mio) return;
     const casilla = Number(dot.dataset.slot);
@@ -2183,12 +2176,6 @@ function fvPedidoCerrar(){
   _pedidoFocus = null;
 }
 function fvPedidoFondo(e){ if (e && e.target === e.currentTarget) fvPedidoCerrar(); }
-function fvFondoHoja(e){
-  if (e && e.target === e.currentTarget){
-    D.menu = null; D.esqSel = null; D.varSel = null;
-    pintar();
-  }
-}
 function fvCerrar(){ cerrar(); }
 function fvReintentar(){
   D.error = null; D.firma = null; D.fallos = 0;
@@ -2280,6 +2267,7 @@ function fvMenu(el){
   D.esqSel = null; D.varSel = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   pintar();
+  if (D.menu === 'alineacion') cargarVariantes().then(function(){ if (D.menu === 'alineacion') pintar(); });
 }
 function fvDeshacer(el){
   if (!el || !el.dataset) return;
@@ -2307,19 +2295,22 @@ function fvRestablecer(){
   pintar();
   consultar(true);
 }
-async function fvEsquema(){ if (puedeEditar()) await alternarEsquema(); }
 function fvEsqEsquema(el){
-  if (!el || !el.dataset) return;
+  if (!el || !el.dataset || !puedeEditar()) return;
   D.esqSel = Number(el.dataset.i); D.varSel = null;
   pintar();
 }
-function fvEsqVariante(el){
-  if (!el || !el.dataset) return;
-  D.varSel = Number(el.dataset.i);
+function fvEsqVolver(){
+  if (!puedeEditar()) return;
+  D.esqSel = null; D.varSel = null;
   pintar();
 }
-function fvEsqAplicar(){ if (puedeEditar()) aplicarVariante(); pintar(); }
-function fvEsqCancelar(){ D.menu = null; D.esqSel = null; D.varSel = null; pintar(); }
+function fvEsqVariante(el){
+  if (!el || !el.dataset || !puedeEditar()) return;
+  D.varSel = Number(el.dataset.i);
+  aplicarVariante();
+  pintar();
+}
 function fvAuto(){
   msg('Alineación auto.: próximamente. El puente todavía no tiene esa operación.', true);
   pintar();
@@ -2572,7 +2563,6 @@ window.fvFondo = fvFondo;
 window.fvPedidoAbrir = fvPedidoAbrir;
 window.fvPedidoCerrar = fvPedidoCerrar;
 window.fvPedidoFondo = fvPedidoFondo;
-window.fvFondoHoja = fvFondoHoja;
 window.fvCerrar = fvCerrar;
 window.fvReintentar = fvReintentar;
 window.fvConexionPanel = fvConexionPanel;
@@ -2590,11 +2580,9 @@ window.fvMenu = fvMenu;
 window.fvDeshacer = fvDeshacer;
 window.fvCancelarEnviado = fvCancelarEnviado;
 window.fvRestablecer = fvRestablecer;
-window.fvEsquema = fvEsquema;
 window.fvEsqEsquema = fvEsqEsquema;
 window.fvEsqVariante = fvEsqVariante;
-window.fvEsqAplicar = fvEsqAplicar;
-window.fvEsqCancelar = fvEsqCancelar;
+window.fvEsqVolver = fvEsqVolver;
 window.fvAuto = fvAuto;
 window.fvCiclo = fvCiclo;
 window.fvLibero = fvLibero;

@@ -1,0 +1,28 @@
+// FV19: el menú del juego y la sección Alineación de Formación en vivo (lectura estática del módulo).
+const fs = require('fs'), path = require('path');
+const src = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'formacion-vivo.js'), 'utf8');
+const css = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'css', 'formacion-vivo.css'), 'utf8');
+let fallas = 0;
+function assert(cond, msg){ if (cond) console.log('OK   — ' + msg); else { console.log('FALLO — ' + msg); fallas++; } }
+
+// 1) Orden de los 6 menús (nombres del juego)
+const bloque = src.match(/const MENUS = \[([\s\S]*?)\];/);
+const orden = bloque ? [...bloque[1].matchAll(/\['(\w+)',\s*'([^']+)'\]/g)].map(m => m[2]) : [];
+const esperado = ['Alineación', 'Ajustes equipo', 'Ajustes estrategia', 'Config. individual', 'Lanzador / Capitán', 'Config. rápida'];
+assert(orden.length === 6, 'MENUS tiene 6 entradas (hay ' + orden.length + ')');
+assert(JSON.stringify(orden) === JSON.stringify(esperado), 'orden: Alineación, equipo, estrategia, individual, lanzador, rápida');
+
+// 2) «Esquema» ya no está en la barra de abajo
+assert(!/>Esquema</.test(src) && !/fvEsquema\(/.test(src), 'no queda el botón «Esquema» ni su handler');
+assert(/Alineación auto\./.test(src), 'la barra de abajo conserva «Alineación auto.»');
+
+// 3) Submenú: lista de esquemas, variantes del elegido y «Volver»
+assert(/function esquemaSubHTML\(/.test(src) && /aria-label="Volver a la lista de esquemas"/.test(src), 'submenú Alineación con «Volver»');
+assert(/fvEsqVolver\(\)/.test(src) && /window\.fvEsqVolver = fvEsqVolver;/.test(src), 'fvEsqVolver expuesto en window');
+assert(/function fvEsqVariante\(el\)[\s\S]*?aplicarVariante\(\);/.test(src), 'elegir variante aplica (aplicarVariante)');
+assert(/aria-expanded/.test(src) && /data-m="' \+ m\[0\]/.test(src), 'menú con aria-expanded');
+assert(/\.fv-root \.fv-esq-volver\{[^}]*min-height:44px/.test(css) && /\.fv-root \.fv-esq-var\{[^}]*min-height:44px/.test(css), 'botones de Alineación ≥ 44 px');
+assert(!/fv-sheet/.test(css) && !/hojaEsquema/.test(src), 'sin la hoja antigua');
+
+console.log(fallas ? 'FALLOS ' + fallas : 'TODO OK');
+process.exit(fallas ? 1 : 0);
