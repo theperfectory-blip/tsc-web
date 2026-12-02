@@ -449,6 +449,183 @@ let bufferCompleto;
   assert(P.resolverPlantillaRival(explicit, [makeTeam('tsc-a',27)], published).teamId === 'tsc-a', 'FV14X · prefiere el índice explícito del puente cuando está disponible');
   const vivo = fs.readFileSync(path.join(JS_DIR, 'formacion-vivo.js'), 'utf8');
   const css = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'css', 'formacion-vivo.css'), 'utf8');
+  const presetInicio = vivo.indexOf('let FIRMA_RAPIDA =');
+  const presetFin = vivo.indexOf('\nconst TEXTO_MOMENTO', presetInicio);
+  const mapPes5 = JSON.parse(fs.readFileSync(path.join(JS_DIR, 'pes5', 'pes5-map.json'), 'utf8'));
+  const presetSandbox = { FLECHAS:['izq','arriba-izq','arriba','arriba-dcha','dcha','abajo-dcha','abajo','abajo-izq'], D:{ order:[], sent:[], mio:null, host:null, releerPendiente:false },
+    AJUSTES:[], DUMMY:0, puedeEditar:()=>true, pintar:()=>{}, msg:()=>{}, nombreDe:()=> 'Jugador', familiaDelMovimiento:()=>null,
+    sincronizarModoAuto:()=>{}, FLECHA_TXT:{} };
+  vm.createContext(presetSandbox);
+  vm.runInContext(vivo.slice(presetInicio, presetFin)
+    + '\n' + vivo.match(/function mismoValor\(a, b\)\{[\s\S]*?\nfunction pedir\([\s\S]*?\n\}/)[0]
+    + '\n' + vivo.match(/function deshacer\(k\)\{[\s\S]*?\n\}/)[0]
+    + '\n' + vivo.match(/function registrarMovimiento\(casilla, antes\)\{[\s\S]*?\n\}/)[0]
+    + '\n' + vivo.match(/function claveOp\(o\)\{[\s\S]*?\n\}/)[0]
+    + '\n' + vivo.match(/function opsDe\(items\)\{[\s\S]*?\n\}/)[0]
+    + '\n' + vivo.match(/function fvPreset\(el\)\{[\s\S]*?\n\}/)[0]
+    + '\n' + vivo.match(/function fvFlecha\(el\)\{[\s\S]*?\n\}/)[0]
+    + '\nthis.preajustes=PRESETS=crearPresetsRapida(mapPes5.formacionPredeterminada.configuracionRapida); this.compatible=formacionRapidaCompatible; this.plan=planPresetRapida; this.aplicarPreset=fvPreset; this.flecha=fvFlecha; this.D=D; this.deshacer=deshacer; this.registrarMovimiento=registrarMovimiento; this.opsDe=opsDe;',
+    Object.assign(presetSandbox, { mapPes5 }));
+  const nombresRapidos = Array.from(presetSandbox.preajustes, p => p.nombre);
+  assert(JSON.stringify(nombresRapidos) === JSON.stringify(['Balance','Solo defensa','Todo ataque','Contraataque','Ataque lados','Ataque centro','Presión']), 'FV15 · la lista rápida contiene las siete opciones observadas y en orden');
+  const firmaRapida = mapPes5.formacionPredeterminada.configuracionRapida.formacionBase.codigosPosicion;
+  const profBaseRapida = [1,9,9,11,12,17,27,24,32,42,35];
+  const latBaseRapida = [null,63,40,85,18,53,73,36,53,61,38];
+  const slotsRapidos = firmaRapida.map((codigo, i) => ({ codigo, prof:profBaseRapida[i], x:profBaseRapida[i], lat:latBaseRapida[i],
+    pos:i === 0 ? 'PT' : (i === 5 ? 'DLI' : 'CC'), y:i === 5 ? 31 : 24,
+    flechas:[[],[],[],[],[],[],[],['izq'],['arriba-izq'],['arriba'],['arriba-dcha']][i].slice(), act:i < 6 ? 1 : 0 }));
+  let equipoRapido = { slots:slotsRapidos, orden:Array.from({length:32}, (_,i) => i), aj:{ nivel:2, linea:0, presion:0, offside:1, contra:1 } };
+  assert(presetSandbox.compatible(equipoRapido), 'FV15 · reconoce la firma de la formación medida 4-3-1-2');
+  assert(!presetSandbox.compatible({ slots:[0,7,1,9,8,12,23,17,29,30,36].map(codigo => ({ codigo })) }), 'FV15 · rechaza una formación distinta a la verificada');
+  presetSandbox.D.mio = equipoRapido;
+  const antesRapido = JSON.stringify(equipoRapido);
+  const planBalance = presetSandbox.plan(equipoRapido, presetSandbox.preajustes[0]);
+  assert(planBalance.ops.length === 44 && planBalance.ops.every(op => op.op === 'campo'), 'FV15 · Balance solo genera los campos expuestos que cambian');
+  planBalance.aplicar();
+  assert(equipoRapido.slots[5].prof === 18 && equipoRapido.slots[5].x === 18 && equipoRapido.slots[10].prof === 36 && equipoRapido.slots[10].x === 36
+    && equipoRapido.slots[7].flechas.length === 0 && equipoRapido.slots[9].act === 1
+    && equipoRapido.aj.linea === 1 && equipoRapido.aj.offside === 1 && equipoRapido.aj.contra === 1,
+    'FV15 · aplica Balance y conserva ajustes que no cambian');
+  planBalance.deshacer();
+  assert(JSON.stringify(equipoRapido) === antesRapido, 'FV15XX · el plan y su deshacer mantienen prof/x sincronizados');
+  const baselineUndo = JSON.stringify(equipoRapido);
+  presetSandbox.aplicarPreset({ dataset:{ p:'balance' } });
+  presetSandbox.aplicarPreset({ dataset:{ p:'solo-defensa' } });
+  const claveDepth = presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:1');
+  assert(claveDepth >= 0 && equipoRapido.slots[1].prof === 6, 'FV15X · dos presets combinan por campo y muestran el último valor');
+  presetSandbox.D.order[claveDepth].undo(); presetSandbox.D.order.splice(claveDepth, 1);
+  assert(equipoRapido.slots[1].prof === 9 && !presetSandbox.D.order.some(it => it.clave === 'preset-prof:1'), 'FV15X · deshacer el campo combinado restaura el origen y elimina su escritura pendiente');
+  presetSandbox.D.order = []; equipoRapido = JSON.parse(baselineUndo); presetSandbox.D.mio = equipoRapido;
+  presetSandbox.aplicarPreset({ dataset:{ p:'todo-ataque' } });
+  const slotFlechas = equipoRapido.slots[1], flechasAntes = slotFlechas.flechas.slice();
+  slotFlechas.flechas = ['abajo-dcha','dcha'];
+  presetSandbox.pedir('edición individual', () => { slotFlechas.flechas = flechasAntes.slice(); },
+    presetSandbox.FLECHAS.map((dir, indice) => ({ op:'campo', nombre:'flechasAtaque', casilla:1, indice, valor:slotFlechas.flechas.includes(dir) ? 1 : 0 })),
+    'flechas:1', slotFlechas.flechas.slice().sort(), flechasAntes.slice().sort());
+  const flechaPendiente = presetSandbox.D.order.filter(it => it.clave === 'flechas:1');
+  assert(flechaPendiente.length === 1 && JSON.stringify(equipoRapido.slots[1].flechas.slice().sort()) === JSON.stringify(['abajo-dcha','dcha'].sort()), 'FV15X · edición individual posterior comparte la clave del campo del preset');
+  const flechaIndice = presetSandbox.D.order.indexOf(flechaPendiente[0]);
+  presetSandbox.D.order[flechaIndice].undo(); presetSandbox.D.order.splice(flechaIndice, 1);
+  assert(equipoRapido.slots[1].flechas.length === 0
+    && !presetSandbox.D.order.some(it => it.clave === 'flechas:1'), 'FV15X · deshacer la edición combinada restaura el origen y quita la operación enviada');
+  presetSandbox.D.order = [];
+
+  const equipoColision = () => JSON.parse(baselineUndo);
+  const mover = (equipo, destino) => {
+    const s = equipo.slots[5], antes = { prof:s.prof, lat:s.lat, pos:s.pos, x:s.x, y:s.y };
+    s.prof = destino; s.x = destino; s.lat = 76; s.y = 31; s.pos = 'DC';
+    presetSandbox.registrarMovimiento(5, antes);
+  };
+  const opsPunto = () => presetSandbox.opsDe(presetSandbox.D.order).filter(op => op.casilla === 5
+    && (op.op === 'mover' || op.nombre === 'profundidad'));
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido; presetSandbox.D.order = [];
+  presetSandbox.aplicarPreset({ dataset:{ p:'balance' } }); mover(equipoRapido, 25);
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:5'));
+  assert(equipoRapido.slots[5].prof === 25 && equipoRapido.slots[5].x === 25 && equipoRapido.slots[5].lat === 76
+    && equipoRapido.slots[5].pos === 'DC' && !presetSandbox.D.order.some(it => it.clave === 'preset-prof:5')
+    && opsPunto().length === 1 && opsPunto()[0].op === 'mover' && opsPunto()[0].prof === 25,
+    'FV15XX · preset seguido de movimiento: deshacer el preset conserva punto y movimiento manual pendiente');
+  presetSandbox.D.order = [];
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  mover(equipoRapido, 25); presetSandbox.aplicarPreset({ dataset:{ p:'balance' } });
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:5'));
+  assert(equipoRapido.slots[5].prof === 25 && equipoRapido.slots[5].x === 25 && equipoRapido.slots[5].lat === 76
+    && equipoRapido.slots[5].pos === 'DC' && opsPunto().length === 1 && opsPunto()[0].op === 'mover'
+    && opsPunto()[0].prof === 25 && opsPunto()[0].lat === 76 && opsPunto()[0].pos === 'DC',
+    'FV15XX · movimiento seguido de preset: deshacer el preset vuelve al movimiento y conserva sus bytes');
+  presetSandbox.D.order = [];
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  mover(equipoRapido, 25); presetSandbox.aplicarPreset({ dataset:{ p:'balance' } });
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'mover:5'));
+  assert(equipoRapido.slots[5].prof === 18 && equipoRapido.slots[5].x === 18 && equipoRapido.slots[5].lat === 53
+    && equipoRapido.slots[5].pos === 'DLI' && opsPunto().length === 1 && opsPunto()[0].nombre === 'profundidad'
+    && opsPunto()[0].valor === 18,
+    'FV15XX · deshacer el movimiento anterior conserva profundidad del preset y elimina lateral/posición del movimiento');
+  presetSandbox.D.order = [];
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  presetSandbox.aplicarPreset({ dataset:{ p:'balance' } }); mover(equipoRapido, 25);
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'mover:5'));
+  assert(equipoRapido.slots[5].prof === 18 && equipoRapido.slots[5].x === 18 && equipoRapido.slots[5].lat === 53
+    && equipoRapido.slots[5].pos === 'DLI' && opsPunto().length === 1 && opsPunto()[0].nombre === 'profundidad'
+    && opsPunto()[0].valor === 18,
+    'FV15XX · deshacer el movimiento posterior conserva el preset y quita los bytes manuales del movimiento');
+  presetSandbox.D.order = [];
+
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  presetSandbox.aplicarPreset({ dataset:{ p:'balance' } }); mover(equipoRapido, 25);
+  presetSandbox.aplicarPreset({ dataset:{ p:'todo-ataque' } });
+  const indicesPunto = presetSandbox.D.order.filter(it => it.clave === 'mover:5' || it.clave === 'preset-prof:5')
+    .map(it => it.clave);
+  assert(equipoRapido.slots[5].prof === 23 && equipoRapido.slots[5].x === 23
+    && indicesPunto.join(',') === 'mover:5,preset-prof:5'
+    && opsPunto().map(op => op.op === 'mover' ? 'mover' : 'profundidad').join(',') === 'mover,profundidad',
+    'FV15XXX · preset A, movimiento y preset B: el POST conserva el orden cronológico y la profundidad final');
+  presetSandbox.D.order = [];
+
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  presetSandbox.aplicarPreset({ dataset:{ p:'balance' } }); mover(equipoRapido, 25);
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:5'));
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'mover:5'));
+  assert(equipoRapido.slots[5].prof === 17 && equipoRapido.slots[5].x === 17
+    && equipoRapido.slots[5].lat === 53 && equipoRapido.slots[5].pos === 'DLI'
+    && !opsPunto().length,
+    'FV15XXX · preset y luego movimiento: deshacer ambos en ese orden vuelve al origen sin revivir la profundidad del preset');
+  presetSandbox.D.order = [];
+
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  mover(equipoRapido, 25); presetSandbox.aplicarPreset({ dataset:{ p:'balance' } });
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'mover:5'));
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:5'));
+  assert(equipoRapido.slots[5].prof === 17 && equipoRapido.slots[5].x === 17
+    && equipoRapido.slots[5].lat === 53 && equipoRapido.slots[5].pos === 'DLI'
+    && !opsPunto().length,
+    'FV15XXX · movimiento y luego preset: deshacer ambos en ese orden vuelve al origen');
+  presetSandbox.D.order = [];
+
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  presetSandbox.aplicarPreset({ dataset:{ p:'balance' } }); mover(equipoRapido, 25);
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'mover:5'));
+  assert(equipoRapido.slots[5].prof === 18 && equipoRapido.slots[5].x === 18
+    && equipoRapido.slots[5].lat === 53 && equipoRapido.slots[5].pos === 'DLI',
+    'FV15XXX · preset y luego movimiento: quitar primero el movimiento restaura el preset');
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:5'));
+  assert(equipoRapido.slots[5].prof === 17 && equipoRapido.slots[5].x === 17 && !opsPunto().length,
+    'FV15XXX · preset y luego movimiento: quitar después el preset vuelve al origen');
+  presetSandbox.D.order = [];
+
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  mover(equipoRapido, 25); presetSandbox.aplicarPreset({ dataset:{ p:'balance' } });
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:5'));
+  assert(equipoRapido.slots[5].prof === 25 && equipoRapido.slots[5].x === 25
+    && equipoRapido.slots[5].lat === 76 && equipoRapido.slots[5].pos === 'DC',
+    'FV15XXX · movimiento y luego preset: quitar primero el preset restaura el movimiento');
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'mover:5'));
+  assert(equipoRapido.slots[5].prof === 17 && equipoRapido.slots[5].x === 17 && !opsPunto().length,
+    'FV15XXX · movimiento y luego preset: quitar después el movimiento vuelve al origen');
+  presetSandbox.D.order = [];
+
+  equipoRapido = equipoColision(); presetSandbox.D.mio = equipoRapido;
+  presetSandbox.aplicarPreset({ dataset:{ p:'balance' } }); mover(equipoRapido, 25);
+  presetSandbox.aplicarPreset({ dataset:{ p:'todo-ataque' } });
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'preset-prof:5'));
+  assert(equipoRapido.slots[5].prof === 25 && equipoRapido.slots[5].x === 25,
+    'FV15XXX · preset A, movimiento y preset B: quitar B vuelve al movimiento');
+  presetSandbox.deshacer(presetSandbox.D.order.findIndex(it => it.clave === 'mover:5'));
+  assert(equipoRapido.slots[5].prof === 17 && equipoRapido.slots[5].x === 17 && !opsPunto().length,
+    'FV15XXX · preset A, movimiento y preset B: quitar después el movimiento vuelve al origen');
+  presetSandbox.D.order = [];
+
+  equipoRapido = JSON.parse(baselineUndo);
+  const planTodo = presetSandbox.plan(equipoRapido, presetSandbox.preajustes[2]);
+  const casillasFlechasTodo = [...new Set(planTodo.ops.filter(op => op.nombre === 'flechasAtaque').map(op => op.casilla))].sort((a,b) => a-b);
+  assert(JSON.stringify(casillasFlechasTodo) === JSON.stringify([1,2,3,4,5])
+    && planTodo.ops.some(op => op.nombre === 'nivelAtaqueDefensa' && op.valor === 3)
+    && planTodo.ops.some(op => op.nombre === 'contraataque' && op.valor === 0)
+    && !planTodo.ops.some(op => op.nombre === 'fueraDeJuego'),
+    'FV15 · Todo ataque conserva flechas/ajustes ajenos y solo envía los campos medidos');
+  assert(mapPes5.formacionPredeterminada.configuracionRapida && mapPes5.formacionPredeterminada.configuracionRapida.opciones.length === 7
+    && mapPes5.formacionPredeterminada.configuracionRapida.formacionBase.codigosPosicion.join(',') === firmaRapida.join(','),
+    'FV15 · el mapa registra las siete mediciones y su firma de formación');
   assert(vivo.includes("if (clave === 'mark' && D.indSlot === 0) return;") && vivo.includes('if (D.indSlot !== 0){'), 'FV14 · el arquero no recibe marcaje');
   assert(vivo.includes("if (!(k >= 1 && k <= 3)) return;") && vivo.includes('BOTONES_AUTO.map') && !vivo.includes("nombre: 'estrategiaBoton', valor: codigo, indice: 0"), 'FV14X · la interfaz solo expone Auto 1–3 y nunca ofrece L2');
   assert(vivo.includes("const ops = [{ op: 'campo', nombre: 'modoEstrategia', valor: 1, bloque: 'cabecera' }];") && vivo.includes("it.modoAuto = true") && vivo.includes('D.modoAutoPrevio = null;'), 'FV14XX · cada cambio Auto envía modo=1 y conserva el modo previo hasta deshacer o aplicar');

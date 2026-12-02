@@ -108,14 +108,117 @@ const MENUS = [
   ['lanzador', 'Lanzador / Capitán'],
   ['rapida', 'Config. rápida'],
 ];
-/* Presets de Config. rápida: varios `campo` del mapa escritos de una vez. Las
-   Alineaciones A y B guardadas por el juego no se pueden copiar desde la web:
-   el puente todavía no expone esos bloques. */
-const PRESETS = [
-  ['ofensiva', 'Ofensiva', { nivel: 3, linea: 2, presion: 2, offside: 2, contra: 2 }],
-  ['equilibrada', 'Equilibrada', { nivel: 2, linea: 1, presion: 1, offside: 1, contra: 1 }],
-  ['defensiva', 'Defensiva', { nivel: 1, linea: 0, presion: 0, offside: 0, contra: 0 }],
-];
+/* Los datos medidos viven en pes5-map.json; aquí solo se deriva el plan
+   disperso para escribir lo que realmente cambia desde la configuración base. */
+let FIRMA_RAPIDA = [];
+let PRESETS = [];
+let RAPIDA_ERROR = false;
+let RAPIDA_CARGA = null;
+const AJUSTE_PUENTE_RAPIDA = {
+  nivel: 'nivelAtaqueDefensa', linea: 'lineaDefensiva', presion: 'zonaPresion',
+  offside: 'fueraDeJuego', contra: 'contraataque',
+};
+const AJUSTE_RAPIDA_MODELO = { nivel: 'nivel', linea: 'linea', presion: 'presion', fueraDeJuego: 'offside', contraataque: 'contra' };
+function mismasListas(a, b){
+  const aa = Array.isArray(a) ? a.slice().sort() : [], bb = Array.isArray(b) ? b.slice().sort() : [];
+  return aa.length === bb.length && aa.every(function(v, i){ return v === bb[i]; });
+}
+function crearPresetsRapida(config){
+  FIRMA_RAPIDA = config.formacionBase.codigosPosicion.slice();
+  const base = config.lineasBase;
+  return config.opciones.map(function(opcion){
+    const profundidad = {}, flechas = {}, actitud = {}, ajustes = {};
+    opcion.profundidad.forEach(function(v, i){ if (v !== base.profundidad[i]) profundidad[i] = v; });
+    for (let i = 0; i < base.profundidad.length; i++){
+      const antes = base.flechas[String(i)] || [], despues = opcion.flechas[String(i)] || [];
+      if (!mismasListas(antes, despues)) flechas[i] = despues.slice();
+      if (opcion.actitud[i] !== base.actitud[i]) actitud[i] = opcion.actitud[i];
+    }
+    Object.keys(AJUSTE_RAPIDA_MODELO).forEach(function(k){
+      const fuente = k === 'fueraDeJuego' ? 'fueraDeJuego' : k;
+      if (opcion.ajustes[fuente] !== base.ajustes[fuente]) ajustes[AJUSTE_RAPIDA_MODELO[k]] = opcion.ajustes[fuente];
+    });
+    return { id: opcion.id, nombre: opcion.nombre, profundidad: profundidad, flechas: flechas, actitud: actitud, ajustes: ajustes };
+  });
+}
+async function cargarConfiguracionRapida(){
+  if (RAPIDA_CARGA) return RAPIDA_CARGA;
+  RAPIDA_CARGA = (async function(){
+    try {
+      const r = await fetch('js/pes5/pes5-map.json');
+      if (!r.ok) throw new Error('mapa');
+      const mapa = await r.json();
+      const config = mapa && mapa.formacionPredeterminada && mapa.formacionPredeterminada.configuracionRapida;
+      if (!config || !Array.isArray(config.opciones)) throw new Error('configuración');
+      PRESETS = crearPresetsRapida(config);
+    } catch(e){ RAPIDA_ERROR = true; }
+  })();
+  return RAPIDA_CARGA;
+}
+function formacionRapidaCompatible(m){
+  return !!(m && Array.isArray(m.slots) && FIRMA_RAPIDA.every(function(codigo, i){
+    return m.slots[i] && Number(m.slots[i].codigo) === codigo;
+  }));
+}
+function planPresetRapida(m, p){
+  const cambios = [], grupos = [], ops = [];
+  function agregar(obj, clave, valor, op, grupo, claveCampo, extras){
+    const antes = obj[clave];
+    const iguales = Array.isArray(antes) && Array.isArray(valor)
+      ? antes.length === valor.length && antes.slice().sort().every(function(v, i){ return v === valor.slice().sort()[i]; })
+      : antes === valor;
+    if (iguales) return;
+    const previo = Array.isArray(antes) ? antes.slice() : antes, nuevo = Array.isArray(valor) ? valor.slice() : valor;
+    const extrasCambio = (extras || []).map(function(x){ return { obj: x.obj, clave: x.clave, antes: x.obj[x.clave], valor: x.valor }; });
+    cambios.push({ obj: obj, clave: clave, antes: previo, valor: nuevo, extras: extrasCambio });
+    grupos.push({ obj: obj, campo: clave, clave: claveCampo, valor: nuevo, original: previo,
+      extras: extrasCambio.map(function(x){ return { clave: x.clave, valor: x.antes }; }), ops: grupo || [op] });
+    ops.push(op);
+  }
+  Object.keys(p.profundidad).forEach(function(k){
+    const casilla = Number(k), valor = p.profundidad[k], s = m.slots[casilla];
+    agregar(s, 'prof', valor, { op: 'campo', nombre: 'profundidad', casilla: casilla, valor: valor }, null, 'preset-prof:' + casilla,
+      [{ obj: s, clave: 'x', valor: valor }]);
+  });
+  Object.keys(p.flechas).forEach(function(k){
+    const casilla = Number(k), s = m.slots[casilla], valor = p.flechas[k];
+    const antes = Array.isArray(s.flechas) ? s.flechas : [];
+    const mismos = antes.length === valor.length && antes.slice().sort().every(function(v, i){ return v === valor.slice().sort()[i]; });
+    if (mismos) return;
+    cambios.push({ obj: s, clave: 'flechas', antes: antes.slice(), valor: valor.slice() });
+    const opsFlechas = [];
+    FLECHAS.forEach(function(dir, indice){
+      const op = { op: 'campo', nombre: 'flechasAtaque', casilla: casilla, indice: indice, valor: valor.indexOf(dir) >= 0 ? 1 : 0 };
+      ops.push(op); opsFlechas.push(op);
+    });
+    grupos.push({ obj: s, campo: 'flechas', clave: 'flechas:' + casilla, valor: valor.slice().sort(), original: antes.slice().sort(), ops: opsFlechas });
+  });
+  Object.keys(p.actitud).forEach(function(k){
+    const casilla = Number(k), valor = p.actitud[k], s = m.slots[casilla];
+    agregar(s, 'act', valor, { op: 'campo', nombre: 'actitudDefensiva', casilla: casilla, valor: valor }, null, 'ind:' + casilla + ':act');
+  });
+  Object.keys(p.ajustes).forEach(function(k){
+    const campo = AJUSTE_PUENTE_RAPIDA[k], valor = p.ajustes[k];
+    if (!campo) return;
+    agregar(m.aj, k, valor, { op: 'campo', nombre: campo, valor: valor }, null, 'ajuste:' + k);
+  });
+  return {
+    ops: ops,
+    grupos: grupos,
+    aplicar: function(){
+      cambios.forEach(function(c){
+        c.obj[c.clave] = Array.isArray(c.valor) ? c.valor.slice() : c.valor;
+        (c.extras || []).forEach(function(x){ x.obj[x.clave] = x.valor; });
+      });
+    },
+    deshacer: function(){
+      cambios.slice().reverse().forEach(function(c){
+        c.obj[c.clave] = Array.isArray(c.antes) ? c.antes.slice() : c.antes;
+        (c.extras || []).forEach(function(x){ x.obj[x.clave] = x.antes; });
+      });
+    },
+  };
+}
 const TEXTO_MOMENTO = {
   previa: {
     reloj: 'Previa',
@@ -655,8 +758,32 @@ function pedir(txt, undo, ops, clave, valor, original){
 function deshacer(k){
   const it = D.order[k];
   if (!it) return;
+  const posicion = String(it.clave || '').match(/^(preset-prof|mover):(\d+)$/);
+  const indiceOtra = posicion && D.order.findIndex(function(otro, indice){
+    const m = String(otro.clave || '').match(/^(preset-prof|mover):(\d+)$/);
+    return indice !== k && m && m[2] === posicion[2] && m[1] !== posicion[1];
+  });
+  const otra = typeof indiceOtra === 'number' && indiceOtra >= 0 ? D.order[indiceOtra] : null;
+  const slot = otra && D.mio && D.mio.slots[Number(posicion[2])];
+  const profVigente = slot ? (indiceOtra > k
+    ? { prof: slot.prof, x: slot.x }
+    : otra.posicion && otra.posicion.valor) : null;
   if (typeof it.undo === 'function') it.undo();
+  // Una edición de campo solo modifica profundidad; un movimiento posterior
+  // también la lleva. Al deshacer una acción anterior se mantiene la más nueva.
+  if (slot && profVigente){ slot.prof = profVigente.prof; slot.x = profVigente.x; }
   D.order.splice(k, 1);
+  if (it.posicion){
+    const claveRestante = it.posicion.tipo === 'preset'
+      ? 'mover:' + it.posicion.casilla
+      : 'preset-prof:' + it.posicion.casilla;
+    const restante = D.order.find(function(otro){ return otro.clave === claveRestante; });
+    if (restante && restante.posicion){
+      restante.posicion.antes.prof = it.posicion.origen.prof;
+      restante.posicion.antes.x = it.posicion.origen.x;
+      restante.posicion.origen = it.posicion.origen;
+    }
+  }
   sincronizarModoAuto(D.mio);
   D.msg = null;
   pintar();
@@ -690,7 +817,31 @@ function registrarMovimiento(casilla, antes){
   if (familia) op.familia = familia;
   const ops = [op];
   const ahora = { prof: s.prof, lat: s.lat, pos: s.pos, x: s.x, y: s.y };
-  pedir(txt, function(){ Object.assign(s, antes); }, ops, 'mover:' + casilla, ahora, antes);
+  const clave = 'mover:' + casilla;
+  const pendiente = D.order.find(function(it){ return it.clave === clave; });
+  const posicion = pendiente && pendiente.posicion || {
+    tipo: 'mover', casilla: casilla,
+    antes: { prof: antes.prof, x: antes.x, lat: antes.lat, pos: antes.pos, y: antes.y },
+    origen: { prof: antes.prof, x: antes.x },
+  };
+  const yaEstaba = D.order.some(function(it){ return it.clave === clave; });
+  pedir(txt, function(){ Object.assign(s, posicion.antes); }, ops, clave, ahora, antes);
+  const item = D.order.find(function(it){ return it.clave === clave; });
+  if (item){
+    if (!item.posicion) item.posicion = posicion;
+    item.posicion.valor = { prof: ahora.prof, x: ahora.x };
+    const preset = D.order.find(function(otro){ return otro.clave === 'preset-prof:' + casilla; });
+    if (preset && preset.posicion){
+      item.posicion.origen = preset.posicion.origen;
+      preset.posicion.origen = item.posicion.origen;
+    }
+  }
+  // Si un movimiento ya pendiente se actualiza después de un preset, su op
+  // debe viajar después del campo profundidad que ahora deja atrás.
+  if (yaEstaba){
+    const i = D.order.findIndex(function(it){ return it.clave === clave; });
+    if (i >= 0) D.order.push(D.order.splice(i, 1)[0]);
+  }
 }
 function instantaneaSlots(m){
   return m.slots.map(function(s){
@@ -1172,15 +1323,25 @@ function lanzadoresHTML(){
     }).join('')
     + '</tbody></table></div><p class="fv-hint">Solo titulares. Si sale por cambio, el juego le pasa el rol al que entra.</p></div>';
 }
-function presetTexto(v){
-  return 'Nivel ' + NIVEL[v.nivel] + ' · Línea ' + ABC[v.linea] + ' · Presión ' + ABC[v.presion];
+function presetTexto(p){
+  const partes = [];
+  const etiquetas = { nivel: ['defensa', 'normal', 'ataque'], linea: ['A', 'B'], contra: ['A', 'B', 'C'], presion: ['A', 'B', 'C'] };
+  Object.keys(p.ajustes).forEach(function(k){
+    const nombres = { nivel: 'Nivel', linea: 'Línea', contra: 'Contraataque', presion: 'Presión' };
+    const valores = etiquetas[k]; if (valores) partes.push(nombres[k] + ' ' + valores[p.ajustes[k]]);
+  });
+  const cantidades = [Object.keys(p.profundidad).length, Object.keys(p.flechas).length, Object.keys(p.actitud).length];
+  const labels = ['profundidades', 'flechas', 'actitudes'];
+  cantidades.forEach(function(n, i){ if (n) partes.push(n + ' ' + labels[i]); });
+  return partes.join(' · ') || 'Sin cambios desde la base';
 }
 function rapidaHTML(){
-  return '<div class="fv-sub"><p class="fv-hint">Escribe de una vez los ajustes del equipo (varios <code>campo</code> del mapa).</p>'
+  const compatible = formacionRapidaCompatible(D.mio);
+  return '<div class="fv-sub"><p class="fv-hint">' + (RAPIDA_ERROR ? 'No se pudo cargar el mapa de Config. rápida.' : 'Preajustes de PES5 medidos en la formación 4-3-1-2. En otros esquemas se desactivan porque cambian los valores por casilla.') + '</p>'
     + PRESETS.map(function(p){
-      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + p[0] + '">' + esc(p[1]) + '<small>' + esc(presetTexto(p[2])) + '</small></button>';
+      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '"' + (compatible && !RAPIDA_ERROR ? '' : ' disabled') + '>' + esc(p.nombre) + '<small>' + esc(presetTexto(p)) + '</small></button>';
     }).join('')
-    + '<p class="fv-hint">Las Alineaciones A y B guardadas por el juego todavía no se pueden copiar: el puente no expone esos bloques.</p></div>';
+    + '<p class="fv-hint">Solo se escriben los campos observados que expone el puente. Las Alineaciones A y B guardadas por el juego siguen sin copiarse desde la web.</p></div>';
 }
 function menuHTML(){
   const items = MENUS.map(function(m){
@@ -1865,6 +2026,7 @@ async function abrir(){
   D.inline = false;
   try { D.url = localStorage.getItem(CLAVE_URL) || URL_POR_DEFECTO; } catch(e){ D.url = URL_POR_DEFECTO; }
   reiniciar();
+  await cargarConfiguracionRapida();
   let host = document.getElementById('fv-host');
   if (!host){
     host = document.createElement('div');
@@ -1902,6 +2064,7 @@ async function montarPanel(contenedor){
   D.host = contenedor;
   try { D.url = localStorage.getItem(CLAVE_URL) || URL_POR_DEFECTO; } catch(e){ D.url = URL_POR_DEFECTO; }
   reiniciar();
+  await cargarConfiguracionRapida();
   enganchar();
   pintar();
   await cargarNombres();
@@ -2343,19 +2506,53 @@ function fvLanzador(el){
 function fvPreset(el){
   const m = D.mio;
   const nombre = el && el.dataset ? el.dataset.p : null;
-  const p = PRESETS.find(function(x){ return x[0] === nombre; });
+  const p = PRESETS.find(function(x){ return x.id === nombre; });
   if (!puedeEditar() || !m || !p) return;
-  const valores = p[2];
-  AJUSTES.forEach(function(a){
-    const clave = a[0];
-    if (valores[clave] == null) return;
-    const antes = m.aj[clave] || 0;
-    const nuevo = valores[clave];
-    if (antes === nuevo) return;
-    m.aj[clave] = nuevo;
-    pedir('Config. rápida (' + p[1] + ') · ' + a[2] + ': ' + a[3][nuevo],
-      function(){ m.aj[clave] = antes; },
-      [{ op: 'campo', nombre: a[1], valor: nuevo }], 'ajuste:' + clave, nuevo, antes);
+  if (!formacionRapidaCompatible(m)){
+    msg('Estos preajustes solo están verificados para la formación 4-3-1-2.', true);
+    pintar();
+    return;
+  }
+  const plan = planPresetRapida(m, p);
+  if (!plan.ops.length){ msg('La alineación ya tiene esos valores.', false); pintar(); return; }
+  plan.aplicar();
+  plan.grupos.forEach(function(g){
+    const modelo = g.obj, campo = g.campo, anterior = Array.isArray(g.original) ? g.original.slice() : g.original;
+    const destino = Array.isArray(g.valor) ? g.valor.slice() : g.valor;
+    const casillaProf = g.clave.match(/^preset-prof:(\d+)$/);
+    const pendiente = D.order.find(function(it){ return it.clave === g.clave; });
+    const posicion = casillaProf && pendiente && pendiente.posicion || (casillaProf ? {
+      tipo: 'preset', casilla: Number(casillaProf[1]),
+      antes: { prof: anterior, x: g.extras && g.extras.length ? g.extras[0].valor : modelo.x },
+      origen: { prof: anterior, x: g.extras && g.extras.length ? g.extras[0].valor : modelo.x },
+    } : null);
+    pedir('Config. rápida: ' + p.nombre,
+      function(){
+        modelo[campo] = posicion ? posicion.antes.prof : (Array.isArray(anterior) ? anterior.slice() : anterior);
+        (g.extras || []).forEach(function(x){
+          modelo[x.clave] = posicion && x.clave === 'x' ? posicion.antes.x : x.valor;
+        });
+      },
+      g.ops, g.clave, destino, anterior);
+    const item = D.order.find(function(it){ return it.clave === g.clave; });
+    if (item && posicion){
+      if (!item.posicion) item.posicion = posicion;
+      item.posicion.valor = {
+        prof: destino,
+        x: destino,
+      };
+      const mover = D.order.find(function(otro){ return otro.clave === 'mover:' + posicion.casilla; });
+      if (mover && mover.posicion){
+        item.posicion.origen = mover.posicion.origen;
+        mover.posicion.origen = item.posicion.origen;
+      }
+    }
+    if (item && casillaProf){
+      const moverClave = 'mover:' + casillaProf[1];
+      const iPreset = D.order.indexOf(item);
+      const iMover = D.order.findIndex(function(it){ return it.clave === moverClave; });
+      if (iMover > iPreset) D.order.splice(iMover, 0, D.order.splice(iPreset, 1)[0]);
+    }
   });
   pintar();
 }
