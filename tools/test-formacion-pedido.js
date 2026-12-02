@@ -117,10 +117,10 @@ assert.deepEqual(ordenDocumento, [...PES5_PLANTILLA.FLECHAS_ATAQUE],
 assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba', true)), [0, -1], 'FC4: flecha vertical comparte vector de cancha');
 assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba', false)), [1, 0], 'FC4: flecha horizontal comparte vector de cancha');
 assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba-dcha', true)), [1, -1], 'FC4X: flecha diagonal comparte vector de cancha');
-assert.deepEqual(PES5_PLANTILLA.origenFlechaCancha(1.45), { x: 0, y: 0, desplazamiento: 1.225, largo: 1.45 },
+assert.deepEqual(PES5_PLANTILLA.origenFlechaCancha(1.1), { x: 0, y: 0, desplazamiento: 1.05, largo: 1.1 },
   'FC4: origen compartido desplaza el SVG hasta que su asta parte del borde del círculo');
 assert.equal(PES5_PLANTILLA.diametroPuntoCancha(400), 13.6, 'FC4X: el radio de flecha usa el mismo diámetro de punto en ambas vistas');
-for (const [actitud, color, largo] of [[0, '#2F7DE1', 1.9], [1, '#7FD3F7', 1.45], [2, '#FFFFFF', 1.05]]) {
+for (const [actitud, color, largo] of [[0, '#2F7DE1', 1.4], [1, '#7FD3F7', 1.1], [2, '#FFFFFF', 0.9]]) {
   const vertical = PES5_PLANTILLA.flechaDefensaHTML(actitud, true);
   const horizontal = PES5_PLANTILLA.flechaDefensaHTML(actitud, false);
   assert.match(vertical, new RegExp(`color:${color};--fv-ang:90deg;--fv-d:${largo}`),
@@ -129,13 +129,13 @@ for (const [actitud, color, largo] of [[0, '#2F7DE1', 1.9], [1, '#7FD3F7', 1.45]
     `FC4: actitud defensiva ${actitud} apunta al arco propio en cancha horizontal`);
 }
 for (const direccion of ['arriba', 'dcha', 'arriba-dcha', 'abajo-izq']) {
-  assert.match(PES5_PLANTILLA.flechaAtaqueHTML(direccion, true), /--fv-offset:1\.225/,
+  assert.match(PES5_PLANTILLA.flechaAtaqueHTML(direccion, true), /--fv-offset:1\.050/,
     `FC4: flecha ${direccion} aplica el mismo desplazamiento desde el origen`);
 }
 const dobleDiagonal = ['izq', 'arriba-dcha'].map(direccion =>
   `<span class="fv-ov" style="left:50%;top:50%;">${PES5_PLANTILLA.flechaAtaqueHTML(direccion, true)}</span>`
 ).join('');
-assert.equal((dobleDiagonal.match(/--fv-offset:1\.225/g) || []).length, 2,
+assert.equal((dobleDiagonal.match(/--fv-offset:1\.050/g) || []).length, 2,
   'FC4X: las dos flechas de una combinación doble diagonal comparten el origen centrado y salen del círculo');
 assert.match(source, /PES5_PLANTILLA\.etiquetaCampoTactica\(campo\)/,
   'FC3 arma el resumen con las etiquetas compartidas con la Tool');

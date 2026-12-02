@@ -1370,12 +1370,19 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
      verticalmente y con la tarjeta lo más baja posible. La resistencia va
      como línea fina al pie, sin ocupar una celda. */
   return '<button type="button" class="' + clase + '"' + accion + deshabilitado + ' aria-pressed="' + (!!armado) + '">'
+    + dorsalHTML(jugador)
     + (cond == null ? '<span class="fv-sincond" aria-hidden="true"></span>' : condIcono(cond))
     + '<span class="ep-form-subname">' + esc(nombre) + '</span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
     + staminaHTML(m, indice)
     + delta
     + '</button>';
+}
+/* FV18: el dorsal va antes de la flecha de estado y del nombre; si el plantel no lo
+   trae (o es «?»), se muestra un guion. */
+function dorsalHTML(jugador){
+  const d = jugador && jugador.dorsal != null ? String(jugador.dorsal).trim() : '';
+  return '<span class="fv-dorsal" aria-label="Dorsal ' + escA(d && d !== '?' ? d : 'sin dato') + '">' + esc(d && d !== '?' ? d : '—') + '</span>';
 }
 function deltaHTML(m, casilla, indice){
   const MC = window.MEJORAS_CAMBIO;
@@ -1608,10 +1615,11 @@ function rivalCardHTML(){
   const vertical = esVertical();
   return '<section class="fv-card fv-rival"><h3>Rival <span class="fv-sum">Supl. Res. <b>' + (enPartido() ? (R.cambiosRestantes == null ? '—' : R.cambiosRestantes) : '—') + '</b></span></h3>'
     + canchaHTML(R, { mini: true, rival: true, vertical: vertical, alto: vertical ? 240 : null, pref: 'fvr' })
-    + '<div class="fv-sum"><span>Rival · solo lectura</span><b>' + esc(esquemaTexto(R)) + '</b></div>'
+    + '<div class="fv-sum"><span>' + esc(D.nombreRival || 'Equipo rival') + ' · solo lectura</span><b>' + esc(esquemaTexto(R)) + '</b></div>'
     + '<div class="fv-bench">' + R.orden.slice(0, 11).map(function(idx, i){
       const linea = SIGLA_LINEA[R.slots[i].pos] || 'mid';
       return '<div class="ep-form-subbtn fv-fila fv-fila-rival ro">'
+        + dorsalHTML(jugadorDe(R, idx))
         + '<span class="ep-form-subname">' + esc(nombreDe(R, idx)) + '</span>'
         + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(R.slots[i].pos) + '</span>'
         + '</div>';
@@ -1653,6 +1661,8 @@ function asignarLados(){
     });
   }
   D.nombresRival = nombres;
+  // FV18: el nombre del rival sale de su plantilla publicada (equipo TSC que coincide con el partido).
+  D.nombreRival = coincidencia && coincidencia.team && coincidencia.team.name ? String(coincidencia.team.name) : '';
   D.nombrePropio = esMiEquipo(D.mio) && D.equipoPropio ? D.equipoPropio : '';
 }
 function panelHTML(){
@@ -1706,43 +1716,15 @@ function panelHTML(){
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }
-/* Alineación dentro del menú del juego (FV19): primero la lista de esquemas con el
-   actual marcado; al elegir uno, solo sus variantes y «‹ Volver». Al elegir una
-   variante se aplica (pedido variante), se cierra el menú y la cancha se redibuja. */
-function esquemaActual(){
-  const cat = D.variantes;
-  const m = D.mio;
-  if (!cat || !cat.esquemas || !m || !m.slots) return null;
-  const codigos = m.slots.slice(0, 11).map(function(s){ return Number(s.codigo); });
-  for (let e = 0; e < cat.esquemas.length; e++){
-    const vs = cat.esquemas[e].variantes || [];
-    for (let v = 0; v < vs.length; v++){
-      const pu = vs[v].puestos || [];
-      if (pu.length === 11 && pu.every(function(p, i){ return Number(p.codigo) === codigos[i]; })) return { e: e, v: v };
-    }
-  }
-  return null;
-}
+/* Alineación dentro del menú del juego (FV19; el selector es compartido, FV18). */
 function esquemaSubHTML(){
-  const cat = D.variantes;
-  const E = (cat && cat.esquemas) || [];
-  if (!cat) return '<div class="fv-sub"><p class="fv-hint">Cargando el catálogo del juego…</p></div>';
-  if (!E.length) return '<div class="fv-sub"><p class="fv-hint">No se pudo cargar el catálogo de esquemas.</p></div>';
-  const act = esquemaActual();
-  const e = D.esqSel != null ? E[D.esqSel] : null;
-  if (!e){
-    return '<div class="fv-sub"><p class="fv-hint">Elige un esquema. Luego verás solo sus variantes; al tocar una se aplica en la cancha.</p>'
-      + '<div class="fv-esq-lista" role="group" aria-label="Esquemas">' + E.map(function(x, i){
-        const esta = !!act && act.e === i;
-        return '<button type="button" class="fv-mi" data-onclick="fvEsqEsquema(this)" data-i="' + i + '" aria-pressed="' + (D.esqSel === i) + '">' + esc(x.nombre) + (esta ? '<small>Actual</small>' : '') + '</button>';
-      }).join('') + '</div></div>';
-  }
-  return '<div class="fv-sub"><button type="button" class="fv-mi fv-esq-volver" data-onclick="fvEsqVolver()" aria-label="Volver a la lista de esquemas">' + ICONO.prev + '<span>Volver</span></button>'
-    + '<p class="fv-hint">' + esc(e.nombre) + ': toca una variante para aplicarla.</p>'
-    + '<div class="fv-esq-vars" role="group" aria-label="Variantes ' + escA(e.nombre) + '">' + (e.variantes || []).map(function(v, i){
-      const esta = !!act && act.e === D.esqSel && act.v === i;
-      return '<button type="button" class="fv-esq-var' + (esta ? ' on' : '') + '" data-onclick="fvEsqVariante(this)" data-i="' + i + '" aria-pressed="' + esta + '">' + esc(v.nombre) + '</button>';
-    }).join('') + '</div></div>';
+  const m = D.mio;
+  const codigos = m && m.slots ? m.slots.slice(0, 11).map(function(s){ return Number(s.codigo); }) : [];
+  return PES5_PLANTILLA.selectorAlineacionHTML({
+    catalogo: D.variantes, codigos: codigos, esqSel: D.esqSel,
+    esc: esc, escA: escA, icono: ICONO.prev,
+    acciones: { esquema: 'data-onclick="fvEsqEsquema(this)"', volver: 'data-onclick="fvEsqVolver()"', variante: 'data-onclick="fvEsqVariante(this)"' },
+  });
 }
 function pintar(){
   const host = D.host;
@@ -2007,7 +1989,7 @@ function reiniciar(){
   D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
-  D.nombresPropios = new Map(); D.nombresRival = new Map(); D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set();
+  D.nombresPropios = new Map(); D.nombresRival = new Map(); D.nombreRival = ''; D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set();
   D.modoAutoPrevio = null;
   D.order = []; D.sent = []; D.msg = null; D.salidos = []; D.aplicando = false; D.releerPendiente = false;
   D.arrastrado = false; D.autoPausa = false;

@@ -200,13 +200,13 @@
   function flechaAtaqueHTML(direccion, vertical) {
     const vector = vectorFlechaCancha(direccion, vertical);
     if (!vector) return '';
-    return flechaVectorHTML(vector[0], vector[1], '#FFFFFF', 1.45);
+    return flechaVectorHTML(vector[0], vector[1], '#FFFFFF', 1.1);
   }
 
   /* Actitud defensiva: dirección al arco propio y correspondencia de color y
      longitud compartidas por En vivo y la formación predeterminada. */
   const COLOR_ACTITUD_DEF = Object.freeze(['#2F7DE1', '#7FD3F7', '#FFFFFF']);
-  const LARGO_ACTITUD_DEF = Object.freeze([1.9, 1.45, 1.05]);
+  const LARGO_ACTITUD_DEF = Object.freeze([1.4, 1.1, 0.9]);
   function flechaDefensaHTML(actitud, vertical) {
     const valor = Number(actitud);
     const indice = Number.isFinite(valor) ? Math.max(0, Math.min(2, valor)) : 1;
@@ -663,8 +663,49 @@
       .map(x => x.p);
   }
 
+  /* FV18: selector de alineación compartido (Formación en vivo y por defecto).
+     catalogo: { esquemas: [{ nombre, variantes: [{ nombre, puestos }] }] }.
+     codigos: códigos de posición de las 11 casillas de la alineación actual.
+     Devuelve la lista de esquemas; al elegir uno, solo sus variantes y «Volver».
+     Las acciones son nombres de funciones globales (data-onclick), no código. */
+  function esquemaActualDe(catalogo, codigos) {
+    const esquemas = (catalogo && catalogo.esquemas) || [];
+    if (!Array.isArray(codigos) || codigos.length < 11) return null;
+    for (let e = 0; e < esquemas.length; e++) {
+      const vs = esquemas[e].variantes || [];
+      for (let v = 0; v < vs.length; v++) {
+        const pu = vs[v].puestos || [];
+        if (pu.length === 11 && pu.every(function (p, i) { return Number(p.codigo) === Number(codigos[i]); })) return { e: e, v: v };
+      }
+    }
+    return null;
+  }
+  function selectorAlineacionHTML(o) {
+    const esc = o.esc, escA = o.escA, ac = o.acciones;
+    const E = (o.catalogo && o.catalogo.esquemas) || [];
+    if (!o.catalogo) return '<div class="fv-sub"><p class="fv-hint">Cargando el catálogo del juego…</p></div>';
+    if (!E.length) return '<div class="fv-sub"><p class="fv-hint">No se pudo cargar el catálogo de esquemas.</p></div>';
+    const act = esquemaActualDe(o.catalogo, o.codigos);
+    const e = o.esqSel != null ? E[o.esqSel] : null;
+    if (!e) {
+      return '<div class="fv-sub"><p class="fv-hint">Elige un esquema. Luego verás solo sus variantes; al tocar una se aplica en la cancha.</p>'
+        + '<div class="fv-esq-lista" role="group" aria-label="Esquemas">' + E.map(function (x, i) {
+          const esta = !!act && act.e === i;
+          return '<button type="button" class="fv-mi" ' + ac.esquema + ' data-i="' + i + '" aria-pressed="' + (o.esqSel === i) + '">' + esc(x.nombre) + (esta ? '<small>Actual</small>' : '') + '</button>';
+        }).join('') + '</div></div>';
+    }
+    return '<div class="fv-sub"><button type="button" class="fv-mi fv-esq-volver" ' + ac.volver + ' aria-label="Volver a la lista de esquemas">' + o.icono + '<span>Volver</span></button>'
+      + '<p class="fv-hint">' + esc(e.nombre) + ': toca una variante para aplicarla.</p>'
+      + '<div class="fv-esq-vars" role="group" aria-label="Variantes ' + escA(e.nombre) + '">' + (e.variantes || []).map(function (v, i) {
+        const esta = !!act && act.e === o.esqSel && act.v === i;
+        return '<button type="button" class="fv-esq-var' + (esta ? ' on' : '') + '" ' + ac.variante + ' data-i="' + i + '" aria-pressed="' + esta + '">' + esc(v.nombre) + '</button>';
+      }).join('') + '</div></div>';
+  }
+
   return {
     FLECHAS_ATAQUE,
+    esquemaActualDe,
+    selectorAlineacionHTML,
     direccionFlechaCancha,
     resolverPlantillaRival,
     vectorFlechaCancha,

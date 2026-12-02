@@ -195,7 +195,7 @@
     translateX(calc(var(--fv-diam) * var(--fv-offset, calc(0.5 + var(--fv-d,1.45) * 0.5))));
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));pointer-events:none;}
 .fv-root .fv-sig,.ep-root .fv-sig{transform:translate(-50%,-135%);width:auto;height:auto;font-family:'Bebas Neue',Impact,sans-serif;
-  font-size:15px;letter-spacing:.5px;line-height:1;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;}
+  font-size:max(13px,calc(var(--fv-diam,12px) * 1.3));letter-spacing:.5px;line-height:1;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;}
 .fv-root .fv-sig.m0{color:#FFD45A;} .fv-root .fv-sig.m1{color:#7FD3F7;}
 .fv-root .fv-sig.m2{color:#5FCB8B;} .fv-root .fv-sig.m3{color:#FF8B6B;}
 /* FV8: la sigla de la capa «Posición» y la etiqueta del jugador llevan el color
@@ -222,9 +222,15 @@
 /* estado (flechas de condición) del juego */
 .fv-root .fv-cond,.ep-root .fv-cond{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;flex:none;}
 .fv-root .fv-cond svg,.ep-root .fv-cond svg{width:16px;height:16px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
-.fv-root .fv-dotcond{position:absolute;transform:translate(35%,-120%);width:14px;height:14px;border-radius:3px;
+.fv-root .fv-dotcond{position:absolute;transform:translate(35%,-120%);width:max(14px,calc(var(--fv-diam,12px) * 1.5));height:max(14px,calc(var(--fv-diam,12px) * 1.5));border-radius:3px;
   z-index:3;pointer-events:none;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.6);}
-.fv-root .fv-dotcond svg{width:10px;height:10px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-dotcond svg{width:70%;height:70%;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+/* FV18: los colores de la flecha de estado en la cancha son los mismos que en la lista */
+.fv-root .fv-dotcond.c0{background:#E2452B;} .fv-root .fv-dotcond.c1{background:#E89A1E;} .fv-root .fv-dotcond.c2{background:#2FA84F;}
+.fv-root .fv-dotcond.c3{background:#2D86C9;} .fv-root .fv-dotcond.c4{background:#6B7280;}
+.fv-root .fv-dotcond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A,0 1px 2px rgba(0,0,0,.6);}
+.fv-root .fv-dotcond.c5 svg{stroke:#F2D24A;}
+.fv-root .fv-dorsal{flex:none;min-width:24px;text-align:right;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;line-height:1;color:var(--txt2);font-variant-numeric:tabular-nums;}
 .fv-root .fv-sincond{width:24px;height:24px;flex:none;}
 /* colores del juego (flecha roja, naranja, verde, azul, gris y cruz amarilla) */
 .fv-root .fv-cond.c0,.ep-root .fv-cond.c0{background:#E2452B;} .fv-root .fv-cond.c1,.ep-root .fv-cond.c1{background:#E89A1E;} .fv-root .fv-cond.c2,.ep-root .fv-cond.c2{background:#2FA84F;}
@@ -237,7 +243,7 @@
    compacta. La condición y la posición se centran verticalmente. El selector
    incluye .fv-bench y .ep-form-subbtn para ganarle a mejoras-cambio.css
    (44px/1fr/44px/auto), que si no impone su propia rejilla. */
-.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:24px minmax(0,1fr) 36px auto;gap:6px;
+.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:26px 24px minmax(0,1fr) 36px auto;gap:6px;
   min-height:34px;padding:3px 8px 3px 6px;position:relative;}
 .fv-root .fv-fila .ep-form-cmpd{justify-content:flex-end;min-width:0;overflow:hidden;}
 .fv-root .fv-fila .ep-form-cmpd .mc-delta{white-space:nowrap;}
@@ -252,7 +258,7 @@
 .fv-root .fv-fila .fv-st i{display:block;height:100%;background:linear-gradient(180deg,#7BE35A,#2E9E2A);}
 .fv-root .fv-fila .fv-st.md i{background:linear-gradient(180deg,#F2D24A,#C9A21E);}
 .fv-root .fv-fila .fv-st.lo i{background:linear-gradient(180deg,#F26B4A,#C0391E);}
-.fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:minmax(0,1fr) 36px;}
+.fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:26px minmax(0,1fr) 36px;}
 .fv-root .fv-fila.queued .ep-form-subname::after{content:' · en cola';color:var(--fv-wait);font-size:.82em;}
 .fv-root .fv-fila.salio{opacity:.42;cursor:not-allowed;}
 .fv-root .fv-fila.salio .ep-form-subname::after{content:' · salió';color:var(--txt3);font-size:.82em;}
@@ -357,10 +363,10 @@
 }
 @media (max-width: 600px){
   .fv-root .fv-menu{grid-template-columns:1fr;}
-  .fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:22px minmax(0,1fr) 32px auto;gap:5px;padding:3px 7px 3px 5px;}
+  .fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:24px 22px minmax(0,1fr) 32px auto;gap:5px;padding:3px 7px 3px 5px;}
   .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:22px;height:22px;}
   .fv-root .fv-fila .ep-form-cod{height:22px;font-size:11px;}
-  .fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:minmax(0,1fr) 32px;}
+  .fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:24px minmax(0,1fr) 32px;}
   .fv-root .fv-url{width:150px;}
   .fv-root .fv-foot .ep-btn{flex:1 1 auto;}
   .fv-root .fv-esq-lista{grid-template-columns:repeat(2,minmax(0,1fr));}
