@@ -200,9 +200,11 @@
 .fv-root .fv-sig.m2{color:#5FCB8B;} .fv-root .fv-sig.m3{color:#FF8B6B;}
 /* FV8: la sigla de la capa «Posición» y la etiqueta del jugador llevan el color
    de su línea (mediocampo verde también para DLI/DLD). */
-.fv-root .fv-sig.l-def,.ep-root .fv-sig.l-def{color:var(--linea-def);}
-.fv-root .fv-sig.l-mid,.ep-root .fv-sig.l-mid{color:var(--linea-mid);}
-.fv-root .fv-sig.l-att,.ep-root .fv-sig.l-att{color:var(--linea-att);}
+/* FV18: las siglas sobre la cancha van con fondo oscuro y colores fijos: se leen igual en claro y oscuro */
+.fv-root .fv-sig{background:rgba(8,12,18,.78);padding:1px 4px;border-radius:4px;}
+.fv-root .fv-sig.l-def,.ep-root .fv-sig.l-def{color:#8DB6DA;}
+.fv-root .fv-sig.l-mid,.ep-root .fv-sig.l-mid{color:#A6E3A1;}
+.fv-root .fv-sig.l-att,.ep-root .fv-sig.l-att{color:#F5B17A;}
 .fv-root .ep-pitch-tag.l-def{color:var(--linea-def);}
 .fv-root .ep-pitch-tag.l-mid{color:var(--linea-mid);}
 .fv-root .ep-pitch-tag.l-att{color:var(--linea-att);}

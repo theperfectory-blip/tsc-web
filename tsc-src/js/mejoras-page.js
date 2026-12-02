@@ -811,11 +811,11 @@ function _fc3Render() {
   const tactica = FORM_TACTICA;
   const menu = '<div class="fv-menu" role="group" aria-label="Menú del juego">' + FC3_MENUS.map(function(item){
     const clave = item[0], etiqueta = item[1];
+    if (clave === 'rapida') return '<button type="button" class="fv-mi" disabled aria-disabled="true" data-m="rapida">' + etiqueta + '<small>Disponible pronto</small></button>';
     return '<button type="button" class="fv-mi' + (FC3_MENU === clave ? ' on' : '') + '" data-onclick="fcMenu(this)" data-m="' + clave + '" aria-expanded="' + (FC3_MENU === clave) + '">' + etiqueta + '</button>';
   }).join('') + '</div>';
   let sub;
   if (FC3_MENU === 'alineacion') sub = _fc3SubAlineacion();
-  else if (FC3_MENU === 'rapida') sub = '<div class="fv-sub"><button type="button" class="fv-mi" disabled aria-disabled="true">Config. rápida <small>Disponible pronto</small></button></div>';
   else if (!tactica || !tactica.bloques) sub = '<p class="fv-hint">Disponible cuando el admin vuelva a publicar la plantilla.</p>';
   else sub = _fc3SubMenu(tactica);
   host.innerHTML = '<div class="fv-root">' + menu + '<div class="fv-sub">' + sub + '</div></div>';
