@@ -815,7 +815,7 @@ function _fc3Render() {
   }).join('') + '</div>';
   let sub;
   if (FC3_MENU === 'alineacion') sub = _fc3SubAlineacion();
-  else if (FC3_MENU === 'rapida') sub = '<p class="fv-hint">Config. rápida usa los preajustes medidos contra la alineación del juego. En la Formación por defecto no se puede aplicar: se hace en la Formación en vivo.</p>';
+  else if (FC3_MENU === 'rapida') sub = '<div class="fv-sub"><button type="button" class="fv-mi" disabled aria-disabled="true">Config. rápida <small>Disponible pronto</small></button></div>';
   else if (!tactica || !tactica.bloques) sub = '<p class="fv-hint">Disponible cuando el admin vuelva a publicar la plantilla.</p>';
   else sub = _fc3SubMenu(tactica);
   host.innerHTML = '<div class="fv-root">' + menu + '<div class="fv-sub">' + sub + '</div></div>';
@@ -3823,7 +3823,7 @@ function _montarModalCancha(){
                 <svg class="icn" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
             </div>
           </div>
-          <div class="ep-form-bench" id="ep-form-bench" role="group" aria-label="Banca y reservas"></div>
+          <div class="ep-form-bench fv-bench" id="ep-form-bench" role="group" aria-label="Banca y reservas"></div>
           <section class="fc3-editor" id="ep-form-tactica" aria-label="Táctica de la formación"></section>
           <div class="ep-form-stats" id="ep-form-stats" hidden></div>
         </div>
@@ -4177,9 +4177,10 @@ function _formRenderBancaYPanel(){
         FORM_FLASH === p.id ? 'flash' : ''].filter(Boolean).join(' ');
       const delta = (titular && i < 0 && puede && p.id !== titular.id)
         ? `<span class="ep-form-cmpd">${MC.htmlDelta(titular, p)}</span>` : '';
-      return `<button type="button" class="${cls}" data-onclick="formacionTocarBanca(this)"
+      return `<button type="button" class="${cls} fv-fila" data-onclick="formacionTocarBanca(this)"
         data-jugador="${escAttr(p.id)}" title="${escAttr(p.name)}" aria-pressed="${p.id === armadoId ? 'true' : 'false'}">
-        <span class="ep-form-num ep-line-${linea}${dorsal ? '' : ' vacia'}">${dorsal ? escHtml(dorsal) : ''}</span>
+        <span class="fv-dorsal">${dorsal ? escHtml(dorsal) : '—'}</span>
+        <span class="fv-sincond" aria-hidden="true"></span>
         <span class="ep-form-subname">${escHtml(p.name)}</span>
         <span class="ep-form-cod ep-line-${linea}">${escHtml(cod)}</span>${delta}
       </button>`;
@@ -4317,6 +4318,12 @@ function fcEsqVariante(el){
   renderFormationModal();
   _fc3Render();
 }
+/* FV18: marca de estado (condición en vivo) sobre el punto, como en la Formación en vivo. */
+function marcaEstadoHTML(slot){
+  const estado = FC3_CONDICIONES && slot ? FC3_CONDICIONES.get(PES5_PLANTILLA.registroDeId(slot.id)) : null;
+  if (estado == null || !window.FORMACION_VIVO) return '';
+  return window.FORMACION_VIVO.marcaCondicionHTML(estado, 'left:50%;top:50%;');
+}
 function renderFormationModal(){
   const wrap = document.getElementById('ep-pitch-wrap');
   if(!wrap.innerHTML) return;
@@ -4344,7 +4351,7 @@ function renderFormationModal(){
       : '';
     return `<div class="ep-pitch-dot ${isSel?'me':''} ${isKeeperSlot(slot)?'gk':''} ${arrastrando?'dragging':''} ${FORM_FLASH===slot.id?'flash':''} ${FORM_TACTICA_MODE?'tactica-mode':''}"
       style="left:${xPct}%;top:${yPct}%;--fv-diam:${diametroPunto}px;" title="${escHtml(pl.name)}">
-      ${flechasHTML}${flechaDefensaHTML}${etiquetaHTML}
+      ${flechasHTML}${flechaDefensaHTML}${etiquetaHTML}${marcaEstadoHTML(slot)}
     </div>`;
   }).join('');
   const contPuntos = _canchaEditor('#ep-pitch-dots');

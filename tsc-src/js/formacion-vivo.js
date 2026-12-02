@@ -2585,6 +2585,7 @@ return {
   consultar: function(forzar){ return consultar(!!forzar); },
   sondearEstado: function(){ return consultar(false, true); },
   condicionHTML: condIcono,
+  marcaCondicionHTML: function(c, pos){ return condMini(c, pos); },
   etiquetaCondicion: etiquetaCondicion,
   estadoBoton: function(){
     return {
