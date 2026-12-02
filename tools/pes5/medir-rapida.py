@@ -47,7 +47,14 @@ def fila_resaltada(im, ys):
         if v > mejor_v: mejor, mejor_v = i, v
     return mejor if mejor_v > 12 else None
 
+TECLAS_MAX_PASO = 14   # tope duro de teclas por paso (cambio de variante); si se pasa, se aborta sin más teclas
+_teclas_paso = [0]
+
 def tecla(*ks):
+    n = sum(1 for k in ks if k not in ('wait1', 'wait2'))
+    _teclas_paso[0] += n
+    if _teclas_paso[0] > TECLAS_MAX_PASO:
+        raise Abortado(f'tope de teclas por paso superado ({TECLAS_MAX_PASO}): aborto sin más teclas')
     subprocess.run([sys.executable, '-I', PKEY, *ks], check=True, capture_output=True, cwd=ROOT)
 
 def bridge(cuerpo):
@@ -95,11 +102,72 @@ def abrir_submenu_y_opcion(mem, k):
     img = MRC.capturar_ventana()
     exigir(menu_en_principal(img), 'después de la opción no volvió al menú principal con Config. rápida resaltada')
 
+# Recorrido verificado en el juego (ver docs/reportes/FV20.md): menú principal (Alineación, fila 2) →
+# Alineación: Cambio → lista de esquemas (empieza en Cancelar; el orden es Cancelar, 4-5-1, 4-4-2, 4-3-3, 3-6-1,
+# 3-5-2, 3-4-3, 5-4-1, 5-3-2) → lista de variantes (empieza en la primera, A-1; el orden es el de pes5-variantes.json)
+# → Enter aplica y vuelve a Alineación/Cambio. Esc vuelve al menú principal (Alineación resaltada).
+ESQUEMAS = ['4-5-1', '4-4-2', '4-3-3', '3-6-1', '3-5-2', '3-4-3', '5-4-1', '5-3-2']
+Y_LISTA_CENTRO = 174   # fila resaltada de las listas de esquemas y variantes
+Y_ALINEACION_CAMBIO = 64  # «Cambio» resaltado en el submenú Alineación
+
+def resaltada_en(img, y):
+    """True si la fila y está resaltada: relleno azulado (submenús) o corchete azul en el borde izquierdo (listas)."""
+    relleno, borde = [], []
+    for yy in range(y - 4, y + 5):
+        for x in range(290, 330, 4):
+            r, g, b = img.getpixel((x, yy)); relleno.append(b - r)
+        for x in (268, 270):
+            r, g, b = img.getpixel((x, yy)); borde.append(b - r)
+    return sum(relleno) / len(relleno) > 12 or sum(borde) / len(borde) > 25
+
+def pausa():
+    time.sleep(1.2)
+
+def guard(cond, msg):
+    exigir(cond, msg)
+
+def codigos_esperados(esq, var):
+    d = json.load(open(VARIANTES, encoding='utf-8'))
+    for e in d['esquemas']:
+        if e['nombre'] == esq:
+            for v in e['variantes']:
+                if v['nombre'] == var:
+                    return [p['codigo'] for p in v['puestos']]
+    raise Abortado(f'variante {esq} {var} no existe en el catálogo')
+
 def cambiar_variante_por_teclas(esq, var):
-    """Menú Alineación del partido → esquema → variante, solo con teclas del juego.
-    PENDIENTE: el recorrido de teclas aún no está verificado con el juego (hay que ubicarlo con una captura al entrar
-    al menú). Mientras tanto no se mide: no se usa la operación «variante» del puente ni se escribe memoria."""
-    raise NotImplementedError('mapa de teclas de Alineación → esquema → variante no verificado')
+    """Solo teclas del juego y lectura del puente (sin escribir). Verifica cada paso; aborta si algo no cuadra."""
+    _teclas_paso[0] = 0
+    idx_esq = ESQUEMAS.index(esq)
+    variantes_esq = [v['nombre'] for e in json.load(open(VARIANTES, encoding='utf-8'))['esquemas'] if e['nombre'] == esq for v in e['variantes']]
+    idx_var = variantes_esq.index(var)
+    # 1) menú principal: Config. rápida (7) → Alineación (2)
+    img = MRC.capturar_ventana(); guard(fila_resaltada(img, Y_MAIN) == FILA_MAIN_RAPIDA, 'no está en Config. rápida antes de cambiar variante')
+    tecla('up', 'wait1', 'up', 'wait1', 'up', 'wait1', 'up', 'wait1', 'up', 'wait1'); pausa()
+    img = MRC.capturar_ventana(); guard(fila_resaltada(img, Y_MAIN) == 2, 'no llegó a Alineación en el menú principal')
+    # 2) Enter → submenú Alineación; Cambio (primera fila) debe quedar resaltado
+    tecla('enter', 'wait2'); pausa()
+    img = MRC.capturar_ventana(); guard(resaltada_en(img, Y_ALINEACION_CAMBIO), 'submenú Alineación sin Cambio resaltado')
+    # 3) Enter → lista de esquemas (Cancelar resaltado); bajar hasta el esquema
+    tecla('enter', 'wait2'); pausa()
+    img = MRC.capturar_ventana(); guard(resaltada_en(img, Y_LISTA_CENTRO), 'lista de esquemas sin resaltado al centro')
+    tecla(*(['down', 'wait1'] * (idx_esq + 1))); pausa()
+    tecla('enter', 'wait2'); pausa()
+    # 4) lista de variantes (A-1 resaltada); bajar hasta la variante
+    img = MRC.capturar_ventana(); guard(resaltada_en(img, Y_LISTA_CENTRO), 'lista de variantes sin resaltado al centro')
+    if idx_var:
+        tecla(*(['down', 'wait1'] * idx_var)); pausa()
+    tecla('enter', 'wait2'); pausa()
+    # 5) aplicada: vuelve al submenú Alineación; comprobar por la lectura de la alineación (solo lectura)
+    img = MRC.capturar_ventana(); guard(resaltada_en(img, Y_ALINEACION_CAMBIO), 'después de aplicar no volvió a Alineación/Cambio')
+    lectura = json.loads(urllib.request.urlopen('http://127.0.0.1:8765/leer?lado=local', timeout=10).read())
+    codigos = [s_['codigo'] for s_ in lectura['equipos'][0]['slots'][:11]]
+    guard(codigos == codigos_esperados(esq, var), f'codigos {codigos} no coinciden con {esq} {var}')
+    # 6) Esc → menú principal con Alineación resaltada; bajar 5 → Config. rápida
+    tecla('esc', 'wait2'); pausa()
+    img = MRC.capturar_ventana(); guard(fila_resaltada(img, Y_MAIN) == 2, 'Esc no dejó el menú principal con Alineación resaltada')
+    tecla('down', 'wait1', 'down', 'wait1', 'down', 'wait1', 'down', 'wait1', 'down', 'wait1'); pausa()
+    img = MRC.capturar_ventana(); guard(menu_en_principal(img), 'no volvió a Config. rápida tras cambiar variante')
 
 def cargar_variantes():
     d = json.load(open(VARIANTES, encoding='utf-8'))
@@ -112,11 +180,14 @@ def cargar_variantes():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--solo', default=None, help='una variante, p. ej. "4-3-3 A-2"')
+    ap.add_argument('--seco', action='store_true', help='solo cambia la variante y vuelve (sin medir)')
     args = ap.parse_args()
     variantes = cargar_variantes()
     if args.solo:
         variantes = [v for v in variantes if f'{v[0]} {v[1]}' == args.solo]
         exigir(variantes, 'variante no encontrada')
+    if args.seco:
+        variantes = variantes[:1] or variantes
     st = estado_puente()
     exigir(st.get('juego') and st['estado'].get('partidoCargado') and st['estado'].get('alineacionAbierta') == 1
            and st['estado'].get('partidoEmpezado') == 0, f'estado del juego no es la previa con alineación abierta: {st}')
@@ -137,6 +208,8 @@ def main():
                     continue
                 cambiar_variante_por_teclas(esq, var)  # solo teclas del juego; sin escrituras de memoria
                 time.sleep(1.5)
+                if args.seco:
+                    print('SECO OK', clave, flush=True); break
                 base = leer_todo(mem)[:LARGO_REG]
                 abrir_submenu_y_opcion(mem, 1)  # Balance (base de medición)
                 time.sleep(1.5)
