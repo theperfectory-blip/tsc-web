@@ -827,9 +827,6 @@ function _fc3Render() {
       <option value="a"${FORM_BLOQUE === 'a' ? ' selected' : ''}>A</option>
       <option value="b"${FORM_BLOQUE === 'b' ? ' selected' : ''}>B</option>
     </select></label>
-    <button type="button" class="fv-mi" data-onclick="fc3CambiarModo()" aria-pressed="${FORM_TACTICA_MODE}">${FORM_TACTICA_MODE ? 'Salir de Táctica' : 'Táctica en cancha'}</button>
-    <button type="button" class="fv-mi" data-onclick="fc3Copiar('a')">Copiar principal a A</button>
-    <button type="button" class="fv-mi" data-onclick="fc3Copiar('b')">Copiar principal a B</button>
   </div>
   <div class="fc3-tabs" role="group" aria-label="Ajustes individuales">
     ${[['posicion','Posición'],['ataque','Ataque'],['defensa','Defensa']].map(([key,label]) => `<button type="button" class="fc3-tab${FC3_SECCIONES[key] ? ' on' : ''}" data-onclick="fc3Tab('${key}')" aria-pressed="${!!FC3_SECCIONES[key]}">${label}</button>`).join('')}
@@ -3797,6 +3794,7 @@ function _montarModalCancha(){
             </div>
           </div>
           <div class="ep-form-bench" id="ep-form-bench" role="group" aria-label="Banca y reservas"></div>
+          <div class="fv-root ep-form-esquema" id="ep-form-esquema" aria-label="Alineación"></div>
           <section class="fc3-editor" id="ep-form-tactica" aria-label="Táctica de la formación"></section>
           <div class="ep-form-stats" id="ep-form-stats" hidden></div>
         </div>
@@ -3813,6 +3811,7 @@ function _montarModalCancha(){
   </div>`;
   renderFormationModal();
   _fc3Render();
+  _esquemaDefectoRender();
   _engancharArrastreCampo();
   _formObservarAlto();
 }
@@ -4252,6 +4251,59 @@ function _engancharArrastreCampo(){
   campo.addEventListener('pointercancel', _formPointerFin);
 }
 
+/* FV18: selector de alineación (esquema → variante) compartido con la Formación en vivo. */
+let FORM_ESQ_SEL = null;
+let FORM_ESQ_CAT = null;
+async function _cargarCatalogoEsquemas(){
+  if (FORM_ESQ_CAT) return FORM_ESQ_CAT;
+  try {
+    const res = await fetch('js/pes5/pes5-variantes.json', { cache: 'force-cache' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    FORM_ESQ_CAT = await res.json();
+  } catch(e){ FORM_ESQ_CAT = { esquemas: [] }; }
+  return FORM_ESQ_CAT;
+}
+function _esquemaDefectoRender(){
+  const host = document.getElementById('ep-form-esquema');
+  if (!host) return;
+  if (!FORM_ESQ_CAT){
+    host.innerHTML = '<p class="fv-hint">Cargando el catálogo del juego…</p>';
+    _cargarCatalogoEsquemas().then(_esquemaDefectoRender);
+    return;
+  }
+  host.innerHTML = PES5_PLANTILLA.selectorAlineacionHTML({
+    catalogo: FORM_ESQ_CAT, siglas: (FORM.draft || []).slice(0, 11).map(s => s.pos), esqSel: FORM_ESQ_SEL,
+    esc: escHtml, escA: escAttr,
+    icono: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    acciones: { esquema: 'data-onclick="fcEsqEsquema(this)"', volver: 'data-onclick="fcEsqVolver()"', variante: 'data-onclick="fcEsqVariante(this)"' },
+  });
+}
+function fcEsqEsquema(el){
+  if (!el || !el.dataset) return;
+  FORM_ESQ_SEL = Number(el.dataset.i);
+  _esquemaDefectoRender();
+}
+function fcEsqVolver(){
+  FORM_ESQ_SEL = null;
+  _esquemaDefectoRender();
+}
+/* Aplica la variante a las 11 casillas: cambia profundidad, lateral y sigla; quién juega en cada casilla no cambia. */
+function fcEsqVariante(el){
+  const e = FORM_ESQ_CAT && FORM_ESQ_CAT.esquemas ? FORM_ESQ_CAT.esquemas[FORM_ESQ_SEL] : null;
+  const v = e && el && el.dataset ? e.variantes[Number(el.dataset.i)] : null;
+  if (!v || !FORM.draft) return;
+  v.puestos.slice(0, 11).forEach(function(p, i){
+    const s = FORM.draft[i];
+    if (!s) return;
+    s.x = Math.max(2, Math.min(47, Math.round(Number(p.prof)) || 2));
+    s.y = i === 0 ? 24 : _filaLateral(p.lat);
+    s.pos = p.sigla;
+  });
+  fijarBandasBase(FORM.draft);
+  FORM_ESQ_SEL = null;
+  renderFormationModal();
+  _esquemaDefectoRender();
+}
 function renderFormationModal(){
   const wrap = document.getElementById('ep-pitch-wrap');
   if(!wrap.innerHTML) return;
@@ -5884,6 +5936,9 @@ window.armarLineasTacticaPedido = armarLineasTacticaPedido;
 window.fc3Bloque = fc3Bloque;
 window.fc3Slot = fc3Slot;
 window.fc3Flecha = fc3Flecha;
+window.fcEsqEsquema = fcEsqEsquema;
+window.fcEsqVolver = fcEsqVolver;
+window.fcEsqVariante = fcEsqVariante;
 window.fc3CambiarModo = fc3CambiarModo;
 window.fc3Select = fc3Select;
 window.fc3Role = fc3Role;

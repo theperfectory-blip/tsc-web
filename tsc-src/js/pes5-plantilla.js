@@ -668,14 +668,18 @@
      codigos: códigos de posición de las 11 casillas de la alineación actual.
      Devuelve la lista de esquemas; al elegir uno, solo sus variantes y «Volver».
      Las acciones son nombres de funciones globales (data-onclick), no código. */
-  function esquemaActualDe(catalogo, codigos) {
+  function esquemaActualDe(catalogo, codigos, siglas) {
     const esquemas = (catalogo && catalogo.esquemas) || [];
-    if (!Array.isArray(codigos) || codigos.length < 11) return null;
+    const porSigla = Array.isArray(siglas) && siglas.length >= 11;
+    if (!porSigla && (!Array.isArray(codigos) || codigos.length < 11)) return null;
     for (let e = 0; e < esquemas.length; e++) {
       const vs = esquemas[e].variantes || [];
       for (let v = 0; v < vs.length; v++) {
         const pu = vs[v].puestos || [];
-        if (pu.length === 11 && pu.every(function (p, i) { return Number(p.codigo) === Number(codigos[i]); })) return { e: e, v: v };
+        const igual = porSigla
+          ? function (p, i) { return String(p.sigla) === String(siglas[i]); }
+          : function (p, i) { return Number(p.codigo) === Number(codigos[i]); };
+        if (pu.length === 11 && pu.every(igual)) return { e: e, v: v };
       }
     }
     return null;
@@ -685,7 +689,7 @@
     const E = (o.catalogo && o.catalogo.esquemas) || [];
     if (!o.catalogo) return '<div class="fv-sub"><p class="fv-hint">Cargando el catálogo del juego…</p></div>';
     if (!E.length) return '<div class="fv-sub"><p class="fv-hint">No se pudo cargar el catálogo de esquemas.</p></div>';
-    const act = esquemaActualDe(o.catalogo, o.codigos);
+    const act = esquemaActualDe(o.catalogo, o.codigos, o.siglas);
     const e = o.esqSel != null ? E[o.esqSel] : null;
     if (!e) {
       return '<div class="fv-sub"><p class="fv-hint">Elige un esquema. Luego verás solo sus variantes; al tocar una se aplica en la cancha.</p>'
