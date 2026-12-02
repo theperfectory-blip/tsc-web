@@ -47,7 +47,7 @@ def fila_resaltada(im, ys):
         if v > mejor_v: mejor, mejor_v = i, v
     return mejor if mejor_v > 12 else None
 
-TECLAS_MAX_PASO = 14   # tope duro de teclas por paso (cambio de variante); si se pasa, se aborta sin más teclas
+TECLAS_MAX_PASO = 30   # tope duro de teclas por paso (cambio de variante incluye ida y vuelta a Config.); si se pasa, se aborta sin más teclas
 _teclas_paso = [0]
 
 def tecla(*ks):
@@ -91,6 +91,7 @@ def menu_en_principal(img):
 
 def abrir_submenu_y_opcion(mem, k):
     """Desde el menú principal (Config. rápida resaltada): Enter, baja k y Enter. Comprueba cada paso."""
+    _teclas_paso[0] = 0  # el tope es por paso, no por variante
     img = MRC.capturar_ventana()
     exigir(menu_en_principal(img), 'el menú principal no tiene Config. rápida resaltada: aborto antes de Enter')
     tecla('enter', 'wait2')
@@ -151,12 +152,21 @@ def cambiar_variante_por_teclas(esq, var):
     # 3) Enter → lista de esquemas (Cancelar resaltado); bajar hasta el esquema
     tecla('enter', 'wait2'); pausa()
     img = MRC.capturar_ventana(); guard(resaltada_en(img, Y_LISTA_CENTRO), 'lista de esquemas sin resaltado al centro')
-    tecla(*(['down', 'wait1'] * (idx_esq + 1))); pausa()
+    # la lista de esquemas es un anillo de 10 (Cancelar, 8 esquemas, Por defecto): la ruta más corta
+    pos = idx_esq + 1
+    k_abajo, k_arriba = pos, (10 - pos) % 10
+    if k_abajo <= k_arriba: tecla(*(['down', 'wait1'] * k_abajo))
+    else: tecla(*(['up', 'wait1'] * k_arriba))
+    pausa()
     tecla('enter', 'wait2'); pausa()
     # 4) lista de variantes (A-1 resaltada); bajar hasta la variante
     img = MRC.capturar_ventana(); guard(resaltada_en(img, Y_LISTA_CENTRO), 'lista de variantes sin resaltado al centro')
-    if idx_var:
-        tecla(*(['down', 'wait1'] * idx_var)); pausa()
+    # anillo de la lista de variantes: Cancelar + variantes en orden del catálogo; el cursor empieza en la primera
+    n = len(variantes_esq); N = n + 1; pos = idx_var + 1
+    k_abajo, k_arriba = pos - 1, (1 - pos) % N
+    if k_abajo <= k_arriba: tecla(*(['down', 'wait1'] * k_abajo))
+    else: tecla(*(['up', 'wait1'] * k_arriba))
+    pausa()
     tecla('enter', 'wait2'); pausa()
     # 5) aplicada: vuelve al submenú Alineación; comprobar por la lectura de la alineación (solo lectura)
     img = MRC.capturar_ventana(); guard(resaltada_en(img, Y_ALINEACION_CAMBIO), 'después de aplicar no volvió a Alineación/Cambio')
