@@ -790,50 +790,108 @@ function _fc3SlotConfig(bloque, indice) {
   ) || null;
 }
 
+/* FV18: menú del juego de 6 (mismo orden y nombres que la Formación en vivo).
+   Alineación: principal / A / B y el selector esquema → variante.
+   Ajustes equipo, Ajustes estrategia, Config. individual y Lanzador / Capitán
+   son los controles de la táctica que sí existen en PES5. Config. rápida no
+   se puede aplicar sin el puente (los preajustes se miden contra la alineación
+   del juego). */
+const FC3_MENUS = [
+  ['alineacion', 'Alineación'],
+  ['equipo', 'Ajustes equipo'],
+  ['estrategia', 'Ajustes estrategia'],
+  ['individual', 'Config. individual'],
+  ['lanzador', 'Lanzador / Capitán'],
+  ['rapida', 'Config. rápida'],
+];
+let FC3_MENU = 'alineacion';
 function _fc3Render() {
   const host = document.getElementById('ep-form-tactica');
   if (!host) return;
   const tactica = FORM_TACTICA;
-  if (!tactica || !tactica.bloques) {
-    host.innerHTML = '<p class="fv-hint">Disponible cuando el admin vuelva a publicar la plantilla.</p>';
-    return;
-  }
+  const menu = '<div class="fv-menu" role="group" aria-label="Menú del juego">' + FC3_MENUS.map(function(item){
+    const clave = item[0], etiqueta = item[1];
+    return '<button type="button" class="fv-mi' + (FC3_MENU === clave ? ' on' : '') + '" data-onclick="fcMenu(this)" data-m="' + clave + '" aria-expanded="' + (FC3_MENU === clave) + '">' + etiqueta + '</button>';
+  }).join('') + '</div>';
+  let sub;
+  if (FC3_MENU === 'alineacion') sub = _fc3SubAlineacion();
+  else if (FC3_MENU === 'rapida') sub = '<p class="fv-hint">Config. rápida usa los preajustes medidos contra la alineación del juego. En la Formación por defecto no se puede aplicar: se hace en la Formación en vivo.</p>';
+  else if (!tactica || !tactica.bloques) sub = '<p class="fv-hint">Disponible cuando el admin vuelva a publicar la plantilla.</p>';
+  else sub = _fc3SubMenu(tactica);
+  host.innerHTML = '<div class="fv-root">' + menu + '<div class="fv-sub">' + sub + '</div></div>';
+  host.querySelectorAll('select[data-key]').forEach(elemento => {
+    if (!tactica || !tactica.bloques) return;
+    const roles = ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan'];
+    if (roles.includes(elemento.dataset.key)){
+      const valor = tactica.lanzadores && tactica.lanzadores[elemento.dataset.key];
+      elemento.value = valor == null ? '' : String(valor);
+    }
+  });
+}
+function _fc3SubAlineacion() {
+  const bloques = '<label class="fc3-field"><span>Alineación</span><select class="fv-sel" data-onchange="fc3Bloque(this.value)">'
+    + '<option value="principal"' + (FORM_BLOQUE === 'principal' ? ' selected' : '') + '>Principal</option>'
+    + '<option value="a"' + (FORM_BLOQUE === 'a' ? ' selected' : '') + '>A</option>'
+    + '<option value="b"' + (FORM_BLOQUE === 'b' ? ' selected' : '') + '>B</option></select></label>';
+  if (!FORM_ESQ_CAT) _cargarCatalogoEsquemas().then(_fc3Render);
+  return bloques + PES5_PLANTILLA.selectorAlineacionHTML({
+    catalogo: FORM_ESQ_CAT, siglas: (FORM.draft || []).slice(0, 11).map(s => s.pos), esqSel: FORM_ESQ_SEL,
+    esc: escHtml, escA: escAttr,
+    icono: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
+    acciones: { esquema: 'data-onclick="fcEsqEsquema(this)"', volver: 'data-onclick="fcEsqVolver()"', variante: 'data-onclick="fcEsqVariante(this)"' },
+  });
+}
+function _fc3SubMenu(tactica) {
   const bloque = tactica.bloques[FORM_BLOQUE];
-  if (!bloque) return;
-
+  if (!bloque) return '<p class="fv-hint">Esta alineación no tiene datos.</p>';
   const select = (label, key, valores, valor) => {
     const opciones = valores.map((opcion, indice) => {
       const seleccionado = Number(valor) === indice ? ' selected' : '';
-      return `<option value="${indice}"${seleccionado}>${escHtml(opcion)}</option>`;
+      return '<option value="' + indice + '"' + seleccionado + '>' + escHtml(opcion) + '</option>';
     }).join('');
-    return `<label class="fc3-field"><span>${escHtml(label)}</span><select class="fv-sel" data-onchange="fc3Select(this)" data-key="${escAttr(key)}">${opciones}</select></label>`;
+    return '<label class="fc3-field"><span>' + escHtml(label) + '</span><select class="fv-sel" data-onchange="fc3Select(this)" data-key="' + escAttr(key) + '">' + opciones + '</select></label>';
   };
-
-  const personas = PLAYERS.slice();
-  const opcionesPersonas = personas.map(persona =>
-    `<option value="${escAttr(persona.slot)}">${escHtml(persona.name)}</option>`
-  ).join('');
   const roles = ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan'];
+  const personas = PLAYERS.slice();
+  const opcionesPersonas = personas.map(persona => '<option value="' + escAttr(persona.slot) + '">' + escHtml(persona.name) + '</option>').join('');
   const posiciones = bloque.slots || [];
+  if (FC3_MENU === 'equipo') {
+    let h = '<div class="fc3-section">';
+    h += select('Sistema defensivo', 'sistemaDef', ['Normal', 'Líbero', 'Defensa en línea'], bloque.sistemaDef);
+    if (Number(bloque.sistemaDef) === 1) {
+      const liberables = posiciones.slice(1).map((personaSlot, indice) =>
+        _fc3NombreEnCasilla(Number.isInteger(Number(personaSlot.slot)) ? Number(personaSlot.slot) : indice + 1)
+      );
+      h += select('Jugador líbero', 'liberoSlot', liberables, Math.max(0, Number(bloque.liberoSlot) - 1));
+    }
+    h += select('Nivel de ataque y defensa', 'nivel', ['Manual', 'Auto defensa', 'Normal', 'Auto ataque'], bloque.nivel);
+    h += select('Línea defensiva', 'linea', ['A', 'B', 'C'], bloque.linea);
+    h += select('Presión', 'presion', ['A', 'B', 'C'], bloque.presion);
+    h += select('Fuera de juego', 'fueraJuego', ['A', 'B', 'C'], bloque.fueraJuego);
+    h += select('Contraataque', 'contra', ['A', 'B', 'C'], bloque.contra);
+    return h + '</div>';
+  }
+  if (FC3_MENU === 'estrategia') {
+    const botones = tactica.estrategia && tactica.estrategia.botones || [0, 0, 0, 0];
+    return '<div class="fc3-section">' + [1, 2, 3].map(indice => select('Auto ' + indice, 'boton:' + indice, FC3_ESTRATEGIAS, botones[indice])).join('') + '</div>';
+  }
+  if (FC3_MENU === 'lanzador') {
+    return '<div class="fc3-section">' + roles.map(clave => {
+      const etiqueta = PES5_PLANTILLA.etiquetaCampoTactica(clave);
+      return '<label class="fc3-field"><span>' + etiqueta + '</span><select class="fv-sel" data-onchange="fc3Role(this)" data-key="' + clave + '">' + opcionesPersonas + '</select></label>';
+    }).join('') + '</div>';
+  }
+  // Config. individual: pestañas de la cancha, jugador titular y condición en vivo
+  const condicionDisponible = !!(FC3_CONDICIONES && PLAYERS.some(j => FC3_CONDICIONES.has(PES5_PLANTILLA.registroDeId(j.id))));
   const opcionesTitular = posiciones.map((slot, indice) => {
     const casilla = Number.isInteger(Number(slot.slot)) ? Number(slot.slot) : indice;
     const seleccionado = casilla === FORM_TACTICA_SLOT ? ' selected' : '';
-    return `<option value="${casilla}"${seleccionado}>${escHtml(_fc3NombreEnCasilla(casilla))}</option>`;
+    return '<option value="' + casilla + '"' + seleccionado + '>' + escHtml(_fc3NombreEnCasilla(casilla)) + '</option>';
   }).join('');
-  const condicionDisponible = !!(FC3_CONDICIONES && PLAYERS.some(j => FC3_CONDICIONES.has(PES5_PLANTILLA.registroDeId(j.id))));
-  let html = `<div class="fc3-toolbar">
-    <label>Alineación <select class="fv-sel" data-onchange="fc3Bloque(this.value)">
-      <option value="principal"${FORM_BLOQUE === 'principal' ? ' selected' : ''}>Principal</option>
-      <option value="a"${FORM_BLOQUE === 'a' ? ' selected' : ''}>A</option>
-      <option value="b"${FORM_BLOQUE === 'b' ? ' selected' : ''}>B</option>
-    </select></label>
-  </div>
-  <div class="fc3-tabs" role="group" aria-label="Ajustes individuales">
-    ${[['posicion','Posición'],['ataque','Ataque'],['defensa','Defensa']].map(([key,label]) => `<button type="button" class="fc3-tab${FC3_SECCIONES[key] ? ' on' : ''}" data-onclick="fc3Tab('${key}')" aria-pressed="${!!FC3_SECCIONES[key]}">${label}</button>`).join('')}
-  </div>
-  <details class="fc3-section" open><summary>Jugador titular</summary>
-    <label class="fc3-field"><span>Casilla y jugador actual</span><select class="fv-sel" data-onchange="fc3Slot(this.value)">${opcionesTitular}</select></label>`;
-
+  let html = '<div class="fc3-tabs" role="group" aria-label="Ajustes individuales">'
+    + [['posicion', 'Posición'], ['ataque', 'Ataque'], ['defensa', 'Defensa']].map(([key, label]) => '<button type="button" class="fc3-tab' + (FC3_SECCIONES[key] ? ' on' : '') + '" data-onclick="fc3Tab(this)" data-k="' + key + '" aria-pressed="' + (!!FC3_SECCIONES[key]) + '">' + label + '</button>').join('')
+    + '</div>'
+    + '<div class="fc3-section"><label class="fc3-field"><span>Casilla y jugador actual</span><select class="fv-sel" data-onchange="fc3Slot(this.value)">' + opcionesTitular + '</select></label>';
   const slot = _fc3SlotConfig(bloque, FORM_TACTICA_SLOT);
   if (slot) {
     const direcciones = FC3_FLECHAS.filter((_, indice) => slot.flechas && slot.flechas[indice]);
@@ -842,53 +900,24 @@ function _fc3Render() {
     );
     if (FC3_SECCIONES.ataque) html += compas;
     if (FC3_SECCIONES.defensa) html += select('Actitud defensiva', 'actitudDef', ['Alta', 'Normal', 'Baja'], slot.actitudDef);
-    html += '</details>';
-  } else {
-    html += '</details>';
   }
-
+  html += '</div>';
   if (!FC3_SECCIONES.posicion && !FC3_SECCIONES.ataque && !FC3_SECCIONES.defensa && condicionDisponible) {
-    const jugadores = PLAYERS.slice().sort((a,b) => Number(a.slot) - Number(b.slot));
-    html += `<section class="fc3-section fc3-condiciones" aria-label="Condición de los jugadores"><h3>Condición en vivo</h3><ul>${jugadores.map(j => {
+    const jugadores = PLAYERS.slice().sort((a, b) => Number(a.slot) - Number(b.slot));
+    html += '<section class="fc3-section fc3-condiciones" aria-label="Condición de los jugadores"><h3>Condición en vivo</h3><ul>' + jugadores.map(j => {
       const estado = FC3_CONDICIONES.get(PES5_PLANTILLA.registroDeId(j.id));
       if (estado == null) return '';
       const nombreEstado = window.FORMACION_VIVO && window.FORMACION_VIVO.etiquetaCondicion(estado);
       const iconoEstado = window.FORMACION_VIVO && window.FORMACION_VIVO.condicionHTML(estado);
-      return `<li>${iconoEstado || ''}<span>${escHtml(j.name)}</span><b>${escHtml(nombreEstado || '')}</b></li>`;
-    }).join('')}</ul></section>`;
+      return '<li>' + (iconoEstado || '') + '<span>' + escHtml(j.name) + '</span><b>' + escHtml(nombreEstado || '') + '</b></li>';
+    }).join('') + '</ul></section>';
   }
-
-  html += `<details class="fc3-section"><summary>Equipo · ${FORM_BLOQUE === 'principal' ? 'Principal' : FORM_BLOQUE.toUpperCase()}</summary>`;
-  html += select('Sistema defensivo', 'sistemaDef', ['Normal', 'Líbero', 'Defensa en línea'], bloque.sistemaDef);
-  if (Number(bloque.sistemaDef) === 1) {
-    const liberables = posiciones.slice(1).map((personaSlot, indice) =>
-      _fc3NombreEnCasilla(Number.isInteger(Number(personaSlot.slot)) ? Number(personaSlot.slot) : indice + 1)
-    );
-    html += select('Jugador líbero', 'liberoSlot', liberables, Math.max(0, Number(bloque.liberoSlot) - 1));
-  }
-  html += select('Nivel de ataque y defensa', 'nivel', ['Manual', 'Auto defensa', 'Normal', 'Auto ataque'], bloque.nivel);
-  html += select('Línea defensiva', 'linea', ['A', 'B', 'C'], bloque.linea);
-  html += select('Presión', 'presion', ['A', 'B', 'C'], bloque.presion);
-  html += select('Fuera de juego', 'fueraJuego', ['A', 'B', 'C'], bloque.fueraJuego);
-  html += `${select('Contraataque', 'contra', ['A', 'B', 'C'], bloque.contra)}</details>`;
-
-  const botones = tactica.estrategia && tactica.estrategia.botones || [0, 0, 0, 0];
-  html += `<details class="fc3-section"><summary>Estrategias automáticas</summary>`;
-  html += [1, 2, 3].map(indice => select(`Auto ${indice}`, `boton:${indice}`, FC3_ESTRATEGIAS, botones[indice])).join('');
-  html += '</details>';
-  html += '<details class="fc3-section"><summary>Lanzadores y capitán</summary>';
-  html += roles.map(clave => {
-    const etiqueta = PES5_PLANTILLA.etiquetaCampoTactica(clave);
-    return `<label class="fc3-field"><span>${etiqueta}</span><select class="fv-sel" data-onchange="fc3Role(this)" data-key="${clave}">${opcionesPersonas}</select></label>`;
-  }).join('');
-  html += '</details>';
-  host.innerHTML = html;
-  host.querySelectorAll('select[data-key]').forEach(elemento => {
-    if (roles.includes(elemento.dataset.key)) {
-      const valor = tactica.lanzadores && tactica.lanzadores[elemento.dataset.key];
-      elemento.value = valor == null ? '' : String(valor);
-    }
-  });
+  return html;
+}
+function fcMenu(el){
+  if (!el || !el.dataset) return;
+  FC3_MENU = el.dataset.m;
+  _fc3Render();
 }
 
 function fc3Bloque(valor) {
@@ -897,8 +926,9 @@ function fc3Bloque(valor) {
   _fc3Render();
 }
 
-function fc3Tab(clave) {
-  if (!Object.prototype.hasOwnProperty.call(FC3_SECCIONES, clave)) return;
+function fc3Tab(el) {
+  const clave = el && el.dataset ? el.dataset.k : null;
+  if (!clave || !Object.prototype.hasOwnProperty.call(FC3_SECCIONES, clave)) return;
   FC3_SECCIONES[clave] = !FC3_SECCIONES[clave];
   renderFormationModal();
 }
@@ -3759,7 +3789,7 @@ function _montarModalCancha(){
   // hueco sin pintar entre el centro de la columna 15 y el de la 16, y 34 a 35.
   wrap.innerHTML = `
   <div class="ep-overlay" data-onclick="closeIfBackdrop(event,closeFormationModal)">
-    <div class="ep-modal wide${PITCH_VERTICAL ? ' ep-form-vert' : ''}">
+    <div class="ep-modal wide fv-root${PITCH_VERTICAL ? ' ep-form-vert' : ''}">
       <div class="ep-modal-hd">
         <h2>Formación &middot; estrategia</h2>
         <button class="ep-modal-close" data-onclick="closeFormationModal()">&times;</button>
@@ -3794,13 +3824,12 @@ function _montarModalCancha(){
             </div>
           </div>
           <div class="ep-form-bench" id="ep-form-bench" role="group" aria-label="Banca y reservas"></div>
-          <div class="fv-root ep-form-esquema" id="ep-form-esquema" aria-label="Alineación"></div>
           <section class="fc3-editor" id="ep-form-tactica" aria-label="Táctica de la formación"></section>
           <div class="ep-form-stats" id="ep-form-stats" hidden></div>
         </div>
       </div>
       <div class="ep-form-swapbar" id="ep-form-swapbar" aria-live="polite" hidden></div>
-      <div class="ep-modal-foot">
+      <div class="ep-modal-foot fv-foot">
         <button class="ep-btn" data-onclick="resetFormationDraft()">Restablecer</button>
         <button class="ep-btn" data-onclick="closeFormationModal()">Cancelar</button>
         <button class="ep-btn primary" data-onclick="confirmFormation()">
@@ -3811,7 +3840,6 @@ function _montarModalCancha(){
   </div>`;
   renderFormationModal();
   _fc3Render();
-  _esquemaDefectoRender();
   _engancharArrastreCampo();
   _formObservarAlto();
 }
@@ -4251,7 +4279,7 @@ function _engancharArrastreCampo(){
   campo.addEventListener('pointercancel', _formPointerFin);
 }
 
-/* FV18: selector de alineación (esquema → variante) compartido con la Formación en vivo. */
+/* FV18: estado y catálogo del selector de alineación (lo pinta _fc3Render en el menú Alineación). */
 let FORM_ESQ_SEL = null;
 let FORM_ESQ_CAT = null;
 async function _cargarCatalogoEsquemas(){
@@ -4263,29 +4291,14 @@ async function _cargarCatalogoEsquemas(){
   } catch(e){ FORM_ESQ_CAT = { esquemas: [] }; }
   return FORM_ESQ_CAT;
 }
-function _esquemaDefectoRender(){
-  const host = document.getElementById('ep-form-esquema');
-  if (!host) return;
-  if (!FORM_ESQ_CAT){
-    host.innerHTML = '<p class="fv-hint">Cargando el catálogo del juego…</p>';
-    _cargarCatalogoEsquemas().then(_esquemaDefectoRender);
-    return;
-  }
-  host.innerHTML = PES5_PLANTILLA.selectorAlineacionHTML({
-    catalogo: FORM_ESQ_CAT, siglas: (FORM.draft || []).slice(0, 11).map(s => s.pos), esqSel: FORM_ESQ_SEL,
-    esc: escHtml, escA: escAttr,
-    icono: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
-    acciones: { esquema: 'data-onclick="fcEsqEsquema(this)"', volver: 'data-onclick="fcEsqVolver()"', variante: 'data-onclick="fcEsqVariante(this)"' },
-  });
-}
 function fcEsqEsquema(el){
   if (!el || !el.dataset) return;
   FORM_ESQ_SEL = Number(el.dataset.i);
-  _esquemaDefectoRender();
+  _fc3Render();
 }
 function fcEsqVolver(){
   FORM_ESQ_SEL = null;
-  _esquemaDefectoRender();
+  _fc3Render();
 }
 /* Aplica la variante a las 11 casillas: cambia profundidad, lateral y sigla; quién juega en cada casilla no cambia. */
 function fcEsqVariante(el){
@@ -4302,7 +4315,7 @@ function fcEsqVariante(el){
   fijarBandasBase(FORM.draft);
   FORM_ESQ_SEL = null;
   renderFormationModal();
-  _esquemaDefectoRender();
+  _fc3Render();
 }
 function renderFormationModal(){
   const wrap = document.getElementById('ep-pitch-wrap');
@@ -5936,6 +5949,7 @@ window.armarLineasTacticaPedido = armarLineasTacticaPedido;
 window.fc3Bloque = fc3Bloque;
 window.fc3Slot = fc3Slot;
 window.fc3Flecha = fc3Flecha;
+window.fcMenu = fcMenu;
 window.fcEsqEsquema = fcEsqEsquema;
 window.fcEsqVolver = fcEsqVolver;
 window.fcEsqVariante = fcEsqVariante;
