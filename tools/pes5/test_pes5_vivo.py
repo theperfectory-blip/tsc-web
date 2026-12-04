@@ -118,7 +118,7 @@ class Base(unittest.TestCase):
                 continue
             if nombre == "flechasAtaquePantalla":
                 for c, grupo in enumerate(valor):
-                    poner(vivo.REL_FLECHAS_PANTALLA + 8 * c, grupo)
+                    poner(vivo.REL_FLECHAS_PANTALLA + vivo.PASO_FLECHAS_COPIA * c, grupo)
                 continue
             campo = vivo.campo_de(nombre, "principal")
             self.assertIsNotNone(campo, "campo de prueba desconocido: %s" % nombre)
@@ -127,10 +127,9 @@ class Base(unittest.TestCase):
                 if stride == 1:
                     poner(campo["offset"], valor)
                 else:
-                    plano = []
-                    for grupo in valor:
-                        plano.extend(grupo)
-                    poner(campo["offset"], plano)
+                    ancho = campo.get("bytes", stride)
+                    for c, grupo in enumerate(valor):
+                        poner(campo["offset"] + c * stride, grupo[:ancho])
             else:
                 poner(campo["offset"], [valor])
 
@@ -139,8 +138,8 @@ class Base(unittest.TestCase):
         # puente lea las mismas flechas.
         if "flechasAtaquePantalla" not in valores and valores.get("flechasAtaque"):
             for c, grupo in enumerate(valores["flechasAtaque"]):
-                poner(vivo.REL_FLECHAS_PANTALLA + 8 * c, grupo)
-                poner(vivo.REL_FLECHAS_SELECCION + 8 * c, grupo)
+                poner(vivo.REL_FLECHAS_PANTALLA + vivo.PASO_FLECHAS_COPIA * c, grupo)
+                poner(vivo.REL_FLECHAS_SELECCION + vivo.PASO_FLECHAS_COPIA * c, grupo)
 
         for k, (entra, sale) in enumerate(cola):
             poner(vivo.COLA_ENTRA + 2 * k, [entra])
@@ -250,8 +249,8 @@ class TestLectura(Base):
         self.assertEqual(campos["contraataque"], 1)
 
     def test_flechas_de_pantalla_se_leen_de_c2(self):
-        # FV7: el minimapa usa c2 (rec+981), que puede diferir del bloque
-        # principal (rec+147).
+        # FV7: el minimapa usa c2 (rec+979), que puede diferir del bloque
+        # principal (rec+145).
         principal = [[0] * 8 for _ in range(11)]
         principal[3] = [0, 1, 0, 0, 0, 1, 0, 0]        # ↖ + ↘
         pantalla = [[0] * 8 for _ in range(11)]
@@ -499,10 +498,23 @@ class TestCampo(Base):
         resultado = self.aplicar(mem, [{"op": "campo", "nombre": "flechasAtaque",
                                         "casilla": 2, "indice": 3, "valor": 1}])
         self.assertTrue(resultado["ok"], resultado["errores"])
-        self.assertEqual(self.byte(mem, 147 + 2 * 8 + 3), 1)
+        self.assertEqual(self.byte(mem, 145 + 2 * 9 + 3), 1)
         # FV7: se escriben también la copia de pantalla (c2) y la seleccionada (c3).
-        self.assertEqual(self.byte(mem, vivo.REL_FLECHAS_PANTALLA + 2 * 8 + 3), 1)
-        self.assertEqual(self.byte(mem, vivo.REL_FLECHAS_SELECCION + 2 * 8 + 3), 1)
+        self.assertEqual(self.byte(mem, vivo.REL_FLECHAS_PANTALLA + 2 * 9 + 3), 1)
+        self.assertEqual(self.byte(mem, vivo.REL_FLECHAS_SELECCION + 2 * 9 + 3), 1)
+
+    def test_flechas_no_tocan_el_byte_8_del_bloque(self):
+        # FV20F: el 9.º byte de cada bloque no es una flecha; ni al escribir una
+        # dirección ni al limpiar las copias se debe tocar.
+        mem = self.memoria()
+        rec = vivo.REC["local"]
+        mem.escribir(rec + 145 + 2 * 9 + 8, b"\x7f")
+        mem.escribir(rec + vivo.REL_FLECHAS_PANTALLA + 2 * 9 + 8, b"\x7f")
+        resultado = self.aplicar(mem, [{"op": "campo", "nombre": "flechasAtaque",
+                                        "casilla": 2, "indice": 3, "valor": 1}])
+        self.assertTrue(resultado["ok"], resultado["errores"])
+        self.assertEqual(self.byte(mem, 145 + 2 * 9 + 8), 0x7f)
+        self.assertEqual(self.byte(mem, vivo.REL_FLECHAS_PANTALLA + 2 * 9 + 8), 0x7f)
 
     def test_campo_bloque_a(self):
         mem = self.memoria()
@@ -1490,13 +1502,28 @@ class TestVariante(Base):
                 self.assertEqual(self.byte(mem, 123 + (casilla - 1)), puesto["lat"])
             self.assertEqual(self.byte(mem, 243 + casilla), regla[puesto["sigla"]])
         # Flechas: se borran las de los 10 de campo y se deja el arquero.
-        self.assertEqual(mem.leer(rec + 147, 8), b"\x01" * 8)
+        self.assertEqual(mem.leer(rec + 145, 8), b"\x01" * 8)
         for casilla in range(1, 11):
-            self.assertEqual(mem.leer(rec + 147 + casilla * 8, 8), b"\x00" * 8)
-            self.assertEqual(mem.leer(rec + vivo.REL_FLECHAS_PANTALLA + casilla * 8, 8),
+            self.assertEqual(mem.leer(rec + 145 + casilla * 9, 8), b"\x00" * 8)
+            self.assertEqual(mem.leer(rec + vivo.REL_FLECHAS_PANTALLA + casilla * 9, 8),
                              b"\x00" * 8)
-            self.assertEqual(mem.leer(rec + vivo.REL_FLECHAS_SELECCION + casilla * 8, 8),
+            self.assertEqual(mem.leer(rec + vivo.REL_FLECHAS_SELECCION + casilla * 9, 8),
                              b"\x00" * 8)
+
+    def test_variante_no_borra_el_byte_8(self):
+        # FV20F: la variante limpia los 8 bytes útiles de las flechas de los 10
+        # jugadores de campo, no el 9.º del bloque (ni su copia).
+        mem = self.memoria()
+        rec = vivo.REC["local"]
+        mem.escribir(rec + 145 + 5 * 9 + 8, b"\x7f")
+        mem.escribir(rec + vivo.REL_FLECHAS_PANTALLA + 5 * 9 + 8, b"\x7f")
+        mem.escribir(rec + vivo.REL_FLECHAS_SELECCION + 5 * 9 + 8, b"\x7f")
+        resultado = self.aplicar(mem, [
+            {"op": "variante", "esquema": "4-5-1", "variante": "A-1"}])
+        self.assertTrue(resultado["ok"], resultado["errores"])
+        self.assertEqual(self.byte(mem, 145 + 5 * 9 + 8), 0x7f)
+        self.assertEqual(self.byte(mem, vivo.REL_FLECHAS_PANTALLA + 5 * 9 + 8), 0x7f)
+        self.assertEqual(self.byte(mem, vivo.REL_FLECHAS_SELECCION + 5 * 9 + 8), 0x7f)
 
     def test_variante_desconocida(self):
         mem = self.memoria()

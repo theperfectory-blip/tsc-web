@@ -46,6 +46,14 @@ const EQUIPOS = [
   { clave: 'GAF', club: 5, rec: 0x395bbb2, local: false },
 ];
 
+// FV20F: las flechas ocupan 11 bloques de 9 bytes; se leen los 8 utiles de
+// cada uno y se devuelven planos (88) para comparar copias.
+function flechasLista(bytes, base) {
+  const out = [];
+  for (let c = 0; c < 11; c++) out.push(...lista(bytes, base + c * 9, 8));
+  return out;
+}
+
 // Offsets dentro del registro (relativos a rec). Mismos que en el save.
 const REL = {
   orden: 4,        // 4..35   orden[32]: casilla -> indice de plantel
@@ -53,7 +61,7 @@ const REL = {
   prof: 112,       // 112..122 profundidad[11]
   lat: 123,        // 123..132 lateral[10]  (casillas 1..10)
   pos: 133,        // 133..143 posicion[11]
-  flechas: 147,    // 147..234 flechas de ataque[11][8]
+  flechas: 145,    // 145..242 flechas: 11 bloques de 9 (8 utiles)
   actitud: 243,    // 243..253 actitud defensiva[11]
   marcaje: 254,    // 254..264 tipo de marcaje[11]
   rival: 265,      // 265..275 casilla del rival marcado[11] (255 = ninguno)
@@ -67,7 +75,7 @@ const C2 = {
   pos: 38,        // 38..48  codigos de posicion[11]
   marcaje: 49,    // 49..59  = rec+254..264
   rival: 60,      // 60..70  = rec+265..275
-  flechas: 74,    // 74..161 = rec+147..234
+  flechas: 72,    // 72..169 = rec+145..242
   actitud: 170,   // 170..180 = rec+243..253
 };
 const C3 = {
@@ -80,7 +88,7 @@ const C3 = {
   lat: 62,        // 62..71
   marcaje: 104,   // 104..114 = rec+254..264
   rival: 115,     // 115..125 = rec+265..275
-  flechas: 140,   // 140..227 = rec+147..234
+  flechas: 138,   // 138..235 = rec+145..242
   actitud: 237,   // 237..247 = rec+243..253
 };
 
@@ -205,7 +213,7 @@ function leerEquipo(cap, eq) {
     prof: lista(cap, rec + REL.prof, 11),
     lat: lista(cap, rec + REL.lat, 10),
     pos: lista(cap, rec + REL.pos, 11),
-    flechas: lista(cap, rec + REL.flechas, 88),
+    flechas: flechasLista(cap, rec + REL.flechas),
     actitud: lista(cap, rec + REL.actitud, 11),
     marcaje: lista(cap, rec + REL.marcaje, 11),
     rival: lista(cap, rec + REL.rival, 11),
@@ -213,7 +221,7 @@ function leerEquipo(cap, eq) {
       prof: lista(cap, rec + off, 11),
       lat: lista(cap, rec + off + 11, 10),
       pos: lista(cap, rec + off + 21, 11),
-      flechas: lista(cap, rec + off + 35, 88),
+      flechas: flechasLista(cap, rec + off + 33),
       actitud: lista(cap, rec + off + 131, 11),
       marcaje: lista(cap, rec + off + 142, 11),
       rival: lista(cap, rec + off + 153, 11),
@@ -223,7 +231,7 @@ function leerEquipo(cap, eq) {
       pos: lista(cap, rec + C2.ini + C2.pos, 11),
       marcaje: lista(cap, rec + C2.ini + C2.marcaje, 11),
       rival: lista(cap, rec + C2.ini + C2.rival, 11),
-      flechas: lista(cap, rec + C2.ini + C2.flechas, 88),
+      flechas: flechasLista(cap, rec + C2.ini + C2.flechas),
       actitud: lista(cap, rec + C2.ini + C2.actitud, 11),
     },
     c3: {
@@ -235,7 +243,7 @@ function leerEquipo(cap, eq) {
       lat: lista(cap, rec + C3.ini + C3.lat, 10),
       marcaje: lista(cap, rec + C3.ini + C3.marcaje, 11),
       rival: lista(cap, rec + C3.ini + C3.rival, 11),
-      flechas: lista(cap, rec + C3.ini + C3.flechas, 88),
+      flechas: flechasLista(cap, rec + C3.ini + C3.flechas),
       actitud: lista(cap, rec + C3.ini + C3.actitud, 11),
     },
     pre: {

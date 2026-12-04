@@ -127,9 +127,9 @@ no se escribe nada.
 
 ## Flechas de ataque: la copia que dibuja el minimapa (FV7)
 
-El bloque principal (`rec+147+8c`) guarda las flechas que se editan y se
+El bloque principal (`rec+145+9c`) guarda las flechas que se editan y se
 confirman, pero **el minimapa de la pantalla de alineación dibuja la copia de
-pantalla `c2`** (`rec+981+8c`, es decir `c2+74`), no el principal. FV7 lo
+pantalla `c2`** (`rec+979+9c`, es decir `c2+72`), no el principal. FV7 lo
 comprobó comparando el volcado con la captura del minimapa: en el mismo estado
 `c2` daba `3:2,6 · 4:2 · 5:2,6 · 6:2 · 7:2 · 8:2,3 · 9:2 · 10:2,3` (lo que
 mostraba el minimapa) y el principal daba `3:1,5 · 4:6 · 5:3,7 · 6:0 · 7:0 ·
@@ -137,8 +137,8 @@ mostraba el minimapa) y el principal daba `3:1,5 · 4:6 · 5:3,7 · 6:0 · 7:0 �
 cerrar algunos menús; por eso el puente lee `c2` en cada `/leer` y refleja lo
 que la pantalla tiene en ese momento.
 
-- `c2` = `rec+981..1068`: copia de pantalla (la del minimapa).
-- `c3` = `rec+4240..4327` (`c3+140`, con `c3 = rec+0x1004`): copia de la
+- `c2` = `rec+979..1076`: copia de pantalla (la del minimapa).
+- `c3` = `rec+4238..4335` (`c3+138`, con `c3 = rec+0x1004`): copia de la
   configuración seleccionada. El offset correcto es **4240**, no 4244.
 - `c3+38` (`rec+4138`) dice qué bloque se está mostrando: 0 principal, 1 A, 2 B.
 
@@ -266,8 +266,8 @@ partido empezado los cambios van por la cola».
   solo contra `valores`: un 13 en `estrategiaBoton` o un 2 en `modoEstrategia`
   se rechazan.
 - **Flechas de ataque (FV7):** `campo` con `flechasAtaque` del bloque
-  principal escribe el byte en el principal, en `c2` (`rec+981`, la copia del
-  minimapa) y en `c3` (`rec+4240`) cuando el bloque mostrado es el principal
+  principal escribe el byte en el principal, en `c2` (`rec+979`, la copia del
+  minimapa) y en `c3` (`rec+4238`) cuando el bloque mostrado es el principal
   (`rec+4138 == 0`). Así la web y el minimapa no quedan desincronizados. Ver
   [Flechas de ataque: la copia que dibuja el minimapa](#flechas-de-ataque-la-copia-que-dibuja-el-minimapa-fv7).
 - **Medio por banda (FV8):** `campo` con `posicion` de una sigla de banda
@@ -312,7 +312,7 @@ como lo hace el juego:
 - Escribe profundidad, lateral y código de posición de las 11 casillas (el
   arquero no tiene lateral).
 - **Borra las flechas de ataque** de los 10 jugadores de campo
-  (`rec+147+8c`, `c2` en `rec+981` y `c3` en `rec+4240`; 8 bytes a 0 por
+  (`rec+145+9c`, `c2` en `rec+979` y `c3` en `rec+4238`; 8 bytes a 0 por
   casilla 1–10). Las del arquero no se tocan.
 - Pone la **actitud defensiva** (`rec+243+c`) de las 11 casillas según
   `reglaActitud` (sigla → 0 Alto, 1 Normal, 2 Bajo), igual que el juego: PT
@@ -567,7 +567,7 @@ lecturas, no para escribir. `--help` lista todo.
   (0 arquero, 1–10 campo). `pos` es la sigla del código de posición y
   `flechas` los nombres (`izq`, `arriba-izq`, `arriba`, `arriba-dcha`, `dcha`,
   `abajo-dcha`, `abajo`, `abajo-izq`) que están encendidos **en la copia de
-  pantalla `c2`** (`rec+981`), la misma que dibuja el minimapa del juego
+  pantalla `c2`** (`rec+979`), la misma que dibuja el minimapa del juego
   (FV7).
 - `estadoJugador` tiene 32 valores por **índice de plantel** (0 roja, 1 naranja,
   2 verde, 3 azul, 4 gris) y `resistencia` 32 elementos (`null` antes del

@@ -73,7 +73,7 @@ const NIVELES = ['Manual', 'Auto defensa', 'Normal', 'Auto ataque'];
 const SISTEMAS = ['Normal', 'Libero', 'Defensa en linea', '? (3, visto tras elegir libero)'];
 const ABC = ['A', 'B', 'C'];
 const ACTITUDES = ['Alto', 'Normal', 'Bajo'];
-const FLECHAS = ['izq', 'izq-arriba', 'arriba', 'arriba-dcha', 'dcha', 'dcha-abajo', 'abajo', 'abajo-izq'];
+const FLECHAS = ['abajo', 'abajo-izq', 'izq', 'arriba-izq', 'arriba', 'arriba-dcha', 'dcha', 'abajo-dcha'];
 
 const hex = (n) => '0x' + n.toString(16);
 const sigla = (codigo) => (codigo < SIGLAS.length ? SIGLAS[codigo] : null);
@@ -362,9 +362,9 @@ const CHECKS = [
     };
   }],
 
-  ['flechas', 'Flechas de ataque', 'rec+147+8*casilla: izq, izq-arriba, arriba, arriba-dcha, dcha, dcha-abajo, abajo, abajo-izq', (ctx) => {
+  ['flechas', 'Flechas de ataque', 'rec+145+9*casilla: abajo, abajo-izq, izq, arriba-izq, arriba, arriba-dcha, dcha, abajo-dcha (8 bytes útiles; el 9.º no se lee)', (ctx) => {
     const eq = EQUIPO.FKC;
-    const base = 147 + 8 * 2;
+    const base = 145 + 9 * 2;
     const pares = [
       ['i002', 'i003', 'izq (se quita)'],
       ['i004', 'i_at_up_on', 'arriba (se pone)'],
@@ -383,8 +383,7 @@ const CHECKS = [
     const nombres = filas.map((f) => f.que + ' -> byte ' + FLECHAS[f.idx[0]] + ' (' + fmt(f.cambios) + ')');
     return {
       estado: ok ? 'VERIFICADO' : 'NO VERIFICADO',
-      detalle: 'casilla 2 = rec+163..170. ' + nombres.join('; ') + '. El orden de los 8 bytes de la nota se cumple ' +
-        'para los indices 0 (izq), 2 (arriba), 3 (arriba-dcha), 4 (dcha) y 6 (abajo).',
+      detalle: 'casilla 2 = rec+163..170. ' + nombres.join('; ') + '. FV20F remapeó los 8 bytes: 0 atrás, 2 lado bajo, 4 adelante y 6 lado alto; las etiquetas de las capturas antiguas conservan el nombre que se creía entonces.',
     };
   }],
 
@@ -517,9 +516,9 @@ const CHECKS = [
   ['rapida', 'Config. rapida (7 preajustes)', 'no tiene byte propio: reescribe profundidad, flechas, actitud, nivel, linea y contraataque', (ctx) => {
     const eq = EQUIPO.FKC;
     const pares = [['q000', 'q1'], ['q1', 'q2'], ['q2', 'q3'], ['q3', 'q4'], ['q4', 'q5'], ['q5', 'q6'], ['q6', 'q7']];
-    // 144..146 son los tres bytes que el bloque no tiene identificados: rec+145
-    // lo reescribe la configuracion rapida, asi que se informa aparte.
-    const permitidos = (r) => (r >= 113 && r <= 122) || (r >= 147 && r <= 242) || (r >= 243 && r <= 253) ||
+    // 144 es el byte que el bloque no tiene identificado; rec+145 ya es el byte
+    // 0 de las flechas de la casilla 0 (FV20F), asi que cuenta como flecha.
+    const permitidos = (r) => (r >= 113 && r <= 122) || (r >= 145 && r <= 242) || (r >= 243 && r <= 253) ||
       (r >= 278 && r <= 282);
     const fuera = [];
     const tocados = new Set();
@@ -528,15 +527,15 @@ const CHECKS = [
       const cs = cambiosRel(ctx.cap(a), ctx.cap(b), eq, 112, 283);
       for (const r of cs) {
         tocados.add(r);
-        if (r >= 144 && r <= 146) extra.add(b + ':rec+' + r);
+        if (r === 144) extra.add(b + ':rec+' + r);
         else if (!permitidos(r)) fuera.push(b + ':rec+' + r);
       }
     }
     return {
       estado: fuera.length === 0 ? 'VERIFICADO' : 'NO VERIFICADO',
-      detalle: 'q1..q7 escriben solo dentro de 113..122 (profundidad), 147..242 (flechas), 243..253 (actitud) y 278..282 ' +
+      detalle: 'q1..q7 escriben solo dentro de 113..122 (profundidad), 145..242 (flechas), 243..253 (actitud) y 278..282 ' +
         '(nivel, linea, presion, fuera de juego, contraataque); ningun byte de 112, 123..143 ni 254..277 cambia. Bytes ' +
-        'tocados: ' + tocados.size + '. Tambien reescribe el byte sin identificar rec+145 (' + (extra.size ? [...extra].join(', ') : 'no') + '). ' +
+        'tocados: ' + tocados.size + '. Tambien reescribe el byte sin identificar rec+144 (' + (extra.size ? [...extra].join(', ') : 'no') + '). ' +
         'Fuera de lo documentado: ' + (fuera.length ? fuera.join(', ') : 'ninguno') + '.',
     };
   }],
@@ -583,7 +582,7 @@ const CHECKS = [
       prof: conf.filter((r) => r >= 113 && r <= 122),
       lat: conf.filter((r) => r >= 123 && r <= 132),
       pos: conf.filter((r) => r >= 135 && r <= 143),
-      flechas: conf.filter((r) => r >= 147 && r <= 242),
+      flechas: conf.filter((r) => r >= 145 && r <= 242),
       actitud: conf.filter((r) => r >= 243 && r <= 253),
     };
     const ok = prev.length === 0 && grupos.prof.length && grupos.lat.length && grupos.pos.length && grupos.flechas.length;
@@ -707,7 +706,7 @@ function decodificarRegistro(r) {
         lateral: c === 0 ? null : u8(o + 11 + c - 1),
         pos,
         sigla: sigla(pos),
-        flechas: FLECHAS.filter((_, k) => u8(o + 35 + 8 * c + k)),
+        flechas: FLECHAS.filter((_, k) => u8(o + 33 + 9 * c + k)),
         actitud: ACTITUDES[u8(o + 131 + c)] || u8(o + 131 + c),
         marcaje: u8(o + 142 + c) === 1 ? 'zonas' : 'hombre',
         rival: u8(o + 153 + c) === 255 ? null : u8(o + 153 + c),
@@ -744,8 +743,8 @@ function compararConSave(ctx) {
     ['ids (36..99)', (k) => k >= 36 && k <= 99],
     ['cabecera (100..111)', (k) => k >= 100 && k <= 111],
     ['profundidad/lateral/posicion (112..143)', (k) => k >= 112 && k <= 143],
-    ['rec+144..146', (k) => k >= 144 && k <= 146],
-    ['flechas (147..242)', (k) => k >= 147 && k <= 242],
+    ['rec+144', (k) => k === 144],
+    ['flechas (145..242)', (k) => k >= 145 && k <= 242],
     ['actitud (243..253)', (k) => k >= 243 && k <= 253],
     ['marcaje y rival (254..275)', (k) => k >= 254 && k <= 275],
     ['ajustes (276..282)', (k) => k >= 276 && k <= 282],

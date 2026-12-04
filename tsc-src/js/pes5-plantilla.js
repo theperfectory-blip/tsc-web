@@ -22,9 +22,16 @@
   }
 })(typeof self !== 'undefined' ? self : this, function () {
 
-  /* Orden fijo de los ocho bytes del option file. Mantenerlo compartido con
-     la brújula de En vivo y el editor de la formación predeterminada. */
-  const FLECHAS_ATAQUE = Object.freeze(['izq', 'arriba-izq', 'arriba', 'arriba-dcha', 'dcha', 'abajo-dcha', 'abajo', 'abajo-izq']);
+  /* Los ocho bytes de flechas de una casilla, en el orden del juego (FV20F).
+     Índice 0 = atrás, 2 = lado bajo (DLI/EI, lateral 24-32), 4 = adelante,
+     6 = lado alto (DLD/ED, lateral 72-80); 1/3/5/7 son las diagonales.
+     El juego dibuja el lado bajo a la «dcha» y el alto a la «izq»; la cancha
+     de la web pinta el lateral bajo a la izquierda (vertical) o arriba
+     (horizontal), así que aquí se traduce a la nomenclatura de la web.
+     Mantener este orden sincronizado con pes5-map.json > bloques >
+     campos_relativos > flechasAtaque > ordenWeb (lo comprueba
+     tools/test-pes5-formacion.js). */
+  const FLECHAS_ATAQUE = Object.freeze(['abajo', 'abajo-izq', 'izq', 'arriba-izq', 'arriba', 'arriba-dcha', 'dcha', 'abajo-dcha']);
   const NOMBRES_ESTRATEGIA = Object.freeze(['Sin estrategia','Normal','Ataque centro','Ataque drcha','Ataque izqda','Atq. lado opuesto','Cambio banda','Desborde DC','Zona presión','Contraataque','Fuera de juego','Alineación A','Alineación B']);
   const CAMPOS_TACTICA = Object.freeze({
     sistemaDef: 'Sistema defensivo', liberoSlot: 'Líbero', nivel: 'Nivel ataque/defensa',

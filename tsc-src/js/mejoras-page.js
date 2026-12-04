@@ -792,10 +792,10 @@ function _fc3SlotConfig(bloque, indice) {
 
 /* FV18: menú del juego de 6 (mismo orden y nombres que la Formación en vivo).
    Alineación: principal / A / B y el selector esquema → variante.
-   Ajustes equipo, Ajustes estrategia, Config. individual y Lanzador / Capitán
-   son los controles de la táctica que sí existen en PES5. Config. rápida no
-   se puede aplicar sin el puente (los preajustes se miden contra la alineación
-   del juego). */
+   Ajustes equipo, Ajustes estrategia, Config. individual, Lanzador / Capitán y
+   Config. rápida son los controles de la táctica que existen en PES5. FV20F:
+   Config. rápida usa la regla general medida (js/pes5/pes5-rapida.json) sobre
+   el borrador; el pedido la envía como cualquier otro cambio. */
 const FC3_MENUS = [
   ['alineacion', 'Alineación'],
   ['equipo', 'Ajustes equipo'],
@@ -811,7 +811,6 @@ function _fc3Render() {
   const tactica = FORM_TACTICA;
   const menu = '<div class="fv-menu" role="group" aria-label="Menú del juego">' + FC3_MENUS.map(function(item){
     const clave = item[0], etiqueta = item[1];
-    if (clave === 'rapida') return '<button type="button" class="fv-mi" disabled aria-disabled="true" data-m="rapida">' + etiqueta + '<small>Disponible pronto</small></button>';
     return '<button type="button" class="fv-mi' + (FC3_MENU === clave ? ' on' : '') + '" data-onclick="fcMenu(this)" data-m="' + clave + '" aria-expanded="' + (FC3_MENU === clave) + '">' + etiqueta + '</button>';
   }).join('') + '</div>';
   let sub;
@@ -840,6 +839,147 @@ function _fc3SubAlineacion() {
     icono: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
     acciones: { esquema: 'data-onclick="fcEsqEsquema(this)"', volver: 'data-onclick="fcEsqVolver()"', variante: 'data-onclick="fcEsqVariante(this)"' },
   });
+}
+/* FV20F: Config. rápida en la formación por defecto. Usa la misma regla medida
+   que la Formación en vivo (js/pes5/pes5-rapida.json) y la aplica al borrador;
+   el pedido la envía como cualquier otro cambio de táctica. */
+let FC3_REGLA_RAPIDA = null, FC3_REGLA_ERROR = false, FC3_REGLA_CARGA = null;
+let FC3_FIRMAS_RAPIDA = new Map();
+const FC3_AJUSTE_RAPIDA = { fueraDeJuego: 'fueraJuego', contraataque: 'contra' };
+function _fc3FirmaRapida(bloque) {
+  if (!bloque || !Array.isArray(bloque.slots) || bloque.slots.length !== 11) return null;
+  const siglas = [], laterales = [];
+  for (let c = 0; c < 11; c++) {
+    const slot = _fc3SlotConfig(bloque, c);
+    const pos = slot ? String(slot.pos == null ? '' : slot.pos).toUpperCase() : '';
+    const sigla = !slot ? '' : (/^\d+$/.test(pos)
+      ? ((FC3_REGLA_RAPIDA && FC3_REGLA_RAPIDA.codigoSigla[String(slot.pos)]) || String(slot.posNombre || '').toUpperCase())
+      : pos);
+    if (!slot || !sigla) return null;
+    siglas.push(sigla);
+    laterales.push(c === 0 || slot.lat == null ? '' : Math.round(Number(slot.lat)));
+  }
+  return siglas.join(',') + '|' + laterales.join(',');
+}
+function _fc3VarianteRapida(bloque) {
+  if (!FC3_REGLA_RAPIDA) return null;
+  const firma = _fc3FirmaRapida(bloque);
+  return firma ? (FC3_FIRMAS_RAPIDA.get(firma) || null) : null;
+}
+function _fc3CargarReglaRapida() {
+  if (FC3_REGLA_CARGA) return FC3_REGLA_CARGA;
+  FC3_REGLA_CARGA = (async function(){
+    try {
+      const r = await fetch('js/pes5/pes5-rapida.json');
+      if (!r.ok) throw new Error('regla');
+      const regla = await r.json();
+      if (!regla || regla.formato !== 'pes5-rapida/1' || !Array.isArray(regla.opciones) || !regla.variantes) throw new Error('regla');
+      FC3_REGLA_RAPIDA = regla;
+      FC3_FIRMAS_RAPIDA = new Map();
+      Object.keys(regla.variantes).forEach(function(k){
+        const v = regla.variantes[k];
+        const siglas = v.firma.map(function(codigo){ return regla.codigoSigla[String(codigo)] || ''; });
+        const firma = siglas.join(',') + '|' +
+          v.laterales.map(function(lat){ return lat == null ? '' : Math.round(Number(lat)); }).join(',');
+        FC3_FIRMAS_RAPIDA.set(firma, k);
+      });
+    } catch(e){ FC3_REGLA_ERROR = true; }
+  })();
+  return FC3_REGLA_CARGA;
+}
+function _fc3ClaveRapida(sigla, lat) {
+  return sigla + (lat == null ? '' : '|' + Math.round(Number(lat)));
+}
+function _fc3FlechasRapida(regla, esq, variante, casilla, sigla, lat, oi) {
+  const f = (regla.esquemas[esq] || {}).flechas || {};
+  const claves = [
+    [f.porCasilla, String(casilla)],
+    [f.porCasillaSigla, casilla + '|' + sigla],
+    [f.porCasillaSiglaLat, casilla + '|' + sigla + '|' + lat],
+  ];
+  for (let i = 0; i < claves.length; i++) {
+    const mapa = claves[i][0];
+    const valor = mapa && mapa[claves[i][1]] ? mapa[claves[i][1]][String(oi)] : null;
+    if (valor !== undefined && valor !== null) return valor.slice();
+  }
+  const propio = regla.variantes[variante] || {};
+  const porVariante = (propio.flechas || {})[String(casilla)] || {};
+  return porVariante[String(oi)] ? porVariante[String(oi)].slice() : [];
+}
+function _fc3PlanRapida(bloque, opcion) {
+  const variante = _fc3VarianteRapida(bloque);
+  if (!variante || !FC3_REGLA_RAPIDA || !opcion) return null;
+  const oi = FC3_REGLA_RAPIDA.opciones.findIndex(function(o){ return o.id === opcion.id; });
+  if (oi < 0) return null;
+  const varianteDatos = FC3_REGLA_RAPIDA.variantes[variante] || {};
+  const esq = varianteDatos.esquema;
+  const tablas = FC3_REGLA_RAPIDA.esquemas[esq];
+  if (!tablas) return null;
+  const plan = { profundidad: {}, actitud: {}, flechas: {}, ajustes: {} };
+  for (let c = 0; c < 11; c++) {
+    const slot = _fc3SlotConfig(bloque, c);
+    if (!slot) continue;
+    const pos = String(slot.pos == null ? '' : slot.pos).toUpperCase();
+    const sigla = /^\d+$/.test(pos)
+      ? ((FC3_REGLA_RAPIDA.codigoSigla[String(slot.pos)]) || String(slot.posNombre || '').toUpperCase())
+      : pos;
+    if (!sigla) continue;
+    const lat = c === 0 ? null : slot.lat;
+    const clave = _fc3ClaveRapida(sigla, lat);
+    if (tablas.profundidad[clave] && tablas.profundidad[clave][oi] != null) plan.profundidad[c] = tablas.profundidad[clave][oi];
+    if (tablas.actitud[clave] && tablas.actitud[clave][oi] != null) plan.actitud[c] = tablas.actitud[clave][oi];
+    const dirs = _fc3FlechasRapida(FC3_REGLA_RAPIDA, esq, variante, c, sigla, lat, oi);
+    plan.flechas[c] = FC3_FLECHAS.map(function(dir){ return dirs.indexOf(dir) >= 0 ? 1 : 0; });
+  }
+  const a = opcion.ajustes || {};
+  Object.keys(FC3_AJUSTE_RAPIDA).forEach(function(k){
+    if (a[k] != null) plan.ajustes[FC3_AJUSTE_RAPIDA[k]] = a[k];
+  });
+  return plan;
+}
+function _fc3SubRapida(tactica) {
+  const bloque = tactica.bloques[FORM_BLOQUE];
+  if (!FC3_REGLA_RAPIDA && !FC3_REGLA_ERROR) _fc3CargarReglaRapida().then(function(){ _fc3Render(); });
+  const variante = bloque ? _fc3VarianteRapida(bloque) : null;
+  let texto;
+  if (FC3_REGLA_ERROR) texto = 'No se pudo cargar la regla de Config. rápida.';
+  else if (!bloque) texto = 'Esta alineación no tiene datos.';
+  else if (!variante) texto = 'Esta alineación no conserva la firma (códigos de posición y laterales) de una de las 100 variantes medidas, así que no hay regla.';
+  else texto = 'Preajustes de PES5 medidos en las 100 variantes (8 esquemas), aplicados a esta alineación.';
+  const botones = (FC3_REGLA_RAPIDA ? FC3_REGLA_RAPIDA.opciones : []).map(function(o){
+    return '<button type="button" class="fv-mi" data-onclick="fc3Rapida(this)" data-p="' + escAttr(o.id) + '"' + (variante ? '' : ' disabled') + '>' + escHtml(o.nombre) + '</button>';
+  }).join('');
+  return '<p class="fv-hint">' + escHtml(texto) + '</p>' + botones
+    + '<p class="fv-hint">Se aplica a la alineación ' + escHtml(FORM_BLOQUE === 'principal' ? 'principal' : FORM_BLOQUE.toUpperCase()) + ' del borrador; el pedido la envía al juego al confirmar.</p>';
+}
+function fc3Rapida(el) {
+  if (!el || !el.dataset || !FC3_REGLA_RAPIDA) return;
+  const opcion = FC3_REGLA_RAPIDA.opciones.find(function(o){ return o.id === el.dataset.p; });
+  const bloque = FORM_TACTICA && FORM_TACTICA.bloques && FORM_TACTICA.bloques[FORM_BLOQUE];
+  if (!opcion || !bloque) return;
+  const plan = _fc3PlanRapida(bloque, opcion);
+  if (!plan) {
+    if (window.showMiniToast) showMiniToast('Esta alineación no conserva la firma de una variante medida.');
+    return;
+  }
+  Object.keys(plan.profundidad).forEach(function(c){
+    const slot = _fc3SlotConfig(bloque, Number(c));
+    if (slot) slot.prof = plan.profundidad[c];
+    // La cancha del modal dibuja FORM.draft; refleja la profundidad aplicada.
+    if (FORM.draft && FORM.draft[Number(c)]) FORM.draft[Number(c)].x = plan.profundidad[c];
+  });
+  Object.keys(plan.actitud).forEach(function(c){
+    const slot = _fc3SlotConfig(bloque, Number(c));
+    if (slot) slot.actitudDef = plan.actitud[c];
+  });
+  Object.keys(plan.flechas).forEach(function(c){
+    const slot = _fc3SlotConfig(bloque, Number(c));
+    if (slot) slot.flechas = plan.flechas[c].slice();
+  });
+  Object.keys(plan.ajustes).forEach(function(k){ bloque[k] = plan.ajustes[k]; });
+  _fc3Guardar();
+  _fc3Render();
+  renderFormationModal();
 }
 function _fc3SubMenu(tactica) {
   const bloque = tactica.bloques[FORM_BLOQUE];
@@ -881,6 +1021,7 @@ function _fc3SubMenu(tactica) {
       return '<label class="fc3-field"><span>' + etiqueta + '</span><select class="fv-sel" data-onchange="fc3Role(this)" data-key="' + clave + '">' + opcionesPersonas + '</select></label>';
     }).join('') + '</div>';
   }
+  if (FC3_MENU === 'rapida') return '<div class="fc3-section">' + _fc3SubRapida(tactica) + '</div>';
   // Config. individual: pestañas de la cancha, jugador titular y condición en vivo
   const condicionDisponible = !!(FC3_CONDICIONES && PLAYERS.some(j => FC3_CONDICIONES.has(PES5_PLANTILLA.registroDeId(j.id))));
   const opcionesTitular = posiciones.map((slot, indice) => {
@@ -5963,6 +6104,7 @@ window.fcEsqVariante = fcEsqVariante;
 window.fc3CambiarModo = fc3CambiarModo;
 window.fc3Select = fc3Select;
 window.fc3Role = fc3Role;
+window.fc3Rapida = fc3Rapida;
 window.fc3Copiar = fc3Copiar;
 window.fc3CancelarCopiar = fc3CancelarCopiar;
 window.fc3ConfirmarCopiar = fc3ConfirmarCopiar;

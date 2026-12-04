@@ -96,24 +96,32 @@ const recuperaTactica = vm.runInNewContext(
 const migrada = recuperaTactica({ bloques: {} });
 assert.equal(migrada.lanzadores.capitan, 3, 'FC3 migra el índice de arreglo antiguo al slot real de plantilla');
 assert.equal(migrada.fc3Version, 2, 'FC3 marca el borrador migrado para no convertirlo dos veces');
+assert.match(source, /window\.fc3Rapida = fc3Rapida;/, 'FV20F: Config. rápida expone su handler en window');
+assert.match(source, /if \(FC3_MENU === 'rapida'\) return/, 'FV20F: Config. rápida abre su panel en la formación por defecto');
+assert.doesNotMatch(source, /Disponible pronto/, 'FV20F: la formación por defecto ya no deja Config. rápida deshabilitada');
 
 const mapa = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'pes5', 'pes5-map.json'), 'utf8'));
 const tablaFlechas = mapa.formacionPredeterminada.bloques.campos_relativos.flechasAtaque;
-assert.equal(tablaFlechas.offset, 35, 'el mapa fija el inicio de los bytes de flechas');
-assert.equal(tablaFlechas.len, 88, 'el mapa fija once grupos de ocho bytes');
+assert.equal(tablaFlechas.offset, 33, 'el mapa fija el inicio de los bytes de flechas en rec+145');
+assert.equal(tablaFlechas.len, 98, 'el mapa fija once bloques de nueve bytes con ocho utiles');
+assert.equal(tablaFlechas.stride, 9, 'las flechas avanzan de nueve en nueve bytes');
+assert.equal(tablaFlechas.bytes, 8, 'solo se leen y escriben ocho bytes por casilla');
 const docMapa = fs.readFileSync(path.join(__dirname, '..', 'docs', 'pes5', 'MAPA_ALINEACION_VIVO.md'), 'utf8');
-const filaFlechas = docMapa.split(/\r?\n/).find(linea => linea.includes('Flechas de ataque, 11 grupos de 8'));
+const filaFlechas = docMapa.split(/\r?\n/).find(linea => linea.includes('Flechas de ataque: 11 bloques de 9'));
 assert.ok(filaFlechas, 'se encuentra el orden publicado en el mapa de alineación');
 const nombresDireccion = new Map([
-  ['←', 'izq'], ['↖', 'arriba-izq'], ['↑', 'arriba'], ['↗', 'arriba-dcha'],
-  ['→', 'dcha'], ['↘', 'abajo-dcha'], ['↓', 'abajo'], ['↙', 'abajo-izq'],
+  ['↓', 'abajo'], ['↘', 'abajo-dcha'], ['→', 'dcha'], ['↗', 'arriba-dcha'],
+  ['↑', 'arriba'], ['↖', 'arriba-izq'], ['←', 'izq'], ['↙', 'abajo-izq'],
 ]);
-assert.deepEqual(Array.from(PES5_PLANTILLA.FLECHAS_ATAQUE), [...nombresDireccion.values()],
-  'FC3 y Formación en vivo usan el mismo orden canónico de ocho direcciones');
+assert.deepEqual(Array.from(PES5_PLANTILLA.FLECHAS_ATAQUE), tablaFlechas.ordenWeb,
+  'FC3 y Formación en vivo usan el orden canónico de la web');
+assert.deepEqual(tablaFlechas.ordenJuego,
+  ['abajo', 'abajo-dcha', 'dcha', 'arriba-dcha', 'arriba', 'arriba-izq', 'izq', 'abajo-izq'],
+  'el orden del juego es +0 abajo, +2 dcha, +4 arriba y +6 izq');
 const textoOrden = filaFlechas.split('casilla 0..10: ')[1].split('(0/1)')[0];
 const ordenDocumento = [...textoOrden.matchAll(/[←↖↑↗→↘↓↙]/g)].map(coincidencia => nombresDireccion.get(coincidencia[0]));
-assert.deepEqual(ordenDocumento, [...PES5_PLANTILLA.FLECHAS_ATAQUE],
-  'el orden de bytes compartido coincide con el texto del mapa');
+assert.deepEqual(ordenDocumento, tablaFlechas.ordenJuego,
+  'el orden de bytes compartido coincide con el texto del mapa (orden del juego)');
 assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba', true)), [0, -1], 'FC4: flecha vertical comparte vector de cancha');
 assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba', false)), [1, 0], 'FC4: flecha horizontal comparte vector de cancha');
 assert.deepEqual(Array.from(PES5_PLANTILLA.vectorFlechaCancha('arriba-dcha', true)), [1, -1], 'FC4X: flecha diagonal comparte vector de cancha');

@@ -394,10 +394,9 @@
     "profundidad": { "offset": 0, "len": 11, "codificacion": "uint8 por casilla, 1..47" },
     "lateral": { "offset": 11, "len": 10, "codificacion": "uint8 por casilla 1..10, 6..99" },
     "posicion": { "offset": 21, "len": 11, "codificacion": "uint8 por casilla; codigos de codificaciones.posicion" },
-    "reservadoA": { "offset": 32, "len": 3, "estado": "sin identificar; +33 tambien cambia con configuracion rapida" },
-    "flechasAtaque": { "offset": 35, "len": 88, "codificacion": "11 grupos de 8 uint8 (casillas 0..10; direcciones codificaciones.flechas; 0 apagada, 1 encendida)" },
-    "sinIdentificar": { "offset": 123, "len": 8, "estado": "sin identificar; cambia en algunas capturas de vivo, no atribuir a flechas" },
-    "actitudDefensiva": { "offset": 131, "len": 11, "codificacion": "uint8 por casilla; 0 alto, 1 normal, 2 bajo" },
+    "reservadoA": { "offset": 32, "len": 1, "estado": "sin identificar" },
+    "flechasAtaque": { "offset": 33, "len": 98, "stride": 9, "bytes": 8, "casillas": 11, "codificacion": "bloques de 9 bytes por casilla 0..10 (rec+145+9*casilla); los 8 primeros son direcciones (0 apagada, 1 encendida) y el 9.º no se lee ni se escribe. Orden web: abajo, abajo-izq, izq, arriba-izq, arriba, arriba-dcha, dcha, abajo-dcha (el juego dibuja el lado bajo a la dcha y el alto a la izq).", "ordenWeb": ["abajo","abajo-izq","izq","arriba-izq","arriba","arriba-dcha","dcha","abajo-dcha"], "ordenJuego": ["abajo","abajo-dcha","dcha","arriba-dcha","arriba","arriba-izq","izq","abajo-izq"] },
+    "actitudDefensiva": { "offset": 131, "len": 11, "codificacion": "uint8 por casilla; 0 alto, 1 normal, 2 bajo. Verificada en las 700 medidas (FV20F): Balance todo 1, Solo defensa todo 0, Todo ataque sube por linea; +244+c queda corrida una casilla y no cuadra." },
     "tipoMarcaje": { "offset": 142, "len": 11, "codificacion": "uint8 por casilla; 0 marcaje, 1 zonas, 2 hombre normal, 3 hombre agresivo" },
     "rivalMarcado": { "offset": 153, "len": 11, "codificacion": "uint8 casilla rival; 255 = ninguno" },
     "sistemaDefensivo": { "offset": 164, "len": 1, "codificacion": "uint8; 0 normal, 1 libero, 2 defensa en linea; 3 observado sin explicar" },
@@ -407,26 +406,11 @@
    }
   },
   "configuracionRapida": {
-   "fecha_verificacion": "2026-12-01",
-   "formacionBase": { "lado": "local", "nombre": "4-3-1-2", "casillas": "0..10", "codigosPosicion": [0,7,1,9,8,12,23,17,26,38,33] },
-   "camposExpuestos": { "profundidad": "rec+112..122", "flechasAtaque": "rec+147..234", "actitudDefensiva": "rec+243..253", "nivel": "rec+278", "linea": "rec+279", "presion": "rec+280", "fueraDeJuego": "rec+281", "contraataque": "rec+282" },
-   "lineasBase": {
-    "profundidad": [1,9,9,11,12,17,27,24,32,42,35],
-    "flechas": { "7": ["izq"], "8": ["arriba-izq"], "9": ["arriba"], "10": ["arriba-dcha"] },
-    "actitud": [1,1,1,1,1,1,0,0,0,0,0],
-    "ajustes": { "nivel": 2, "sistema": 0, "libero": 0, "linea": 0, "presion": 0, "fueraDeJuego": 1, "contraataque": 1 }
-   },
-   "opciones": [
-    { "id": "balance", "nombre": "Balance", "profundidad": [1,9,9,11,12,18,29,26,34,47,36], "flechas": {}, "actitud": [1,1,1,1,1,1,1,1,1,1,1], "ajustes": { "nivel": 2, "linea": 1, "presion": 0, "fueraDeJuego": 1, "contraataque": 1 }, "bytesSinIdentificar": {} },
-    { "id": "solo-defensa", "nombre": "Solo defensa", "profundidad": [1,6,6,8,9,16,25,22,30,42,35], "flechas": { "0": ["abajo-izq"], "2": ["izq"], "3": ["arriba-izq"], "4": ["arriba"], "5": ["arriba-dcha"] }, "actitud": [0,0,0,0,0,0,0,0,0,0,0], "ajustes": { "nivel": 1, "linea": 1, "presion": 0, "fueraDeJuego": 1, "contraataque": 2 }, "bytesSinIdentificar": { "145": { "antes": 0, "despues": 1 } } },
-    { "id": "todo-ataque", "nombre": "Todo ataque", "profundidad": [1,14,14,15,15,23,33,30,34,47,39], "flechas": { "1": ["arriba-izq","abajo-dcha"], "2": ["arriba","abajo"], "3": ["abajo-dcha"], "4": ["abajo"], "5": ["abajo-izq"], "7": ["izq"], "8": ["arriba-izq"], "9": ["arriba"], "10": ["arriba-dcha"] }, "actitud": [1,1,1,2,2,2,2,2,2,2,2], "ajustes": { "nivel": 3, "linea": 0, "presion": 0, "fueraDeJuego": 1, "contraataque": 0 }, "bytesSinIdentificar": { "239": { "antes": 0, "despues": 1 } } },
-    { "id": "contraataque", "nombre": "Contraataque", "profundidad": [1,7,7,9,10,17,27,24,34,47,38], "flechas": { "5": ["abajo-izq"], "7": ["izq"], "8": ["arriba-izq"], "9": ["arriba"], "10": ["arriba-dcha"] }, "actitud": [0,0,0,0,0,1,1,1,2,2,2], "ajustes": { "nivel": 2, "linea": 1, "presion": 0, "fueraDeJuego": 1, "contraataque": 0 }, "bytesSinIdentificar": { "239": { "antes": 0, "despues": 1 } } },
-    { "id": "ataque-lados", "nombre": "Ataque lados", "profundidad": [1,9,9,15,15,18,33,26,34,47,37], "flechas": { "1": ["arriba-izq","abajo-dcha"], "2": ["arriba","abajo"], "3": ["arriba","abajo-dcha"], "4": ["abajo"], "5": ["arriba-izq","abajo-dcha"], "6": ["arriba-izq"], "7": ["arriba-izq"], "10": ["arriba-dcha"] }, "actitud": [1,0,0,1,1,0,1,0,1,1,1], "ajustes": { "nivel": 2, "linea": 1, "presion": 0, "fueraDeJuego": 1, "contraataque": 1 }, "bytesSinIdentificar": { "239": { "antes": 0, "despues": 1 } } },
-    { "id": "ataque-centro", "nombre": "Ataque centro", "profundidad": [1,9,9,11,12,19,29,29,34,47,38], "flechas": { "5": ["abajo-izq"], "6": ["abajo-izq"], "8": ["arriba-izq"], "9": ["arriba"], "10": ["arriba-dcha"] }, "actitud": [1,1,1,1,1,1,1,1,1,1,1], "ajustes": { "nivel": 2, "linea": 1, "presion": 0, "fueraDeJuego": 1, "contraataque": 1 }, "bytesSinIdentificar": { "239": { "antes": 0, "despues": 1 } } },
-    { "id": "presion", "nombre": "Presión", "profundidad": [1,9,9,11,12,17,27,24,32,44,35], "flechas": { "7": ["izq"], "8": ["arriba-izq"], "9": ["arriba"], "10": ["arriba-dcha"] }, "actitud": [1,1,1,1,1,1,0,0,0,0,0], "ajustes": { "nivel": 2, "linea": 0, "presion": 0, "fueraDeJuego": 1, "contraataque": 1 }, "bytesSinIdentificar": { "239": { "antes": 0, "despues": 1 } } }
-   ],
-   "comprobacionOtraFormacion": { "nombre": "4-3-3 A-1", "opcion": "presion", "profundidad": [1,9,9,11,11,17,27,27,40,40,40], "byteSinIdentificar": { "239": { "antes": 0, "despues": 1 } }, "restaurada": true },
-   "limiteWeb": "Las lecturas completas son de 4-3-1-2. Presión se repitió en 4-3-3 A-1 y dio otras profundidades (casillas 8..10 = 40), por lo que la web restringe estos siete datos a la firma medida 4-3-1-2. El puente solo acepta los campos expuestos; +145 y +235..242 siguen sin identificar y la web no los escribe."
+   "regla": "js/pes5/pes5-rapida.json",
+   "fecha_verificacion": "2026-12-03",
+   "camposExpuestos": { "profundidad": "rec+112..122", "flechasAtaque": "rec+145..242 (8 bytes utiles por casilla, paso 9)", "actitudDefensiva": "rec+243..253", "nivel": "rec+278", "linea": "rec+279", "presion": "rec+280", "fueraDeJuego": "rec+281", "contraataque": "rec+282" },
+   "nota": "FV20F: la regla general (100 variantes x 7 opciones) vive en js/pes5/pes5-rapida.json. La web identifica la variante por su firma de siglas de posicion + laterales y aplica profundidad/actitud por (esquema, sigla|lateral) y flechas con la agrupacion minima medida. Verificada contra las 700 medidas: 23.100 valores, 0 errores.",
+   "limiteWeb": "Solo estan medidas las 100 variantes del catalogo (8 esquemas). Una alineacion movida a mano que no conserve la firma medida no tiene regla: la web muestra el aviso y no escribe. Las flechas nunca tocan el 9.º byte de cada bloque; +144 sigue sin identificar."
   },
   "evidencia": "En PES5: menu principal > Editar > Editar equipo > The Barclaycard Premier League > Arsenal > Alineacion (fuera de partido). live-agent leer --lado local identifico rec=0x3956f5e; orden rec+4..35, cabecera +100..111 y bloques +112..624 coincidieron byte a byte con el club 0 de una copia descifrada del option file. En la pantalla se midio una prueba reversible: presion B en rec+280 paso a A al confirmar y volvio a B al restaurarla. Ajustes equipo mostro linea/presion/fuera/contraataque; Ajustes estrategia muestra Manual, Semi-automatico, A, B y copiar a A/B. Capturas en docs/reportes/FPRED/35_alineacion_screen.png, 43_ajustes_equipo.png y 47_estrategias.png. La ubicacion/codificacion de save tambien se comprobo para GAF 5 y FKC 42."
  }

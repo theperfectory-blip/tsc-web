@@ -80,16 +80,21 @@ COPIAS_ORDEN = (REL_ORDEN, REL_ORDEN + 0x38B, REL_ORDEN + 0x1004)
 
 # Flechas de ataque. La copia que dibuja el minimapa de la pantalla de
 # alineación no es la del bloque principal: es la de c2, la «copia de la
-# pantalla» (ver docs/pes5/mapa-vivo/COPIAS.md), en rec+981 (c2+74). FV7
-# comprobó que el bloque principal (rec+147) puede llevar otras flechas
+# pantalla» (ver docs/pes5/mapa-vivo/COPIAS.md), en rec+979 (c2+72). FV7
+# comprobó que el bloque principal (rec+145) puede llevar otras flechas
 # (las confirmadas, o las de la Alineación A/B guardada) y que el minimapa
-# muestra c2. c3 (rec+4240 = c3+140, la copia del bloque seleccionado)
+# muestra c2. c3 (rec+4238 = c3+138, la copia del bloque seleccionado)
 # también puede quedarse atrás; se escribe junto con las otras para no
 # desincronizar, pero solo cuando el bloque seleccionado es el principal.
-REL_FLECHAS_PANTALLA = 981    # c2 + 74: copia de pantalla (la del minimapa)
-REL_FLECHAS_SELECCION = 4240  # c3 + 140: copia de la configuración seleccionada
+# FV20F: cada casilla ocupa 9 bytes y solo los 8 primeros son flechas; el 9.º
+# (+8) no se lee ni se escribe. El bloque principal empieza en rec+145 y las
+# copias dos bytes antes de lo que decía la lectura vieja (c2+72, c3+138).
+REL_FLECHAS_PANTALLA = 979    # c2 + 72: copia de pantalla (la del minimapa)
+REL_FLECHAS_SELECCION = 4238  # c3 + 138: copia de la configuración seleccionada
 REL_BLOQUE_SELECCION = 4138   # c3 + 38: 0 principal, 1 Alineación A, 2 Alineación B
-LARGO_FLECHAS = 88
+PASO_FLECHAS_COPIA = 9
+BYTES_FLECHAS = 8
+LARGO_FLECHAS = 99            # 11 bloques de 9; se usan 8 por casilla
 
 # Espejo de los 11 códigos de posición de la pantalla: rec+945 (= c2+38, 945 es
 # PT y 946..955 las casillas 1..10). La lista de titulares y el minimapa se
@@ -583,10 +588,12 @@ def leer_equipo(mem, lado, maximos=None):
             inicial = campo.get("casillaInicial", 0)
             stride = campo.get("stride", 1)
             valores = {}
+            ancho = campo.get("bytes", stride)
             if stride > 1:
-                for j in range(campo["len"] // stride):
+                grupos = campo.get("casillas", campo["len"] // stride)
+                for j in range(grupos):
                     inicio = offset + j * stride
-                    valores[inicial + j] = list(buf[inicio:inicio + stride])
+                    valores[inicial + j] = list(buf[inicio:inicio + ancho])
             else:
                 for j in range(campo["len"]):
                     valores[inicial + j] = buf[offset + j]
@@ -597,10 +604,10 @@ def leer_equipo(mem, lado, maximos=None):
             campos[nombre] = list(buf[offset:offset + campo["len"]])
 
     # FV7: el minimapa de la pantalla de alineación dibuja las flechas de
-    # ataque de la copia de pantalla (c2, rec+981), no las del bloque
+    # ataque de la copia de pantalla (c2, rec+979), no las del bloque
     # principal. Se leen aparte con la misma forma que flechasAtaque.
     campos["flechasAtaquePantalla"] = {
-        j: list(mem.leer(rec + REL_FLECHAS_PANTALLA + 8 * j, 8))
+        j: list(mem.leer(rec + REL_FLECHAS_PANTALLA + PASO_FLECHAS_COPIA * j, BYTES_FLECHAS))
         for j in range(11)
     }
 
@@ -900,12 +907,13 @@ def _campo(vista, rec, op, campos_escritos=None):
         casilla = _entero(op, "casilla", 0, 31)
         inicial = campo.get("casillaInicial", 0)
         stride = campo.get("stride", 1)
-        grupos = campo["len"] // stride if stride > 1 else campo["len"]
+        grupos = campo.get("casillas", campo["len"] // stride if stride > 1 else campo["len"])
         if not inicial <= casilla < inicial + grupos:
             raise ErrorOperacion("casilla %d fuera de rango (%d..%d) para «%s»" % (
                 casilla, inicial, inicial + grupos - 1, nombre))
         if stride > 1:
-            indice = _entero(op, "indice", 0, stride - 1)
+            ancho = campo.get("bytes", stride)
+            indice = _entero(op, "indice", 0, ancho - 1)
             desplazamiento = (casilla - inicial) * stride + indice
             direccion = rec + campo["offset"] + desplazamiento
         else:
@@ -1141,12 +1149,14 @@ def _variante(vista, rec, op):
         vista.escribir(rec + campo_act["offset"] + casilla, bytes([int(actitud)]))
 
     # El juego deja vacías las flechas de ataque de los 10 jugadores de campo
-    # (y sus copias de pantalla y de la configuración seleccionada).
-    stride = campo_flechas.get("stride", 8)
+    # (y sus copias de pantalla y de la configuración seleccionada). FV20F: se
+    # borran los 8 bytes útiles de cada casilla, nunca el 9.º del bloque.
+    stride = campo_flechas.get("stride", PASO_FLECHAS_COPIA)
+    ancho = campo_flechas.get("bytes", BYTES_FLECHAS)
     for casilla in range(1, 11):
         inicio = campo_flechas["offset"] + casilla * stride
-        vista.escribir(rec + inicio, bytes([0] * stride))
-        _escribir_flechas_copias(vista, rec, casilla * stride, bytes([0] * stride))
+        vista.escribir(rec + inicio, bytes([0] * ancho))
+        _escribir_flechas_copias(vista, rec, casilla * stride, bytes([0] * ancho))
 
 
 def _validar_op(vista, rec, st, op, salieron, nuevos_salidos, campos_escritos=None):

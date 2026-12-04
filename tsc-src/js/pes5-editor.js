@@ -208,7 +208,7 @@ const PES5_EDITOR = (() => {
     const f = MAPA && MAPA.formacionPredeterminada;
     if (!f) return {
       base: 716932, stride: 628, total: 138, cabecera: 100, bloques: { principal: 112, a: 283, b: 454 },
-      campos: { profundidad: 0, lateral: 11, posicion: 21, flechasAtaque: 35, actitudDefensiva: 131,
+      campos: { profundidad: 0, lateral: 11, posicion: 21, flechasAtaque: 33, flechasStride: 9, flechasBytes: 8, actitudDefensiva: 131,
         sistemaDefensivo: 164, libero: 165, nivelAtaqueDefensa: 166, lineaPresionFueraContra: 167 },
       estrategiaBoton: 100, modoEstrategia: 105, lanzadores: 106,
     };
@@ -219,7 +219,8 @@ const PES5_EDITOR = (() => {
       cabecera: f.cabecera.offset,
       campos: {
         profundidad: c.profundidad.offset, lateral: c.lateral.offset, posicion: c.posicion.offset,
-        flechasAtaque: c.flechasAtaque.offset, actitudDefensiva: c.actitudDefensiva.offset,
+        flechasAtaque: c.flechasAtaque.offset, flechasStride: c.flechasAtaque.stride || 9,
+        flechasBytes: c.flechasAtaque.bytes || 8, actitudDefensiva: c.actitudDefensiva.offset,
         sistemaDefensivo: c.sistemaDefensivo.offset, libero: c.libero.offset,
         nivelAtaqueDefensa: c.nivelAtaqueDefensa.offset, lineaPresionFueraContra: c.lineaPresionFueraContra.offset,
       },
@@ -423,7 +424,8 @@ const PES5_EDITOR = (() => {
         slot: s, prof: bytes[base + b.profundidad + s],
         lat: s === 0 ? null : bytes[base + b.lateral + s - 1],
         pos: bytes[base + b.posicion + s], posNombre: POS_POR_CODIGO_COMPLETA[bytes[base + b.posicion + s]] || null,
-        flechas: Array.from(bytes.slice(base + b.flechasAtaque + s * 8, base + b.flechasAtaque + s * 8 + 8)),
+        flechas: Array.from(bytes.slice(base + b.flechasAtaque + s * b.flechasStride,
+          base + b.flechasAtaque + s * b.flechasStride + b.flechasBytes)),
         actitudDef: bytes[base + b.actitudDefensiva + s],
       });
       const estrategia = Array.from(bytes.slice(base + b.lineaPresionFueraContra, base + b.lineaPresionFueraContra + 4));
@@ -470,8 +472,8 @@ const PES5_EDITOR = (() => {
             }
             if (pos != null) { if (!Number.isInteger(pos) || !Object.prototype.hasOwnProperty.call(POS_POR_CODIGO_COMPLETA, pos)) throw _errorFormacion('pos', 'El código de posición no es válido.'); add(base + b.posicion + k, pos); }
             if (s.flechas != null) {
-              if (!Array.isArray(s.flechas) || s.flechas.length !== 8) throw _errorFormacion('flechas', 'Cada slot debe tener exactamente 8 flechas.');
-              s.flechas.forEach((v, i) => { _validarNumero('flechas', v, 0, 1, 'flechas'); add(base + b.flechasAtaque + k * 8 + i, v); });
+              if (!Array.isArray(s.flechas) || s.flechas.length !== b.flechasBytes) throw _errorFormacion('flechas', `Cada slot debe tener exactamente ${b.flechasBytes} flechas.`);
+              s.flechas.forEach((v, i) => { _validarNumero('flechas', v, 0, 1, 'flechas'); add(base + b.flechasAtaque + k * b.flechasStride + i, v); });
             }
             if (s.actitudDef != null) { _validarNumero('actitudDef', s.actitudDef, 0, 2, 'actitud defensiva'); add(base + b.actitudDefensiva + k, s.actitudDef); }
           }

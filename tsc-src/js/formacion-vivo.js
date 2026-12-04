@@ -43,8 +43,9 @@ const SVG_COND = [
   '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
   '<path d="M12 5v14"/><path d="M5 12h14"/>',
 ];
-/* Las 8 flechas de ataque, en el orden de los bytes del juego
-   (←, ↖, ↑, ↗, →, ↘, ↓, ↙). El índice es el bit de `flechasAtaque`. */
+/* Las 8 flechas de ataque, en el orden de los bytes del juego (FV20F):
+   0 atrás, 2 lado bajo, 4 adelante, 6 lado alto. El índice es el bit de
+   `flechasAtaque`. */
 const FLECHAS = PES5_PLANTILLA.FLECHAS_ATAQUE;
 const FLECHA_TXT = PES5_PLANTILLA.TEXTO_FLECHA;
 /* Brújula de Config. individual: 3x3 (el centro es el nombre del jugador). */
@@ -109,9 +110,12 @@ const MENUS = [
   ['lanzador', 'Lanzador / Capitán'],
   ['rapida', 'Config. rápida'],
 ];
-/* Los datos medidos viven en pes5-map.json; aquí solo se deriva el plan
-   disperso para escribir lo que realmente cambia desde la configuración base. */
-let FIRMA_RAPIDA = [];
+/* FV20F: la regla general medida vive en js/pes5/pes5-rapida.json (100
+   variantes x 7 opciones). Aquí solo se identifica la variante por su firma
+   (11 siglas + 10 laterales) y se deriva el plan disperso que escribe lo que
+   realmente cambia. */
+let REGLA_RAPIDA = null;
+let FIRMAS_RAPIDA = new Map();
 let PRESETS = [];
 let RAPIDA_ERROR = false;
 let RAPIDA_CARGA = null;
@@ -124,42 +128,105 @@ function mismasListas(a, b){
   const aa = Array.isArray(a) ? a.slice().sort() : [], bb = Array.isArray(b) ? b.slice().sort() : [];
   return aa.length === bb.length && aa.every(function(v, i){ return v === bb[i]; });
 }
-function crearPresetsRapida(config){
-  FIRMA_RAPIDA = config.formacionBase.codigosPosicion.slice();
-  const base = config.lineasBase;
-  return config.opciones.map(function(opcion){
-    const profundidad = {}, flechas = {}, actitud = {}, ajustes = {};
-    opcion.profundidad.forEach(function(v, i){ if (v !== base.profundidad[i]) profundidad[i] = v; });
-    for (let i = 0; i < base.profundidad.length; i++){
-      const antes = base.flechas[String(i)] || [], despues = opcion.flechas[String(i)] || [];
-      if (!mismasListas(antes, despues)) flechas[i] = despues.slice();
-      if (opcion.actitud[i] !== base.actitud[i]) actitud[i] = opcion.actitud[i];
-    }
-    Object.keys(AJUSTE_RAPIDA_MODELO).forEach(function(k){
-      const fuente = k === 'fueraDeJuego' ? 'fueraDeJuego' : k;
-      if (opcion.ajustes[fuente] !== base.ajustes[fuente]) ajustes[AJUSTE_RAPIDA_MODELO[k]] = opcion.ajustes[fuente];
-    });
-    return { id: opcion.id, nombre: opcion.nombre, profundidad: profundidad, flechas: flechas, actitud: actitud, ajustes: ajustes };
+function firmaRapida(m){
+  if (!m || !Array.isArray(m.slots) || m.slots.length !== 11) return null;
+  const siglas = [], laterales = [];
+  for (let i = 0; i < 11; i++){
+    const s = m.slots[i];
+    if (!s) return null;
+    const pos = String(s.pos || '').toUpperCase();
+    const sigla = pos && !/^\d+$/.test(pos) ? pos
+      : (REGLA_RAPIDA && REGLA_RAPIDA.codigoSigla[String(s.codigo)]) || '';
+    if (!sigla) return null;
+    siglas.push(sigla);
+    laterales.push(i === 0 || s.lat == null ? '' : Math.round(Number(s.lat)));
+  }
+  return siglas.join(',') + '|' + laterales.join(',');
+}
+function varianteRapida(m){
+  if (!REGLA_RAPIDA) return null;
+  const firma = firmaRapida(m);
+  return firma ? (FIRMAS_RAPIDA.get(firma) || null) : null;
+}
+function clavePosicionRapida(sigla, lat){
+  return sigla + (lat == null ? '' : '|' + Math.round(Number(lat)));
+}
+function flechasDeRegla(esq, variante, casilla, sigla, lat, oi){
+  const f = (REGLA_RAPIDA.esquemas[esq] || {}).flechas || {};
+  const claves = [
+    [f.porCasilla, String(casilla)],
+    [f.porCasillaSigla, casilla + '|' + sigla],
+    [f.porCasillaSiglaLat, casilla + '|' + sigla + '|' + lat],
+  ];
+  for (let i = 0; i < claves.length; i++){
+    const mapa = claves[i][0], valor = mapa && mapa[claves[i][1]] ? mapa[claves[i][1]][String(oi)] : null;
+    if (valor !== undefined && valor !== null) return valor.slice();
+  }
+  const propio = REGLA_RAPIDA.variantes[variante] || {};
+  const porVariante = (propio.flechas || {})[String(casilla)] || {};
+  return porVariante[String(oi)] ? porVariante[String(oi)].slice() : [];
+}
+function presetParaFormacion(m, opcion){
+  const variante = varianteRapida(m);
+  if (!variante || !REGLA_RAPIDA || !opcion) return null;
+  const oi = REGLA_RAPIDA.opciones.findIndex(function(o){ return o.id === opcion.id; });
+  if (oi < 0) return null;
+  const varianteDatos = REGLA_RAPIDA.variantes[variante] || {};
+  const esq = varianteDatos.esquema;
+  const tablas = REGLA_RAPIDA.esquemas[esq];
+  if (!tablas) return null;
+  const profundidad = {}, flechas = {}, actitud = {}, ajustes = {};
+  for (let c = 0; c < 11; c++){
+    const s = m.slots[c];
+    const pos = String(s.pos || '').toUpperCase();
+    const sigla = pos && !/^\d+$/.test(pos) ? pos : REGLA_RAPIDA.codigoSigla[String(s.codigo)];
+    if (!sigla) continue;
+    const clave = clavePosicionRapida(sigla, c === 0 ? null : s.lat);
+    const prof = tablas.profundidad[clave] ? tablas.profundidad[clave][oi] : null;
+    if (prof != null && prof !== s.prof) profundidad[c] = prof;
+    const act = tablas.actitud[clave] ? tablas.actitud[clave][oi] : null;
+    if (act != null && act !== s.act) actitud[c] = act;
+    const dirs = flechasDeRegla(esq, variante, c, sigla, c === 0 ? null : s.lat, oi);
+    if (!mismasListas(s.flechas || [], dirs)) flechas[c] = dirs;
+  }
+  const a = opcion.ajustes || {};
+  const aj = m.aj || {};
+  Object.keys(AJUSTE_RAPIDA_MODELO).forEach(function(k){
+    if (a[k] != null && a[k] !== aj[AJUSTE_RAPIDA_MODELO[k]]) ajustes[AJUSTE_RAPIDA_MODELO[k]] = a[k];
+  });
+  return { id: opcion.id, nombre: opcion.nombre, profundidad: profundidad, flechas: flechas, actitud: actitud, ajustes: ajustes };
+}
+function crearOpcionesRapida(regla){
+  return regla.opciones.map(function(o){
+    return { id: o.id, nombre: o.nombre, ajustes: Object.assign({}, o.ajustes) };
   });
 }
 async function cargarConfiguracionRapida(){
   if (RAPIDA_CARGA) return RAPIDA_CARGA;
   RAPIDA_CARGA = (async function(){
     try {
-      const r = await fetch('js/pes5/pes5-map.json');
-      if (!r.ok) throw new Error('mapa');
-      const mapa = await r.json();
-      const config = mapa && mapa.formacionPredeterminada && mapa.formacionPredeterminada.configuracionRapida;
-      if (!config || !Array.isArray(config.opciones)) throw new Error('configuración');
-      PRESETS = crearPresetsRapida(config);
+      const r = await fetch('js/pes5/pes5-rapida.json');
+      if (!r.ok) throw new Error('regla');
+      const regla = await r.json();
+      if (!regla || regla.formato !== 'pes5-rapida/1' || !Array.isArray(regla.opciones) || !regla.variantes) {
+        throw new Error('regla');
+      }
+      REGLA_RAPIDA = regla;
+      FIRMAS_RAPIDA = new Map();
+      Object.keys(regla.variantes).forEach(function(k){
+        const v = regla.variantes[k];
+        const siglas = v.firma.map(function(codigo){ return regla.codigoSigla[String(codigo)] || ''; });
+        const firma = siglas.join(',') + '|' +
+          v.laterales.map(function(lat){ return lat == null ? '' : Math.round(Number(lat)); }).join(',');
+        FIRMAS_RAPIDA.set(firma, k);
+      });
+      PRESETS = crearOpcionesRapida(regla);
     } catch(e){ RAPIDA_ERROR = true; }
   })();
   return RAPIDA_CARGA;
 }
 function formacionRapidaCompatible(m){
-  return !!(m && Array.isArray(m.slots) && FIRMA_RAPIDA.every(function(codigo, i){
-    return m.slots[i] && Number(m.slots[i].codigo) === codigo;
-  }));
+  return !!varianteRapida(m);
 }
 function planPresetRapida(m, p){
   const cambios = [], grupos = [], ops = [];
@@ -1316,21 +1383,30 @@ function lanzadoresHTML(){
 }
 function presetTexto(p){
   const partes = [];
-  const etiquetas = { nivel: ['defensa', 'normal', 'ataque'], linea: ['A', 'B'], contra: ['A', 'B', 'C'], presion: ['A', 'B', 'C'] };
+  const etiquetas = { nivel: ['defensa', 'normal', 'ataque'], linea: ['A', 'B', 'C'], contra: ['A', 'B', 'C'], presion: ['A', 'B', 'C'],
+    fueraDeJuego: ['A', 'B', 'C'], contraataque: ['A', 'B', 'C'] };
   Object.keys(p.ajustes).forEach(function(k){
-    const nombres = { nivel: 'Nivel', linea: 'Línea', contra: 'Contraataque', presion: 'Presión' };
+    const nombres = { nivel: 'Nivel', linea: 'Línea', contra: 'Contraataque', presion: 'Presión',
+      fueraDeJuego: 'Fuera de juego', contraataque: 'Contraataque' };
     const valores = etiquetas[k]; if (valores) partes.push(nombres[k] + ' ' + valores[p.ajustes[k]]);
   });
-  const cantidades = [Object.keys(p.profundidad).length, Object.keys(p.flechas).length, Object.keys(p.actitud).length];
+  const cantidades = [Object.keys(p.profundidad || {}).length, Object.keys(p.flechas || {}).length, Object.keys(p.actitud || {}).length];
   const labels = ['profundidades', 'flechas', 'actitudes'];
   cantidades.forEach(function(n, i){ if (n) partes.push(n + ' ' + labels[i]); });
   return partes.join(' · ') || 'Sin cambios desde la base';
 }
 function rapidaHTML(){
-  const compatible = formacionRapidaCompatible(D.mio);
-  return '<div class="fv-sub"><p class="fv-hint">' + (RAPIDA_ERROR ? 'No se pudo cargar el mapa de Config. rápida.' : 'Preajustes de PES5 medidos en la formación 4-3-1-2. En otros esquemas se desactivan porque cambian los valores por casilla.') + '</p>'
+  const m = D.mio;
+  const compatible = formacionRapidaCompatible(m);
+  let texto;
+  if (RAPIDA_ERROR) texto = 'No se pudo cargar la regla de Config. rápida.';
+  else if (!compatible) texto = 'Esta alineación no conserva la firma (códigos de posición y laterales) de una de las 100 variantes medidas. Mueve a los jugadores a su sitio o elige una variante para poder aplicar Config. rápida.';
+  else texto = 'Preajustes de PES5 medidos en las 100 variantes (8 esquemas). Se aplican a esta alineación por (esquema, sigla, lateral) y flechas por casilla.';
+  return '<div class="fv-sub"><p class="fv-hint">' + esc(texto) + '</p>'
     + PRESETS.map(function(p){
-      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '"' + (compatible && !RAPIDA_ERROR ? '' : ' disabled') + '>' + esc(p.nombre) + '<small>' + esc(presetTexto(p)) + '</small></button>';
+      const plan = !RAPIDA_ERROR && compatible ? presetParaFormacion(m, p) : null;
+      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '"' + (plan ? '' : ' disabled') + '>'
+        + esc(p.nombre) + '<small>' + esc(plan ? presetTexto(plan) : presetTexto(p)) + '</small></button>';
     }).join('')
     + '<p class="fv-hint">Solo se escriben los campos observados que expone el puente. Las Alineaciones A y B guardadas por el juego siguen sin copiarse desde la web.</p></div>';
 }
@@ -2481,12 +2557,13 @@ function fvPreset(el){
   const nombre = el && el.dataset ? el.dataset.p : null;
   const p = PRESETS.find(function(x){ return x.id === nombre; });
   if (!puedeEditar() || !m || !p) return;
-  if (!formacionRapidaCompatible(m)){
-    msg('Estos preajustes solo están verificados para la formación 4-3-1-2.', true);
+  const preset = presetParaFormacion(m, p);
+  if (!preset){
+    msg('Esta alineación no conserva la firma (códigos y laterales) de una de las 100 variantes medidas; Config. rápida no tiene regla para ella.', true);
     pintar();
     return;
   }
-  const plan = planPresetRapida(m, p);
+  const plan = planPresetRapida(m, preset);
   if (!plan.ops.length){ msg('La alineación ya tiene esos valores.', false); pintar(); return; }
   plan.aplicar();
   plan.grupos.forEach(function(g){

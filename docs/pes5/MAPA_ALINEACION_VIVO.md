@@ -47,7 +47,7 @@ está en [Verificación de las notas](#verificación-de-las-notas-del-coordinado
 
 | Ajuste | Offset(s) | Verificado | Dónde |
 |---|---|---|---|
-| **Alineación → Cambio** (elegir variante) | prof `112..122`, lat `123..132`, pos `133..143`, reinicia flechas `147..242` (incluye los 8 bytes sin identificar) y actitudes `243..253`; la vista previa escribe el espejo `945..955` | Sí, con reserva | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
+| **Alineación → Cambio** (elegir variante) | prof `112..122`, lat `123..132`, pos `133..143`, reinicia flechas `145..242` (11 bloques de 9, 8 ?tiles) y actitudes `243..253`; la vista previa escribe el espejo `945..955` | Sí, con reserva | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Alineación → Editar posición** | prof `112+c`, lat `122+c`; temporales en `2502`/`2504` | Sí | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Alineación → Selec. posición** | pos `133+c` y espejo `945+c` | Sí | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Alineación → Alineación auto.** | orden `4..35` y sus copias `911`/`4104` | Sí | [Lo que reescribe cada menú](#lo-que-reescribe-cada-menú) |
@@ -66,14 +66,14 @@ está en [Verificación de las notas](#verificación-de-las-notas-del-coordinado
 | **Ajustes estrategia → Alineación B** | bloque `454..624`; selector `4138` (`c3+38`) | Sí | [Configuraciones A y B](#configuraciones-a-y-b) |
 | **Ajustes estrategia → Copiar a A** | bloque `283..453` (171 bytes) | Sí | [Configuraciones A y B](#configuraciones-a-y-b) |
 | **Ajustes estrategia → Copiar a B** | bloque `454..624` (171 bytes) | Sí | [Configuraciones A y B](#configuraciones-a-y-b) |
-| **Config. individual → Actitud atacante** | `147+8c` (8 bytes) | Sí | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
+| **Config. individual → Actitud atacante** | `145+9c` (8 bytes) | Sí | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Config. individual → Actitud defens.** | `243+c` | Sí, con reserva | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Config. individual → Config. marcaje** | `254+c` (tipo) y `265+c` (rival, 255 = ninguno) | Sí, con reserva | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Config. individual → Editar posición** | prof `112+c`, lat `122+c` | Sí | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Config. individual → Selec. posición** | pos `133+c` y espejo `945+c` | Sí | [Bloque de alineación](#bloque-de-alineación-171-bytes-relativo-al-inicio-del-bloque) |
 | **Lanzador/Capit → Selecc. lanzador** | `106` (SE izq.), `107` (SE der.), `108` (TL largo), `109` (TL corto), `110` (PK); cursor `644`/`645` | Sí | [Cabecera común](#cabecera-común-rec100111) |
 | **Lanzador/Capit → Elegir capitán** | `111`; cursor `645` (no es copia del capitán) | Sí | [Cabecera común](#cabecera-común-rec100111) |
-| **Config. rápida** (7 preajustes) | prof `113..122`, flechas `147..242`, actitudes `243..253`, ajustes `278..282` y byte `145` | Sí | [Lo que reescribe cada menú](#lo-que-reescribe-cada-menú) |
+| **Config. rápida** (7 preajustes) | prof `113..122`, flechas `145..242`, actitudes `243..253`, ajustes `278..282` y byte `144` | Sí | [Lo que reescribe cada menú](#lo-que-reescribe-cada-menú) |
 
 ## Resumen de los informes de `mapa-vivo/`
 
@@ -137,9 +137,8 @@ desplazamientos de la tabla son relativos al inicio del bloque.
 | +0..10 | 11 | Profundidad por casilla | 1..47 | Alineación → Editar posición ↑↓; Alineación → Cambio (variante); Config. rápida | Al confirmar (Editar posición); al elegir la variante; al aplicar el preajuste |
 | +11..20 | 10 | Lateral por casilla (1..10) | 6..99 | Alineación → Editar posición ←→; Alineación → Cambio (variante) | Al confirmar; Config. rápida no lo toca |
 | +21..31 | 11 | Posición declarada por casilla | códigos de la [tabla](#tabla-de-códigos-de-posición) | Alineación → Selec. posición; Alineación → Cambio (variante); Líbero/sistema (recalcula) | Al instante en Selec. posición; al elegir la variante; al confirmar el líbero |
-| +32..34 | 3 | Sin identificar | siempre 0 en el save; la Config. rápida escribe `+33` (`rec+145`) | — | — |
-| +35..122 | 88 | Flechas de ataque, 11 grupos de 8 | casilla 0..10: ←, ↖, ↑, ↗, →, ↘, ↓, ↙ (0/1); cada diagonal es su propio bit | Config. individual → Actitud atacante (dirección + X); Config. rápida; Cambio (variante las reinicia) | Al marcar la dirección con X (no hace falta el OK del submenú; en la serie una captura se queda un paso por detrás) |
-| +123..130 | 8 | Sin identificar | cambia con Config. rápida y con `c001`; **no** es un duodécimo grupo de flechas | — | — |
+| +32 | 1 | Sin identificar | siempre 0 en el save | — | — |
+| +33..130 | 98 | Flechas de ataque: 11 bloques de 9 (8 bytes útiles) | casilla 0..10: ↓, ↘, →, ↗, ↑, ↖, ←, ↙ (0/1); el 9.º byte de cada bloque no se lee ni se escribe. El orden del juego es +0 abajo, +2 dcha, +4 arriba, +6 izq (FV20F) | Config. individual → Actitud atacante (dirección + X); Config. rápida; Cambio (variante las reinicia) | Al marcar la dirección con X (no hace falta el OK del submenú; en la serie una captura se queda un paso por detrás) |
 | +131..141 | 11 | Actitud defensiva por casilla | 0 Alto, 1 Normal, 2 Bajo | Config. individual → Actitud defens.; Config. rápida | Al elegir (dos capturas de la serie leen el valor anterior) |
 | +142..152 | 11 | Config. de marcaje por casilla | 0 Marcaje, 1 marcar zonas, 2 hombre normal, 3 hombre agresivo | Config. individual → Config. marcaje | Al confirmar (se observa una captura por detrás) |
 | +153..163 | 11 | Rival marcado por casilla | casilla del rival; 255 = ninguno (se conserva al volver a zonas) | Config. individual → Config. marcaje | Al confirmar |
@@ -151,11 +150,13 @@ desplazamientos de la tabla son relativos al inicio del bloque.
 | +169 | 1 | Fuera de juego | 0 A, 1 B, 2 C | Ajustes equipo → Estrat. equipo → Fuera de juego | Búfer `0x395886f`; se escribe al confirmar (`v000 → v001`) |
 | +170 | 1 | Contraataque | 0 A, 1 B, 2 C | Ajustes equipo → Estrat. equipo → Contraataque | Búfer `0x3958870`; se escribe al confirmar (`v000 → v001`) |
 
-Comprobación de las sumas: 11 + 10 + 11 + 3 + 88 + 8 + 11 + 11 + 11 + 7 = 171.
+Comprobación de las sumas: 11 + 10 + 11 + 1 + 98 + 11 + 11 + 11 + 7 = 171.
 
-La nota anterior contaba 96 bytes de flechas (12 grupos); los 8 últimos
-(`rec+235..242`) no son un grupo de flechas sino 8 bytes sin identificar, así
-que el bloque tiene 11 grupos de 8 (casillas 0..10) y esos 8 bytes aparte.
+FV20F: las flechas son 11 bloques de 9 bytes (8 direcciones + 1 byte de salto).
+El último bloque (casilla 10) usa sus 8 bytes y el salto cae en la actitud de la
+casilla 0 (`rec+243`), así que la actitud sigue en `+131..141` (243..253). El byte
+`rec+144` (+32) queda como único byte sin identificar; `rec+145` ya es el byte
+«atrás» de la casilla 0.
 
 ### Cabecera común (`rec+100..111`)
 
@@ -346,7 +347,7 @@ en pausa o en el entretiempo. Con el balón en juego no se abre.
 | `rec+945..955` (= `c2+38..48`) | Espejo de los 11 códigos de posición (945 = PT y 946..955 = casillas 1..10) | `sp_dd` (135 7→9) escribe `947`; `l003` recorre el espejo entero. Mientras hay líbero el espejo marca `4` (LIB) en la casilla del líbero donde el bloque principal deja `1` (CT). **El array empieza en `945`**, no en `946` |
 | `rec+956` (= `c2+49`) | Primer byte del marcaje de c2 (portero); **no** es parte del array de posiciones | en `c000→c001` toma un 36 transitorio y vuelve a 1 |
 | `rec+967..977` (= `c2+60..70`) | Espejo del rival marcado (`rec+265..275`) | coincide en las capturas de marcaje |
-| `rec+981..1068` (= `c2+74..161`) | Espejo de las flechas de ataque (`rec+147..234`) | `mk0`/`ep0` idénticos byte a byte. **FV7:** la pantalla de alineación dibuja esta copia (no el principal); el puente lee `c2` para `slots[i].flechas`. |
+| `rec+979..1076` (= `c2+72..169`) | Espejo de las flechas de ataque (`rec+145..242`, bloques de 9) | `mk0`/`ep0` idénticos byte a byte. **FV7:** la pantalla de alineación dibuja esta copia (no el principal); el puente lee `c2` (flechas en `rec+979`, paso 9) para `slots[i].flechas`. |
 | `rec+1077..1087` (= `c2+170..180`) | Espejo de la actitud defensiva (`rec+243..253`) | `q1` deja los 11 bytes a 1 igual que `243..253`; `f442_A1` los reinicia igual |
 | `rec+4138` (= `c3+38`) | **Bloque seleccionado** de c3: 0 principal, 1 Alineación A, 2 Alineación B | `b000` = 2, `b100` = 1, `b200` = 0. La nota anterior lo daba como «0 fijo» |
 | `rec+4139..4149` (= `c3+39..49`) | Copia de las posiciones del bloque seleccionado | coincide 1:1 con `rec+133..143` en `p000` y `f442_A1`; **no** sigue los ajustes individuales (`l003`) |
@@ -380,7 +381,7 @@ volcados y dos series de capturas).
 
 **c2, la copia de la pantalla.** Lleva orden en `+4`, códigos de posición en
 `+38..48`, tipo de marcaje en `+49..59`, rival en `+60..70`, flechas en
-`+74..161` y actitud defensiva en `+170..180`. Se escribe **antes de
+`+72..169` y actitud defensiva en `+170..180`. Se escribe **antes de
 confirmar** en los flujos de previsualización (sistema defensivo con el menú
 abierto, lista de ajustes, esquema en hover): en 27 de 125 capturas no coincide
 con el registro, y son justo los estados de previsualización. En los flujos de
@@ -391,7 +392,7 @@ usa para leer un ajuste ya confirmado.
 bloque seleccionado en `+38` (0 principal / 1 A / 2 B), posiciones en `+39..49`,
 profundidad en `+50..60` (la casilla 0 vale siempre 2), `0x34` fijo en `+61`,
 laterales en `+62..71`, marcaje en `+104..114`, rival en `+115..125`, una rampa
-`0..10` en `+126..136`, flechas en `+140..227` y actitud en `+237..247`. Sigue
+`0..10` en `+126..136`, flechas en `+138..235` y actitud en `+237..247`. Sigue
 al bloque elegido, no al principal (`b000` muestra B, `b100` A y `b200` el
 principal). Va por detrás del registro en 11 capturas de posición, 2 de
 profundidad y 3 de lateral, siempre en la vista previa o justo después de
@@ -536,9 +537,9 @@ El núcleo lo expone en `leer_equipo()["estadoJugador"]` y
 | Acción | Bytes del registro que cambia | Notas |
 |---|---|---|
 | Alineación auto. → Sí | solo el orden `4..35` (y sus copias `911`, `4104`) | `a000 → a_auto` (antes de responder) no cambia nada |
-| Config. rápida (7 preajustes) | `113..122`, `147..242`, `243..253`, `278..282` y el byte `145` | ningún byte de `112`, `123..143` ni `254..277`; los siete preajustes tocan subconjuntos distintos |
-| Alineación → Cambio (variante) | profundidad `113..122`, lateral `123..132`, posiciones `135..143`, reinicia flechas (`147..242`) y actitudes (`244..253`) | la vista previa solo escribe el espejo `945..955` (la casilla 0 se queda en PT) |
-| Config. individual (actitud atacante) | 8 bytes de la casilla en `147+8c` | al marcar la dirección con X; la diagonal (↗, índice 3) es su propio bit, no la suma de ↑ y → |
+| Config. rápida (7 preajustes) | `113..122`, `145..242`, `243..253`, `278..282` y el byte `144` | ningún byte de `112`, `123..143` ni `254..277`; los siete preajustes tocan subconjuntos distintos |
+| Alineación → Cambio (variante) | profundidad `113..122`, lateral `123..132`, posiciones `135..143`, reinicia flechas (`145..242`) y actitudes (`243..253`) | la vista previa solo escribe el espejo `945..955` (la casilla 0 se queda en PT) |
+| Config. individual (actitud atacante) | 8 bytes de la casilla en `145+9c` | al marcar la dirección con X; la diagonal (↗, índice 3) es su propio bit, no la suma de ↑ y → |
 | Config. individual (actitud defensiva) | `243+c` | al elegir |
 | Config. individual (marcaje) | `254+c` y `265+c` | una captura por detrás |
 | Editar posición | `112+c` (profundidad) y `122+c` (lateral); **nunca** el código `133+c` | al confirmar; por eso mover no cambia la sigla (FV8) |
@@ -610,8 +611,8 @@ Ayuda
 | Qué | Observación |
 |---|---|
 | `rec+104` | 0 en el save y **1** en todas las capturas; se pone a 1 al cargar la partida. Es una bandera de ejecución, no un ajuste |
-| `rec+144..146` | siempre 0 en el save; la Config. rápida escribe `rec+145` |
-| `rec+235..242` | 8 bytes **después** de las flechas (no un duodécimo grupo): cambian con Config. rápida y con `c001`, pero la pantalla solo muestra 11 casillas |
+| `rec+144` | siempre 0 en el save; `rec+145` ya es el byte ?atr?s? de la casilla 0 (FV20F) |
+| `rec+235..242` | bloque de flechas de la casilla 10 (8 bytes ?tiles; forma parte de los 11 bloques de 9). Cambian con Config. r?pida y con `c001`; la pantalla solo muestra 11 casillas |
 | `rec+956` | no es el final del array de posiciones: es `c2+49`, el primer byte del marcaje (portero). En `c000→c001` toma 36 de forma transitoria y vuelve a 1 |
 | `rec+661` | bandera 0/1: cambia al confirmar los ajustes de equipo (`t002`) pero también al abrir o cerrar otros menús, así que no identifica a los ajustes |
 | `rec+641` | solo se movió una vez: `c001` = 2 y vuelve a 0; puede ser contador de cambios o estado del diálogo, no se afirma |
@@ -669,7 +670,7 @@ comprueba byte a byte cada fila. Resultado con la serie entregada (125 capturas:
 | Estrategia manual `rec+100..103` | VERIFICADO CON RESERVA | offsets y dos reasignaciones comprobadas; solo se ven los códigos 2, 3, 4, 7, 8, 9 |
 | Modo `rec+105` | VERIFICADO CON RESERVA | 0 Manual / 1 Semi-automático; el rótulo L2/AUTO1-3 es interfaz |
 | Bandera `rec+661` | VERIFICADO CON RESERVA | cambia en t002, pero también en otros menús |
-| Flechas `rec+147+8c` | **VERIFICADO** | orden de los 8 bytes confirmado en los índices 0, 2, 3, 4 y 6. FV7: el minimapa dibuja la **copia de pantalla `c2`** (`rec+981+8c`), no este bloque; el puente lee c2 y escribe las dos |
+| Flechas `rec+145+9c` | **VERIFICADO** | orden de los 8 bytes confirmado en los índices 0, 2, 3, 4 y 6. FV7: el minimapa dibuja la **copia de pantalla `c2`** (`rec+979+9c`), no este bloque; el puente lee c2 y escribe las dos |
 | Actitud defensiva `rec+243+c` | VERIFICADO CON RESERVA | 0 Alto, 1 Normal, 2 Bajo; dos capturas con el valor anterior |
 | Editar posición `rec+112/122+c` | **VERIFICADO** | 2→3 (profundidad) y 63→61 (lateral) al confirmar |
 | Config. marcaje `rec+254/265+c` | VERIFICADO CON RESERVA | 0..3 (Marcaje / zonas / hombre normal / agresivo) y rival 10; en `m02` el tipo es 3 y en `m04`, 2. El rival se conserva al volver a zonas |
@@ -681,7 +682,7 @@ comprueba byte a byte cada fila. Resultado con la serie entregada (125 capturas:
 | TL corto `rec+109` | **VERIFICADO (índice)** | 8→7 |
 | Penal `rec+110` | **VERIFICADO (índice)** | 10→9; con Bade por Madsen quedó en 11 y la pantalla lo muestra como lanzador de penales |
 | `rec+104 = 1` | **VERIFICADO** | 1 en las 125 capturas, 0 en el save |
-| Config. rápida | **VERIFICADO** | solo escribe `113..122`, `147..242`, `243..253`, `278..282` y `145` |
+| Config. rápida | **VERIFICADO** | solo escribe `113..122`, `145..242`, `243..253`, `278..282` y `144` |
 | Alineación auto. | **VERIFICADO** | solo el orden |
 | Tabla de códigos | **VERIFICADO** | coherente con `labels/sheet.png` |
 | Alineación → Cambio | VERIFICADO CON RESERVA | la vista previa escribe solo el espejo; la variante escribe prof/lat/pos y reinicia flechas y actitudes |
@@ -706,7 +707,7 @@ Guaraní, quedan sin verificar si no se puede leer el save).
 El registro en memoria y el del option file son el mismo objeto:
 
 - **p000** (antes de tocar nada): el orden `4..35` (en FKC), `112..143`,
-  `147..275`, `276..282` y los bloques A y B son **idénticos** al save de su
+  `145..275`, `276..282` y los bloques A y B son **idénticos** al save de su
   club. Solo difieren el código del club (a `FF FF FF`), el tramo `36..99` (el
   save lo guarda a 0 y la memoria tiene los 32 ids del plantel), `rec+104`
   (0 → 1) y `rec+626..627`.
@@ -838,7 +839,7 @@ El script que hace el recorrido y regenera el JSON desde el progreso es
 ### Actitud y flechas al aplicar una variante
 
 Elegir una variante no solo escribe profundidad, lateral y código de posición:
-también deja **vacías las flechas de ataque** (`rec+147..234`, los 11 grupos de
+también deja **vacías las flechas de ataque** (`rec+145..242`, los 11 grupos de
 8 bits) y **reescribe la actitud defensiva** (`rec+243..253`) de los titulares
 según su posición (VARACT, 24-11-2026).
 
@@ -890,15 +891,15 @@ Sin dato: `SD` (códigos 31..35) y `LIB` (4 y 5) no aparecen en ninguna de las
 100 variantes, así que no hay lectura. Por vecindad, SD debería salir Bajo como
 DC, pero no está comprobado (`varact.sinDato`).
 
-Flechas: las 100 variantes dejan `rec+147..234` a 0. Como el recorrido es de
+Flechas: las 100 variantes dejan `rec+145..242` a 0. Como el recorrido es de
 solo lectura no se pudieron dejar flechas puestas antes de cada variante, así
 que aquí se comprueba que **quedan vacías**; que el juego las borre lo verificó
 el coordinador aplicando una variante sobre flechas ya marcadas. Es coherente
 con la fila «Alineación → Cambio» de [Lo que reescribe cada
-menú](#lo-que-reescribe-cada-menú), que le atribuye el reinicio de `147..242`.
+menú](#lo-que-reescribe-cada-menú), que le atribuye el reinicio de `145..242`.
 
 Arquero: `rec+243` vale 1 (Normal) en las 100 lecturas. Esa misma fila dice que
-la variante escribe `244..253` (casillas 1..10), así que lo probable es que el
+la variante escribe `243..253` (casillas 1..10), así que lo probable es que el
 portero conserve su actitud y que ese 1 venga de antes; estas lecturas no
 distinguen si la variante también lo escribe.
 

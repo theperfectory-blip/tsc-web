@@ -51,9 +51,11 @@ ORIGENES_POR_DEFECTO = ("http://localhost:3000,http://localhost:3001,"
 BASE_BIN_POR_DEFECTO = "0x3940000"
 LADOS = ("local", "visitante", "ambos")
 
-# Orden de los 8 bytes de flechas de ataque del registro (mapa: ← ↖ ↑ ↗ → ↘ ↓ ↙).
-NOMBRES_FLECHAS = ("izq", "arriba-izq", "arriba", "arriba-dcha",
-                   "dcha", "abajo-dcha", "abajo", "abajo-izq")
+# Orden de los 8 bytes útiles de flechas de ataque del registro (FV20F: bloques
+# de 9, el 9.º no se lee). Nombres en la orientación de la cancha de la web:
+# 0 abajo (atrás), 2 izq (lado bajo), 4 arriba (adelante), 6 dcha (lado alto).
+NOMBRES_FLECHAS = ("abajo", "abajo-izq", "izq", "arriba-izq",
+                   "arriba", "arriba-dcha", "dcha", "abajo-dcha")
 
 
 # ------------------------------------------------------------------ contrato

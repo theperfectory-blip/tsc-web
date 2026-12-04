@@ -69,9 +69,8 @@ que copian los 171 bytes de golpe):
 | 0..10 | 11 | profundidad[11] | `rec+112..122` |
 | 11..20 | 10 | lateral[10] (casillas 1..10) | `rec+123..132` |
 | 21..31 | 11 | códigos de posición[11] | `rec+133..143` |
-| 32..34 | 3 | sin identificar | `rec+144..146` |
-| 35..122 | 88 | flechas de ataque[11][8] | `rec+147..234` |
-| 123..130 | 8 | sin identificar | `rec+235..242` |
+| 32 | 1 | sin identificar | `rec+144` |
+| 33..130 | 98 | flechas de ataque: 11 bloques de 9 (8 bytes ?tiles) | `rec+145..242` |
 | 131..141 | 11 | actitud defensiva[11] | `rec+243..253` |
 | 142..152 | 11 | tipo de marcaje[11] | `rec+254..264` |
 | 153..163 | 11 | casilla del rival marcado[11] | `rec+265..275` |
@@ -99,14 +98,14 @@ aislados) que no se interpretaron. Todos los offsets son relativos a `c2`:
 | 38..48 | 11 | códigos de posición[11] | `rec+133..143` (pero se adelanta: ver abajo) |
 | 49..59 | 11 | tipo de marcaje[11] | `rec+254..264` |
 | 60..70 | 11 | casilla del rival marcado[11] (255 = ninguno) | `rec+265..275` |
-| 74..161 | 88 | flechas de ataque[11][8] | `rec+147..234` |
+| 72..169 | 98 | flechas de ataque: 11 bloques de 9 (8 bytes ?tiles) | `rec+145..242` |
 | 170..180 | 11 | actitud defensiva[11] | `rec+243..253` |
 
 > **FV7:** esta copia es la que dibuja el minimapa de la pantalla de
 > alineación. `pes5_vivo.leer_equipo` lee sus flechas en
 > `campos.flechasAtaquePantalla` (el puente las devuelve en `slots[i].flechas`)
-> y `campo`/`variante` escriben `rec+981` junto con el registro. El bloque
-> principal (`rec+147`) puede llevar otras flechas aunque la pantalla muestre
+> y `campo`/`variante` escriben `rec+979` junto con el registro. El bloque
+> principal (`rec+145`) puede llevar otras flechas aunque la pantalla muestre
 > las de `c2`.
 
 Evidencia de las equivalencias (capturas con valores distintos en cada campo):
@@ -165,9 +164,8 @@ cada acción.
 | 104..114 | 11 | tipo de marcaje[11] | bloque + 142 |
 | 115..125 | 11 | casilla del rival marcado[11] | bloque + 153 |
 | 126..136 | 11 | rampa `0,1,2,…,10` (en todas las capturas de `serie/`; a cero en los volcados de menú `g0/g1/g2`) | — |
-| 140..227 | 88 | flechas de ataque[11][8] | bloque + 35 |
-| 228..235 | 8 | ceros | — |
-| 236 | 1 | `0xFF` (en un estado transitorio de config individual, `i002`, tomó 3) | — |
+| 138..235 | 98 | flechas de ataque: 11 bloques de 9 (8 bytes útiles) | bloque + 33 |
+| 236 | 1 | byte +8 del último bloque (`0xFF`; en un estado transitorio de config individual, `i002`, tomó 3) | — |
 | 237..247 | 11 | actitud defensiva[11] | bloque + 131 |
 
 Prueba del selector y del origen de los datos:

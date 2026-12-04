@@ -8405,10 +8405,10 @@
   "excepciones": []
  },
  "varact": {
-  "fuente": "Segundo recorrido del menu Alineacion -> Cambio (mismo partido en pausa): cada variante aplicada con x/down y lectura de prof/lat/pos (rec+112..143), flechas (rec+147..234) y actitud defensiva (rec+243..253). No se escribio memoria.",
+  "fuente": "Segundo recorrido del menu Alineacion -> Cambio (mismo partido en pausa): cada variante aplicada con x/down y lectura de prof/lat/pos (rec+112..143), flechas (rec+145..242) y actitud defensiva (rec+243..253). No se escribio memoria.",
   "fecha": "2026-11-24",
   "registro": {
-   "flechas": "rec+147..234 (11 grupos de 8 bits)",
+   "flechas": "rec+145..242 (11 bloques de 9; 8 bytes utiles)",
    "actitud": "rec+243..253 (0 Alto, 1 Normal, 2 Bajo)"
   },
   "variantesLeidas": 100,
