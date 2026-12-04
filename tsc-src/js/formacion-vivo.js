@@ -367,6 +367,9 @@ let _consultando = false;
 let _oyentes = false;
 let _arrastre = null;
 let _pedidoFocus = null;
+let _propios = null;       // promesa de carga del plantel propio (FV21)
+let _propiosTeam = null;   // teamId con el que se cargaron los registros propios
+let _propiosListo = false; // ya se intentó cargar (aunque el plantel venga vacío)
 
 /* ---------- ayudas ---------- */
 function util(){ return (window.MEJORAS_EDITOR && window.MEJORAS_EDITOR.vivo) || null; }
@@ -403,17 +406,47 @@ function idDeCasilla(m, casilla){
   const idx = (m && m.orden) ? m.orden[casilla] : null;
   return (m && m.ids && idx != null && m.ids[idx] != null) ? num(m.ids[idx]) : null;
 }
-function jugadoresPropiosDe(m){
-  if (!m || !D.registrosPropios || !D.registrosPropios.size) return 0;
+function jugadoresPropiosEn(m, registros){
+  if (!m || !registros || !registros.size) return 0;
   let n = 0;
   for (let i = 0; i < 11; i++){
     const id = idDeCasilla(m, i);
-    if (id != null && D.registrosPropios.has(id)) n++;
+    if (id != null && registros.has(id)) n++;
   }
   return n;
 }
+function jugadoresPropiosDe(m){
+  return jugadoresPropiosEn(m, D.registrosPropios);
+}
+function esMiEquipoEn(m, registros){
+  return jugadoresPropiosEn(m, registros) >= 5;
+}
 function esMiEquipo(m){
-  return jugadoresPropiosDe(m) >= 5;
+  return esMiEquipoEn(m, D.registrosPropios);
+}
+/* FV21: estado del botón «Formación» de Mejoras. Abre en vivo solo con el
+   partido cargado; el presidente además necesita que uno de los dos lados sea
+   su equipo (no basta `D.mio`: `asignarLados` cae en el lado con más jugadores
+   suyos aunque el partido no sea suyo). Sin partido, juego cerrado, sin puente
+   o partido ajeno → no conectado y sin equipos (no se marcan condiciones).
+   El admin edita cualquier partido cargado. Función pura: la prueban los tests
+   de tools con un D de mentira. */
+function estadoBotonDe(d, admin, presidente){
+  const equipos = (d && d.equipos) || {};
+  const lados = Object.keys(equipos);
+  const conectado = !!(d && d.conexion === 'ok' && d.mio && d.st
+    && d.st.partidoCargado !== false && lados.length
+    && (admin || (presidente && lados.some(function(l){ return esMiEquipoEn(equipos[l], d.registrosPropios); }))));
+  return {
+    conectado: conectado,
+    equipos: conectado ? lados.map(function(l){
+      const eq = equipos[l] || {};
+      return {
+        ids: Array.isArray(eq.ids) ? eq.ids.slice() : [],
+        condiciones: Array.isArray(eq.cond) ? eq.cond.slice() : null,
+      };
+    }) : [],
+  };
 }
 /* El admin edita los dos lados. El presidente, solo el lado que coincide con
    su plantel publicado; cualquier otro caso queda en solo lectura. */
@@ -747,11 +780,54 @@ async function cargarNombres(){
   D.plantillasPublicadas = Array.from(plantillas.values());
   D.equiposTsc = equiposTsc;
   D.registrosPropios = propios;
+  _propiosTeam = teamId;
+  _propiosListo = true;
   const propio = equipoDeAjustes();
   D.equipoPropio = propio && propio.name ? String(propio.name) : '';
   if (Object.keys(D.equipos || {}).length) asignarLados();
 }
 function nombresCargaVigente(seq){ return D.abierto && seq === D.nombresSeq; }
+/* FV21: el botón de Mejoras se evalúa antes de abrir el panel, cuando
+   cargarNombres() todavía no corrió (y no puede: exige D.abierto). Para saber
+   si el partido es del presidente se piden solo los registros de su plantel:
+   los que el editor ya tiene en memoria y, si falta, el documento publicado
+   de su equipo. Se cachea por teamId para no repetirlo en cada sondeo. */
+function cargarRegistrosPropios(){
+  const auth = (typeof AUTH !== 'undefined' && AUTH) ? AUTH : null;
+  const teamId = auth && auth.teamId != null ? String(auth.teamId) : null;
+  if (!teamId) return Promise.resolve(D.registrosPropios);
+  if (_propiosTeam === teamId && _propiosListo) return Promise.resolve(D.registrosPropios);
+  if (_propios && _propiosTeam === teamId) return _propios;
+  const propios = new Set();
+  const u = util();
+  if (u && u.jugadores){
+    u.jugadores().forEach(function(raw){
+      const id = reg(raw && raw.id);
+      if (id != null) propios.add(id);
+    });
+  }
+  let fs = null;
+  try { fs = (window.firebase && typeof firebase.firestore === 'function') ? firebase.firestore() : null; }
+  catch(e){ fs = null; }
+  const pedido = (fs)
+    ? fs.collection('pes5_plantillas').doc(teamId).get().then(function(snap){
+        if (!snap.exists) return;
+        const data = snap.data() || {};
+        (data.jugadores || []).forEach(function(raw){
+          const id = reg(raw && raw.id);
+          if (id != null) propios.add(id);
+        });
+      }).catch(function(){})
+    : Promise.resolve();
+  _propiosTeam = teamId;
+  _propios = pedido.then(function(){
+    _propios = null;
+    _propiosListo = true;
+    if (propios.size) D.registrosPropios = propios;
+    return D.registrosPropios;
+  });
+  return _propios;
+}
 function jugadorDe(m, indice){
   if (!m || indice == null || indice < 0) return null;
   let r = (m.ids && indice < m.ids.length) ? m.ids[indice] : null;
@@ -1991,6 +2067,10 @@ async function consultar(forzar, soloEstado){
     _consultando = false;
   }
   D.fallos = respuesta ? 0 : D.fallos + 1;
+  // FV21: para encender el botón «en vivo» de Mejoras hay que saber si algún
+  // lado es el equipo del presidente. Ese dato (registrosPropios) lo carga el
+  // panel al abrirse, así que se pide acá también, una sola vez por equipo.
+  if (D.conexion === 'ok' && esPresidente() && !D.registrosPropios.size) await cargarRegistrosPropios();
   if (!soloEstado && D.conexion === 'ok' && releer){
     if (!D.order.length && !D.sent.length){
       try { await leer(); releyo = true; } catch(e){ D.error = (e && e.message) || D.error; }
@@ -2065,6 +2145,7 @@ function reiniciar(){
   D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
+  _propiosListo = false; _propiosTeam = null;
   D.nombresPropios = new Map(); D.nombresRival = new Map(); D.nombreRival = ''; D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set();
   D.modoAutoPrevio = null;
   D.order = []; D.sent = []; D.msg = null; D.salidos = []; D.aplicando = false; D.releerPendiente = false;
@@ -2104,6 +2185,7 @@ function cerrar(){
   D.menu = null; D.indSlot = null; D.pedidoAbierto = false;
   D.nombresSeq++; D.nombresPropios = new Map(); D.nombresRival = new Map();
   D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set(); D.modoAutoPrevio = null;
+  _propiosListo = false; _propiosTeam = null;
   D.nombrePropio = ''; D.equipoPropio = '';
   D.arrastrado = false; D.autoPausa = false;
 }
@@ -2660,17 +2742,12 @@ return {
   montar: montarPanel,
   desmontar: desmontarPanel,
   consultar: function(forzar){ return consultar(!!forzar); },
-  sondearEstado: function(){ return consultar(false, true); },
+  sondearEstado: function(){ return consultar(false); },
   condicionHTML: condIcono,
   marcaCondicionHTML: function(c, pos){ return condMini(c, pos); },
   etiquetaCondicion: etiquetaCondicion,
   estadoBoton: function(){
-    return {
-      conectado: D.conexion === 'ok' || D.conexion === 'sin-partido',
-      equipos: D.conexion === 'ok' ? Object.values(D.equipos).map(function(eq){
-        return { ids: Array.isArray(eq.ids) ? eq.ids.slice() : [], condiciones: Array.isArray(eq.cond) ? eq.cond.slice() : null };
-      }) : [],
-    };
+    return estadoBotonDe(D, esAdmin(), esPresidente());
   },
 };
 })();

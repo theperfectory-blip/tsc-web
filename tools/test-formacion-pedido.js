@@ -189,10 +189,14 @@ assert.match(source, /const etiquetaHTML = FC3_SECCIONES\.posicion\s*\?/,
   'FC4X: la capa de etiquetas de posición depende de Posición');
 assert.match(source, /FC3_SECCIONES\.posicion && zonaPos/,
   'FC4X: la zona resaltada de posición también se oculta al desactivar Posición');
-assert.match(vivoSource, /D\.conexion === 'ok' \|\| D\.conexion === 'sin-partido'/,
-  'FC4X: el estado en vivo incluye puente conectado sin partido cargado');
+assert.match(vivoSource, /function estadoBotonDe\(d, admin, presidente\)/,
+  'FV21: el botón de Mejoras calcula su estado con una función pura');
+assert.match(vivoSource, /estadoBoton: function\(\)\{\s*return estadoBotonDe\(D, esAdmin\(\), esPresidente\(\)\)/,
+  'FV21: estadoBoton delega en estadoBotonDe con el rol actual');
+assert.doesNotMatch(vivoSource, /D\.conexion === 'ok' \|\| D\.conexion === 'sin-partido'/,
+  'FV21: el juego abierto sin partido ya no enciende el botón «en vivo»');
 assert.match(source, /await window\.FORMACION_VIVO\.sondearEstado\(\)/,
-  'FC4X: el sondeo periódico consulta estado sin ejecutar una lectura del save');
+  'FC4X: el sondeo periódico pregunta el estado del puente');
 assert.match(vivoSource, /if \(!soloEstado && D\.conexion === 'ok' && releer\)/,
   'FC4X: la consulta de estado sola nunca dispara /leer');
 assert.match(source, /await window\.FORMACION_VIVO\.consultar\(true\)/,
@@ -209,4 +213,60 @@ assert.match(mejorasCss, /\.ep-root \.fc3-section summary::after/,
   'FC3 conserva un indicador visible en los details');
 assert.match(mejorasCss, /\.fc3-toolbar\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
   'FC3 organiza sus controles en dos columnas sin ancho mínimo en móvil');
-console.log('OK FC2: armarTacticaPedido');
+
+/* FV21: el botón «Formación» de Mejoras solo abre en vivo con un partido
+   cargado y, para el presidente, con su equipo en uno de los dos lados.
+   Se evalúa el código real de formacion-vivo.js (idDeCasilla + estadoBotonDe). */
+const fv21Inicio = vivoSource.indexOf('function idDeCasilla(');
+const fv21Fin = vivoSource.indexOf('/* El admin edita los dos lados.', fv21Inicio);
+assert.ok(fv21Inicio >= 0 && fv21Fin > fv21Inicio, 'FV21: se encuentra el cálculo del estado del botón');
+const estadoBotonDe = vm.runInNewContext(
+  vivoSource.slice(fv21Inicio, fv21Fin) + '; estadoBotonDe',
+  { D: {}, num: v => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; } }
+);
+const equipoVivo = ids => ({ ids, orden: ids.map((_, i) => i), slots: ids.map(id => ({ id })), cond: ids.map(() => 2) });
+const local = equipoVivo([1,2,3,4,5,6,7,8,9,10,11]);
+const visitante = equipoVivo([21,22,23,24,25,26,27,28,29,30,31]);
+const partido = (mioLado) => ({
+  conexion: 'ok', mio: mioLado === 'visitante' ? visitante : local,
+  st: { partidoCargado: true }, equipos: { local, visitante },
+});
+const propiosDe = (m) => new Set(m.ids);
+const ajeno = new Set([41,42,43,44,45,46,47,48,49,50,51]);
+
+let e = estadoBotonDe({ conexion: 'sin-partido', st: { partidoCargado: false }, equipos: {}, mio: null, registrosPropios: propiosDe(local) }, false, true);
+assert.equal(e.conectado, false, 'FV21: juego abierto sin partido cargado → no conectado');
+assert.equal(e.equipos.length, 0, 'FV21: sin partido no se mandan equipos (ni condiciones)');
+
+e = estadoBotonDe({ conexion: 'juego-cerrado', st: null, equipos: {}, mio: null, registrosPropios: propiosDe(local) }, false, true);
+assert.equal(e.conectado, false, 'FV21: juego cerrado → no conectado');
+
+const p = partido('local');
+e = estadoBotonDe({ ...p, registrosPropios: ajeno }, false, true);
+assert.equal(e.conectado, false, 'FV21: partido de otro equipo → el presidente no entra en vivo');
+assert.equal(e.equipos.length, 0, 'FV21: partido ajeno sin equipos');
+
+e = estadoBotonDe({ ...p, registrosPropios: new Set() }, false, true);
+assert.equal(e.conectado, false, 'FV21: registros del plantel todavía sin cargar → no conectado');
+
+e = estadoBotonDe({ ...p, registrosPropios: propiosDe(local) }, false, true);
+assert.equal(e.conectado, true, 'FV21: el equipo del presidente es el local → conectado');
+assert.equal(e.equipos.length, 2, 'FV21: conectado informa los dos lados');
+assert.equal(JSON.stringify(e.equipos[0].ids), JSON.stringify(local.ids), 'FV21: los ids salen del puente');
+assert.equal(JSON.stringify(e.equipos[0].condiciones), JSON.stringify(local.cond), 'FV21: las condiciones salen del puente');
+
+e = estadoBotonDe({ ...partido('visitante'), registrosPropios: propiosDe(visitante) }, false, true);
+assert.equal(e.conectado, true, 'FV21: el equipo del presidente es el visitante → conectado');
+
+const cuatro = new Set(local.ids.slice(0, 4));
+e = estadoBotonDe({ ...p, registrosPropios: cuatro }, false, true);
+assert.equal(e.conectado, false, 'FV21: menos de 5 titulares propios no acredita el equipo');
+
+e = estadoBotonDe({ ...p, registrosPropios: ajeno }, true, false);
+assert.equal(e.conectado, true, 'FV21: el admin abre en vivo cualquier partido cargado');
+
+e = estadoBotonDe({ ...p, registrosPropios: propiosDe(local) }, false, false);
+assert.equal(e.conectado, false, 'FV21: una cuenta sin rol de presidente ni admin no entra en vivo');
+
+console.log('OK FC2: armarTacticaPedido · FV21: estadoBoton');
+
