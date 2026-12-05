@@ -164,8 +164,46 @@ test('htmlPanel: marca la posición principal en cada mitad', () => {
   assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">CF'));
 });
 
-test('htmlPanel: altura, edad y pie del que sale a la izquierda y del que entra a la derecha', () => {
-  const html = panel(jugador({ height: 170, age: 21, foot: 'Izq.' }),
+/* FV24B: posiciones y casillas arriba, antes de las estadísticas. */
+test('htmlPanel: posiciones y casilla del cambio arriba, antes de las estadísticas', () => {
+  const sale = jugador({ name: 'Sale', positions: { CB: true }, primaryPos: 'CB' });
+  const entra = jugador({ name: 'Entra', positions: { CF: true }, primaryPos: 'CF' });
+  const html = panel(sale, entra, Object.assign({ casillas: { sale: 'Banca', entra: 'CT' } }, OP));
+  assert.ok(html.includes('mc-casillas'), 'falta la fila compacta de casillas');
+  assert.ok(html.indexOf('mc-casillas') < html.indexOf('Principales'), 'las posiciones van antes de las estadísticas');
+  assert.ok(html.includes('mc-casilla-out') && html.includes('mc-casilla-in'), 'las dos casillas a cada lado');
+  assert.ok(html.includes('>Banca<'), 'el que sale va a la banca');
+  assert.ok(html.includes('>CT<'), 'el que entra ocupa la casilla del titular');
+  assert.ok(html.includes('mc-pos mc-pos-def'), 'los chips usan el color de su línea (def)');
+  assert.ok(html.includes('mc-pos mc-pos-att'), 'los chips usan el color de su línea (att)');
+  assert.match(html, /mc-outpos[^>]*>Fuera de posición: Entra no juega de CT/,
+    'avisa cuando el que entra no tiene la posición de la casilla');
+});
+
+test('htmlPanel: sin aviso si el que entra cubre la casilla del titular', () => {
+  const sale = jugador({ name: 'Sale', positions: { CB: true }, primaryPos: 'CB' });
+  const entra = jugador({ name: 'Entra', positions: { CB: true, SB: true }, primaryPos: 'SB' });
+  const html = panel(sale, entra, Object.assign({ casillas: { sale: 'Banca', entra: 'CT' } }, OP));
+  assert.ok(html.includes('mc-casillas'));
+  assert.ok(!html.includes('Fuera de posición'), 'no avisa si tiene la posición');
+});
+
+test('htmlPanel: intercambio entre titulares con las dos casillas y sus avisos', () => {
+  const a = jugador({ name: 'A', positions: { CB: true }, primaryPos: 'CB' });
+  const b = jugador({ name: 'B', positions: { CF: true }, primaryPos: 'CF' });
+  const html = panel(a, b, Object.assign({ casillas: { sale: 'DC', entra: 'CT' } }, OP));
+  assert.ok(html.includes('>DC<') && html.includes('>CT<'), 'muestra la casilla que ocupa cada uno');
+  assert.match(html, /Fuera de posición: B no juega de CT/, 'B avisa al entrar a CT');
+  assert.match(html, /Fuera de posición: A no juega de DC/, 'A avisa al entrar a DC');
+  assert.ok(html.indexOf('mc-casillas') < html.indexOf('Principales'), 'sigue arriba de las estadísticas');
+});
+
+test('htmlPanel: sin casillas no dibuja la fila (compatibilidad con la Tool)', () => {
+  const html = panel(jugador({}), jugador({}), OP);
+  assert.ok(!html.includes('mc-casillas'), 'la fila es opcional');
+});
+
+test('htmlPanel: altura, edad y pie del que sale a la izquierda y del que entra a la derecha', () => {  const html = panel(jugador({ height: 170, age: 21, foot: 'Izq.' }),
     jugador({ height: 190, age: 30, foot: 'Der.' }), OP);
   assert.ok(html.includes('>Datos<'));
   assert.ok(html.indexOf('170 cm') < html.indexOf('190 cm'), 'altura del que sale a la izquierda');

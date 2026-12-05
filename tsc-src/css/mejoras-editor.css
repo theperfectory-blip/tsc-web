@@ -803,56 +803,6 @@ html.ep-lock body{overflow:hidden;}
 .ep-root.ep-pausado [data-onclick*="resetFormationDraft"],
 .ep-root.ep-pausado [data-onclick*="confirmFormation"]{opacity:.45;pointer-events:none;cursor:not-allowed;}
 
-/* FC3: tácticas del save reutilizan ciclo, selector, brújula y menús FV. */
-.ep-root .fc3-editor{width:100%;min-width:0;display:grid;gap:8px;margin:4px 0;padding:10px;border:1px solid var(--brd);border-radius:12px;background:var(--card);}
-.ep-root .fc3-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;}
-.ep-root .fc3-tab{min-height:44px;padding:8px 6px;border:1px solid var(--brd2);border-radius:10px;background:var(--card2);color:var(--txt2);
-  font:inherit;font-size:13px;font-weight:700;cursor:pointer;touch-action:manipulation;}
-.ep-root .fc3-tab.on{background:var(--gold-l);border-color:var(--gold-b);color:var(--gold-ink);}
-.ep-root .fc3-tab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;}
-.ep-root .fc3-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch;min-width:0}
-.ep-root .fc3-toolbar label,.ep-root .fc3-field{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;color:var(--txt2)}
-.ep-root .fc3-editor select.fv-sel{box-sizing:border-box;min-width:0;max-width:65%;min-height:44px;height:auto;padding:8px 10px;
-  border:1px solid var(--brd2);border-radius:12px;background:var(--card2);color:var(--txt);font:inherit;font-size:13px;}
-.ep-root .fc3-editor select.fv-sel option{background:var(--card);color:var(--txt);}
-.ep-root .fc3-editor select.fv-sel:hover{border-color:var(--gold-b);}
-.ep-root .fc3-editor select.fv-sel:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-color:var(--gold);}
-.ep-root .fc3-toolbar label{min-width:0;flex:initial}
-.ep-root .fc3-toolbar .fv-mi{box-sizing:border-box;width:100%;min-width:0;min-height:44px;height:auto;padding:8px 10px;
-  border:1px solid var(--brd2);border-radius:12px;background:var(--card3);color:var(--txt);font:inherit;font-size:13px;font-weight:700;
-  line-height:1.2;text-align:center;cursor:pointer;touch-action:manipulation;}
-.ep-root .fc3-toolbar .fv-mi:hover{border-color:var(--gold-b);}
-.ep-root .fc3-toolbar .fv-mi[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold);}
-.ep-root .fc3-toolbar .fv-mi:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;}
-.ep-root .fc3-section{min-width:0;padding:7px 10px 10px;border:1px solid var(--brd);border-radius:12px;background:var(--card2);}
-.ep-root .fc3-section summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;color:var(--txt);}
-.ep-root .fc3-section summary::-webkit-details-marker{display:none;}
-.ep-root .fc3-section summary::marker{content:"";}
-.ep-root .fc3-section summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;border-right:2px solid var(--gold-ink);
-  border-bottom:2px solid var(--gold-ink);transform:rotate(-45deg);transition:transform var(--dur-fast) ease;}
-.ep-root .fc3-section[open] summary{color:var(--gold-ink);}
-.ep-root .fc3-section[open] summary::after{transform:rotate(45deg);}
-.ep-root .fc3-section summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:6px;}
-.ep-root .fc3-arrows{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:6px;max-width:192px;margin:8px auto}
-.ep-root .fc3-arrows button{min-width:44px;min-height:44px;border:1px solid var(--brd);border-radius:12px;background:var(--card3);color:var(--txt);touch-action:manipulation}
-.ep-root .fc3-arrows button.on{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold)}
-.ep-root .fc3-arrows button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ep-root .fc3-section .fv-hint{font-size:12px;color:var(--muted)}
-.ep-root .fc3-condiciones h3{margin:0 0 8px;font-size:14px;color:var(--txt);}
-.ep-root .fc3-condiciones ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 12px;margin:0;padding:0;list-style:none;}
-.ep-root .fc3-condiciones li{display:flex;justify-content:space-between;gap:8px;min-width:0;padding:5px 0;border-bottom:1px solid var(--brd);font-size:12px;color:var(--txt2);}
-.ep-root .fc3-condiciones li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.ep-root .fc3-condiciones li b{flex:none;color:var(--gold-ink);font-weight:600;}
-.ep-root .fc3-editor .fv-compass{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));grid-template-rows:repeat(3,44px);gap:5px;
-  width:max-content;max-width:100%;margin:8px auto;}
-.ep-root .fc3-editor .fv-compass button,.ep-root .fc3-editor .fv-compass .fv-centro{min-width:44px;min-height:44px;border:1px solid var(--brd);
-  border-radius:12px;background:var(--card3);color:var(--txt);display:grid;place-items:center;}
-.ep-root .fc3-editor .fv-compass button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
-.ep-root .fc3-editor .fv-compass button.on{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold);}
-.ep-root .fc3-editor .fv-compass .fv-centro{max-width:70px;overflow:hidden;font-size:11px;text-align:center;}
-@media(min-width:900px){.ep-root .fc3-editor{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.ep-root .fc3-toolbar,.ep-root .fc3-section:first-of-type{grid-column:1/-1}.ep-root .fc3-toolbar{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:600px){.ep-root .fc3-editor{padding:8px}.ep-root .fc3-toolbar label{align-items:stretch;flex-direction:column;justify-content:center;gap:4px}.ep-root .fc3-toolbar .fv-sel{width:100%;max-width:100%}.ep-root .fc3-field{align-items:flex-start;flex-direction:column;gap:5px}.ep-root .fc3-field .fv-sel{max-width:100%;width:100%}}
-
 /* «En revisión»: la línea y el botón Ver en la misma fila (Jimbo) */
 .ep-root .ep-pend-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .ep-root .ep-pend-fila .ep-res-line{flex:1;min-width:0;}

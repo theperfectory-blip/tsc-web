@@ -371,6 +371,56 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // --- Pedidos en vivo de formación (FV23) ---
+    // El presidente arma el pedido desde la Formación en vivo y el admin lo
+    // aprueba desde la Tool PES5 (el juego se escribe por el puente, nunca
+    // desde Firestore). Un pedido pendiente por equipo: el cliente cancela el
+    // anterior al enviar. Vence a los 3 minutos (VENCE_MS en pedidos-vivo.js).
+    // Allowlist y tamaños acotados; el admin resuelve con estado, resueltoPor,
+    // resueltoEn y resultado. Nadie borra.
+    match /pedidos_vivo/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+
+      allow create: if signedIn() && meExists()
+                    && me().teamId != null
+                    && request.resource.data.keys().hasOnly([
+                         'uid', 'teamId', 'lado', 'ops', 'salieron', 'resumen', 'base',
+                         'creadoEn', 'venceEn', 'estado',
+                       ])
+                    && request.resource.data.uid == request.auth.uid
+                    && string(me().teamId) == request.resource.data.teamId
+                    && request.resource.data.uid is string
+                    && request.resource.data.uid.size() <= 128
+                    && request.resource.data.teamId is string
+                    && request.resource.data.teamId.size() <= 64
+                    && request.resource.data.estado == 'pendiente'
+                    && request.resource.data.lado in ['local', 'visitante']
+                    && request.resource.data.ops is list
+                    && request.resource.data.ops.size() > 0
+                    && request.resource.data.ops.size() <= 400
+                    && request.resource.data.salieron is list
+                    && request.resource.data.salieron.size() <= 32
+                    && request.resource.data.resumen is list
+                    && request.resource.data.resumen.size() <= 60
+                    && request.resource.data.base is string
+                    && request.resource.data.base.size() <= 128
+                    && request.resource.data.venceEn is int
+                    // FV23B: el vencimiento se calcula con la hora del
+                    // servidor. `creadoEn` tiene que ser el serverTimestamp
+                    // de esta escritura (un valor del cliente se rechaza).
+                    && request.resource.data.creadoEn == request.time;
+
+      // El presidente cancela su propio pedido pendiente y nada más. El admin
+      // resuelve cualquiera (enviado, rechazado, vencido o error).
+      allow update: if isAdmin()
+                    || (signedIn()
+                        && resource.data.uid == request.auth.uid
+                        && resource.data.estado == 'pendiente'
+                        && request.resource.data.estado == 'cancelado'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoEn']));
+      allow delete: if false;
+    }
+
     // --- Bloqueo por equipo (un solo editor a la vez): lo toman el admin o el presidente de ese equipo ---
     match /pes5_bloqueos/{teamId} {
       allow read: if signedIn();

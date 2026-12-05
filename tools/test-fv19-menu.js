@@ -6,12 +6,15 @@ const css = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'css', 'formac
 let fallas = 0;
 function assert(cond, msg){ if (cond) console.log('OK   — ' + msg); else { console.log('FALLO — ' + msg); fallas++; } }
 
-// 1) Orden de los 6 menús (nombres del juego)
+// 1) Orden de los 5 menús (nombres del juego; FV24B quitó Config. individual)
 const bloque = src.match(/const MENUS = \[([\s\S]*?)\];/);
 const orden = bloque ? [...bloque[1].matchAll(/\['(\w+)',\s*'([^']+)'\]/g)].map(m => m[2]) : [];
-const esperado = ['Alineación', 'Ajustes equipo', 'Ajustes estrategia', 'Config. individual', 'Lanzador / Capitán', 'Config. rápida'];
-assert(orden.length === 6, 'MENUS tiene 6 entradas (hay ' + orden.length + ')');
-assert(JSON.stringify(orden) === JSON.stringify(esperado), 'orden: Alineación, equipo, estrategia, individual, lanzador, rápida');
+const esperado = ['Alineación', 'Ajustes equipo', 'Ajustes estrategia', 'Lanzador / Capitán', 'Config. rápida'];
+assert(orden.length === 5, 'MENUS tiene 5 entradas (hay ' + orden.length + ')');
+assert(JSON.stringify(orden) === JSON.stringify(esperado), 'orden: Alineación, equipo, estrategia, lanzador, rápida');
+assert(!/individual/.test(bloque ? bloque[1] : ''), 'Config. individual ya no está en la fila de menús');
+assert(/function tocarTitular\(casilla\)[\s\S]{0,500}abrirIndividual\(casilla\)/.test(src),
+  'Config. individual se abre tocando el punto del jugador');
 
 // 2) «Esquema» ya no está en la barra de abajo
 assert(!/>Esquema</.test(src) && !/fvEsquema\(/.test(src), 'no queda el botón «Esquema» ni su handler');

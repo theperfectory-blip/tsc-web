@@ -180,9 +180,7 @@
 
   function brujulaFlechasHTML(direcciones, centro, handler, vertical) {
     const activas = new Set(direcciones || []);
-    const accion = handler === 'fc3Flecha'
-      ? 'data-onclick="fc3Flecha(this)"'
-      : 'data-onclick="fvFlecha(this)"';
+    const accion = 'data-onclick="fvFlecha(this)"';
     // `centro` lo pasan escHtml/esc desde cada vista; no se duplica el escape aquí.
     const flechaPorDireccion = new Map(BRUJULA_FLECHAS.filter(Boolean).map(d => [d[0], d]));
     const visual = new Map();

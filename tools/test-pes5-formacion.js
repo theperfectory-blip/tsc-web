@@ -595,7 +595,7 @@ let bufferCompleto;
   } else {
     console.log('SKIP FV20F - no esta docs/reportes/FV20/rapida-raw.json: no se comprueban las 700 medidas');
   }
-  assert(vivo.includes("if (clave === 'mark' && D.indSlot === 0) return;") && vivo.includes('if (D.indSlot !== 0){'), 'FV14 · el arquero no recibe marcaje');
+  assert(vivo.includes("if (clave === 'mark' && D.indSlot === 0) return;") && vivo.includes('if (!esDefecto() && D.indSlot !== 0){'), 'FV14 · el arquero no recibe marcaje');
   assert(vivo.includes("if (!(k >= 1 && k <= 3)) return;") && vivo.includes('BOTONES_AUTO.map') && !vivo.includes("nombre: 'estrategiaBoton', valor: codigo, indice: 0"), 'FV14X · la interfaz solo expone Auto 1–3 y nunca ofrece L2');
   assert(vivo.includes("const ops = [{ op: 'campo', nombre: 'modoEstrategia', valor: 1, bloque: 'cabecera' }];") && vivo.includes("it.modoAuto = true") && vivo.includes('D.modoAutoPrevio = null;'), 'FV14XX · cada cambio Auto envía modo=1 y conserva el modo previo hasta deshacer o aplicar');
   assert(vivo.includes('fv-pedido-dialog') && vivo.includes('fvPedidoCerrar()') && !vivo.includes('confirm('), 'FV14 · pedido con diálogo propio y sin confirm nativo');

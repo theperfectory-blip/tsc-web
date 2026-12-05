@@ -1,14 +1,12 @@
 /* ============================================================
-   FORMACIÓN EN VIVO (FV2) — estilos de la pestaña «En vivo».
+   FORMACIÓN (FV24) — un solo componente para la formación por defecto y la
+   formación en vivo.
 
-   La cancha, la lista de banca/reservas, la ficha de comparación y los botones
-   son los del editor (css/mejoras-editor.css y css/mejoras-cambio.css): acá van
-   solo las piezas propias del panel (conexión, capas, pedido, esquema).
-   Todo cuelga de .fv-root para no pisar nada del editor ni del panel.
-
-   Colores: los del juego para el estado y las actitudes (no cambian con el
-   tema); los de texto y superficies son las variables del proyecto, con su
-   versión de modo claro donde hace falta.
+   La cancha, el plantel, los menús del juego, la cola y la ficha son los mismos
+   en las dos fuentes. La pantalla es fija: en PC la cancha y la cola a la
+   izquierda y el panel de menús a la derecha; en el teléfono la cancha y la
+   línea de la cola arriba y el panel ocupa el resto del alto (100dvh) y es lo
+   único que se desplaza por dentro.
    ============================================================ */
 
 .fv-root.fv-inline{display:block;}
@@ -22,7 +20,8 @@
   background:#C6433F;box-shadow:0 0 0 2px rgba(198,67,63,.22);}
 
 /* ---------- ventana ---------- */
-.fv-root .fv-velo{padding:16px;}.fv-root .fv-modal{position:relative;display:flex;flex-direction:column;width:100%;max-width:1120px;max-height:90vh;
+.fv-root .fv-velo{padding:16px;}.fv-root .fv-modal{position:relative;display:flex;flex-direction:column;width:100%;max-width:1180px;
+  height:min(92vh,960px);max-height:92vh;
   background:var(--card);border:1px solid var(--brd2);border-radius:var(--rl);overflow:hidden;
   box-shadow:0 24px 70px rgba(0,0,0,.5);}
 .fv-root .fv-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--brd);}
@@ -37,8 +36,8 @@
   background:none;border:0;border-radius:50%;color:var(--txt2);cursor:pointer;}
 .fv-root .fv-cerrar:hover,.fv-root .fv-cerrar:focus-visible{color:var(--txt);outline:none;}
 .fv-root .fv-cerrar .icn{width:20px;height:20px;}
-.fv-root .fv-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 16px;
-  display:flex;flex-direction:column;gap:12px;}
+.fv-root .fv-body{flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:contain;padding:12px 16px;
+  display:flex;flex-direction:column;gap:10px;}
 .fv-root .fv-foot{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
   border-top:1px solid var(--brd);background:var(--card);}
 .fv-root .fv-foot-sp{flex:1 1 auto;}
@@ -47,6 +46,35 @@
   text-transform:uppercase;color:var(--txt3);}
 .fv-root .fv-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:12px;align-items:start;}
 .fv-root .fv-col{display:flex;flex-direction:column;gap:12px;min-width:0;}
+
+/* ---------- FV24: pantalla fija (cancha siempre visible) ----------
+   PC: cancha + cola a la izquierda, panel de menús a la derecha. La página no
+   se desplaza al navegar menús: solo el contenido del panel lo hace por dentro.
+   Teléfono: cancha y línea de cola arriba, panel debajo con el resto del alto. */
+.fv-root .fv-work{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);
+  gap:12px;align-items:stretch;}
+.fv-root .fv-pitchcol{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow:hidden;}
+.fv-root .fv-pitchcol .fv-card-cancha{flex:1 1 auto;min-height:0;overflow:hidden;justify-content:flex-start;}
+.fv-root .fv-pitchcol .fv-cancha{display:flex;flex-direction:column;justify-content:center;min-height:0;}
+.fv-root .fv-panelcol{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;}
+.fv-root .fv-menu-card{flex:1 1 auto;min-height:0;overflow:hidden;padding:10px;}
+.fv-root .fv-panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
+.fv-root .fv-menu-card .fv-panel-scroll{margin-top:8px;}
+.fv-root .fv-ruta{display:flex;align-items:center;gap:8px;min-height:40px;padding-bottom:2px;border-bottom:1px solid var(--brd);}
+.fv-root .fv-ruta-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Barlow Condensed',sans-serif;
+  font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--txt2);}
+.fv-root .fv-ruta-txt i{font-style:normal;color:var(--txt3);padding:0 2px;}
+.fv-root .fv-volver{display:inline-flex;align-items:center;gap:2px;flex:none;min-height:44px;padding:0 10px 0 6px;border-radius:9px;
+  border:1px solid var(--brd2);background:var(--card3);color:var(--txt);cursor:pointer;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.04em;}
+.fv-root .fv-volver svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-volver:hover,.fv-root .fv-volver:focus-visible{border-color:var(--gold-b);outline:2px solid var(--gold-b);outline-offset:1px;}
+.fv-root .fv-queuewrap{flex:none;min-width:0;}
+.fv-root .fv-queuebar{display:none;}
+.fv-root .fv-prevcapa{position:absolute;inset:0;z-index:6;pointer-events:none;}
+.fv-root .fv-prev-prof{position:absolute;width:3.4%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
+  border:2px dashed #FFD45A;background:rgba(255,212,90,.18);box-shadow:0 0 0 2px rgba(0,0,0,.45);}
+.fv-root .fv-prev-op{filter:drop-shadow(0 0 4px rgba(255,212,90,.95));}
 
 /* ---------- piezas comunes ---------- */
 .fv-root .fv-card{background:var(--card2);border:1px solid var(--brd);border-radius:14px;padding:12px;
@@ -97,7 +125,7 @@
 .fv-root .fv-nota{flex:1 1 220px;min-width:0;font-size:11.5px;color:var(--txt3);}
 
 /* ---------- botón de engranaje y panel de conexión (solo admin) ---------- */
-.fv-root .fv-gear{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 10px;border-radius:999px;
+.fv-root .fv-gear{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:999px;
   border:1px solid var(--brd2);background:var(--card3);color:var(--txt2);cursor:pointer;
   font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;}
 .fv-root .fv-gear:hover,.fv-root .fv-gear:focus-visible,.fv-root .fv-gear[aria-expanded="true"]{color:var(--txt);
@@ -163,7 +191,7 @@
 .fv-root .fv-cancha{padding:5% 6% 2%;min-width:0;}
 .fv-root .fv-cancha.vert{padding:6px 6% 0;}
 .fv-root .fv-capas{display:flex;flex-wrap:wrap;gap:4px;}
-.fv-root .fv-capas button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--brd);background:var(--card3);
+.fv-root .fv-capas button{min-height:44px;padding:4px 12px;border-radius:999px;border:1px solid var(--brd);background:var(--card3);
   color:var(--txt2);cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
   letter-spacing:.05em;text-transform:uppercase;}
 .fv-root .fv-capas button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold,#0C0F14);}
@@ -292,7 +320,7 @@
   box-shadow:0 18px 60px rgba(0,0,0,.6),0 0 0 2px var(--gold-b);}
 .fv-root .fv-ficha-pop .fv-ficha{margin:0;background:transparent;border:0;padding:0;border-radius:0;}
 .fv-root .fv-ficha-pop .fv-ficha-simple{margin:0;}
-.fv-root .fv-ficha-cerrar{position:absolute;top:10px;right:10px;z-index:1;display:grid;place-items:center;width:36px;height:36px;
+.fv-root .fv-ficha-cerrar{position:absolute;top:10px;right:10px;z-index:1;display:grid;place-items:center;width:44px;height:44px;
   padding:0;border:1px solid var(--brd2);border-radius:50%;background:var(--card3);
   color:var(--txt2);cursor:pointer;}
 .fv-root .fv-ficha-cerrar:hover,.fv-root .fv-ficha-cerrar:focus-visible{color:var(--txt);border-color:var(--gold-b);outline:none;}
@@ -304,14 +332,46 @@
   background:var(--card3);border:1px solid var(--gold-b);font-size:12.5px;color:var(--txt);}
 .fv-root .fv-swapbar span{flex:1 1 180px;min-width:0;}
 
+/* ---------- FV24B: intercambiar (solo dos titulares) ---------- */
+.fv-root .fv-intercambio{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;
+  border-radius:10px;background:var(--card3);border:1px solid var(--gold);color:var(--txt);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.02em;}
+.fv-root .fv-intercambio span{flex:1 1 200px;min-width:0;}
+.fv-root .fv-intercambio .ep-btn{flex:none;}
+.fv-root .fv-menu-libre{justify-content:center;align-items:center;text-align:center;}
+.fv-root .fv-panelcol-libre{justify-content:flex-start;}
+.fv-root .fv-ind-acts{display:flex;gap:8px;flex-wrap:wrap;}
+.fv-root .fv-ind-ficha{margin-top:4px;padding-top:8px;border-top:1px solid var(--brd);}
+
+/* ---------- FV24B: cambios restantes junto a la cancha ---------- */
+.fv-root .fv-cambios{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  padding:3px 9px;border-radius:999px;border:1px solid var(--brd2);background:var(--card3);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.05em;
+  color:var(--txt2);}
+.fv-root .fv-cambios.libre{color:var(--fv-ok);border-color:currentColor;}
+.fv-root .fv-cambios.sin{color:var(--fv-live);border-color:currentColor;font-weight:700;}
+.fv-root .fv-cambios-linea{display:flex;flex-wrap:wrap;gap:6px;}
+
+/* ---------- FV24B: copiar alineación a A/B (solo fuente defecto) ---------- */
+.fv-root .fv-copiar{display:flex;flex-direction:column;gap:6px;padding-top:4px;
+  border-top:1px solid var(--brd);}
+.fv-root .fv-copiar .fv-acts{justify-content:flex-start;}
+.fv-root .fv-copias{display:flex;flex-wrap:wrap;gap:6px;}
+.fv-root .fv-copias .fv-chip{gap:4px;}
+.fv-root .fv-copias .fv-x{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;
+  border:0;background:transparent;color:inherit;cursor:pointer;}
+.fv-root .fv-copias .fv-x svg{width:12px;height:12px;}
+.fv-root .fv-confirm{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;
+  background:var(--card3);border:1px solid var(--gold-b);}
+
 /* ---------- menú del juego ---------- */
-.fv-root .fv-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
-/* Los menús son impares: el último ocupa la fila entera y no queda un hueco. */
-.fv-root .fv-menu>.fv-mi:last-child:nth-child(odd){grid-column:1/-1;}
-.fv-root .fv-mi{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;min-height:44px;
-  padding:8px 12px;border-radius:10px;border:1px solid var(--brd);background:var(--card3);color:var(--txt);
-  cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13.5px;}
+.fv-root .fv-menu-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none;}
+/* Los menús son cinco: dos filas (3 + 2), sin huecos. */
+.fv-root .fv-mi{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;min-height:44px;
+  padding:7px 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card3);color:var(--txt);
+  cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;line-height:1.1;}
 .fv-root .fv-mi:hover{border-color:var(--gold-b);}
+.fv-root .fv-mi:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 .fv-root .fv-mi.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-b);}
 .fv-root .fv-mi small{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;}
 .fv-root .fv-sub{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
@@ -320,7 +380,7 @@
   font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;color:var(--txt);}
 .fv-root .fv-linea>span:first-child{min-width:0;}
 .fv-root .fv-ciclo{display:inline-flex;align-items:center;gap:4px;}
-.fv-root .fv-ciclo button{width:34px;height:34px;border-radius:8px;border:1px solid var(--brd2);background:var(--card2);
+.fv-root .fv-ciclo button{width:44px;height:44px;border-radius:8px;border:1px solid var(--brd2);background:var(--card2);
   color:var(--txt);cursor:pointer;display:grid;place-items:center;padding:0;}
 .fv-root .fv-ciclo button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round;}
@@ -380,7 +440,7 @@
 .fv-root .fv-pedido-dialog header span{color:var(--txt2);font-size:13px;}
 .fv-root .fv-pedido-dialog h4{margin:4px 0;color:var(--txt2);font-family:'Barlow Condensed',sans-serif;font-size:14px;}
 .fv-root .fv-pedido-dialog footer{justify-content:flex-end;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--brd);}
-.fv-root .fv-pedido-cerrar{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--brd);border-radius:50%;
+.fv-root .fv-pedido-cerrar{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--brd);border-radius:50%;
   background:transparent;color:var(--txt2);cursor:pointer;}
 .fv-root .fv-pedido-cerrar .icn{width:18px;height:18px;}
 .fv-root .fv-tabla-wrap{overflow-x:auto;}
@@ -411,17 +471,40 @@
   text-transform:uppercase;color:var(--txt3);padding:2px 2px 0;}
 .fv-root .fv-ol-compacta li{min-height:30px;padding:2px 4px 2px 9px;border-radius:8px;font-size:12.5px;gap:6px;}
 .fv-root .fv-ol-compacta li span{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.fv-root .fv-ol-compacta li .fv-x{min-height:26px;padding:2px 8px;font-size:11.5px;}
+.fv-root .fv-ol-compacta li .fv-x{min-height:44px;padding:2px 8px;font-size:11.5px;}
 /* FV22: aviso de Config. rápida junto al menú. */
 .fv-root .fv-aviso-rapida{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:10px;
   background:rgba(180,121,27,.12);border:1px solid var(--fv-wait);color:var(--txt);font-size:12.5px;line-height:1.4;}
 .fv-root .fv-aviso-rapida svg{flex:none;width:18px;height:18px;stroke:var(--fv-wait);fill:none;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-rapida-msg{margin-top:2px;}
-.fv-root .fv-x{flex:none;min-height:34px;padding:4px 10px;border-radius:8px;border:1px solid var(--brd2);
+.fv-root .fv-x{flex:none;min-height:44px;padding:4px 10px;border-radius:8px;border:1px solid var(--brd2);
   background:transparent;color:var(--txt2);cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;
   font-size:12.5px;}
 .fv-root .fv-x:hover{color:var(--txt);border-color:var(--gold-b);}
+.fv-root .fv-x[disabled]{opacity:.5;cursor:default;}
+
+/* FV23B · estado del pedido propio en la línea de la cola. */
+.fv-root .fv-pedido-estado{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;min-height:32px;
+  padding:4px 10px;border-radius:999px;border:1px solid var(--brd);background:var(--card3);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.03em;color:var(--txt2);}
+.fv-root .fv-pedido-estado.ok{border-color:var(--fv-ok);color:var(--fv-ok);}
+.fv-root .fv-pedido-estado.wait{border-color:var(--fv-wait);color:var(--fv-wait);}
+.fv-root .fv-pedido-estado.bad{border-color:rgba(198,67,63,.55);color:#E0807C;}
+.fv-root .fv-pedido-estado b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;line-height:1;color:inherit;}
+.fv-root .fv-pedido-estado .fv-x{min-height:32px;padding:2px 8px;font-size:11.5px;}
+/* FV23B · aviso del admin con los pedidos pendientes (arriba del panel). */
+.fv-root .fv-pedidos-admin{border-color:var(--gold-b);}
+.fv-root .fv-pedidos-admin h3{display:flex;align-items:center;gap:8px;}
+.fv-root .fv-pedido-admin{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;
+  border:1px solid var(--brd);background:var(--card3);}
+.fv-root .fv-pedido-admin.vencido{opacity:.75;border-style:dashed;}
+.fv-root .fv-pedido-admin-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;color:var(--txt);}
+.fv-root .fv-pedido-admin-cab b{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:var(--gold-ink);}
+.fv-root .fv-pedido-admin .fv-pedido-resta{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;color:var(--fv-wait);}
+.fv-root .fv-pedidos-cambios{margin-top:2px;}
+.fv-root .fv-pedidos-cambios li{min-height:26px;font-size:12px;}
 
 /* ---------- Alineación dentro del menú (FV19) ---------- */
 .fv-root .fv-esq-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;}
@@ -439,8 +522,29 @@
 @media (max-width: 1100px){
   .fv-root .fv-grid{grid-template-columns:1fr;}
 }
+@media (max-width: 899.98px){
+  .fv-root .fv-work{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);}
+  .fv-root .fv-pitchcol{overflow:visible;max-height:58%;}
+  .fv-root .fv-pitchcol .fv-card-cancha{flex:none;}
+  .fv-root .fv-menu-card{flex:1 1 auto;}
+  .fv-root .fv-foot{display:none;}
+  .fv-root .fv-capas{gap:3px;}
+  .fv-root .fv-capas button{min-height:44px;padding:3px 8px;font-size:10.5px;}
+  .fv-root .fv-crest{font-size:11px;gap:6px;}
+  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:48px;min-height:48px;}
+  .fv-root .fv-info-slot:has(.fv-info-vacio){display:none;}
+  .fv-root .fv-info-vacio{font-size:11.5px;}
+  .fv-root .fv-pedido{display:none;}
+  .fv-root .fv-queuebar{display:flex;align-items:center;gap:8px;padding:4px 2px 0;flex-wrap:wrap;}
+  .fv-root .fv-queuebar .fv-cambios{flex:1 1 100%;justify-content:center;}
+  .fv-root .fv-queue-open{flex:1 1 auto;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;
+    border:1px solid var(--brd);border-radius:10px;background:var(--card3);color:var(--txt);cursor:pointer;
+    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13.5px;letter-spacing:.03em;}
+  .fv-root .fv-queue-open b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:21px;line-height:1;color:var(--gold-ink);}
+  .fv-root .fv-queue-send{flex:none;min-height:44px;}
+}
 @media (max-width: 600px){
-  .fv-root .fv-menu{grid-template-columns:1fr;}
+  .fv-root .fv-menu-bar{grid-template-columns:repeat(2,minmax(0,1fr));}
   .fv-root .fv-plantel{gap:6px;}
   .fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:24px 22px minmax(0,1fr) 32px auto;gap:5px;padding:3px 7px 3px 5px;}
   .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:22px;height:22px;}
@@ -465,7 +569,12 @@
   }
   .fv-root .fv-hd{padding:10px 12px;}
   .fv-root .fv-hd-t h2{font-size:18px;white-space:normal;}
-  .fv-root .fv-body{padding:10px 12px;}
+  .fv-root .fv-body{padding:8px 10px;}
+  .fv-root .fv-conexion,.fv-root .fv-estado{display:none;}
+  .fv-root .fv-body:not(.fv-body-vacio)>.fv-aviso-equipo{margin:0;}
+  .fv-root .fv-pitchcol{gap:6px;}
+  .fv-root .fv-pitchcol .fv-card-cancha{padding:8px 8px 4px;}
+  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:48px;min-height:48px;}
   .fv-root .fv-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
 }
 @media (max-width: 359.98px){

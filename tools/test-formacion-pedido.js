@@ -6,7 +6,7 @@ const PES5_PLANTILLA = require('../tsc-src/js/pes5-plantilla.js');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'mejoras-page.js'), 'utf8');
 const inicio = source.indexOf('function armarTacticaPedido(');
-const fin = source.indexOf('function _formationKey()', inicio);
+const fin = source.indexOf('/* Lateral del save:', inicio);
 assert.ok(inicio >= 0 && fin > inicio, 'se encuentra la función pura FC2');
 const armar = vm.runInNewContext(`${source.slice(inicio, fin)}; armarTacticaPedido`, { PES5_PLANTILLA });
 
@@ -18,7 +18,7 @@ const publicada = {
   formacionCompleta: { bloques: { principal: bloque(), a: bloque(), b: bloque() }, estrategia: { botones: [0,1,2,3], modo: 0 },
     lanzadores: { cornerIzq: 11, cornerDer: 12, tlLargo: 13, tlCorto: 14, penal: 15, capitan: 16 } },
   // El orden del array no coincide con el slot: slot es el índice 0..31 de plantilla.
-  jugadores: [{ id: 'r22', slot: 2 }, { id: 'r20', slot: 0 }, { id: 'r21', slot: 1 }],
+  jugadores: [{ id: 'r22', slot: 2 }, { id: 'r20', slot: 0 }, { id: 'r21', slot: 1 }, { id: 'r25', slot: 5 }],
 };
 const editada = JSON.parse(JSON.stringify(publicada.formacionCompleta));
 editada.bloques.a.slots[1].flechas[2] = 1;
@@ -61,44 +61,101 @@ assert.equal(extra.lanzadores.capitan, 13, 'resuelve el registro después de tit
 assert.throws(() => aExtra({ lanzadores: { capitan: 999 } }, roster, titulares, []), e => e.codigo === 'lanzador', 'falla con código claro si el registro ya no está en el plantel');
 
 const borradorTactico = { draft: [{ id: 'r20' }, { id: 'r21' }] };
-const jugadoresTacticos = { r20: { name: 'Titular inicial' }, r21: { name: 'Reserva' } };
-const fc3Nombre = vm.runInNewContext(
-  `${source.slice(source.indexOf('function _fc3NombreEnCasilla('), source.indexOf('function _fc3SlotConfig('))}; _fc3NombreEnCasilla`,
-  { FORM: borradorTactico, PLAYER_BY_ID: jugadoresTacticos }
-);
-assert.equal(fc3Nombre(1), 'Reserva', 'FC3: el nombre se lee del jugador actual en el borrador');
-const fc3SlotConfig = vm.runInNewContext(
-  `${source.slice(source.indexOf('function _fc3SlotConfig('), source.indexOf('function _fc3Render('))}; _fc3SlotConfig`
-);
-const slotsTacticos = [{ slot: 1, flechas: [0, 1] }, { slot: 0, flechas: [1, 0] }];
-const tacticaCasillaCero = fc3SlotConfig({ slots: slotsTacticos }, 0);
-assert.equal(tacticaCasillaCero, slotsTacticos[1], 'FC3 resuelve la táctica por número de casilla');
-assert.deepEqual(Array.from(tacticaCasillaCero.flechas), [1, 0], 'la táctica permanece en esa casilla');
-borradorTactico.draft[1].id = 'r22';
-jugadoresTacticos.r22 = { name: 'Fichaje' };
-assert.equal(fc3Nombre(1), 'Fichaje', 'FC3 actualiza el nombre mostrado cuando cambia el titular de la casilla');
-assert.deepEqual(Array.from(fc3SlotConfig({ slots: slotsTacticos }, 0).flechas), [1, 0],
-  'el cambio de titular no mueve las flechas que pertenecen a esa casilla');
 const fuenteJugadorPlantilla = source.slice(source.indexOf('function jugadorDesdePlantillaReal('), source.indexOf('/* Carga la plantilla real'));
 assert.match(fuenteJugadorPlantilla, /slot:\s*raw\.slot/, 'PLAYERS[].slot viene del índice de plantilla publicado');
-assert.match(source, /function fc3Role\(elemento\)[\s\S]{0,180}Number\(elemento\.value\)/,
-  'FC3 guarda slot de plantilla numérico, estable aunque cambie la alineación');
-assert.match(source, /Number\(jugador\.slot\)\s*===\s*Number\(valor\)/,
-  'FC3 resuelve al mismo jugador por slot aunque el arreglo visible cambie de orden');
-const recuperaTactica = vm.runInNewContext(
-  `${source.slice(source.indexOf('function _fc3Recuperar('), source.indexOf('function _fc3NombreEnCasilla('))}; _fc3Recuperar`,
-  {
-    FORM_TACTICA_KEY: () => 'tactica',
-    localStorage: { getItem: () => JSON.stringify({ bloques: {}, lanzadores: { capitan: 1 } }) },
+
+/* FV24: las operaciones de la cola del componente único se vuelcan sobre la
+   táctica publicada con las mismas reglas que usaba _fc3 (profundidad,
+   flechas, actitud, ajustes, estrategia y lanzadores). */
+const inicioOps = source.indexOf('function aplicarOpsTactica(');
+const finOps = source.indexOf('/* FV24: vuelca el 11', inicioOps);
+assert.ok(inicioOps >= 0 && finOps > inicioOps, 'FV24: se encuentra aplicarOpsTactica');
+const aplicarOps = vm.runInNewContext(`${source.slice(inicioOps, finOps)}; aplicarOpsTactica`);
+const baseOps = publicada.formacionCompleta;
+const idsOps = new Array(32).fill(null);
+idsOps[2] = 20; idsOps[5] = 21;
+const salidaOps = {
+  ids: idsOps,
+  items: [{ ops: [
+    { op: 'campo', nombre: 'profundidad', casilla: 1, valor: 26 },
+    { op: 'campo', nombre: 'flechasAtaque', casilla: 0, indice: 2, valor: 1 },
+    { op: 'campo', nombre: 'actitudDefensiva', casilla: 1, valor: 2 },
+    { op: 'campo', nombre: 'nivelAtaqueDefensa', valor: 3 },
+    { op: 'campo', nombre: 'estrategiaBoton', indice: 2, valor: 7, bloque: 'cabecera' },
+    { op: 'campo', nombre: 'cornerIzquierdo', valor: 5, bloque: 'cabecera' },
+  ] }],
+};
+const tacOps = aplicarOps(baseOps, salidaOps);
+assert.equal(tacOps.bloques.principal.slots[1].prof, 26, 'FV24: Config. rápida escribe la profundidad de la casilla');
+assert.equal(tacOps.bloques.principal.slots[0].flechas[2], 1, 'FV24: las flechas se escriben en su byte');
+assert.equal(tacOps.bloques.principal.slots[1].actitudDef, 2, 'FV24: la actitud defensiva se escribe en su casilla');
+assert.equal(tacOps.bloques.principal.nivel, 3, 'FV24: los ajustes de equipo se escriben en el bloque');
+assert.equal(tacOps.estrategia.botones[2], 7, 'FV24: la estrategia automática escribe su botón');
+assert.equal(tacOps.lanzadores.cornerIzq, 5, 'FV24: el lanzador guarda el slot de plantilla como la táctica de _fc3');
+assert.equal(armar(publicada, tacOps).lanzadores.cornerIzq, 25, 'FV24: el pedido convierte el slot del lanzador al registro');
+assert.equal(baseOps.bloques.principal.slots[1].prof, 10, 'FV24: no muta la formación publicada');
+
+/* FV24B: la táctica individual queda en la CASILLA, no en el jugador: cambiar
+   el titular de la casilla no mueve sus flechas, actitud ni profundidad. */
+const itemsCasilla = [{ ops: [{ op: 'campo', nombre: 'actitudDefensiva', casilla: 1, valor: 2 },
+  { op: 'campo', nombre: 'flechasAtaque', casilla: 1, indice: 2, valor: 1 }] }];
+const titularA = Array.from({ length: 11 }, (_, i) => ({ slot: i, jugador: 20 + i }));
+const titularB = titularA.map(s => Object.assign({}, s));
+[titularB[1].jugador, titularB[8].jugador] = [titularB[8].jugador, titularB[1].jugador];
+const tacticaA = aplicarOps(baseOps, { slots: titularA, items: itemsCasilla });
+const tacticaB = aplicarOps(baseOps, { slots: titularB, items: itemsCasilla });
+assert.equal(tacticaA.bloques.principal.slots[1].actitudDef, 2, 'FV24B: la actitud se guarda en la casilla');
+assert.equal(tacticaB.bloques.principal.slots[1].actitudDef, 2, 'FV24B: sigue en la casilla al cambiar el titular');
+assert.equal(tacticaB.bloques.principal.slots[1].flechas[2], 1, 'FV24B: las flechas siguen en la casilla al cambiar el titular');
+
+/* FV24B: los lanzadores se guardan como slot de plantel numérico. */
+const tacticaSlot = aplicarOps(baseOps, { items: [{ ops: [
+  { op: 'campo', nombre: 'cornerDerecho', valor: '5', bloque: 'cabecera' },
+] }] });
+assert.strictEqual(typeof tacticaSlot.lanzadores.cornerDer, 'number', 'FV24B: el lanzador guarda un número, no el id de arreglo');
+assert.equal(tacticaSlot.lanzadores.cornerDer, 5, 'FV24B: el lanzador guarda el slot numérico');
+assert.equal(armar(publicada, tacticaSlot).lanzadores.cornerDer, 25,
+  'FV24B: el pedido convierte ese slot al registro del jugador');
+
+/* FV24B: borrador local de la táctica con migración índice → slot. */
+const inicioRecuperar = source.indexOf('function recuperarTacticaLocal(');
+const finRecuperar = source.indexOf('function copiarBloquesTactica(', inicioRecuperar);
+assert.ok(inicioRecuperar >= 0 && finRecuperar > inicioRecuperar, 'FV24B · se encuentra recuperarTacticaLocal');
+function recuperador(guardada){
+  const ctx = {
     PLAYERS: [{ id: 'r20', slot: 0 }, { id: 'r22', slot: 3 }],
-  }
-);
-const migrada = recuperaTactica({ bloques: {} });
-assert.equal(migrada.lanzadores.capitan, 3, 'FC3 migra el índice de arreglo antiguo al slot real de plantilla');
-assert.equal(migrada.fc3Version, 2, 'FC3 marca el borrador migrado para no convertirlo dos veces');
-assert.match(source, /window\.fc3Rapida = fc3Rapida;/, 'FV20F: Config. rápida expone su handler en window');
-assert.match(source, /if \(FC3_MENU === 'rapida'\) return/, 'FV20F: Config. rápida abre su panel en la formación por defecto');
-assert.doesNotMatch(source, /Disponible pronto/, 'FV20F: la formación por defecto ya no deja Config. rápida deshabilitada');
+    FORMATO_TACTICA: 2,
+    claveTacticaLocal: () => 'tactica',
+    localStorage: { getItem: (k) => (k === 'tactica' && guardada ? JSON.stringify(guardada) : null) },
+  };
+  return vm.runInNewContext(source.slice(inicioRecuperar, finRecuperar) + '; recuperarTacticaLocal', ctx);
+}
+const baseTactica = { bloques: { principal: { slots: [] } }, lanzadores: { capitan: 16, penal: 15 } };
+const migrada = recuperador({ bloques: { principal: { slots: [] } }, lanzadores: { capitan: 1 } })(baseTactica);
+assert.equal(migrada.lanzadores.capitan, 3, 'FV24B: migra el índice del arreglo viejo al slot real de plantel');
+assert.equal(migrada.formatoTactica, 2, 'FV24B: marca el borrador migrado para no convertirlo dos veces');
+const yaMigrada = recuperador({ formatoTactica: 2, bloques: { principal: { slots: [] } }, lanzadores: { capitan: 2 } })(baseTactica);
+assert.equal(yaMigrada.lanzadores.capitan, 2, 'FV24B: un borrador del formato nuevo no se vuelve a convertir');
+const delModalViejo = recuperador({ fc3Version: 2, bloques: { principal: { slots: [] } }, lanzadores: { capitan: 3 } })(baseTactica);
+assert.equal(delModalViejo.lanzadores.capitan, 3, 'FV24B: el borrador del modal viejo (fc3Version 2) ya estaba migrado');
+const sinGuardado = recuperador(null)(baseTactica);
+assert.deepEqual(JSON.parse(JSON.stringify(sinGuardado)), baseTactica, 'FV24B: sin borrador local parte de la publicada');
+assert.notEqual(sinGuardado, baseTactica, 'FV24B: la publicada no se muta');
+
+/* FV24B: copiar la principal a los bloques A y B sin mutar la entrada. */
+const inicioCopiar = source.indexOf('function copiarBloquesTactica(');
+const finCopiar = source.indexOf('\nconst FLECHAS_TACTICA', inicioCopiar);
+const copiarBloques = vm.runInNewContext(source.slice(inicioCopiar, finCopiar) + '; copiarBloquesTactica', { PES5_PLANTILLA });
+const antesBloqueA = JSON.stringify(baseOps.bloques.a);
+const copiada = copiarBloques(baseOps, ['a']);
+assert.deepEqual(JSON.parse(JSON.stringify(copiada.bloques.a)), JSON.parse(JSON.stringify(baseOps.bloques.principal)),
+  'FV24B: el bloque A recibe la alineación principal');
+assert.notEqual(copiada.bloques.a, baseOps.bloques.principal, 'FV24B: la copia no comparte referencias');
+assert.equal(JSON.stringify(baseOps.bloques.a), antesBloqueA, 'FV24B: la formación publicada no se modifica');
+const copiadaAB = copiarBloques(baseOps, ['a', 'b']);
+assert.deepEqual(JSON.parse(JSON.stringify(copiadaAB.bloques.b)), JSON.parse(JSON.stringify(copiadaAB.bloques.principal)),
+  'FV24B: el bloque B también recibe la principal');
+
 
 const mapa = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'pes5', 'pes5-map.json'), 'utf8'));
 const tablaFlechas = mapa.formacionPredeterminada.bloques.campos_relativos.flechasAtaque;
@@ -146,21 +203,12 @@ const dobleDiagonal = ['izq', 'arriba-dcha'].map(direccion =>
 assert.equal((dobleDiagonal.match(/--fv-offset:1\.050/g) || []).length, 2,
   'FC4X: las dos flechas de una combinación doble diagonal comparten el origen centrado y salen del círculo');
 assert.match(source, /PES5_PLANTILLA\.etiquetaCampoTactica\(campo\)/,
-  'FC3 arma el resumen con las etiquetas compartidas con la Tool');
-assert.match(source, /function fc3Copiar\(destino\)[\s\S]{0,500}ep-confirm-wrap[\s\S]{0,900}fc3ConfirmarCopiar/,
-  'FC3 confirma la copia con un diálogo propio de la página');
-assert.match(source, /function fc3ConfirmarCopiar\(destino\)[\s\S]{0,180}PES5_PLANTILLA\.copiarBloque/,
-  'FC3 copia con la función compartida de PES5_PLANTILLA');
-assert.doesNotMatch(source.slice(source.indexOf('function fc3Copiar('), source.indexOf('function _formationKey(')), /\bconfirm\s*\(/,
-  'las acciones FC3 no usan confirm nativo');
-assert.match(source, /escHtml\(_fc3NombreEnCasilla\(FORM_TACTICA_SLOT\)/,
-  'el nombre de jugador en la brújula FC3 usa el escape único del proyecto');
+  'el resumen del pedido usa las etiquetas compartidas con la Tool');
 const vivoSource = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'formacion-vivo.js'), 'utf8');
 assert.match(vivoSource, /PES5_PLANTILLA\.flechaDefensaHTML\(s\.act, v\)/,
   'FC4: En vivo utiliza el mismo SVG y correspondencia de actitud que la formación predeterminada');
-assert.match(source, /PES5_PLANTILLA\.brujulaFlechasHTML\(/, 'FC3 usa la brújula visual compartida');
-assert.match(vivoSource, /PES5_PLANTILLA\.brujulaFlechasHTML\(/, 'Formación en vivo usa la misma brújula');
-assert.doesNotMatch(source, /['"]□['"]|['"]△['"]|['"]○['"]|['"]✕['"]/, 'FC3 usa nombres de texto para los botones');
+assert.match(vivoSource, /PES5_PLANTILLA\.brujulaFlechasHTML\(/, 'la vista única usa la brújula visual compartida');
+assert.doesNotMatch(source + vivoSource, /['"]□['"]|['"]△['"]|['"]○['"]|['"]✕['"]/, 'la vista única usa nombres de texto para los botones');
 assert.doesNotMatch(source + vivoSource, /\bPES5_EDITOR\b|\bshowConfirm\s*\(/,
   'Formación del presidente y En vivo no dependen de PES5_EDITOR ni de showConfirm de ui-utils');
 const htmlMejoras = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'mejoras.html'), 'utf8');
@@ -177,22 +225,12 @@ assert.match(vivoCss, /\.fv-arr\{position:absolute;left:0;top:0;[^}]*--fv-offset
   'FC4X: el SVG y su desplazamiento se definen una vez para la vista en vivo y la predeterminada');
 assert.doesNotMatch(mejorasCss, /\.fc3-pitch-arrow\s*\{/,
   'FC4X: el editor no duplica la geometría de flecha del vivo');
-assert.match(source, /<span class="fv-ov" style="left:50%;top:50%;">\$\{PES5_PLANTILLA\.flechaAtaqueHTML/,
-  'FC4X: las flechas predeterminadas parten del centro del punto, también si hay varias');
-assert.match(source, /FC3_SECCIONES\.ataque \? flechas\.map/,
-  'FC4X: la capa de flechas se activa solo con Ataque');
-assert.match(source, /const flechaDefensaHTML = FC3_SECCIONES\.defensa && tacticaSlot[\s\S]{0,180}PES5_PLANTILLA\.flechaDefensaHTML\(tacticaSlot\.actitudDef, PITCH_VERTICAL\)/,
-  'FC4: Defensa dibuja en cada titular la actitud de su casilla con el vector compartido');
-assert.match(source, /function fc3Select\(elemento\)[\s\S]*?if \(redibujarCancha\) renderFormationModal\(\)/,
-  'FC4: cambiar la actitud defensiva repinta la cancha inmediatamente');
-assert.match(source, /const etiquetaHTML = FC3_SECCIONES\.posicion\s*\?/,
-  'FC4X: la capa de etiquetas de posición depende de Posición');
-assert.match(source, /FC3_SECCIONES\.posicion && zonaPos/,
-  'FC4X: la zona resaltada de posición también se oculta al desactivar Posición');
 assert.match(vivoSource, /function estadoBotonDe\(d, admin, presidente\)/,
   'FV21: el botón de Mejoras calcula su estado con una función pura');
-assert.match(vivoSource, /estadoBoton: function\(\)\{\s*return estadoBotonDe\(D, esAdmin\(\), esPresidente\(\)\)/,
-  'FV21: estadoBoton delega en estadoBotonDe con el rol actual');
+assert.match(vivoSource, /estadoBoton: function\(\)\{\s*return estadoBotonAhora\(\);/,
+  'FV21/FV23B: estadoBoton delega en el estado del rol actual (vivo o defecto)');
+assert.match(vivoSource, /function estadoBotonAhora\(\)[\s\S]{0,400}estadoBotonDe\(D, esAdmin\(\), esPresidente\(\)\)/,
+  'FV21/FV23B: con la fuente vivo el estado sale de D y del rol actual');
 assert.doesNotMatch(vivoSource, /D\.conexion === 'ok' \|\| D\.conexion === 'sin-partido'/,
   'FV21: el juego abierto sin partido ya no enciende el botón «en vivo»');
 assert.match(source, /await window\.FORMACION_VIVO\.sondearEstado\(\)/,
@@ -201,18 +239,15 @@ assert.match(vivoSource, /if \(!soloEstado && D\.conexion === 'ok' && releer\)/,
   'FC4X: la consulta de estado sola nunca dispara /leer');
 assert.match(source, /await window\.FORMACION_VIVO\.consultar\(true\)/,
   'FC4X: al pulsar Estrategia se refresca una vez antes de abrir el panel vivo');
-assert.match(source, /if \(claveEstado === FC3_ESTADO_ESTRATEGIA\) return;[\s\S]{0,180}if \(FORM_ABIERTO\) _fc3Render\(\)/,
-  'FC4X: el formulario solo se reconstruye cuando cambia el estado o la condición');
-assert.match(mejorasCss, /\.ep-root \.fc3-editor select\.fv-sel\s*\{[^}]*min-height:\s*44px/s,
-  'FC3 da estilo local a sus selectores con altura táctil mínima');
-assert.match(mejorasCss, /\.ep-root \.fc3-toolbar \.fv-mi\s*\{[^}]*min-height:\s*44px/s,
-  'FC3 da estilo local a sus botones con altura táctil mínima');
-assert.match(mejorasCss, /\.ep-root \.ep-pitch-posrow\[hidden\]\s*\{\s*display:\s*none!important;/,
-  'FC4: la regla display:flex de la fila no puede anular hidden');
-assert.match(mejorasCss, /\.ep-root \.fc3-section summary::after/,
-  'FC3 conserva un indicador visible en los details');
-assert.match(mejorasCss, /\.fc3-toolbar\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
-  'FC3 organiza sus controles en dos columnas sin ancho mínimo en móvil');
+/* FV24: la pantalla fija y los controles táctiles del componente único. */
+assert.match(vivoCss, /\.fv-root \.fv-menu-bar\{[^}]*grid-template-columns:repeat\(3/, 'FV24: los seis menús en una fila fija');
+assert.match(vivoCss, /\.fv-root \.fv-mi\{[^}]*min-height:44px/s, 'FV24: menús de 44 px');
+assert.match(vivoCss, /\.fv-root \.fv-panel-scroll\{[^}]*overflow-y:auto/s, 'FV24: solo el panel se desplaza por dentro');
+assert.match(vivoCss, /\.fv-root \.fv-volver\{[^}]*min-height:44px/s, 'FV24: «Volver» de 44 px');
+assert.match(vivoCss, /\.fv-root \.fv-queuebar\{display:none;?\}/, 'FV24: la línea de cola es solo de celular');
+assert.match(vivoCss, /\.fv-root \.fv-queuebar\{display:flex/, 'FV24: la línea de cola aparece en el teléfono');
+assert.match(vivoSource, /data-fvprev=/, 'FV24: las opciones declaran su vista previa en la cancha');
+assert.match(vivoSource, /function refrescarCancha\(/, 'FV24: la vista previa repinta solo la cancha');
 
 /* FV21: el botón «Formación» de Mejoras solo abre en vivo con un partido
    cargado y, para el presidente, con su equipo en uno de los dos lados.

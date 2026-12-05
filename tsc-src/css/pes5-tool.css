@@ -30,6 +30,10 @@
 #page-pes5-admin .pt-tab:hover{color:var(--txt);}
 #page-pes5-admin .pt-tab.active{color:var(--gold);border-bottom-color:var(--gold);}
 #page-pes5-admin .pt-tab .icn{width:14px;height:14px;}
+/* FV23B: cantidad de pedidos en vivo pendientes sobre la pestaña */
+#page-pes5-admin .pt-tab-badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;
+  border-radius:999px;background:#C6433F;color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:11px;line-height:1;letter-spacing:0;}
 #page-pes5-admin .pt-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap;}
 #page-pes5-admin .pt-search{flex:1;min-width:180px;max-width:320px;padding:7px 10px;background:var(--card2);
   border:1px solid var(--brd);border-radius:var(--r);color:var(--txt);font-size:13px;}

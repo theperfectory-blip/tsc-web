@@ -103,6 +103,21 @@ const POSICIONES = [
   { k:'GK',  l:'Portero',                  linea:'gk'  },
 ];
 
+/* FV24B: qué posiciones del editor cubren cada casilla de la cancha (las
+   siglas que devuelve el puente). Si el jugador no tiene ninguna marcada, vale
+   su posición principal. Una casilla sin tabla (un código nuevo) no avisa. */
+const POSICIONES_CASILLA = {
+  PT: ['GK'],
+  CT: ['CB', 'CWP'],
+  LIB: ['CWP', 'CB'],
+  DI: ['SB', 'WB'], DD: ['SB', 'WB'],
+  CAR: ['SB', 'WB'], LAT: ['WB', 'SB'],
+  CCD: ['DMF', 'CMF'], CC: ['CMF', 'DMF'],
+  CIZ: ['SMF', 'AMF'], CDR: ['SMF', 'AMF'], MP: ['AMF', 'SMF', 'CMF'],
+  DLI: ['WB', 'SB', 'SMF'], DLD: ['WB', 'SB', 'SMF'],
+  EI: ['WG', 'SS'], ED: ['WG', 'SS'], SD: ['SS', 'CF'], DC: ['CF', 'SS'],
+};
+
 /* Habilidades especiales, en el orden de bits del juego (igual que
    ALL_ABILITIES en mejoras-page.js). Solo se muestran las que tiene. */
 const HABILIDADES = [
@@ -313,6 +328,47 @@ function _chipsHabilidades(jugador){
     .join('');
 }
 
+/* FV24B: ¿el jugador cubre la casilla (sigla del juego)? Sin datos de
+   posiciones no se avisa: el aviso es orientativo y no bloquea. */
+function _juegaDe(jugador, sigla){
+  if (!jugador || !sigla || sigla === 'Banca') return true;
+  const validas = POSICIONES_CASILLA[String(sigla).toUpperCase()];
+  if (!validas) return true;
+  const marcadas = jugador.positions || null;
+  if (marcadas && Object.keys(marcadas).some(k => marcadas[k])) {
+    return validas.some(k => !!marcadas[k]);
+  }
+  return !!jugador.primaryPos && validas.indexOf(jugador.primaryPos) >= 0;
+}
+
+/* Fila compacta de posiciones y casillas (FV24B): cada jugador con sus chips
+   (la principal marcada) y la casilla que va a ocupar. Los avisos de fuera de
+   posición quedan a la vista, sin bloquear el cambio. */
+function _casillas(sale, entra, casillas){
+  if (!casillas) return '';
+  const bloque = (jugador, clase, casilla, rol) => {
+    const sigla = casilla == null || casilla === '' ? 'Banca' : String(casilla);
+    return '<div class="mc-casilla mc-casilla-' + clase + '">'
+      + '<span class="mc-casilla-tag">' + escHtml(rol) + '</span>'
+      + '<span class="mc-casilla-slot">' + escHtml(sigla) + '</span>'
+      + '<ul class="mc-list mc-poslist">' + _chipsPosiciones(jugador) + '</ul>'
+      + '</div>';
+  };
+  const avisos = [];
+  if (!_juegaDe(entra, casillas.entra) && entra) {
+    avisos.push('Fuera de posición: ' + entra.name + ' no juega de ' + casillas.entra);
+  }
+  if (casillas.sale !== 'Banca' && !_juegaDe(sale, casillas.sale) && sale) {
+    avisos.push('Fuera de posición: ' + sale.name + ' no juega de ' + casillas.sale);
+  }
+  return '<div class="mc-casillas" aria-label="Posiciones y casillas del cambio">'
+    + bloque(sale, 'out', casillas.sale, 'Sale')
+    + '<span class="mc-casillas-arrow" aria-hidden="true">→</span>'
+    + bloque(entra, 'in', casillas.entra, 'Entra')
+    + '</div>'
+    + (avisos.length ? '<p class="mc-outpos" role="status">' + avisos.map(escHtml).join(' · ') + '</p>' : '');
+}
+
 /* Etiqueta de posición para el encabezado: usa la del editor si viene; si no,
    el nombre largo de la posición principal. */
 function _metaJugador(jugador){
@@ -501,6 +557,7 @@ function htmlPanel(sale, entra, opciones){
       + _lado(entra, 'in', 'ENTRA')
     + '</header>'
     + '<div class="mc-deltaline">' + htmlDelta(sale, entra) + '</div>'
+    + _casillas(sale, entra, op.casillas)
     + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')
     + _grupo('Secundarios', '<div class="mc-stats">' + secundarios + '</div>')
     + (filasDatos.length

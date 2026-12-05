@@ -493,6 +493,7 @@ function salir(){
   RECHAZO_ID = null;
   cerrarRetro();
   if (window.FORMACION_VIVO) window.FORMACION_VIVO.desmontar();
+  pararPedidosAdmin();
   window.removeEventListener('tsc:auth', _alCambiarAuth);
   if (OBSERVAR_STOP){ try { OBSERVAR_STOP(); } catch (e) {} OBSERVAR_STOP = null; }
   if (window.MEJORAS_EDITOR) MEJORAS_EDITOR.desmontar();
@@ -505,12 +506,14 @@ function render(){
   const app = document.getElementById('pt-app');
   if (!gate || !app) return;
   if (!AUTH.user){
+    pararPedidosAdmin();
     cerrarRetro();
     gate.innerHTML = `<div class="gate">${ICN.lock}<div>Inicia sesión como admin para usar la Tool PES5.</div></div>`;
     app.style.display = 'none';
     return;
   }
   if (AUTH.role !== 'admin'){
+    pararPedidosAdmin();
     cerrarRetro();
     gate.innerHTML = `<div class="gate">${ICN.lock}<div>Esta página es solo para el admin.</div></div>`;
     app.style.display = 'none';
@@ -518,6 +521,7 @@ function render(){
   }
   gate.innerHTML = '';
   app.style.display = '';
+  iniciarPedidosAdmin();
   cargarPausaTool();
   if (!_iniciado){
     _iniciado = true;
@@ -803,10 +807,41 @@ const TABS = [
   { id: 'reglas', label: 'Reglas', icon: ICN.wallet },
 ];
 function renderTabs(){
-  document.getElementById('pt-tabs-bar').innerHTML = tabsDelModo().map(t =>
-    `<button class="pt-tab${TAB===t.id?' active':''}" data-onclick="ptSwitchTab('${t.id}')">${t.icon}${escHtml(t.label)}</button>`
+  const bar = document.getElementById('pt-tabs-bar');
+  if (!bar) return;
+  bar.innerHTML = tabsDelModo().map(t =>
+    `<button class="pt-tab${TAB===t.id?' active':''}" data-onclick="ptSwitchTab('${t.id}')">${t.icon}${escHtml(t.label)}${(t.id === 'vivo' && PEDIDOS_PEND) ? `<span class="pt-tab-badge" aria-label="${PEDIDOS_PEND} pedido${PEDIDOS_PEND === 1 ? '' : 's'} pendiente${PEDIDOS_PEND === 1 ? '' : 's'}">${PEDIDOS_PEND}</span>` : ''}</button>`
   ).join('');
 }
+/* FV23B · pedidos en vivo: el admin ve la cantidad pendiente en la pestaña
+   «En vivo» y un toast cuando llega uno nuevo, aunque el panel esté cerrado.
+   La suscripción vive en pedidos-vivo.js (un solo listener para toda la app). */
+let PEDIDOS_PEND = 0;
+let PEDIDOS_STOP = null;
+function nombreEquipoPedido(teamId){
+  const eq = (Array.isArray(EQUIPOS_TSC) ? EQUIPOS_TSC : []).filter(t => t && String(t.id) === String(teamId))[0];
+  return (eq && eq.name) ? String(eq.name) : ('equipo #' + (teamId == null ? '—' : teamId));
+}
+function iniciarPedidosAdmin(){
+  if (PEDIDOS_STOP || !window.PEDIDOS_VIVO || typeof window.PEDIDOS_VIVO.suscribirPendientes !== 'function') return;
+  PEDIDOS_STOP = window.PEDIDOS_VIVO.suscribirPendientes((lista) => {
+    const antes = PEDIDOS_PEND;
+    const pedidos = Array.isArray(lista) ? lista : [];
+    PEDIDOS_PEND = pedidos.length;
+    if (PEDIDOS_PEND !== antes) renderTabs();
+    if (PEDIDOS_PEND > antes){
+      const ultimo = pedidos[pedidos.length - 1] || {};
+      showToast('Pedido en vivo de ' + nombreEquipoPedido(ultimo.teamId) + ': revisa la pestaña «En vivo».');
+    }
+  });
+}
+function pararPedidosAdmin(){
+  if (!PEDIDOS_STOP) return;
+  try { PEDIDOS_STOP(); } catch (e) { /* el listener ya se cerró */ }
+  PEDIDOS_STOP = null;
+  PEDIDOS_PEND = 0;
+}
+
 function switchTab(id){
   // una pestaña que no existe en este modo cae en la primera disponible
   const visibles = tabsDelModo();

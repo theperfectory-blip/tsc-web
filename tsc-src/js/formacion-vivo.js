@@ -1,27 +1,22 @@
 /* ============================================================
-   FORMACIÓN EN VIVO (FV2) — pestaña «En vivo» de la Formación.
+   FORMACIÓN (FV24) — un solo componente para las dos pantallas.
 
-   Igual que la Formación de hoy (misma cancha, mismas franjas, mismas reglas
-   de posición, misma lista de banca y reservas, misma ficha de comparación de
-   js/mejoras-cambio.js y mismos botones Cancelar / Restablecer), pero los
-   datos salen del juego, no del save: los lee el puente local
-   (tools/pes5/live-bridge.py, contrato en tareas/API_PUENTE.md) con
-   GET /estado y GET /leer, y lo que se arma se manda con POST /aplicar.
+   La misma UI (cancha, menús del juego, Config. rápida, Config. individual,
+   Lanzador/Capitán, Ajustes, plantel, cola y ficha) se usa con dos fuentes:
 
-   Se monta de dos formas:
-     - Mejoras del presidente (mejoras.html): botón «En vivo» del editor =
-       window.FORMACION_VIVO.abrir() (overlay en #fv-host).
-     - Tool PES5 (admin), pestaña «En vivo»:
-       window.FORMACION_VIVO.montar(contenedor), en línea.
-   window.FORMACION_VIVO.cerrar() / desmontar() para salir.
+     - fuente «vivo» (FV2): lee del puente local (/estado y /leer) y envía con
+       POST /aplicar. La Tool PES5 la monta en su pestaña «En vivo»
+       (window.FORMACION_VIVO.montar(contenedor)) y Mejoras la abre con el
+       botón «En vivo» (window.FORMACION_VIVO.abrir()).
+     - fuente «defecto»: lee la formación publicada del equipo
+       (FORMACION_PUBLICADA.formacionCompleta + pes5_plantillas/{teamId}) y al
+       confirmar arma el mismo pedido de formación de antes
+       (pedidos_pes5 + armarTacticaPedido + bancaSwaps), que la Tool aplica con
+       aplicarFormacionPedido. La abre abrirEstrategia()/openFormationModal().
 
-   Nada de esto escribe en Firestore ni en el save: solo habla con el puente y
-   pinta. La geometría de la cancha, el HTML del campo y las reglas de posición
-   vienen de window.MEJORAS_EDITOR.vivo (js/mejoras-page.js): acá no hay copias
-   de esa lógica.
-
-   Los handlers de data-on* se exponen como window.fv* (js/events.js solo llama
-   funciones globales).
+   La geometría de la cancha, el HTML del campo y las reglas de posición vienen
+   de window.MEJORAS_EDITOR.vivo (js/mejoras-page.js): acá no hay copias de esa
+   lógica. Los handlers de data-on* se exponen como window.fv*.
    ============================================================ */
 window.FORMACION_VIVO = (function(){
 'use strict';
@@ -101,15 +96,19 @@ const PPRINCIPAL_SIGLA = {
 };
 const PPRINCIPAL_LINEA = { GK: 'gk', CB: 'def', CWP: 'def', SB: 'def', WB: 'def', DMF: 'mid', CMF: 'mid', SMF: 'mid', AMF: 'mid', WG: 'att', SS: 'att', CF: 'att' };
 
-/* Menús del juego (el mismo árbol de la pantalla de alineación de PES5). */
+/* Menús del juego (el mismo árbol de la pantalla de alineación de PES5).
+   FV24B: «Config. individual» ya no es un menú de la fila: se abre tocando el
+   punto del jugador en la cancha o su fila del plantel. */
 const MENUS = [
   ['alineacion', 'Alineación'],
   ['equipo', 'Ajustes equipo'],
   ['estrategia', 'Ajustes estrategia'],
-  ['individual', 'Config. individual'],
   ['lanzador', 'Lanzador / Capitán'],
   ['rapida', 'Config. rápida'],
 ];
+/* FV24B: sustituciones del partido en vivo. El total se puede pisar con el
+   máximo que informe el puente (`maxCambios`). */
+const MAX_CAMBIOS = 3;
 /* FV20F: la regla general medida vive en js/pes5/pes5-rapida.json (100
    variantes x 7 opciones). Aquí solo se identifica la variante por su firma
    (11 siglas + 10 laterales) y se deriva el plan disperso que escribe lo que
@@ -392,6 +391,7 @@ const ICONO = {
   sinPartido: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
   cargando: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>',
   alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  swap: '<svg class="icn" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/></svg>',
 };
 
 /* ---------- estado del panel ---------- */
@@ -399,6 +399,7 @@ const D = {
   abierto: false,
   inline: false,
   host: null,
+  fuente: 'vivo',          // vivo | defecto
   url: URL_POR_DEFECTO,
   conexion: 'iniciando',   // iniciando | ok | juego-cerrado | sin-partido | sin-conexion
   error: null,
@@ -422,8 +423,19 @@ const D = {
   nombrePropio: '',
   capa: 'estado',
   sel: null, banca: null, ver: null, cmp: null,
-  menu: null, indSlot: null,
+  menu: null, indSlot: null, menuNivel: null,
+  prev: null,               // vista previa de una opción sobre la cancha
+  modoIntercambio: null,    // FV24B: { casilla } mientras se elige el otro titular
+  copias: [],               // FV24B: bloques A/B que se copiarán al confirmar (defecto)
+  copia: null,              // FV24B: copia esperando confirmación ('a' | 'b')
   pedidoAbierto: false,
+  pedido: null,             // FV23B: pedido propio enviado (presidente)
+  pedidosAdmin: [],         // FV23B: pedidos pendientes (admin)
+  pedidosListo: false,      // FV23B: ya llegó la primera lista de pendientes
+  pedidoVer: null,          // FV23B: pedido con «Ver cambios» abierto
+  pedidoAplicando: null,    // FV23B: id que se está aprobando
+  pedidoMsg: null,          // FV23B: resultado de aprobar/rechazar
+  lectura: null,            // FV23B: última lectura cruda del puente (firma base)
   modoAutoPrevio: null,
   esqSel: null, varSel: null, variantes: null,
   order: [], sent: [], msg: null,
@@ -441,6 +453,9 @@ let _pedidoFocus = null;
 let _propios = null;       // promesa de carga del plantel propio (FV21)
 let _propiosTeam = null;   // teamId con el que se cargaron los registros propios
 let _propiosListo = false; // ya se intentó cargar (aunque el plantel venga vacío)
+let _pedidosPropiosStop = null;   // FV23B: suscripción a los pedidos propios
+let _pedidosAdminStop = null;     // FV23B: suscripción a los pedidos pendientes
+let _pedidoTick = 0;              // FV23B: cuenta atrás del pedido pendiente
 
 /* ---------- ayudas ---------- */
 function util(){ return (window.MEJORAS_EDITOR && window.MEJORAS_EDITOR.vivo) || null; }
@@ -449,11 +464,14 @@ function escA(v){ return escAttr(v); }
 function num(v){ if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; }
 function reg(v){ const n = Number(String(v == null ? '' : v).replace(/^r/i, '')); return Number.isFinite(n) ? n : null; }
 function baseUrl(){ return String(D.url || URL_POR_DEFECTO).replace(/\/+$/, ''); }
-function enPartido(){ return !!(D.st && D.st.partidoEmpezado); }
+function esDefecto(){ return D.fuente === 'defecto'; }
+function enPartido(){ return !esDefecto() && !!(D.st && D.st.partidoEmpezado); }
 /* Con partido cargado se dibuja la cancha, la lista y el pedido. En los demás
    estados (sin puente, juego cerrado o juego abierto sin partido) no hay
-   alineación real: el panel muestra solo la tarjeta del estado. */
+   alineación real: el panel muestra solo la tarjeta del estado. Con la fuente
+   «defecto» el modelo viene de la formación publicada y siempre hay cancha. */
 function hayPartido(){
+  if (esDefecto()) return !!D.mio;
   return !!(D.conexion === 'ok' && D.st && D.st.partidoCargado !== false && D.mio);
 }
 /* «AUTH» es un `let` de nivel superior de js/auth.js: no es propiedad de
@@ -520,8 +538,11 @@ function estadoBotonDe(d, admin, presidente){
   };
 }
 /* El admin edita los dos lados. El presidente, solo el lado que coincide con
-   su plantel publicado; cualquier otro caso queda en solo lectura. */
+   su plantel publicado; cualquier otro caso queda en solo lectura. FV23B: con
+   un pedido pendiente la cola queda bloqueada (solo se puede cancelar). */
 function puedeEditar(){
+  if (esDefecto()) return !!D.mio;
+  if (bloqueadoPorPedido()) return false;
   if (!hayPartido()) return false;
   if (esAdmin()) return true;
   return esPresidente() && esMiEquipo(D.mio);
@@ -533,11 +554,14 @@ function puedeConfigurarConexion(){
 function olvidarEquipos(){
   D.equipos = {}; D.mio = null; D.rival = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null; D.menu = null;
-  D.esqSel = null; D.varSel = null; D.indSlot = null;
+  D.esqSel = null; D.varSel = null; D.indSlot = null; D.menuNivel = null; D.prev = null;
+  D.modoIntercambio = null; D.copia = null;
   D.nombresRival = new Map();
   D.nombrePropio = '';
+  D.lectura = null;
 }
 function puedeEscribir(){
+  if (esDefecto()) return true;
   const st = D.st || {};
   if (typeof st.puedeEscribir === 'boolean') return st.puedeEscribir;
   return !!st.alineacionAbierta;
@@ -719,6 +743,7 @@ function modeloDe(eq, lado){
     orden: orden,
     slots: slots,
     cambiosRestantes: num(eq.cambiosRestantes),
+    maxCambios: num(eq.maxCambios),
     cola: Array.isArray(eq.cola) ? eq.cola.slice(0, 7).map(function(q){ return { entra: num(q.entra), sale: num(q.sale) }; }) : [],
     cab: {
       botones: Array.isArray(cab.botones)
@@ -781,6 +806,150 @@ function flechasDeBytes(bytes){
   const out = [];
   for (let j = 0; j < bytes.length && j < FLECHAS.length; j++) if (num(bytes[j])) out.push(FLECHAS[j]);
   return out;
+}
+function bytesDeFlechas(dirs){
+  const activas = Array.isArray(dirs) ? dirs : [];
+  return FLECHAS.map(function(dir){ return activas.indexOf(dir) >= 0 ? 1 : 0; });
+}
+
+/* ---------- fuente «defecto» ----------
+   La formación por defecto sale de la formación publicada por la Tool
+   (FORMACION_PUBLICADA.formacionCompleta.bloques.principal) y del borrador que
+   abre Mejoras (FORM.draft + banca). Acá se arma el mismo modelo que devuelve
+   el puente para que cancha, menús, plantel, cola y ficha sean el mismo código.
+   Al confirmar, el modelo vuelve al borrador y a la táctica publicada; el
+   pedido lo arma js/mejoras-page.js con armarTacticaPedido y confirmFormation,
+   igual que antes. */
+function apiDefecto(){
+  const e = window.MEJORAS_EDITOR;
+  return (e && e.defecto) ? e.defecto : null;
+}
+function slotDefecto(bloque, casilla){
+  if (!bloque || !Array.isArray(bloque.slots)) return null;
+  return bloque.slots.find(function(s){ return Number(s && s.slot) === casilla; }) || null;
+}
+function modeloDefectoDe(datos){
+  if (!datos || !datos.tactica || !datos.tactica.bloques) return null;
+  const bloque = datos.tactica.bloques.principal;
+  if (!bloque || !Array.isArray(bloque.slots)) return null;
+  const players = Array.isArray(datos.players) ? datos.players : [];
+  const ids = new Array(32).fill(null);
+  const porRegistro = new Map();
+  players.forEach(function(p){
+    const slot = Number(p && p.slot);
+    const registro = reg(p && p.id);
+    if (registro == null || !Number.isInteger(slot) || slot < 0 || slot > 31) return;
+    ids[slot] = registro;
+    porRegistro.set(registro, slot);
+  });
+  const indiceDeId = function(id){ const r = reg(id); return r != null && porRegistro.has(r) ? porRegistro.get(r) : -1; };
+  const orden = [];
+  const push = function(i){ if (i != null && i >= 0 && i < 32 && orden.indexOf(i) < 0) orden.push(i); };
+  (Array.isArray(datos.draft) ? datos.draft : []).slice(0, 11).forEach(function(s){ push(indiceDeId(s && s.id)); });
+  (Array.isArray(datos.banca) ? datos.banca : []).forEach(function(id){ push(indiceDeId(id)); });
+  for (let i = 0; i < 32; i++) push(i);
+  while (orden.length < 32){ orden.push(orden.length); }
+  const slots = [];
+  for (let i = 0; i < 11; i++){
+    const ts = slotDefecto(bloque, i) || {};
+    const draftSlot = (Array.isArray(datos.draft) ? datos.draft[i] : null) || {};
+    const prof = Math.max(2, Math.min(47, Math.round(num(draftSlot.x) != null ? num(draftSlot.x) : (num(ts.prof) || 2))));
+    const lat = i === 0 ? null : Math.max(6, Math.min(99, Math.round(num(draftSlot.y) != null
+      ? latDeFila(num(draftSlot.y))
+      : (num(ts.lat) != null ? num(ts.lat) : 48))));
+    const pos = String(draftSlot.pos || ts.posNombre || CODIGO_SIGLA[ts.pos] || (i === 0 ? 'PT' : 'CC')).toUpperCase();
+    const s = {
+      casilla: i,
+      indice: orden[i],
+      id: ids[orden[i]],
+      prof: prof,
+      lat: lat,
+      pos: pos,
+      codigo: num(ts.pos),
+      flechas: flechasDeBytes(ts.flechas),
+      act: num(ts.actitudDef) == null ? 1 : Math.max(0, Math.min(2, num(ts.actitudDef))),
+      mark: 0,
+      rival: null,
+    };
+    s.x = s.prof;
+    s.y = (i === 0 || s.lat == null) ? 24 : filaLateral(s.lat);
+    slots.push(s);
+  }
+  const u = util();
+  const bandasVivas = (u && u.modoBandas) ? u.modoBandas(slots) : null;
+  slots.bandasBase = { izq: bandasVivas && bandasVivas.izq === 'dl' ? 'dl' : 'ci', der: bandasVivas && bandasVivas.der === 'dl' ? 'dl' : 'ci' };
+  slots.bandasVivas = { izq: slots.bandasBase.izq, der: slots.bandasBase.der };
+  const liberoBase = num(bloque.liberoSlot);
+  const aj = {
+    nivel: num(bloque.nivel) || 0,
+    sistema: num(bloque.sistemaDef) || 0,
+    linea: num(bloque.linea) || 0,
+    presion: num(bloque.presion) || 0,
+    offside: num(bloque.fueraJuego) || 0,
+    contra: num(bloque.contra) || 0,
+    libero: liberoBase == null || liberoBase === 255 ? 1 : liberoBase,
+    modo: num(datos.tactica.estrategia && datos.tactica.estrategia.modo) || 0,
+  };
+  const botones = datos.tactica.estrategia && Array.isArray(datos.tactica.estrategia.botones)
+    ? datos.tactica.estrategia.botones.slice(0, 4).map(function(v){ return num(v) || 0; })
+    : [0, 0, 0, 0];
+  while (botones.length < 4) botones.push(0);
+  const lanzadoresBase = (datos.tactica && datos.tactica.lanzadores) || {};
+  const aIndice = function(registro){
+    const r = num(registro);
+    if (r == null) return null;
+    return porRegistro.has(r) ? porRegistro.get(r) : null;
+  };
+  const lanzadores = {};
+  [['ckl', 'cornerIzq'], ['ckr', 'cornerDer'], ['tll', 'tlLargo'], ['tlc', 'tlCorto'], ['pk', 'penal'], ['cap', 'capitan']].forEach(function(par){
+    lanzadores[par[0]] = aIndice(lanzadoresBase[par[1]]);
+  });
+  const nombres = new Map();
+  players.forEach(function(p){
+    const r = reg(p && p.id);
+    if (r != null && p && String(p.name || '').trim()) nombres.set(r, jugadorPublicado(p));
+  });
+  return {
+    lado: 'local',
+    pes5ClubIdx: null,
+    ids: ids,
+    orden: orden,
+    slots: slots,
+    cambiosRestantes: null,
+    cola: [],
+    cab: { botones: botones, modo: aj.modo, lanzadores: lanzadores, capitan: lanzadores.cap },
+    aj: aj,
+    cond: null,
+    res: null,
+  };
+}
+function cargarModeloDefecto(){
+  const api = apiDefecto();
+  if (!api || typeof api.datos !== 'function') return false;
+  const datos = api.datos();
+  const modelo = modeloDefectoDe(datos);
+  if (!modelo) return false;
+  D.fuente = 'defecto';
+  D.conexion = 'defecto';
+  D.st = { partidoCargado: true, partidoEmpezado: false, alineacionAbierta: true, puedeEscribir: true };
+  D.firma = null;
+  D.error = null;
+  D.equipos = { local: modelo };
+  D.mio = modelo;
+  D.rival = null;
+  D.lado = 'local';
+  D.ladoMio = 'local';
+  D.nombrePropio = datos.equipo && datos.equipo.name ? String(datos.equipo.name) : '';
+  D.equipoPropio = D.nombrePropio;
+  D.nombresPropios = new Map();
+  (Array.isArray(datos.players) ? datos.players : []).forEach(function(p){
+    const r = reg(p && p.id);
+    if (r != null) D.nombresPropios.set(r, jugadorPublicado(p));
+  });
+  D.registrosPropios = new Set(D.nombresPropios.keys());
+  D.plantillasPublicadas = [];
+  D.equiposTsc = [];
+  return true;
 }
 
 /* ---------- nombres ----------
@@ -945,10 +1114,12 @@ function mismoValor(a, b){
   try { return JSON.stringify(a) === JSON.stringify(b); } catch(e){ return false; }
 }
 function pedir(txt, undo, ops, clave, valor, original){
+  if (bloqueadoPorPedido()) return;   // FV23B: solo se puede cancelar
+  if (D.pedido && D.pedido.estado !== 'pendiente'){ D.pedido = null; pararTickPedido(); }
   D.msg = null;
   D.autoPausa = false;
   const it = { txt: txt, undo: undo, ops: ops || [], clave: clave || null, valor: valor };
-  if (!clave){ D.order.push(it); return; }
+  if (!clave){ D.order.push(it); guardarBorradorDefecto(); return; }
   let k = -1;
   for (let i = 0; i < D.order.length; i++){
     if (D.order[i].clave === clave){ k = i; break; }
@@ -961,16 +1132,20 @@ function pedir(txt, undo, ops, clave, valor, original){
     if (mismoValor(valor, origen)){
       if (typeof prev.undo === 'function') prev.undo();
       D.order.splice(k, 1);
+      guardarBorradorDefecto();
       return;
     }
     D.order[k] = it;
+    guardarBorradorDefecto();
     return;
   }
   if (original !== undefined && mismoValor(valor, original)) return;
   it.valorOriginal = original;
   D.order.push(it);
+  guardarBorradorDefecto();
 }
 function deshacer(k){
+  if (bloqueadoPorPedido()) return;
   const it = D.order[k];
   if (!it) return;
   const posicion = String(it.clave || '').match(/^(preset-prof|mover):(\d+)$/);
@@ -1001,8 +1176,9 @@ function deshacer(k){
   }
   sincronizarModoAuto(D.mio);
   D.msg = null;
+  guardarBorradorDefecto();
   pintar();
-  if (!D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
+  if (!esDefecto() && !D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
 }
 /* FV10: familia de partida de la banda del jugador, solo cuando el juego ya no
    la declara (el panel pasó su DLI a otra posición). Se manda en la op para
@@ -1083,6 +1259,7 @@ function condMini(c, pos){
 /* Resistencia: línea fina al pie de la tarjeta (no ocupa una celda de la
    rejilla), para que la fila quede en una sola línea. */
 function staminaHTML(m, indice){
+  if (esDefecto()) return '';
   const enP = enPartido();
   const r = m.res ? m.res[indice] : null;
   let v = 100;
@@ -1096,43 +1273,44 @@ function staminaHTML(m, indice){
     : 'Resistencia (el juego la carga al saque inicial)';
   return '<span class="fv-st ' + clase + '" role="img" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '"><i style="width:' + v + '%"></i></span>';
 }
+function puntosCanchaHTML(m, o){
+  const u = util();
+  if (!u || !m) return '';
+  const v = !!o.vertical;
+  if (o.rival){
+    return m.slots.map(function(s, i){
+      const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
+      const nombre = nombreDe(m, m.orden[i]);
+      return '<span class="ep-pitch-dot rv' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(nombre + ', ' + s.pos) + '"></span>';
+    }).join('');
+  }
+  if (o.mini) return '';
+  return m.slots.map(function(s, i){
+    const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
+    const idx = m.orden[i];
+    const yo = D.sel === i;
+    const nombre = nombreDe(m, idx);
+    const etiqueta = nombre + ', ' + s.pos;
+    const dorsal = dorsalTexto(jugadorDe(m, idx));
+    const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
+    const cond = (D.capa === 'estado' && !esDefecto()) ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%') : '';
+    if (o.soloLectura){
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
+    }
+    const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
+    const tag = yo ? '<span class="ep-pitch-tag l-' + (SIGLA_LINEA[s.pos] || 'mid') + '">' + esc(s.pos) + '</span>' : '';
+    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + tag + '</button>' + cond;
+  }).join('');
+}
 function canchaHTML(m, opciones){
   const u = util();
   if (!m || !u) return '';
   const o = opciones || {};
   const v = !!o.vertical;
-  let puntos = '';
-  if (o.rival){
-    puntos = m.slots.map(function(s, i){
-      const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
-      const nombre = nombreDe(m, m.orden[i]);
-      return '<span class="ep-pitch-dot rv' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(nombre + ', ' + s.pos) + '"></span>';
-    }).join('');
-  } else if (!o.mini){
-    puntos = m.slots.map(function(s, i){
-      const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
-      const idx = m.orden[i];
-      const yo = D.sel === i;
-      const nombre = nombreDe(m, idx);
-      const etiqueta = nombre + ', ' + s.pos;
-      const dorsal = dorsalTexto(jugadorDe(m, idx));
-      const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
-      const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%') : '';
-      // FV5: en solo lectura el punto se dibuja igual, pero sin botón que
-      // elija ni arrastre. Todas las casillas se pintan siempre.
-      // FV22: el dorsal propio va dentro del círculo (también en solo lectura).
-      if (o.soloLectura){
-        return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
-      }
-      const focoIndividual = D.menu === 'individual' && D.indSlot === i;
-      // FV22: el círculo elegido parpadea con la misma animación de Config.
-      // individual (fv-ind-focus) y el dorsal propio queda dentro.
-      const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
-      const tag = yo ? '<span class="ep-pitch-tag l-' + (SIGLA_LINEA[s.pos] || 'mid') + '">' + esc(s.pos) + '</span>' : '';
-      return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + tag + '</button>' + cond;
-    }).join('');
-  }
-  const capas = (o.mini || o.rival) ? '' : capaHTML(m, v);
+  const puntos = puntosCanchaHTML(m, o);
+  const capas = (o.mini || o.rival) ? ''
+    : '<div class="fv-capa">' + capaInteriorHTML(m, v) + previewCapaHTML(m, v) + '</div>';
   return u.cancha({
     vertical: v, pref: o.pref || 'fv', dots: puntos, capas: capas, prev: o.prev || '',
     clase: o.mini ? 'fv-mini' : '', alto: o.alto,
@@ -1174,8 +1352,10 @@ function moverOverlay(casilla, x, y){
   });
   ajustarFlechas(host);
 }
-/* Capas que dibuja el juego sobre la cancha según el submenú. */
-function capaHTML(m, v){
+/* Capas que dibuja el juego sobre la cancha según el submenú. Devuelve el
+   contenido (sin el contenedor .fv-capa) para poder refrescar solo la cancha
+   durante la vista previa sin repintar el panel ni perder el foco. */
+function capaInteriorHTML(m, v){
   const u = util();
   const c = D.capa;
   if (c === 'estado' || !u) return '';
@@ -1218,7 +1398,60 @@ function capaHTML(m, v){
       h += '<span class="fv-rdot" style="left:' + u.pctX(r.x, r.y, v) + '%;top:' + u.pctY(r.x, r.y, v) + '%" title="' + escA(nombreDe(R, R.orden[i])) + '"></span>';
     });
   }
-  return '<div class="fv-capa">' + h + '</div>';
+  return h;
+}
+/* FV24: vista previa sobre la cancha de la opción que tiene el cursor o el
+   foco. No toca el modelo ni la cola: solo dibuja. */
+function previewCapaHTML(m, v){
+  const u = util();
+  const p = D.prev;
+  if (!u || !p || !m) return '';
+  let h = '';
+  const punto = function(s){ return { x: u.pctX(s.x, s.y, v), y: u.pctY(s.x, s.y, v) }; };
+  if (p.tipo === 'flecha' && m.slots[p.casilla]){
+    const r = PES5_PLANTILLA.vectorFlechaCancha(p.dir, v);
+    const c = punto(m.slots[p.casilla]);
+    if (r) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
+  } else if (p.tipo === 'act' && m.slots[p.casilla]){
+    const c = punto(m.slots[p.casilla]);
+    h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + PES5_PLANTILLA.flechaDefensaHTML(p.valor, v) + '</span>';
+  } else if (p.tipo === 'mark' && m.slots[p.casilla]){
+    const c = punto(m.slots[p.casilla]);
+    h += '<span class="fv-ov fv-sig m' + Math.max(0, Math.min(3, p.valor)) + ' fv-prev-op" style="left:' + c.x + '%;top:' + c.y + '%">' + SIGLA_MARCAJE[Math.max(0, Math.min(3, p.valor))] + '</span>';
+  } else if (p.tipo === 'rival' && m.slots[p.casilla] && D.rival && D.rival.slots[p.rival]){
+    const c = punto(m.slots[p.casilla]);
+    const rs = D.rival.slots[p.rival];
+    const r = { x: u.pctX(49 - rs.x, 48 - rs.y, v), y: u.pctY(49 - rs.x, 48 - rs.y, v) };
+    h += '<svg class="fv-mkline" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="' + c.x + '" y1="' + c.y + '" x2="' + r.x + '" y2="' + r.y + '"/></svg>'
+      + '<span class="fv-rdot fv-prev-op" style="left:' + r.x + '%;top:' + r.y + '%"></span>';
+  } else if (p.tipo === 'rapida' && p.plan){
+    m.slots.forEach(function(s, i){
+      const c = punto(s);
+      const prof = p.plan.profundidad[i];
+      if (prof != null){
+        const x = u.pctX(prof, s.y, v), y = u.pctY(prof, s.y, v);
+        h += '<span class="fv-prev-prof" style="left:' + x + '%;top:' + y + '%"></span>';
+      }
+      const act = p.plan.actitud[i];
+      if (act != null) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + PES5_PLANTILLA.flechaDefensaHTML(act, v) + '</span>';
+      const dirs = p.plan.flechas[i];
+      if (Array.isArray(dirs)) dirs.forEach(function(dir){
+        const r = PES5_PLANTILLA.vectorFlechaCancha(dir, v);
+        if (r) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
+      });
+    });
+  }
+  return h ? '<div class="fv-prevcapa">' + h + '</div>' : '';
+}
+function refrescarCancha(){
+  const host = D.host;
+  if (!host || !D.mio) return;
+  const v = esVertical();
+  const dots = host.querySelector('#fv-pitch-dots');
+  if (dots) dots.innerHTML = puntosCanchaHTML(D.mio, { vertical: v, soloLectura: !puedeEditar() });
+  const capa = host.querySelector('.fv-capa');
+  if (capa) capa.innerHTML = capaInteriorHTML(D.mio, v) + previewCapaHTML(D.mio, v);
+  ajustarFlechas(host);
 }
 const CAPAS = [['pos', 'Posición'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['marcaje', 'Marcaje']];
 function capasHTML(){
@@ -1245,10 +1478,10 @@ function posInfoHTML(){
   // jugador no se inserta ni corre el contenido: el bloque vacío ya ocupa ese
   // alto y solo cambia su contenido.
   if (D.cmp){
-    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">Confirma el cambio o toca otro jugador para el que entra.</p></div>';
+    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">' + (D.cmp.tipo === 'intercambio' ? 'Confirma el intercambio o toca otro punto de la cancha.' : 'Confirma el cambio o toca otro jugador para el que entra.') + '</p></div>';
   }
   if (D.sel == null){
-    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">Toca un jugador para elegirlo · toca dos círculos titulares para intercambiarlos.</p></div>';
+    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">Toca un punto de la cancha para abrir la configuración individual del jugador.</p></div>';
   }
   const i = D.sel, s = m.slots[i];
   const zona = i === 0 ? 'Arquero (posición fija)' : (u ? ({ def: 'Defensa', mid: 'Mediocampo', att: 'Ataque' }[u.tercer(s.x)] || '') : '');
@@ -1291,31 +1524,141 @@ function moverACasilla(casilla, x, y){
   s.x = nx; s.y = ny; s.prof = nx; s.lat = latDeFila(ny); s.pos = elegida;
   return true;
 }
+/* FV24B: tocar un punto (o su fila del plantel) abre la configuración
+   individual de ESE jugador en el panel. Tocar otro punto cambia de jugador;
+   no intercambia (el intercambio tiene su botón dentro del panel). */
+function abrirIndividual(casilla){
+  const m = D.mio;
+  if (!m || D.indSlot != null && D.menu === 'individual' && D.indSlot === casilla && D.sel === casilla) return;
+  if (!(casilla >= 0 && casilla <= 10)) return;
+  D.menu = 'individual';
+  D.indSlot = casilla;
+  D.menuNivel = null;
+  D.sel = casilla;
+  D.ver = null;
+  D.banca = null;
+  D.cmp = null;
+  D.prev = null;
+}
+function cerrarIndividual(){
+  D.menu = null;
+  D.indSlot = null;
+  D.menuNivel = null;
+  D.sel = null;
+  D.ver = null;
+  D.prev = null;
+}
+function enModoIntercambio(){ return !!(D.modoIntercambio && D.mio); }
 function tocarTitular(casilla){
   const m = D.mio;
   if (!m || D.cmp) return;
   if (D.banca != null){ abrirCmp(casilla, D.banca); return; }
-  if (D.sel == null){ D.sel = casilla; D.ver = m.orden[casilla]; return; }
-  if (D.sel === casilla){ D.sel = null; D.ver = null; return; }
-  intercambiar(D.sel, casilla);
-  D.sel = null; D.ver = null;
+  if (D.menu === 'individual' && D.indSlot === casilla){ cerrarIndividual(); return; }
+  abrirIndividual(casilla);
 }
+/* FV24B: el intercambio solo mueve a los dos titulares de casilla (entra a la
+   cola y se deshace como siempre). Devuelve false si la regla del arquero lo
+   impide, para que el modo intercambio siga esperando otro destino. */
 function intercambiar(a, b){
   const m = D.mio, o = m.orden;
-  if (a === b) return;
-  // FV22: la misma regla que el cambio desde la lista. Con el partido empezado
-  // al arquero solo lo reemplaza otro portero, también si el cambio se arma
-  // tocando dos círculos.
-  if (enPartido() && (a === 0 || b === 0)){
+  if (a === b) return false;
+  // La misma regla que el cambio desde la lista. Con el partido empezado al
+  // arquero solo lo reemplaza otro portero. En la formación por defecto vale
+  // igual (es la regla del plantel, no la del partido).
+  if ((enPartido() || esDefecto()) && (a === 0 || b === 0)){
     const otro = a === 0 ? b : a;
-    if (!esPortero(m, o[otro])){ msg('Al arquero solo lo reemplaza otro portero.', true); return; }
+    if (!esPortero(m, o[otro])){ msg('Al arquero solo lo reemplaza otro portero.', true); return false; }
   }
   const ia = o[a], ib = o[b];
   o[a] = ib; o[b] = ia;
   pedir('Intercambio de posición: ' + nombreDe(m, ib) + ' ↔ ' + nombreDe(m, ia),
     function(){ o[a] = ia; o[b] = ib; },
     [{ op: 'intercambiar', casillaA: a, casillaB: b }]);
+  return true;
 }
+/* FV24B: «Intercambiar» desde el panel del jugador. Cierra el panel, deja la
+   cancha libre y pide el otro titular. Nunca ofrece banca ni reservas. */
+function entrarIntercambio(casilla){
+  const m = D.mio;
+  if (!m || !(casilla >= 0 && casilla <= 10)) return;
+  D.modoIntercambio = { casilla: casilla };
+  D.menu = null; D.indSlot = null; D.menuNivel = null;
+  D.sel = null; D.ver = null; D.banca = null; D.cmp = null; D.prev = null;
+  D.capa = 'estado';
+}
+function salirIntercambio(){
+  const modo = D.modoIntercambio;
+  D.modoIntercambio = null;
+  D.cmp = null;
+  if (modo && D.mio) abrirIndividual(modo.casilla);
+}
+function elegirDestinoIntercambio(casilla){
+  const modo = D.modoIntercambio;
+  const m = D.mio;
+  if (!modo || !m) return;
+  if (!(casilla >= 0 && casilla <= 10)) return;
+  if (casilla === modo.casilla){ salirIntercambio(); return; }
+  D.cmp = { tipo: 'intercambio', a: modo.casilla, b: casilla };
+  D.ver = null;
+}
+function confirmarIntercambio(){
+  const c = D.cmp;
+  if (!c || c.tipo !== 'intercambio') return;
+  const destino = c.b;
+  if (!intercambiar(c.a, c.b)) { D.cmp = null; return; }
+  D.cmp = null;
+  D.modoIntercambio = null;
+  abrirIndividual(destino);
+}
+/* Foco al primer destino posible del modo intercambio (accesibilidad). */
+function enfocarPrimerDestino(){
+  const host = D.host, modo = D.modoIntercambio;
+  if (!host || !modo || !host.querySelectorAll) return;
+  const puntos = host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot[data-slot]');
+  for (let i = 0; i < puntos.length; i++){
+    const el = puntos[i];
+    const c = Number(el.dataset ? el.dataset.slot : NaN);
+    if (c >= 0 && c <= 10 && c !== modo.casilla){ try { el.focus(); } catch(e){} return; }
+  }
+}
+function fvIntercambiar(){
+  if (!puedeEditar() || !D.mio || D.indSlot == null) return;
+  const casilla = D.indSlot;
+  entrarIntercambio(casilla);
+  pintar();
+  enfocarPrimerDestino();
+}
+function fvIntercambioCancelar(){
+  if (!D.modoIntercambio) return;
+  salirIntercambio();
+  pintar();
+}
+function fvCopiar(destino){
+  if (!esDefecto()) return;
+  if (destino !== 'a' && destino !== 'b') return;
+  D.copia = destino;
+  pintar();
+}
+function fvCopiarCancelar(){
+  D.copia = null;
+  pintar();
+}
+function fvCopiarQuitar(destino){
+  D.copias = (D.copias || []).filter(function(d){ return d !== destino; });
+  D.copia = null;
+  guardarBorradorDefecto();
+  pintar();
+}
+function fvCopiarConfirmar(){
+  const destino = D.copia;
+  if (!esDefecto() || (destino !== 'a' && destino !== 'b')) return;
+  if ((D.copias || []).indexOf(destino) < 0) D.copias = (D.copias || []).concat([destino]);
+  D.copia = null;
+  msg('Copia al bloque ' + destino.toUpperCase() + ': se aplicará al confirmar la formación.');
+  guardarBorradorDefecto();
+  pintar();
+}
+
 function tocarBanca(indice){
   const m = D.mio;
   if (!m || D.cmp) return;
@@ -1326,9 +1669,10 @@ function tocarBanca(indice){
 function abrirCmp(casilla, entra){
   const m = D.mio;
   if (!m) return;
+  if (enPartido() && m.cambiosRestantes != null && m.cambiosRestantes <= 0){ msg('Sin cambios disponibles: no quedan sustituciones.', true); return; }
   if (enPartido() && casillaDe(m, entra) > 22){ msg('Las reservas no pueden entrar con el partido empezado.', true); return; }
-  if (enPartido() && m.slots[casilla].pos === 'PT' && !esPortero(m, entra)){ msg('Al arquero solo lo reemplaza otro portero.', true); return; }
-  D.cmp = { casilla: casilla, entra: entra };
+  if ((enPartido() || esDefecto()) && m.slots[casilla].pos === 'PT' && !esPortero(m, entra)){ msg('Al arquero solo lo reemplaza otro portero.', true); return; }
+  D.cmp = { tipo: 'cambio', casilla: casilla, entra: entra };
 }
 function pasarRoles(m, sale, entra){
   // El juego le pasa el rol del que sale al que entra (capitán y lanzadores).
@@ -1341,6 +1685,7 @@ function aplicarCambio(casilla, entra){
   const o = m.orden;
   const sale = o[casilla];
   if (sale === entra) return;
+  if (casilla === 0 && !esPortero(m, entra)){ msg('Al arquero solo lo reemplaza otro portero.', true); return; }
   if (!enPartido()){
     const ce = o.indexOf(entra);
     if (ce < 0) return;
@@ -1352,12 +1697,15 @@ function aplicarCambio(casilla, entra){
       [{ op: 'cambio', entra: entra, sale: sale }]);
     return;
   }
-  if (m.cambiosRestantes != null && m.cambiosRestantes <= 0){ msg('No quedan cambios (Supl. Res. 0).', true); return; }
+  if (m.cambiosRestantes != null && m.cambiosRestantes <= 0){ msg('Sin cambios disponibles: no quedan sustituciones.', true); return; }
   const c = casillaDe(m, entra);
   if (c < 11 || c > 22){ msg('Con el partido empezado solo entra un jugador de la banca.', true); return; }
   const q = { entra: entra, sale: sale };
   m.cola.push(q);
-  if (m.cambiosRestantes != null) m.cambiosRestantes--;
+  // FV24B: si el puente no informa el restante, se arranca del total conocido
+  // (3) para que el contador baje en el acto con cada cambio de la cola.
+  if (m.cambiosRestantes == null) m.cambiosRestantes = totalCambiosDe(m);
+  m.cambiosRestantes--;
   pedir('Sustitución: entra ' + nombreDe(m, entra) + ' por ' + nombreDe(m, sale),
     function(){
       const k = m.cola.indexOf(q);
@@ -1421,9 +1769,14 @@ function aplicarVariante(){
     s.pos = String(p.sigla || s.pos).toUpperCase();
     s.x = s.prof;
     s.y = (i === 0 || s.lat == null) ? 24 : filaLateral(s.lat);
-    if (i > 0){
+    if (i > 0 && !esDefecto()){
       s.flechas = [];
       s.act = num(regla[s.pos]) == null ? 1 : num(regla[s.pos]);
+    } else if (i > 0){
+      // La fuente defecto conserva las flechas y la actitud de la táctica
+      // publicada: la variante solo mueve posiciones (como el modal anterior).
+      s.act = num(s.act) == null ? 1 : s.act;
+      s.flechas = Array.isArray(s.flechas) ? s.flechas.slice() : [];
     }
   });
   // FV8: la variante es la que fija la familia de medio por banda de partida.
@@ -1433,7 +1786,9 @@ function aplicarVariante(){
   // La variante reescribe posiciones, flechas y actitud de los 11: las líneas
   // individuales de esos datos ya no representan la alineación que se ve.
   D.order = D.order.filter(function(it){
-    return !/^(mover:|flechas:|ind:|rival:)/.test(String(it.clave || ''));
+    const clave = String(it.clave || '');
+    if (esDefecto()) return !/^(mover:|preset-prof:)/.test(clave);
+    return !/^(mover:|flechas:|ind:|rival:)/.test(clave);
   });
   pedir('Esquema: ' + cur.esquema.nombre + ' ' + cur.variante.nombre,
     function(){
@@ -1464,10 +1819,16 @@ function miniPitch(prev){
    una llamada literal (js/events.js y el auditor de cableado lo leen igual). */
 function cicloHTML(etiqueta, valores, actual, grupo, clave){
   const k = clave == null ? '' : ' data-k="' + escA(clave) + '"';
+  const previo = grupo === 'ind' && (clave === 'act' || clave === 'mark')
+    ? (actual + valores.length - 1) % valores.length : null;
+  const siguiente = grupo === 'ind' && (clave === 'act' || clave === 'mark')
+    ? (actual + 1) % valores.length : null;
+  const prevAttr = previo == null ? '' : ' data-fvprev="campo|' + clave + '|' + previo + '"';
+  const nextAttr = siguiente == null ? '' : ' data-fvprev="campo|' + clave + '|' + siguiente + '"';
   return '<div class="fv-linea"><span>' + esc(etiqueta) + '</span><span class="fv-ciclo">'
-    + '<button type="button" aria-label="Anterior" data-onclick="fvCiclo(this)" data-g="' + grupo + '"' + k + ' data-d="-1">' + ICONO.prev + '</button>'
+    + '<button type="button" aria-label="Anterior" data-onclick="fvCiclo(this)" data-g="' + grupo + '"' + k + ' data-d="-1"' + prevAttr + '>' + ICONO.prev + '</button>'
     + '<output>' + esc(valores[actual] == null ? '—' : valores[actual]) + '</output>'
-    + '<button type="button" aria-label="Siguiente" data-onclick="fvCiclo(this)" data-g="' + grupo + '"' + k + ' data-d="1">' + ICONO.next + '</button>'
+    + '<button type="button" aria-label="Siguiente" data-onclick="fvCiclo(this)" data-g="' + grupo + '"' + k + ' data-d="1"' + nextAttr + '>' + ICONO.next + '</button>'
     + '</span></div>';
 }
 function ajustesHTML(){
@@ -1514,24 +1875,33 @@ function individualHTML(){
     h += '<p class="fv-hint">Elige un titular para ver sus flechas de ataque, su actitud defensiva y su marcaje.</p>';
   } else {
     const s = m.slots[D.indSlot];
-    const compas = PES5_PLANTILLA.brujulaFlechasHTML(
+    // FV24B: el botón vive en todos los submenús del jugador.
+    h += '<div class="fv-ind-acts"><button type="button" class="ep-btn" data-onclick="fvIntercambiar()">' + ICONO.swap + 'Intercambiar</button></div>'
+      + '<p class="fv-hint">Solo cambia de sitio a dos titulares. Para que entre alguien de la banca usa el plantel.</p>';
+    let compas = PES5_PLANTILLA.brujulaFlechasHTML(
       s.flechas || [], esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)), 'fvFlecha', esVertical()
     );
+    compas = compas.replace(/data-dir="([^"]+)"/g, 'data-dir="$1" data-fvprev="flecha|' + D.indSlot + '|$1"');
     h += '<div class="ep-form-grp">Flechas de ataque (hasta 2)</div>' + compas
       + '<p class="fv-hint">La cruz apunta en la misma dirección que las flechas dibujadas en la cancha.</p>';
     h += cicloHTML('Actitud defensiva', ACTITUD, s.act || 0, 'ind', 'act');
-    if (D.indSlot !== 0){
+    if (!esDefecto() && D.indSlot !== 0){
       h += cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
     }
-    if (D.indSlot !== 0 && (s.mark || 0) >= 2){
+    if (!esDefecto() && D.indSlot !== 0 && (s.mark || 0) >= 2){
       const rival = D.rival;
       h += '<div class="fv-linea"><span>Marca a</span><select class="fv-sel" data-onchange="fvRival(this.value)">'
         + '<option value="">Ninguno</option>'
         + (rival ? rival.orden.slice(0, 11).map(function(idx, i){
-          return '<option value="' + i + '"' + (s.rival === i ? ' selected' : '') + '>' + esc(nombreDe(rival, idx)) + ' · ' + esc(rival.slots[i].pos) + '</option>';
+          return '<option value="' + i + '" data-fvprev="rival|' + D.indSlot + '|' + i + '"' + (s.rival === i ? ' selected' : '') + '>' + esc(nombreDe(rival, idx)) + ' · ' + esc(rival.slots[i].pos) + '</option>';
         }).join('') : '')
         + '</select></div><p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
     }
+    /* FV24B: la ficha del jugador (estadísticas, datos, posiciones y
+       habilidades) vive dentro de su configuración, no en un popover. */
+    const MC = window.MEJORAS_CAMBIO;
+    const jugador = jugadorDe(m, m.orden[D.indSlot]);
+    if (MC && jugador && jugador.stats) h += '<div class="fv-ind-ficha">' + MC.htmlFicha(jugador, { rol: 'sale' }) + '</div>';
   }
   return '<div class="fv-sub">' + h + '</div>';
 }
@@ -1583,14 +1953,39 @@ function rapidaHTML(){
   return '<div class="fv-sub"><p class="fv-hint">' + esc(texto) + '</p>' + sinRegla + aviso
     + PRESETS.map(function(p){
       const plan = !RAPIDA_ERROR && variante ? presetParaFormacion(m, p) : null;
-      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '"' + (RAPIDA_ERROR || !variante ? ' disabled' : '') + '>'
+      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '" data-fvprev="rapida|' + escA(p.id) + '"' + (RAPIDA_ERROR || !variante ? ' disabled' : '') + '>'
         + esc(p.nombre) + '<small>' + esc(plan ? presetTexto(plan) : presetTexto(p)) + '</small></button>';
     }).join('')
     + '<p class="fv-hint">Solo se escriben los campos observados que expone el puente. Las Alineaciones A y B guardadas por el juego siguen sin copiarse desde la web.</p></div>';
 }
+function nombreConDorsal(m, indice){
+  const jug = jugadorDe(m, indice);
+  const dorsal = dorsalTexto(jug);
+  return (dorsal ? '#' + dorsal + ' ' : '') + nombreDe(m, indice);
+}
+function rutaHTML(){
+  if (!D.menu) return '';
+  const partes = [];
+  if (D.menu === 'individual' && D.indSlot != null && D.mio && D.mio.slots[D.indSlot]){
+    // FV24B: la ruta arranca por el jugador; «Config. individual» ya no es un
+    // menú de la fila. Los submenús (Flechas, Actitud… ) se agregan detrás.
+    partes.push(nombreConDorsal(D.mio, D.mio.orden[D.indSlot]));
+    if (D.menuNivel) partes.push(D.menuNivel);
+  } else {
+    const menu = (MENUS.find(function(x){ return x[0] === D.menu; }) || [null, 'Config. individual'])[1];
+    partes.push(menu);
+    if (D.menuNivel) partes.push(D.menuNivel);
+  }
+  return '<div class="fv-ruta">'
+    + '<button type="button" class="fv-volver" data-onclick="fvVolver()" aria-label="Volver un nivel">' + ICONO.prev + 'Volver</button>'
+    + '<span class="fv-ruta-txt">' + partes.map(esc).join(' <i aria-hidden="true">›</i> ') + '</span>'
+    + '</div>';
+}
 function menuHTML(){
   const items = MENUS.map(function(m){
-    return '<button type="button" class="fv-mi' + (D.menu === m[0] ? ' on' : '') + '" data-onclick="fvMenu(this)" data-m="' + m[0] + '" aria-expanded="' + (D.menu === m[0]) + '">' + m[1] + '</button>';
+    const activo = D.menu === m[0];
+    return '<button type="button" class="fv-mi' + (activo ? ' on' : '') + '" data-onclick="fvMenu(this)" data-m="' + m[0] + '" aria-expanded="' + activo + '"'
+      + (activo ? ' aria-current="true"' : '') + '>' + m[1] + '</button>';
   }).join('');
   let sub = '';
   if (D.menu === 'alineacion') sub = esquemaSubHTML();
@@ -1601,7 +1996,14 @@ function menuHTML(){
     else if (D.menu === 'lanzador') sub = lanzadoresHTML();
     else if (D.menu === 'rapida') sub = rapidaHTML();
   }
-  return '<div class="fv-menu">' + items + '</div>' + sub;
+  // FV24: el inicio del panel es el plantel (titulares a la izquierda,
+  // suplentes a la derecha y reservas aparte); un menú reemplaza ese contenido
+  // en el mismo espacio y la cancha no se mueve.
+  const cuerpo = D.menu
+    ? '<div class="fv-sub">' + sub + '</div>'
+    : listaHTML(D.mio, !puedeEditar());
+  return '<div class="fv-menu-bar" role="group" aria-label="Menú del juego">' + items + '</div>'
+    + '<div class="fv-panel-scroll">' + cuerpo + fichaHTML() + '</div>';
 }
 
 /* ---------- lista ---------- */
@@ -1617,13 +2019,19 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado sel-vivo' : '', D.ver === indice ? 'ver' : '',
     enCola ? 'queued' : '', salio ? 'salio' : '', soloLectura ? 'ro' : ''].filter(Boolean).join(' ');
   const delta = (!soloLectura && D.sel != null && seccion !== 'titular' && !salio) ? deltaHTML(m, D.sel, indice) : '';
-  const deshabilitado = (soloLectura || salio) ? ' disabled' : '';
-  const accion = soloLectura ? '' : ' data-onclick="fvFila(this)" data-idx="' + indice + '"';
   const cond = m.cond ? m.cond[indice] : null;
+  /* FV24B: sin sustituciones disponibles la banca queda deshabilitada con el
+     motivo a la vista (la reserva también, si el partido empezó). */
+  const sinCambios = enPartido() && seccion === 'suplente' && (function(){
+    const c = cambiosDe(m); return !!(c && c.restantes <= 0);
+  })();
+  const deshabilitado = (soloLectura || salio || sinCambios) ? ' disabled' : '';
+  const titulo = sinCambios ? ' title="Sin cambios disponibles"' : '';
+  const accion = soloLectura ? '' : ' data-onclick="fvFila(this)" data-idx="' + indice + '"';
   /* FV7: una sola línea — flecha de condición · nombre · posición — centrada
      verticalmente y con la tarjeta lo más baja posible. La resistencia va
      como línea fina al pie, sin ocupar una celda. */
-  return '<button type="button" class="' + clase + '"' + accion + deshabilitado + ' aria-pressed="' + (!!armado) + '">'
+  return '<button type="button" class="' + clase + '"' + accion + deshabilitado + titulo + ' aria-pressed="' + (!!armado) + '">'
     + dorsalHTML(jugador)
     + (cond == null ? '<span class="fv-sincond" aria-hidden="true"></span>' : condIcono(cond))
     + '<span class="ep-form-subname">' + esc(nombre) + '</span>'
@@ -1675,11 +2083,26 @@ function fichaHTML(){
   if (!m) return '';
   const MC = window.MEJORAS_CAMBIO;
   let contenido = '';
-  if (D.cmp){
+  if (D.cmp && D.cmp.tipo === 'intercambio'){
+    const a = D.cmp.a, b = D.cmp.b;
+    const sale = jugadorDe(m, m.orden[a]);
+    const entra = jugadorDe(m, m.orden[b]);
+    /* FV24B: los dos son titulares; cada uno ocupa la casilla del otro. Las
+       posiciones van arriba y avisan si alguno queda fuera de sitio. */
+    const casillas = { sale: m.slots[b].pos, entra: m.slots[a].pos };
+    if (MC && sale && entra && sale.stats && entra.stats){
+      contenido = '<div class="fv-ficha">' + MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas }) + '</div>';
+    } else {
+      contenido = '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">Intercambia <b>' + esc(sale ? sale.name : '—') + '</b> con <b>' + esc(entra ? entra.name : '—') + '</b>.</p>'
+        + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCmpVolver()">Elegir otro</button>'
+        + '<button type="button" class="ep-btn primary" data-onclick="fvCmpConfirmar()">Intercambiar</button></div></div>';
+    }
+  } else if (D.cmp){
     const sale = jugadorDe(m, m.orden[D.cmp.casilla]);
     const entra = jugadorDe(m, D.cmp.entra);
+    const casillas = { sale: 'Banca', entra: m.slots[D.cmp.casilla].pos };
     if (MC && sale && entra && sale.stats && entra.stats){
-      contenido = '<div class="fv-ficha">' + MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false }) + '</div>';
+      contenido = '<div class="fv-ficha">' + MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas }) + '</div>';
     } else {
       contenido = '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">Entra <b>' + esc(entra ? entra.name : '—') + '</b> por <b>' + esc(sale ? sale.name : '—') + '</b>.</p>'
         + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCmpVolver()">Elegir otro</button>'
@@ -1704,7 +2127,7 @@ function fichaHTML(){
     + contenido + '</div>';
 }
 function swapbarHTML(){
-  if (D.cmp) return '';
+  if (D.cmp || D.menu) return '';
   const m = D.mio;
   if (!m) return '';
   if (D.banca != null) return '<div class="fv-swapbar"><span>Entra ' + esc(nombreDe(m, D.banca)) + ': elige a quién reemplaza</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
@@ -1832,62 +2255,105 @@ function avisoEquipoHTML(){
     + '<div class="fv-aviso-t"><h3>' + esc(titulo) + '</h3><p class="fv-txt">' + esc(txt) + '</p></div>'
     + '</section>';
 }
+function intercambioAvisoHTML(){
+  const modo = D.modoIntercambio, m = D.mio;
+  if (!modo || !m) return '';
+  const idx = m.orden[modo.casilla];
+  const nombre = nombreConDorsal(m, idx);
+  return '<div class="fv-intercambio" role="status" aria-live="assertive" aria-atomic="true">'
+    + '<span>Toca con quién intercambiar a ' + esc(nombre) + '</span>'
+    + '<button type="button" class="ep-btn" data-onclick="fvIntercambioCancelar()">Cancelar</button>'
+    + '</div>';
+}
+/* FV24B: cambios de banca restantes, siempre a la vista junto a la cancha.
+   Solo en vivo: la formación por defecto no juega un partido. */
+function totalCambiosDe(m){
+  return m && m.maxCambios != null && m.maxCambios > 0 ? m.maxCambios : MAX_CAMBIOS;
+}
+function cambiosDe(m){
+  if (esDefecto() || !m) return null;
+  const total = totalCambiosDe(m);
+  const restantes = m.cambiosRestantes == null ? total : Math.max(0, m.cambiosRestantes);
+  return { total: total, restantes: restantes };
+}
+function cambiosPitchHTML(){
+  const m = D.mio;
+  if (esDefecto() || !m) return '';
+  if (!enPartido()) return '<span class="fv-cambios libre">Cambios libres antes del partido</span>';
+  const c = cambiosDe(m);
+  if (!c) return '';
+  if (c.restantes <= 0) return '<span class="fv-cambios sin" role="status">Sin cambios disponibles</span>';
+  return '<span class="fv-cambios" role="status">Cambios: ' + c.restantes + ' de ' + c.total + '</span>';
+}
 function canchaCardHTML(editable){
   const m = D.mio;
-  if (!m) return '<section class="fv-card"><p class="fv-hint">Todavía no hay una alineación del juego.</p></section>';
+  if (!m) return '<section class="fv-card"><p class="fv-hint">Todavía no hay una alineación.</p></section>';
   const vertical = esVertical();
   const ed = editable !== false;
   return '<section class="fv-card fv-card-cancha">'
+    + intercambioAvisoHTML()
     + '<div class="fv-crest">' + ICONO.shield + '<span>' + esc(nombreDeEquipo(m)) + ' · Alineación</span>'
     + '<span class="fv-lineup">' + esc(esquemaTexto(m)) + '</span>'
-    + '<span class="fv-sum">Supl. Res. <b>' + (enPartido() ? (m.cambiosRestantes == null ? '—' : m.cambiosRestantes) : '—') + '</b></span></div>'
+    + '</div>'
     + capasHTML()
     + '<div class="fv-cancha' + (vertical ? ' vert' : '') + '">'
-    + canchaHTML(m, { vertical: vertical, soloLectura: !ed, alto: vertical ? Math.min(360, Math.round((window.innerHeight || 640) * 0.42)) : null })
+    + canchaHTML(m, { vertical: vertical, soloLectura: !ed, alto: vertical ? Math.min(240, Math.round((window.innerHeight || 640) * 0.22)) : null })
     + '</div>'
-    + (ed ? posInfoHTML() : '')
+    + (ed && !enModoIntercambio() ? posInfoHTML() : '')
     + '</section>';
-}
-function listaCardHTML(editable){
-  const m = D.mio;
-  if (!m) return '';
-  return '<section class="fv-card fv-card-lista">' + listaHTML(m, editable === false) + fichaHTML() + '</section>';
 }
 function pedidoHTML(){
   const total = D.order.length + D.sent.length;
-  const estado = puedeEscribir() ? 'Se aplica ya' : 'En espera';
+  const bloq = bloqueadoPorPedido();
+  const escribible = puedeEscribir();
+  const estado = esDefecto() ? 'Se envía al confirmar'
+    : (bloq ? 'Esperando a Luis' : (escribible ? 'Se aplica ya' : 'En espera'));
+  // FV23B: el presidente «Envía» (a Luis); el admin sigue mandando directo.
+  const accion = esDefecto() ? 'Confirmar' : (esAdmin() ? 'Enviar al juego' : 'Enviar');
+  const claseEstado = esDefecto() ? 'ok' : (bloq ? 'wait' : (escribible ? 'ok' : 'wait'));
+  const estadoLinea = esDefecto() ? '' : pedidoEstadoHTML();
   const pendientes = D.order.length
     ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">Cambios pendientes</div><ol class="fv-ol fv-ol-compacta">' + D.order.map(function(it, k){
-      return '<li><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvDeshacer(this)" data-k="' + k + '">Deshacer</button></li>';
+      return '<li><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvDeshacer(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
     }).join('') + '</ol></div>'
     : '';
   const enviados = D.sent.length
     ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">En espera de que se abra la alineación</div><ol class="fv-ol fv-ol-compacta">' + D.sent.map(function(it, k){
-      return '<li class="wait"><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvCancelarEnviado(this)" data-k="' + k + '">Deshacer</button></li>';
+      return '<li class="wait"><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvCancelarEnviado(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
     }).join('') + '</ol></div>'
     : '';
   const aviso = D.msg ? '<span class="fv-msg' + (D.msg.w ? ' wait' : '') + '">' + esc(D.msg.t) + '</span>' : '';
   const dialogo = D.pedidoAbierto
     ? '<div class="fv-pedido-velo" data-onclick="fvPedidoFondo(event)"><section class="fv-pedido-dialog" role="dialog" aria-modal="true" aria-labelledby="fv-pedido-titulo" tabindex="-1">'
-      + '<header><div><h3 id="fv-pedido-titulo">Pedido en vivo</h3><span>' + total + ' cambios · ' + esc(estado) + '</span></div><button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar pedido">' + ICONO.cerrar + '</button></header>'
+      + '<header><div><h3 id="fv-pedido-titulo">Pedido de formación</h3><span>' + total + ' cambios · ' + esc(estado) + '</span></div><button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar pedido">' + ICONO.cerrar + '</button></header>'
+      + estadoLinea
       + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>') + aviso
       + '<footer><button type="button" class="ep-btn" data-onclick="fvPedidoCerrar()">Cerrar</button>'
-      + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button></footer></section></div>'
+      + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
+      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></footer></section></div>'
     : '';
-  // FV22: la cola va arriba, justo debajo de la cancha, y en compacto: cuántos
-  // cambios hay y una línea por cambio con su Deshacer. El botón de enviar
-  // queda siempre a la vista.
-  return '<section class="fv-card fv-pedido">'
-    + '<h3>Pedido en vivo <span class="fv-chip ' + (puedeEscribir() ? 'ok' : 'wait') + '">' + estado + '</span></h3>'
+  const barra = '<div class="fv-queuebar">'
+    + cambiosPitchHTML()
+    + '<button type="button" class="fv-queue-open" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '">'
+    + 'Pedido · <b>' + total + '</b> ' + (total === 1 ? 'cambio' : 'cambios') + '</button>'
+    + '<button type="button" class="ep-btn primary fv-queue-send" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>'
+    + estadoLinea
+    + '</div>';
+  // La cola va debajo de la cancha en PC. En el teléfono queda una sola línea
+  // fija («Cambios · Pedido · Confirmar») y el detalle se abre en el diálogo.
+  return '<div class="fv-queuewrap">' + barra
+    + '<section class="fv-card fv-pedido">'
+    + '<h3>Pedido <span class="fv-chip ' + claseEstado + '">' + esc(estado) + '</span></h3>'
+    + estadoLinea
+    + '<div class="fv-cambios-linea">' + cambiosPitchHTML() + '</div>'
     + '<div class="fv-pedido-resumen"><b class="fv-pedido-n">' + total + '</b><span>' + (total === 1 ? 'cambio en el pedido' : 'cambios en el pedido') + '</span>'
     + (total ? '<button type="button" class="fv-x fv-pedido-ampliar" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '">Ampliar</button>' : '')
     + '</div>'
-    + (total ? pendientes + enviados : '<p class="fv-hint">Toca dos círculos titulares de la cancha o elige en la lista y añade el cambio.</p>')
+    + (total ? pendientes + enviados : '<p class="fv-hint">Toca un punto para abrir la configuración individual del jugador o elige un jugador del plantel y añade el cambio.</p>')
     + aviso
-    + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button></div>'
-    + dialogo + '</section>';
+    + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
+    + '</section>' + dialogo + '</div>';
 }
 function rivalCardHTML(){
   const R = D.rival;
@@ -1949,49 +2415,61 @@ function panelHTML(){
   const m = D.mio;
   const conPartido = hayPartido();
   const editable = conPartido && puedeEditar();
+  const bloqueado = conPartido && bloqueadoPorPedido();
   const chip = puedeEscribir() ? 'ok' : 'wait';
   const cabecera = '<div class="fv-hd">'
-    + '<div class="fv-hd-t">' + ICONO.shield + '<h2>Formación en vivo' + (conPartido && m ? ' · ' + esc(nombreDeEquipo(m)) : '') + '</h2></div>'
+    + '<div class="fv-hd-t">' + ICONO.shield + '<h2>' + (esDefecto() ? 'Formación' : 'Formación en vivo') + (conPartido && m ? ' · ' + esc(nombreDeEquipo(m)) : '') + '</h2></div>'
     + '<div class="fv-hd-chips">'
-    + (conPartido ? '<span class="fv-chip live">En vivo</span>' : '')
+    + (conPartido && !esDefecto() ? '<span class="fv-chip live">En vivo</span>' : '')
     + (conPartido ? (editable
-      ? '<span class="fv-chip ' + chip + '">' + (puedeEscribir() ? 'Se aplica ya' : 'En espera') + '</span>'
-      : '<span class="fv-chip ro">Solo lectura</span>') : '')
-    + (conPartido && enPartido() ? '<span class="fv-chip">Supl. Res. ' + (m && m.cambiosRestantes != null ? m.cambiosRestantes : '—') + '</span>' : '')
-    + (conPartido && D.inline ? '<label class="fv-lado">Edito <select class="fv-sel" data-onchange="fvLado(this.value)">'
+      ? '<span class="fv-chip ' + chip + '">' + (esDefecto() ? 'Por confirmar' : (puedeEscribir() ? 'Se aplica ya' : 'En espera')) + '</span>'
+      : (bloqueado
+        ? '<span class="fv-chip wait">Esperando a Luis</span>'
+        : '<span class="fv-chip ro">Solo lectura</span>')) : '')
+    + (conPartido && !esDefecto() && D.inline ? '<label class="fv-lado">Edito <select class="fv-sel" data-onchange="fvLado(this.value)">'
       + '<option value="local"' + (D.lado === 'local' ? ' selected' : '') + '>Local</option>'
       + '<option value="visitante"' + (D.lado === 'visitante' ? ' selected' : '') + '>Visitante</option></select></label>' : '')
-    + (puedeConfigurarConexion() ? '<button type="button" class="fv-gear" data-onclick="fvConexionPanel()" aria-label="Conexión" title="Conexión" aria-expanded="' + (!!D.panelConexion) + '">' + ICONO.engranaje + '<span>Conexión</span></button>' : '')
+    + (!esDefecto() && puedeConfigurarConexion() ? '<button type="button" class="fv-gear" data-onclick="fvConexionPanel()" aria-label="Conexión" title="Conexión" aria-expanded="' + (!!D.panelConexion) + '">' + ICONO.engranaje + '<span>Conexión</span></button>' : '')
     + '</div>'
     + '<button type="button" class="fv-cerrar" data-onclick="fvCerrar()" aria-label="Cerrar">' + ICONO.cerrar + '</button>'
     + '</div>';
-  const panel = (D.panelConexion && puedeConfigurarConexion()) ? conexionPanelHTML() : '';
+  const panel = (!esDefecto() && D.panelConexion && puedeConfigurarConexion()) ? conexionPanelHTML() : '';
+  const intercambiando = enModoIntercambio();
   let cuerpo, pie = '';
   if (conPartido){
-    // FV5: si el partido no es del equipo del presidente, solo lectura: cancha
-    // y lista sin selección, sin menú y sin pedido.
+    // FV24: pantalla fija. La cancha y la cola a la izquierda; el panel de
+    // menús a la derecha en PC. En el teléfono la cancha y la línea de la cola
+    // quedan arriba y el panel ocupa el resto del alto y es lo único que se
+    // desplaza por dentro.
+    const columnaPanel = intercambiando
+      ? (D.cmp ? fichaHTML() : '<section class="fv-card fv-menu-card fv-menu-libre"><p class="fv-hint">Elige en la cancha con quién intercambiar. Esc o «Cancelar» para salir sin cambios.</p></section>')
+      : (editable ? '<section class="fv-card fv-menu-card">' + rutaHTML() + swapbarHTML() + menuHTML() + '</section>' : '');
     cuerpo = '<div class="fv-body">'
       + panel
-      + conexionHTML()
-      + (editable ? '' : avisoEquipoHTML())
-      + estadoHTML()
-      + '<div class="fv-grid">'
-        + '<div class="fv-col">' + canchaCardHTML(editable) + (editable ? pedidoHTML() : '') + (editable ? swapbarHTML() : '') + listaCardHTML(editable) + '</div>'
-        + '<div class="fv-col">' + (editable ? '<section class="fv-card"><h3>Menú del juego</h3>' + menuHTML() + '</section>' : '') + rivalCardHTML() + '</div>'
+      + (esDefecto() ? '' : conexionHTML())
+      + (editable || bloqueado ? '' : avisoEquipoHTML())
+      + (esDefecto() ? '' : estadoHTML())
+      + (esDefecto() ? '' : pedidosAdminHTML())
+      + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + '">'
+        + '<div class="fv-pitchcol">' + canchaCardHTML(editable) + ((editable || bloqueado) ? pedidoHTML() : '') + '</div>'
+        + '<div class="fv-panelcol' + (intercambiando ? ' fv-panelcol-libre' : '') + '">'
+          + columnaPanel
+          + (esDefecto() ? '' : rivalCardHTML())
+        + '</div>'
       + '</div></div>';
     pie = editable ? '<div class="fv-foot">'
-      + '<button type="button" class="ep-btn fv-soon-btn" data-onclick="fvAuto()" aria-disabled="true" title="El puente todavía no tiene esta operación">Alineación auto. <small>Próximamente</small></button>'
+      + (esDefecto() ? '' : '<button type="button" class="ep-btn fv-soon-btn" data-onclick="fvAuto()" aria-disabled="true" title="El puente todavía no tiene esta operación">Alineación auto. <small>Próximamente</small></button>')
       + '<span class="fv-foot-sp"></span>'
-      + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp) ? '' : ' disabled') + '>Cancelar</button>'
+      + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || intercambiando) ? '' : ' disabled') + '>Cancelar</button>'
       + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button>'
+      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : (esDefecto() ? 'Confirmar' : (esAdmin() ? 'Enviar al juego' : 'Enviar'))) + '</button>'
       + '</div>' : '';
   } else {
     // Sin partido cargado no se dibuja cancha, lista, menú ni pedido: solo el
     // estado claro (y el panel de conexión, si el admin lo abrió).
     cuerpo = '<div class="fv-body fv-body-vacio">' + panel + estadoVacioHTML() + '</div>';
   }
-  const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="Formación en vivo">'
+  const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esDefecto() ? 'Formación' : 'Formación en vivo') + '">'
     + cabecera + cuerpo + pie + '</div>';
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
@@ -2001,19 +2479,77 @@ function esquemaSubHTML(){
   const m = D.mio;
   const codigos = m && m.slots ? m.slots.slice(0, 11).map(function(s){ return Number(s.codigo); }) : [];
   return PES5_PLANTILLA.selectorAlineacionHTML({
-    catalogo: D.variantes, codigos: codigos, esqSel: D.esqSel,
+    catalogo: D.variantes, codigos: codigos,
+    siglas: (m && m.slots) ? m.slots.slice(0, 11).map(function(s){ return s.pos; }) : [],
+    esqSel: D.esqSel,
     esc: esc, escA: escA, icono: ICONO.prev,
     acciones: { esquema: 'data-onclick="fvEsqEsquema(this)"', volver: 'data-onclick="fvEsqVolver()"', variante: 'data-onclick="fvEsqVariante(this)"' },
-  });
+  }) + copiarBloquesHTML();
+}
+/* FV24B: recupera «Copiar alineación» de FV24: principal → bloque A o B, con
+   confirmación. Solo en la fuente defecto (el puente en vivo no copia bloques). */
+function copiarBloquesHTML(){
+  if (!esDefecto()) return '';
+  const api = apiDefecto();
+  if (!api || typeof api.datos !== 'function') return '';
+  let datos = null;
+  try { datos = api.datos(); } catch(e){ return ''; }
+  const bloques = datos && datos.tactica && datos.tactica.bloques;
+  if (!bloques) return '';
+  const destinos = ['a', 'b'].filter(function(d){ return !!bloques[d]; });
+  if (!destinos.length) return '';
+  const hechas = (D.copias || []).map(function(d){
+    const quitar = d === 'a'
+      ? 'data-onclick="fvCopiarQuitar(\'a\')"'
+      : 'data-onclick="fvCopiarQuitar(\'b\')"';
+    return '<span class="fv-chip ok">Bloque ' + d.toUpperCase() + ' al confirmar'
+      + '<button type="button" class="fv-x" ' + quitar + ' aria-label="Quitar copia al bloque ' + d.toUpperCase() + '">' + ICONO.cerrar + '</button></span>';
+  }).join('');
+  const confirmacion = D.copia
+    ? '<div class="fv-confirm" role="alertdialog" aria-label="Copiar alineación">'
+      + '<p class="fv-hint">Se reemplazará el bloque ' + D.copia.toUpperCase() + ' con la alineación principal.</p>'
+      + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCopiarCancelar()">Cancelar</button>'
+      + '<button type="button" class="ep-btn primary" data-onclick="fvCopiarConfirmar()">Copiar a ' + D.copia.toUpperCase() + '</button></div></div>'
+    : '';
+  return '<div class="fv-copiar"><div class="ep-form-grp">Copiar alineación</div>'
+    + '<p class="fv-hint">Copia la principal, con los cambios de la cola, al bloque que se envía en el pedido.</p>'
+    + '<div class="fv-acts">' + destinos.map(function(d){
+      const accion = d === 'a' ? 'data-onclick="fvCopiar(\'a\')"' : 'data-onclick="fvCopiar(\'b\')"';
+      return '<button type="button" class="ep-btn" ' + accion + '>Copiar a ' + d.toUpperCase() + '</button>';
+    }).join('') + '</div>'
+    + (hechas ? '<div class="fv-copias">' + hechas + '</div>' : '')
+    + confirmacion
+    + '</div>';
+}
+function selectorFocoDe(el){
+  if (!el || !el.dataset) return null;
+  const d = el.dataset;
+  if (d.onclick === 'fvMenu(this)' && d.m) return '[data-onclick="fvMenu(this)"][data-m="' + d.m + '"]';
+  if (d.onclick === 'fvCiclo(this)' && d.g && d.k && d.d) return '[data-onclick="fvCiclo(this)"][data-g="' + d.g + '"][data-k="' + d.k + '"][data-d="' + d.d + '"]';
+  if (d.onclick === 'fvPreset(this)' && d.p) return '[data-onclick="fvPreset(this)"][data-p="' + d.p + '"]';
+  if (d.onclick === 'fvPunto(this)' && d.slot != null) return '[data-onclick="fvPunto(this)"][data-slot="' + d.slot + '"]';
+  if (d.onclick === 'fvFila(this)' && d.idx != null) return '[data-onclick="fvFila(this)"][data-idx="' + d.idx + '"]';
+  if (d.dir) return '[data-dir="' + d.dir + '"]';
+  return null;
 }
 function pintar(){
   const host = D.host;
   if (!host) return;
   const prev = host.querySelector('.fv-body');
   const scroll = prev ? prev.scrollTop : 0;
+  const panelPrev = host.querySelector('.fv-panel-scroll');
+  const scrollPanel = panelPrev ? panelPrev.scrollTop : 0;
+  const activo = document.activeElement;
+  const focoSel = (activo && host.contains(activo)) ? selectorFocoDe(activo) : null;
   host.innerHTML = panelHTML();
   const ahora = host.querySelector('.fv-body');
   if (ahora && scroll) ahora.scrollTop = scroll;
+  const panelAhora = host.querySelector('.fv-panel-scroll');
+  if (panelAhora && scrollPanel) panelAhora.scrollTop = scrollPanel;
+  if (focoSel){
+    const destino = host.querySelector(focoSel);
+    if (destino) destino.focus();
+  }
   ajustarFlechas(host);
 }
 
@@ -2073,8 +2609,369 @@ function guardarEnEspera(items){
   });
   D.order = quitarItems(D.order, items);
 }
+/* FV24: salida de la fuente «defecto». Lleva el 11 final, el orden del plantel
+   y las operaciones de la cola: js/mejoras-page.js las pasa a la táctica
+   publicada con las mismas reglas que usaba _fc3 y arma el pedido de siempre. */
+function salidaDefecto(){
+  const m = D.mio;
+  if (!m) return null;
+  return {
+    ids: m.ids.slice(),
+    orden: m.orden.slice(),
+    slots: m.slots.map(function(s, i){
+      return { slot: i, jugador: m.ids[m.orden[i]], prof: s.prof, lat: s.lat, x: s.x, y: s.y, pos: s.pos };
+    }),
+    items: D.order.map(function(it){
+      return { txt: it.txt, ops: (it.ops || []).map(function(o){ return Object.assign({}, o); }) };
+    }),
+    copias: (D.copias || []).slice(),
+  };
+}
+/* FV24B: guarda el borrador de táctica para no perderlo al recargar (defecto). */
+function guardarBorradorDefecto(){
+  if (!esDefecto()) return;
+  const api = apiDefecto();
+  if (!api || typeof api.guardar !== 'function') return;
+  try { api.guardar(salidaDefecto()); } catch(e){}
+}
+/* ---------- pedidos en vivo (FV23B) ----------
+   El presidente ya no escribe el juego: arma un pedido en `pedidos_vivo` y
+   espera. El admin lo ve en su panel y lo manda al puente. Todo el estado vive
+   acá (D.pedido / D.pedidosAdmin); los datos puros están en pedidos-vivo.js. */
+function pedidosApi(){
+  return (typeof PEDIDOS_VIVO !== 'undefined' && PEDIDOS_VIVO) ? PEDIDOS_VIVO : null;
+}
+function sesionActual(){
+  const a = (typeof AUTH !== 'undefined' && AUTH) ? AUTH : null;
+  return {
+    uid: a && a.user ? a.user.uid : null,
+    teamId: a && a.teamId != null ? String(a.teamId) : null,
+    admin: !!(a && a.role === 'admin'),
+    presidente: !!(a && a.role === 'president'),
+  };
+}
+/* Mientras hay un pedido pendiente la cola queda bloqueada: solo se puede
+   cancelar (nada de agregar, deshacer ni volver a enviar). */
+function esperandoPedido(){
+  if (esDefecto() || !D.pedido || D.pedido.estado !== 'pendiente') return false;
+  const api = pedidosApi();
+  return !(api && api.haVencido(D.pedido));
+}
+function bloqueadoPorPedido(){ return esperandoPedido(); }
+function estadoPedido(){
+  const p = D.pedido;
+  if (!p) return null;
+  const api = pedidosApi();
+  let estado = p.estado || 'pendiente';
+  if (estado === 'pendiente' && api && api.haVencido(p)) estado = 'vencido';
+  return { estado: estado, texto: api ? api.estadoTexto(estado) : estado, resultado: p.resultado || '' };
+}
+function restanteTexto(p){
+  const api = pedidosApi();
+  let ms = api ? api.restanteMs(p) : null;
+  if (ms === null && p && p.localEn && api) ms = Math.max(0, Number(p.localEn) + api.VENCE_MS - Date.now());
+  if (ms === null) return '';
+  const s = Math.ceil(ms / 1000);
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function horaDe(v){
+  let ms = 0;
+  if (v && typeof v.toMillis === 'function') ms = v.toMillis();
+  else if (typeof v === 'number') ms = v;
+  else ms = Date.parse(String(v == null ? '' : v));
+  if (!isFinite(ms) || ms <= 0) return '—';
+  const d = new Date(ms);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function nombreEquipoDe(teamId){
+  const id = String(teamId == null ? '' : teamId);
+  const lista = Array.isArray(D.equiposTsc) ? D.equiposTsc : [];
+  const t = lista.filter(function(x){ return x && String(x.id) === id; })[0];
+  return (t && t.name) ? String(t.name) : ('Equipo #' + (id || '—'));
+}
+/* Lectura de respaldo si el puente todavía no devolvió la cruda. */
+function lecturaLocal(){
+  const lados = Object.keys(D.equipos || {});
+  if (!lados.length) return null;
+  return { equipos: lados.map(function(l){
+    const m = D.equipos[l];
+    return { lado: l, ids: m.ids, orden: m.orden, slots: m.slots.slice(0, 11) };
+  }) };
+}
+function avisarPedido(txt){
+  try {
+    if (typeof window.showToast === 'function'){ window.showToast(txt); return; }
+    if (typeof window.showMiniToast === 'function'){ window.showMiniToast(txt); return; }
+  } catch(e){ /* sin toasts en esta página */ }
+}
+function pararTickPedido(){ if (_pedidoTick){ clearInterval(_pedidoTick); _pedidoTick = 0; } }
+function iniciarTickPedido(){
+  pararTickPedido();
+  if (esDefecto() || !D.pedido || D.pedido.estado !== 'pendiente') return;
+  _pedidoTick = setInterval(function(){
+    if (!D.abierto || !D.pedido || D.pedido.estado !== 'pendiente'){ pararTickPedido(); return; }
+    const api = pedidosApi();
+    if (api && api.haVencido(D.pedido)){ pararTickPedido(); pintar(); return; }
+    const resta = D.host ? D.host.querySelectorAll('[data-pv-resta]') : [];
+    const txt = restanteTexto(D.pedido);
+    Array.prototype.forEach.call(resta, function(el){ el.textContent = txt; });
+  }, 1000);
+}
+/* Estado en vivo del pedido propio, en la línea de la cola. */
+function pedidoEstadoHTML(){
+  const e = estadoPedido();
+  if (!e) return '';
+  const clase = e.estado === 'enviado' ? 'ok' : (e.estado === 'pendiente' ? 'wait' : 'bad');
+  let txt = esc(e.texto);
+  if (e.estado === 'error') txt += ': ' + esc(String(e.resultado || 'sin detalle'));
+  else if (e.estado === 'rechazado' && e.resultado) txt += ': ' + esc(String(e.resultado));
+  const resta = e.estado === 'pendiente'
+    ? ' <b class="fv-pedido-resta" data-pv-resta>' + esc(restanteTexto(D.pedido)) + '</b>'
+    : '';
+  const cancelar = (e.estado === 'pendiente' && sesionActual().presidente)
+    ? '<button type="button" class="fv-x" data-onclick="fvCancelarPedido()">Cancelar</button>'
+    : '';
+  return '<span class="fv-pedido-estado ' + clase + '" role="status" aria-live="polite">' + txt + resta + cancelar + '</span>';
+}
+/* Aviso del admin con los pedidos pendientes (arriba del panel). */
+function pedidosAdminHTML(){
+  if (esDefecto() || !esAdmin()) return '';
+  const lista = D.pedidosAdmin || [];
+  if (!lista.length) return '';
+  const api = pedidosApi();
+  const filas = lista.map(function(p){
+    const id = String(p._id || '');
+    const vencido = !!(api && api.haVencido(p));
+    const resumen = Array.isArray(p.resumen) ? p.resumen : [];
+    const n = resumen.length || (Array.isArray(p.ops) ? p.ops.length : 0);
+    const abierto = D.pedidoVer === id;
+    const detalle = abierto
+      ? '<ul class="fv-ol fv-ol-compacta fv-pedidos-cambios">' + (resumen.length
+          ? resumen.map(function(t){ return '<li><span>' + esc(t) + '</span></li>'; }).join('')
+          : '<li><span>El pedido no trae el resumen de los cambios.</span></li>') + '</ul>'
+      : '';
+    return '<div class="fv-pedido-admin' + (vencido ? ' vencido' : '') + '">'
+      + '<div class="fv-pedido-admin-cab">'
+        + '<b>' + esc(nombreEquipoDe(p.teamId)) + '</b>'
+        + '<span>' + esc(horaDe(p.creadoEn)) + ' · ' + n + (n === 1 ? ' cambio' : ' cambios') + '</span>'
+        + '<span class="fv-pedido-resta">' + esc(vencido ? 'Vencido' : restanteTexto(p)) + '</span>'
+      + '</div>'
+      + '<div class="fv-acts">'
+        + '<button type="button" class="ep-btn primary" data-onclick="fvAprobarPedido(this)" data-p="' + escA(id) + '"' + ((vencido || D.pedidoAplicando) ? ' disabled' : '') + '>'
+        + (D.pedidoAplicando === id ? 'Enviando…' : 'Enviar al juego') + '</button>'
+        + '<button type="button" class="ep-btn" data-onclick="fvVerPedido(this)" data-p="' + escA(id) + '" aria-expanded="' + abierto + '">Ver cambios</button>'
+        + '<button type="button" class="ep-btn" data-onclick="fvRechazarPedido(this)" data-p="' + escA(id) + '"' + (D.pedidoAplicando ? ' disabled' : '') + '>Rechazar</button>'
+      + '</div>' + detalle
+    + '</div>';
+  }).join('');
+  const aviso = D.pedidoMsg
+    ? '<span class="fv-msg' + (D.pedidoMsg.w ? ' wait' : '') + '" role="status">' + esc(D.pedidoMsg.t) + '</span>'
+    : '';
+  return '<section class="fv-card fv-pedidos-admin" aria-live="polite">'
+    + '<h3>Pedidos pendientes <span class="fv-chip wait">' + lista.length + '</span></h3>'
+    + '<p class="fv-hint">Un presidente envió cambios. No entran al juego hasta que los envíes.</p>'
+    + filas + aviso + '</section>';
+}
+/* Envío del presidente: arma el pedido y espera la aprobación de Luis. */
+async function enviarPedido(items){
+  const api = pedidosApi();
+  const ses = sesionActual();
+  if (!api){ msg('Los pedidos en vivo no están disponibles en esta página.', true); pintar(); return; }
+  if (!ses.uid || !ses.teamId){ msg('Inicia sesión con tu cuenta de presidente para enviar el pedido.', true); pintar(); return; }
+  const lectura = (D.lectura && Array.isArray(D.lectura.equipos)) ? D.lectura : lecturaLocal();
+  const base = api.firmaBase(lectura, D.ladoMio);
+  if (!base){ msg('No se pudo leer la alineación del juego: reconecta con «Reintentar».', true); pintar(); return; }
+  const unicos = itemsUnicos(items);
+  const ops = opsDe(unicos);
+  if (!ops.length){ msg('Esos cambios todavía no se pueden escribir en el juego.', true); pintar(); return; }
+  const resumen = unicos.slice(0, 60).map(function(it){ return String(it.txt || 'Cambio').slice(0, 200); });
+  let doc;
+  try {
+    doc = api.armar({ uid: ses.uid, teamId: ses.teamId, lado: D.ladoMio, ops: ops, salieron: D.salidos, resumen: resumen, base: base });
+  } catch(e){
+    msg((e && e.message) || 'No se pudo armar el pedido.', true);
+    pintar();
+    return;
+  }
+  D.aplicando = true; D.msg = null;
+  pintar();
+  try {
+    const id = await api.enviar(doc);
+    D.pedido = Object.assign({}, doc, { _id: id, estado: 'pendiente', localEn: Date.now() });
+    D.aplicando = false;
+    D.msg = null;
+    iniciarTickPedido();
+    pintar();
+  } catch(e){
+    D.aplicando = false;
+    msg((e && e.message) || 'No se pudo enviar el pedido a Luis.', true);
+    pintar();
+  }
+}
+async function fvCancelarPedido(){
+  const api = pedidosApi();
+  if (!api || !D.pedido || D.pedido.estado !== 'pendiente') return;
+  try {
+    await api.cancelar(D.pedido._id);
+    D.pedido = null;
+    pararTickPedido();
+    msg('Pedido cancelado. Puedes seguir armando cambios.');
+  } catch(e){
+    msg((e && e.message) || 'No se pudo cancelar el pedido.', true);
+  }
+  pintar();
+}
+function aplicarPedidoPropio(p){
+  const antes = D.pedido && D.pedido.estado;
+  const ahora = p.estado;
+  D.pedido = p;
+  if (ahora === 'pendiente'){ iniciarTickPedido(); if (D.abierto) pintar(); return; }
+  pararTickPedido();
+  if (ahora === 'enviado' && antes !== 'enviado'){
+    D.order = []; D.sent = []; D.salidos = []; D.aplicando = false;
+    msg('Luis aprobó el pedido: aplicado en el juego.');
+    leer(true).then(function(){
+      if (D.abierto) pintar();
+    }).catch(function(){ /* la relectura queda para el sondeo */ });
+  } else if (ahora === 'rechazado'){
+    msg('Luis rechazó el pedido. Puedes armar otro.', true);
+  } else if (ahora === 'vencido'){
+    msg('El pedido venció sin aprobarse. Vuelve a enviarlo.', true);
+  } else if (ahora === 'error'){
+    msg('Error: ' + (p.resultado || 'no se pudo aplicar') + '. Vuelve a armar el pedido.', true);
+  }
+  if (D.abierto) pintar();
+}
+function escucharPedidosPropios(){
+  const api = pedidosApi();
+  const ses = sesionActual();
+  if (!api || _pedidosPropiosStop || !ses.presidente || !ses.uid) return;
+  _pedidosPropiosStop = api.suscribirPropios(ses.uid, function(lista){
+    if (!D.abierto) return;
+    const mio = D.pedido;
+    if (mio && mio._id){
+      const act = (lista || []).filter(function(p){ return p._id === mio._id; })[0];
+      if (act) aplicarPedidoPropio(act);
+      return;
+    }
+    const pend = (lista || []).filter(function(p){ return p.estado === 'pendiente'; }).pop();
+    if (pend){ D.pedido = pend; iniciarTickPedido(); pintar(); }
+  });
+}
+function escucharPedidosAdmin(){
+  const api = pedidosApi();
+  if (!api || _pedidosAdminStop || !esAdmin()) return;
+  _pedidosAdminStop = api.suscribirPendientes(function(lista){
+    const previos = (D.pedidosAdmin || []).map(function(p){ return p._id; });
+    const nuevos = (lista || []).filter(function(p){ return previos.indexOf(p._id) < 0; });
+    const inicial = !D.pedidosListo;
+    D.pedidosListo = true;
+    D.pedidosAdmin = lista || [];
+    if (!inicial && nuevos.length && !esDefecto() && !D.inline){
+      const nombre = nombreEquipoDe(nuevos[0].teamId);
+      avisarPedido('Pedido de ' + nombre + (nuevos.length > 1 ? ' y ' + (nuevos.length - 1) + ' más' : '') + '. Revisa «En vivo».');
+    }
+    if (D.abierto) pintar();
+  });
+}
+function cerrarPedidos(){
+  pararTickPedido();
+  if (_pedidosPropiosStop){ try { _pedidosPropiosStop(); } catch(e){} _pedidosPropiosStop = null; }
+  if (_pedidosAdminStop){ try { _pedidosAdminStop(); } catch(e){} _pedidosAdminStop = null; }
+  D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
+  D.pedidosListo = false;
+}
+function fvVerPedido(el){
+  const id = el && el.dataset ? el.dataset.p : '';
+  if (!id) return;
+  D.pedidoVer = D.pedidoVer === id ? null : id;
+  pintar();
+}
+async function fvAprobarPedido(el){
+  const api = pedidosApi();
+  const id = el && el.dataset ? el.dataset.p : '';
+  const p = (D.pedidosAdmin || []).filter(function(x){ return x._id === id; })[0];
+  if (!api || !p || D.pedidoAplicando) return;
+  D.pedidoAplicando = id; D.pedidoMsg = null;
+  pintar();
+  let r = null;
+  try {
+    r = await api.aprobar(p, {
+      leerActual: function(){ return pedirJson('/leer?lado=ambos'); },
+      aplicar: function(cuerpo){ return pedirJson('/aplicar', { method: 'POST', body: cuerpo }); },
+    });
+  } catch(e){
+    D.pedidoMsg = { t: (e && e.message) || 'No se pudo enviar el pedido al juego.', w: true };
+  }
+  D.pedidoAplicando = null;
+  if (r){
+    D.pedidoMsg = r.ok
+      ? { t: 'Pedido enviado al juego.', w: false }
+      : { t: 'No se pudo enviar: ' + (r.motivo || r.estado || 'error'), w: true };
+    if (r.ok){
+      if (!D.order.length && !D.sent.length){
+        try { await leer(true); } catch(e){ D.releerPendiente = true; }
+      } else {
+        D.releerPendiente = true;
+      }
+    }
+  }
+  if (D.abierto) pintar();
+}
+async function fvRechazarPedido(el){
+  const api = pedidosApi();
+  const id = el && el.dataset ? el.dataset.p : '';
+  if (!api || !id || D.pedidoAplicando) return;
+  D.pedidoAplicando = id; D.pedidoMsg = null;
+  pintar();
+  try {
+    await api.marcar(id, 'rechazado', { resultado: 'Rechazado por el admin' });
+    D.pedidoMsg = { t: 'Pedido rechazado.', w: false };
+  } catch(e){
+    D.pedidoMsg = { t: (e && e.message) || 'No se pudo rechazar el pedido.', w: true };
+  }
+  D.pedidoAplicando = null;
+  if (D.abierto) pintar();
+}
+
+async function enviarDefecto(){
+  if (D.aplicando) return;
+  const api = apiDefecto();
+  if (!api || typeof api.confirmar !== 'function'){
+    msg('La formación por defecto todavía no está disponible en esta página.', true);
+    pintar();
+    return;
+  }
+  const salida = salidaDefecto();
+  if (!salida) return;
+  D.aplicando = true;
+  pintar();
+  try {
+    const r = await api.confirmar(salida);
+    if (r && r.ok === false){
+      msg((r && r.error) || 'No se pudo enviar la formación.', true);
+      D.aplicando = false;
+      pintar();
+      return;
+    }
+    D.order = []; D.sent = []; D.msg = null;
+    D.aplicando = false;
+    cerrar();
+  } catch(e){
+    msg((e && e.message) ? e.message : 'No se pudo enviar la formación.', true);
+    D.aplicando = false;
+    if (D.abierto) pintar();
+  }
+}
 async function enviar(){
-  if (D.aplicando || !D.order.length) return;
+  if (esDefecto()){ await enviarDefecto(); return; }
+  if (D.aplicando) return;
+  if (bloqueadoPorPedido()){
+    msg('Esperando a Luis: la cola está bloqueada. Solo puedes cancelar el pedido.', true);
+    pintar();
+    return;
+  }
+  if (!D.order.length) return;
   if (!hayPartido()){
     msg('No hay un partido cargado en el juego.', true);
     pintar();
@@ -2089,6 +2986,16 @@ async function enviar(){
   const ops = opsDe(items);
   if (!ops.length){ msg('Esos cambios todavía no se pueden escribir en el juego.', true); pintar(); return; }
   if (!D.mio){ msg('No hay datos del juego: reconecta con «Reintentar».', true); pintar(); return; }
+  // El admin sigue escribiendo el juego directo con «Enviar al juego».
+  if (!esAdmin()){
+    if (!esPresidente()){
+      msg('Solo el presidente del equipo o el admin pueden escribir la alineación.', true);
+      pintar();
+      return;
+    }
+    await enviarPedido(items);
+    return;
+  }
   if (!puedeEscribir()){
     guardarEnEspera(items);
     msg('En espera: se envía solo cuando se abra la pantalla de alineación del juego. Lo puedes cancelar mientras tanto.', true);
@@ -2131,9 +3038,93 @@ async function aplicar(items){
   }
 }
 
-/* ---------- conexión ---------- */
+/* ---------- conexión ----------
+   FV23B: con la fuente «defecto» el panel vive de la formación publicada y el
+   sondeo que hace Mejoras cada 5 s solo puede actualizar el estado del botón
+   «En vivo». Si escribiera en D.conexion (p. ej. 'juego-cerrado'), el panel
+   abierto pasaba a mostrar «PES5 está cerrado». Por eso el sondeo de la fuente
+   defecto guarda su resultado aparte, en BOTON, y nunca toca el modelo ni
+   repinta. */
+const BOTON = {
+  conexion: null,   // ok | juego-cerrado | sin-partido | sin-conexion
+  st: null,         // último estado del puente (solo para el botón)
+  firma: null,
+  equipos: {},      // {local: {ids, cond}, visitante: {…}} para estadoBotonDe
+  listo: false,
+};
+let _consultandoBoton = false;
+function claveBoton(){ return (BOTON.conexion || '') + '|' + (BOTON.firma || '') + '|' + (BOTON.listo ? 1 : 0); }
+function equiposDeBoton(lectura){
+  const out = {};
+  const equipos = lectura && Array.isArray(lectura.equipos) ? lectura.equipos : [];
+  equipos.forEach(function(eq){
+    if (!eq) return;
+    const lado = String(eq.lado || '').toLowerCase();
+    const m = modeloDe(eq, lado);
+    if (m) out[lado] = { ids: m.ids, cond: m.cond };
+  });
+  return out;
+}
+async function consultarBoton(forzar){
+  if (_consultandoBoton) return;
+  _consultandoBoton = true;
+  try {
+    const r = await pedirJson('/estado');
+    if (r.ok === false){
+      BOTON.conexion = 'sin-conexion';
+      BOTON.st = null; BOTON.firma = null; BOTON.equipos = {}; BOTON.listo = false;
+      return;
+    }
+    if (r.juego === false){
+      BOTON.conexion = 'juego-cerrado';
+      BOTON.st = null; BOTON.firma = null; BOTON.equipos = {}; BOTON.listo = false;
+      return;
+    }
+    const estado = r.estado || {};
+    const firma = JSON.stringify(estado);
+    BOTON.st = estado;
+    if (estado.partidoCargado === false){
+      BOTON.conexion = 'sin-partido';
+      BOTON.firma = firma;
+      BOTON.equipos = {}; BOTON.listo = false;
+      return;
+    }
+    BOTON.conexion = 'ok';
+    // El botón necesita saber si algún lado es el equipo del presidente. La
+    // lectura se guarda SOLO acá (ids y condiciones), nunca en D.equipos.
+    if (forzar || firma !== BOTON.firma || !BOTON.listo){
+      let lectura = null;
+      try { lectura = await pedirJson('/leer?lado=ambos'); } catch(e){ lectura = null; }
+      BOTON.equipos = equiposDeBoton(lectura);
+      BOTON.listo = !!lectura;
+    }
+    BOTON.firma = firma;
+  } catch(e){
+    BOTON.conexion = 'sin-conexion';
+    BOTON.st = null; BOTON.firma = null; BOTON.equipos = {}; BOTON.listo = false;
+  } finally {
+    _consultandoBoton = false;
+  }
+  // El plantel propio ya lo dejó cargado la fuente defecto; si no, el botón
+  // no puede decidir y se pide una sola vez por equipo.
+  if (BOTON.conexion === 'ok' && esPresidente() && !D.registrosPropios.size){
+    try { await cargarRegistrosPropios(); } catch(e){ /* sin red: queda sin equipo */ }
+  }
+}
+/* Estado del botón «Formación» de Mejoras con las dos fuentes. */
+function estadoBotonAhora(){
+  if (!esDefecto()) return estadoBotonDe(D, esAdmin(), esPresidente());
+  return estadoBotonDe({
+    conexion: BOTON.conexion,
+    st: BOTON.st,
+    mio: BOTON.conexion === 'ok' ? {} : null,
+    equipos: BOTON.equipos || {},
+    registrosPropios: D.registrosPropios,
+  }, esAdmin(), esPresidente());
+}
 function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || ''); }
 async function consultar(forzar, soloEstado){
+  if (esDefecto()) return consultarBoton(!!forzar);
   if (_consultando) return;
   _consultando = true;
   const antes = claveEstado();
@@ -2239,11 +3230,15 @@ async function leer(forzar){
     throw new Error('el puente no devolvió equipos');
   }
   D.equipos = mapa;
+  // FV23B: la firma del pedido se calcula sobre la lectura cruda del puente
+  // (la misma que va a ver el admin al aprobar).
+  D.lectura = { estado: r.estado || null, equipos: equipos };
   asignarLados();
   D.releerPendiente = false;
   if (!puedeEditar()){
     D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
     D.menu = null; D.esqSel = null; D.varSel = null; D.indSlot = null;
+    D.modoIntercambio = null;
   } else if (D.sel != null && D.mio && D.sel > 10) D.sel = null;
 }
 function intervalo(){
@@ -2267,12 +3262,17 @@ function pararSondeo(){
 
 /* ---------- ciclo de vida ---------- */
 function reiniciar(){
+  D.fuente = 'vivo';
   D.conexion = 'iniciando'; D.error = null; D.st = null; D.firma = null;
   D.fallos = 0; D.probado = false; D.panelConexion = false;
   D.equipos = {}; D.mio = null; D.rival = null; D.lado = 'local'; D.ladoMio = 'local'; D.eleccionManual = false;
   D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
-  D.menu = null; D.indSlot = null; D.esqSel = null; D.varSel = null;
+  D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
+  D.modoIntercambio = null; D.copias = []; D.copia = null;
+  D.pedido = null; D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
+  D.pedidosListo = false;
+  D.lectura = null;
   _propiosListo = false; _propiosTeam = null;
   D.nombresPropios = new Map(); D.nombresRival = new Map(); D.nombreRival = ''; D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set();
   D.modoAutoPrevio = null;
@@ -2280,7 +3280,7 @@ function reiniciar(){
   D.arrastrado = false; D.autoPausa = false;
   D.nombrePropio = ''; D.equipoPropio = '';
 }
-async function abrir(){
+async function abrir(opciones){
   if (D.abierto) return;
   D.abierto = true;
   D.inline = false;
@@ -2297,27 +3297,46 @@ async function abrir(){
   D.host = host;
   document.documentElement.classList.add('ep-lock');
   enganchar();
+  if (opciones && opciones.fuente === 'defecto'){
+    if (!cargarModeloDefecto()){
+      D.abierto = false; document.documentElement.classList.remove('ep-lock'); host.innerHTML = ''; D.host = null;
+      const api = apiDefecto(); if (api && typeof api.cerrar === 'function') api.cerrar();
+      return;
+    }
+    pintar();
+    return;
+  }
   pintar();
   await cargarNombres();
   pintar();
   arrancarSondeo();
+  escucharPedidosPropios();
+  escucharPedidosAdmin();
 }
 function cerrar(){
   if (!D.abierto) return;
+  const eraDefecto = esDefecto();
   D.abierto = false;
   pararSondeo();
+  cerrarPedidos();
   if (D.host) D.host.innerHTML = '';
   if (!D.inline) document.documentElement.classList.remove('ep-lock');
   D.host = null;
   D.equipos = {}; D.mio = null; D.rival = null; D.order = []; D.sent = []; D.cmp = null;
-  D.menu = null; D.indSlot = null; D.pedidoAbierto = false;
+  D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false;
+  D.modoIntercambio = null; D.copias = []; D.copia = null;
   D.nombresSeq++; D.nombresPropios = new Map(); D.nombresRival = new Map();
   D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set(); D.modoAutoPrevio = null;
   _propiosListo = false; _propiosTeam = null;
   D.nombrePropio = ''; D.equipoPropio = '';
   D.arrastrado = false; D.autoPausa = false;
+  D.fuente = 'vivo';
+  if (eraDefecto){
+    const api = apiDefecto();
+    if (api && typeof api.cerrar === 'function') api.cerrar();
+  }
 }
-async function montarPanel(contenedor){
+async function montarPanel(contenedor, opciones){
   if (!contenedor) return;
   if (D.abierto) cerrar();
   D.abierto = true;
@@ -2327,10 +3346,17 @@ async function montarPanel(contenedor){
   reiniciar();
   await cargarConfiguracionRapida();
   enganchar();
+  if (opciones && opciones.fuente === 'defecto'){
+    if (!cargarModeloDefecto()){ D.abierto = false; D.host = null; return; }
+    pintar();
+    return;
+  }
   pintar();
   await cargarNombres();
   pintar();
   arrancarSondeo();
+  escucharPedidosPropios();
+  escucharPedidosAdmin();
 }
 function desmontarPanel(){ if (D.inline) cerrar(); }
 
@@ -2339,6 +3365,28 @@ function focoEnCampo(){
   const el = document.activeElement;
   return !!(el && el.closest && el.closest('input,select,textarea'));
 }
+/* FV24: vista previa de una opción sobre la cancha (cursor o foco). No cambia
+   el modelo: al elegir, el cambio entra a la cola como siempre. */
+function previewDe(el){
+  const dato = el && el.dataset ? el.dataset.fvprev : null;
+  if (!dato || !D.mio || D.cmp) return;
+  const p = dato.split('|');
+  if (p[0] === 'flecha'){
+    D.prev = { tipo: 'flecha', casilla: Number(p[1]), dir: p[2] };
+  } else if (p[0] === 'campo' && (p[1] === 'act' || p[1] === 'mark')){
+    D.prev = { tipo: p[1], casilla: D.indSlot, valor: Number(p[2]) };
+  } else if (p[0] === 'rival'){
+    D.prev = { tipo: 'rival', casilla: Number(p[1]), rival: Number(p[2]) };
+  } else if (p[0] === 'rapida'){
+    const preset = PRESETS.find(function(x){ return x.id === p[1]; });
+    const plan = preset ? presetParaFormacion(D.mio, preset) : null;
+    D.prev = plan ? { tipo: 'rapida', plan: plan } : null;
+  } else {
+    D.prev = null;
+  }
+  refrescarCancha();
+}
+function limpiarPreview(){ if (!D.prev) return; D.prev = null; refrescarCancha(); }
 function enganchar(){
   if (_oyentes) return;
   _oyentes = true;
@@ -2347,8 +3395,14 @@ function enganchar(){
     if (e.key === 'Escape'){
       if (D.pedidoAbierto){ fvPedidoCerrar(); e.preventDefault(); return; }
       if (D.panelConexion){ D.panelConexion = false; pintar(); e.preventDefault(); return; }
+      /* FV24B: en modo intercambio, Esc cierra la comparación y sigue
+         esperando destino; otro Esc (o sin comparación) sale sin cambios. */
+      if (D.cmp && D.cmp.tipo === 'intercambio'){
+        fvIntercambioCancelar(); e.preventDefault(); return;
+      }
+      if (enModoIntercambio()){ fvIntercambioCancelar(); e.preventDefault(); return; }
       if (D.cmp || D.ver != null){ D.cmp = null; D.ver = null; pintar(); e.preventDefault(); return; }
-      if (D.menu){ D.menu = null; D.esqSel = null; D.varSel = null; D.indSlot = null; pintar(); e.preventDefault(); return; }
+      if (D.menu){ D.menu = null; D.esqSel = null; D.varSel = null; D.indSlot = null; D.menuNivel = null; D.prev = null; pintar(); e.preventDefault(); return; }
       if (!D.inline){ cerrar(); e.preventDefault(); }
       return;
     }
@@ -2376,7 +3430,7 @@ function enganchar(){
     pintar();
   });
   document.addEventListener('pointerdown', function(e){
-    if (!D.abierto || D.cmp || D.menu === 'alineacion') return;
+    if (!D.abierto || D.cmp || D.menu === 'alineacion' || D.modoIntercambio) return;
     const dot = (e.target && e.target.closest) ? e.target.closest('#fv-pitch-dots .ep-pitch-dot[data-slot]') : null;
     if (!dot || !D.mio) return;
     const casilla = Number(dot.dataset.slot);
@@ -2425,6 +3479,31 @@ function enganchar(){
   document.addEventListener('pointerup', soltar);
   document.addEventListener('pointercancel', soltar);
   window.addEventListener('resize', function(){ if (D.abierto) pintar(); });
+  // FV24: vista previa con el cursor o el foco sobre una opción.
+  document.addEventListener('pointerover', function(e){
+    if (!D.abierto) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
+    if (el) previewDe(el);
+  });
+  document.addEventListener('pointerout', function(e){
+    if (!D.abierto) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
+    if (!el) return;
+    const dentro = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-fvprev]') : null;
+    if (!dentro) limpiarPreview();
+  });
+  document.addEventListener('focusin', function(e){
+    if (!D.abierto) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
+    if (el) previewDe(el);
+  });
+  document.addEventListener('focusout', function(e){
+    if (!D.abierto) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
+    if (!el) return;
+    const dentro = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-fvprev]') : null;
+    if (!dentro) limpiarPreview();
+  });
 }
 
 /* ---------- handlers (data-on*) ---------- */
@@ -2440,7 +3519,7 @@ function fvPedidoCerrar(){
   const origen = _pedidoFocus;
   D.pedidoAbierto = false;
   pintar();
-  const foco = origen && origen.isConnected ? origen : (D.host && (D.host.querySelector('.fv-pedido-ampliar') || D.host.querySelector('.fv-pedido-contador')));
+  const foco = origen && origen.isConnected ? origen : (D.host && (D.host.querySelector('.fv-pedido-ampliar') || D.host.querySelector('.fv-queue-open') || D.host.querySelector('.fv-pedido-contador')));
   if (foco) foco.focus();
   _pedidoFocus = null;
 }
@@ -2478,15 +3557,28 @@ function fvUrl(valor){
 }
 function fvPunto(el){
   if (!puedeEditar() || !el || !el.dataset || D.cmp || D.arrastrado) return;
-  tocarTitular(Number(el.dataset.slot));
+  const casilla = Number(el.dataset.slot);
+  if (D.modoIntercambio){ elegirDestinoIntercambio(casilla); pintar(); return; }
+  tocarTitular(casilla);
   pintar();
 }
 function fvFila(el){
   if (!puedeEditar() || !el || !el.dataset || D.cmp || !D.mio) return;
   const indice = Number(el.dataset.idx);
   const casilla = casillaDe(D.mio, indice);
-  if (casilla >= 0 && casilla <= 10) tocarTitular(casilla);
-  else tocarBanca(indice);
+  if (casilla >= 0 && casilla <= 10){
+    // FV24B: tocar un titular del plantel hace lo mismo que su punto.
+    if (D.banca != null){ abrirCmp(casilla, D.banca); pintar(); return; }
+    if (D.menu === 'individual' && D.indSlot === casilla) cerrarIndividual();
+    else abrirIndividual(casilla);
+  } else {
+    if (enPartido() && D.mio.cambiosRestantes != null && D.mio.cambiosRestantes <= 0){
+      msg('Sin cambios disponibles: no quedan sustituciones.', true);
+      pintar();
+      return;
+    }
+    tocarBanca(indice);
+  }
   pintar();
 }
 function fvSelPos(valor){
@@ -2515,6 +3607,12 @@ function fvSelPos(valor){
   pintar();
 }
 function fvCancelar(){
+  if (enModoIntercambio()){ fvIntercambioCancelar(); return; }
+  if (D.menu === 'individual' && D.indSlot != null && D.cmp == null && D.banca == null){
+    cerrarIndividual();
+    pintar();
+    return;
+  }
   D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
   D.indSlot = null;
   pintar();
@@ -2522,9 +3620,18 @@ function fvCancelar(){
 function fvFichaCerrar(){
   D.cmp = null; D.ver = null;
   pintar();
+  if (enModoIntercambio()) enfocarPrimerDestino();
 }
-function fvCmpVolver(){ D.cmp = null; pintar(); }
-function fvCmpConfirmar(){ if (puedeEditar()) confirmarCmp(); }
+function fvCmpVolver(){
+  D.cmp = null;
+  pintar();
+  if (enModoIntercambio()) enfocarPrimerDestino();
+}
+function fvCmpConfirmar(){
+  if (!puedeEditar()) return;
+  if (D.cmp && D.cmp.tipo === 'intercambio'){ confirmarIntercambio(); pintar(); if (enModoIntercambio()) enfocarPrimerDestino(); return; }
+  confirmarCmp();
+}
 function fvCapa(el){
   const cual = el && el.dataset ? el.dataset.c : null;
   if (!cual) return;
@@ -2537,23 +3644,31 @@ function fvMenu(el){
   if (!clave) return;
   D.menu = D.menu === clave ? null : clave;
   if (D.menu !== 'individual') D.indSlot = null;
+  D.menuNivel = null; D.prev = null;
   D.esqSel = null; D.varSel = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   pintar();
   if (D.menu === 'alineacion') cargarVariantes().then(function(){ if (D.menu === 'alineacion') pintar(); });
+}
+function fvVolver(){
+  if (!puedeEditar()) return;
+  if (D.menuNivel){ D.menuNivel = null; D.prev = null; pintar(); return; }
+  if (D.menu === 'individual' && D.indSlot != null){ cerrarIndividual(); pintar(); return; }
+  D.menu = null; D.esqSel = null; D.varSel = null; D.prev = null;
+  pintar();
 }
 function fvDeshacer(el){
   if (!el || !el.dataset) return;
   deshacer(Number(el.dataset.k));
 }
 function fvCancelarEnviado(el){
-  if (!el || !el.dataset) return;
+  if (!el || !el.dataset || bloqueadoPorPedido()) return;
   const it = D.sent.splice(Number(el.dataset.k), 1)[0];
   if (it && typeof it.undo === 'function') it.undo();
   sincronizarModoAuto(D.mio);
   msg('Cancelado: no se aplicará en el juego.');
   pintar();
-  if (!D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
+  if (!esDefecto() && !D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
 }
 function fvRestablecer(){
   if (!puedeEditar()) return;
@@ -2562,6 +3677,17 @@ function fvRestablecer(){
     if (it && typeof it.undo === 'function') it.undo();
   }
   D.order = [];
+  if (esDefecto()){
+    const api = apiDefecto();
+    if (api && typeof api.reiniciar === 'function') api.reiniciar();
+    cargarModeloDefecto();
+    D.copias = []; D.copia = null; D.modoIntercambio = null;
+    D.msg = null;
+    D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
+    D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null;
+    pintar();
+    return;
+  }
   sincronizarModoAuto(D.mio);
   D.msg = null;
   D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
@@ -2679,7 +3805,16 @@ function sincronizarModoAuto(m){
 }
 function fvIndSlot(valor){
   if (!puedeEditar()) return;
-  D.indSlot = (valor === '' || valor == null) ? null : Number(valor);
+  if (valor === '' || valor == null){ cerrarIndividual(); pintar(); return; }
+  const casilla = Number(valor);
+  if (!(casilla >= 0 && casilla <= 10)) return;
+  D.menu = 'individual';
+  D.indSlot = casilla;
+  D.menuNivel = null;
+  D.sel = casilla;
+  D.ver = null;
+  D.banca = null;
+  D.prev = null;
   pintar();
 }
 function fvFlecha(el){
@@ -2696,6 +3831,8 @@ function fvFlecha(el){
     s.flechas.push(dir);
   }
   D.capa = 'ataque';
+  D.menuNivel = 'Flechas';
+  D.prev = null;
   const ops = FLECHAS.map(function(f, j){
     return { op: 'campo', nombre: 'flechasAtaque', casilla: D.indSlot, indice: j, valor: s.flechas.indexOf(f) >= 0 ? 1 : 0 };
   });
@@ -2722,6 +3859,8 @@ function fvIndAjuste(clave, delta){
     ops.push({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 9 });
   }
   D.capa = clave === 'act' ? 'defensa' : 'marcaje';
+  D.menuNivel = clave === 'act' ? 'Actitud defensiva' : 'Marcaje';
+  D.prev = null;
   const etiqueta = clave === 'act' ? 'Actitud defensiva' : 'Marcaje';
   pedir(nombreDe(m, m.orden[D.indSlot]) + ': ' + etiqueta + ' ' + lista[nuevo],
     function(){ s[clave] = antes; s.rival = rivalAntes; }, ops,
@@ -2748,6 +3887,8 @@ function fvRival(valor){
       [{ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: casilla }], clave, casilla, antes);
   }
   D.capa = 'marcaje';
+  D.menuNivel = 'Marca';
+  D.prev = null;
   pintar();
 }
 function fvLanzador(el){
@@ -2830,6 +3971,7 @@ function fvPreset(el){
   if (k >= 0) D.order[k] = item; else D.order.push(item);
   D.msg = null;
   D.autoPausa = false;
+  guardarBorradorDefecto();
   pintar();
 }
 function fvLado(valor){
@@ -2837,6 +3979,7 @@ function fvLado(valor){
   D.eleccionManual = true;
   D.lado = valor === 'visitante' ? 'visitante' : 'local';
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
+  D.modoIntercambio = null;
   asignarLados();
   pintar();
 }
@@ -2857,12 +4000,19 @@ window.fvUrl = fvUrl;
 window.fvPunto = fvPunto;
 window.fvFila = fvFila;
 window.fvSelPos = fvSelPos;
+window.fvIntercambiar = fvIntercambiar;
+window.fvIntercambioCancelar = fvIntercambioCancelar;
+window.fvCopiar = fvCopiar;
+window.fvCopiarCancelar = fvCopiarCancelar;
+window.fvCopiarConfirmar = fvCopiarConfirmar;
+window.fvCopiarQuitar = fvCopiarQuitar;
 window.fvCancelar = fvCancelar;
 window.fvFichaCerrar = fvFichaCerrar;
 window.fvCmpVolver = fvCmpVolver;
 window.fvCmpConfirmar = fvCmpConfirmar;
 window.fvCapa = fvCapa;
 window.fvMenu = fvMenu;
+window.fvVolver = fvVolver;
 window.fvDeshacer = fvDeshacer;
 window.fvCancelarEnviado = fvCancelarEnviado;
 window.fvRestablecer = fvRestablecer;
@@ -2880,6 +4030,10 @@ window.fvLanzador = fvLanzador;
 window.fvPreset = fvPreset;
 window.fvLado = fvLado;
 window.fvEnviar = fvEnviar;
+window.fvCancelarPedido = fvCancelarPedido;
+window.fvVerPedido = fvVerPedido;
+window.fvAprobarPedido = fvAprobarPedido;
+window.fvRechazarPedido = fvRechazarPedido;
 
 return {
   abrir: abrir,
@@ -2892,7 +4046,7 @@ return {
   marcaCondicionHTML: function(c, pos){ return condMini(c, pos); },
   etiquetaCondicion: etiquetaCondicion,
   estadoBoton: function(){
-    return estadoBotonDe(D, esAdmin(), esPresidente());
+    return estadoBotonAhora();
   },
 };
 })();
