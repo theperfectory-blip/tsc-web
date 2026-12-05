@@ -444,6 +444,7 @@ const D = {
   arrastrado: false,
   autoPausa: false,
   releerPendiente: false,
+  canchaFirma: null,        // FV24C: posiciones de los puntos en el último pintado
 };
 let _timer = 0;
 let _consultando = false;
@@ -2297,7 +2298,9 @@ function canchaCardHTML(editable){
     + '</div>'
     + capasHTML()
     + '<div class="fv-cancha' + (vertical ? ' vert' : '') + '">'
-    + canchaHTML(m, { vertical: vertical, soloLectura: !ed, alto: vertical ? Math.min(240, Math.round((window.innerHeight || 640) * 0.22)) : null })
+    // FV24C: en el teléfono la cancha vertical ocupa el ancho de la columna y
+    // un 45 % del alto visible (el CSS lo ajusta con `--campo-h`).
+    + canchaHTML(m, { vertical: vertical, soloLectura: !ed, alto: vertical ? Math.max(240, Math.min(440, Math.round((window.innerHeight || 640) * 0.45))) : null })
     + '</div>'
     + (ed && !enModoIntercambio() ? posInfoHTML() : '')
     + '</section>';
@@ -2332,10 +2335,12 @@ function pedidoHTML(){
       + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
       + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></footer></section></div>'
     : '';
-  const barra = '<div class="fv-queuebar">'
+  const barra = '<div class="fv-queuebar' + (esDefecto() ? ' fv-queue-solo' : '') + '">'
     + cambiosPitchHTML()
-    + '<button type="button" class="fv-queue-open" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '">'
-    + 'Pedido · <b>' + total + '</b> ' + (total === 1 ? 'cambio' : 'cambios') + '</button>'
+    + '<button type="button" class="fv-queue-open" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '"'
+    + ' aria-label="Pedido: ' + total + ' ' + (total === 1 ? 'cambio' : 'cambios') + '">'
+    + 'Pedido · <b>' + total + '</b> <span class="fv-queue-cambios">' + (total === 1 ? 'cambio' : 'cambios') + '</span></button>'
+    + '<button type="button" class="ep-btn fv-queue-reset" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
     + '<button type="button" class="ep-btn primary fv-queue-send" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>'
     + estadoLinea
     + '</div>';
@@ -2450,19 +2455,20 @@ function panelHTML(){
       + (editable || bloqueado ? '' : avisoEquipoHTML())
       + (esDefecto() ? '' : estadoHTML())
       + (esDefecto() ? '' : pedidosAdminHTML())
-      + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + '">'
+      + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
         + '<div class="fv-pitchcol">' + canchaCardHTML(editable) + ((editable || bloqueado) ? pedidoHTML() : '') + '</div>'
         + '<div class="fv-panelcol' + (intercambiando ? ' fv-panelcol-libre' : '') + '">'
           + columnaPanel
           + (esDefecto() ? '' : rivalCardHTML())
         + '</div>'
       + '</div></div>';
+    // FV24C: el pie ya no repite «Restablecer»/«Confirmar». Ese par vive en la
+    // tarjeta del pedido (PC) o en la línea de la cola (teléfono). El pie queda
+    // solo con «Cancelar»; para cerrar está también la X de la cabecera.
     pie = editable ? '<div class="fv-foot">'
       + (esDefecto() ? '' : '<button type="button" class="ep-btn fv-soon-btn" data-onclick="fvAuto()" aria-disabled="true" title="El puente todavía no tiene esta operación">Alineación auto. <small>Próximamente</small></button>')
       + '<span class="fv-foot-sp"></span>'
       + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || intercambiando) ? '' : ' disabled') + '>Cancelar</button>'
-      + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : (esDefecto() ? 'Confirmar' : (esAdmin() ? 'Enviar al juego' : 'Enviar'))) + '</button>'
       + '</div>' : '';
   } else {
     // Sin partido cargado no se dibuja cancha, lista, menú ni pedido: solo el
@@ -2532,9 +2538,55 @@ function selectorFocoDe(el){
   if (d.dir) return '[data-dir="' + d.dir + '"]';
   return null;
 }
+/* FV24C: al cambiar la posición de los puntos (esquema, variante, Config.
+   rápida, intercambio, deshacer o relectura del juego) los círculos se deslizan
+   a su nuevo lugar en vez de saltar, como en el juego. Se mide antes y después
+   del repintado (FLIP) y se anima solo `transform`: el modelo y el arrastre no
+   cambian. Con `prefers-reduced-motion` no hay animación. */
+function firmaCancha(){
+  const m = D.mio;
+  if (!m || !m.slots) return '';
+  return (esVertical() ? 'v' : 'h') + '|' + m.slots.map(function(s){ return s.x + ',' + s.y; }).join(';');
+}
+function movimientoReducido(){
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch(e){ return false; }
+}
+function capturarPuntos(){
+  const host = D.host;
+  const mapa = new Map();
+  if (!host || !host.querySelectorAll) return mapa;
+  host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot[data-slot]').forEach(function(el){
+    const r = el.getBoundingClientRect();
+    mapa.set(String(el.dataset.slot), { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+  });
+  return mapa;
+}
+function animarPuntos(antes){
+  if (!antes || !antes.size || movimientoReducido()) return;
+  const host = D.host;
+  if (!host || !host.querySelectorAll) return;
+  host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot[data-slot]').forEach(function(el){
+    const prev = antes.get(String(el.dataset.slot));
+    if (!prev || typeof el.animate !== 'function') return;
+    const r = el.getBoundingClientRect();
+    const dx = prev.x - (r.left + r.width / 2);
+    const dy = prev.y - (r.top + r.height / 2);
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    el.animate([
+      { transform: 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))' },
+      { transform: 'translate(-50%, -50%)' },
+    ], { duration: 340, easing: 'cubic-bezier(.22,.61,.36,1)' });
+  });
+}
 function pintar(){
   const host = D.host;
   if (!host) return;
+  const firma = firmaCancha();
+  // Solo se anima cuando los puntos cambiaron de casilla: abrir un menú o
+  // redimensionar no mueve los jugadores y no debe deslizar nada.
+  const deslizar = !!(D.canchaFirma && D.canchaFirma !== firma && !D.arrastrado);
+  const puntosAntes = deslizar ? capturarPuntos() : null;
   const prev = host.querySelector('.fv-body');
   const scroll = prev ? prev.scrollTop : 0;
   const panelPrev = host.querySelector('.fv-panel-scroll');
@@ -2542,6 +2594,7 @@ function pintar(){
   const activo = document.activeElement;
   const focoSel = (activo && host.contains(activo)) ? selectorFocoDe(activo) : null;
   host.innerHTML = panelHTML();
+  D.canchaFirma = firma;
   const ahora = host.querySelector('.fv-body');
   if (ahora && scroll) ahora.scrollTop = scroll;
   const panelAhora = host.querySelector('.fv-panel-scroll');
@@ -2550,6 +2603,7 @@ function pintar(){
     const destino = host.querySelector(focoSel);
     if (destino) destino.focus();
   }
+  animarPuntos(puntosAntes);
   ajustarFlechas(host);
 }
 
@@ -3278,6 +3332,7 @@ function reiniciar(){
   D.modoAutoPrevio = null;
   D.order = []; D.sent = []; D.msg = null; D.salidos = []; D.aplicando = false; D.releerPendiente = false;
   D.arrastrado = false; D.autoPausa = false;
+  D.canchaFirma = null;
   D.nombrePropio = ''; D.equipoPropio = '';
 }
 async function abrir(opciones){
