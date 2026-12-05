@@ -469,7 +469,15 @@ let bufferCompleto;
   const inicioRegla = vivo.indexOf('let REGLA_RAPIDA =');
   const finPlanReal = vivo.indexOf('\nconst TEXTO_MOMENTO', inicioRegla);
   assert(inicioRegla >= 0 && finPlanReal > inicioRegla, 'FV20F - se encuentra el bloque de la regla general');
-  const reglaSandbox = { fetch: async () => ({ ok: true, json: async () => reglaRapida }), FLECHAS: Array.from(P.FLECHAS_ATAQUE) };
+  const reglaSandbox = {
+    fetch: async () => ({ ok: true, json: async () => reglaRapida }),
+    FLECHAS: Array.from(P.FLECHAS_ATAQUE),
+    SIGLA_LINEA: {
+      PT: 'gk', CT: 'def', LIB: 'def', DI: 'def', DD: 'def',
+      DLI: 'mid', DLD: 'mid', CCD: 'mid', CC: 'mid', CIZ: 'mid', CDR: 'mid', MP: 'mid',
+      EI: 'att', ED: 'att', SD: 'att', DC: 'att',
+    },
+  };
   vm.createContext(reglaSandbox);
   vm.runInContext(vivo.slice(inicioRegla, finPlanReal)
     + '\nthis.cargar=cargarConfiguracionRapida; this.compatible=formacionRapidaCompatible; '
@@ -504,8 +512,8 @@ let bufferCompleto;
   let equipo451 = armarEquipo(puestosDe('4-5-1', 'A-1'));
   assert(reglaSandbox.compatible(equipo451) && reglaSandbox.variante(equipo451) === '4-5-1 A-1',
     'FV20F - identifica 4-5-1 A-1 por sus 11 codigos y 10 laterales');
-  assert(!reglaSandbox.compatible({ slots: equipo451.slots.map((s, i) => i === 3 ? { ...s, lat: s.lat + 2 } : s) }),
-    'FV20F - una alineacion con el lateral cambiado no tiene regla');
+  assert(reglaSandbox.compatible({ slots: equipo451.slots.map((s, i) => i === 3 ? { ...s, lat: s.lat + 2 } : s) }),
+    'FV22 - una alineacion con el lateral cambiado cae en la variante mas cercana del mismo esquema');
   const balance = opcionesRapidas.find(o => o.id === 'balance');
   const presetBalance = reglaSandbox.preset(equipo451, balance);
   assert(presetBalance && presetBalance.profundidad[8] === reglaRapida.esquemas['4-5-1'].profundidad['MP|61'][0]

@@ -128,7 +128,7 @@ function mismasListas(a, b){
   const aa = Array.isArray(a) ? a.slice().sort() : [], bb = Array.isArray(b) ? b.slice().sort() : [];
   return aa.length === bb.length && aa.every(function(v, i){ return v === bb[i]; });
 }
-function firmaRapida(m){
+function firmaDeSlots(m){
   if (!m || !Array.isArray(m.slots) || m.slots.length !== 11) return null;
   const siglas = [], laterales = [];
   for (let i = 0; i < 11; i++){
@@ -141,15 +141,71 @@ function firmaRapida(m){
     siglas.push(sigla);
     laterales.push(i === 0 || s.lat == null ? '' : Math.round(Number(s.lat)));
   }
-  return siglas.join(',') + '|' + laterales.join(',');
+  return { siglas: siglas, laterales: laterales, firma: siglas.join(',') + '|' + laterales.join(',') };
+}
+function firmaRapida(m){
+  const f = firmaDeSlots(m);
+  return f ? f.firma : null;
 }
 function varianteRapida(m){
   if (!REGLA_RAPIDA) return null;
   const firma = firmaRapida(m);
   return firma ? (FIRMAS_RAPIDA.get(firma) || null) : null;
 }
+/* FV22: la firma exacta incluye los laterales tal como los devolvió el juego.
+   El juego (y el propio panel al mover) redondea el lateral, así que una
+   alineación que era 4-4-2 A-1 pasa a CDR 88 / CIZ 26 en vez de 80 / 24 y deja
+   de coincidir. La regla cae entonces en la variante más cercana del MISMO
+   esquema (misma cantidad por línea: 4-4-2, 3-4-3…). Solo si no hay ninguna se
+   queda sin regla. */
+function firmaLineas(siglas){
+  const n = { def: 0, mid: 0, att: 0 };
+  for (let i = 1; i < siglas.length && i < 11; i++) n[SIGLA_LINEA[siglas[i]] || 'mid']++;
+  return n.def + '-' + n.mid + '-' + n.att;
+}
+function varianteCercana(m){
+  if (!REGLA_RAPIDA) return null;
+  const exacta = varianteRapida(m);
+  if (exacta) return exacta;
+  const f = firmaDeSlots(m);
+  if (!f) return null;
+  const lineas = firmaLineas(f.siglas);
+  let mejor = null, distancia = Infinity;
+  Object.keys(REGLA_RAPIDA.variantes).forEach(function(k){
+    const v = REGLA_RAPIDA.variantes[k];
+    if (!v || !Array.isArray(v.firma) || !Array.isArray(v.laterales)) return;
+    const siglas = v.firma.map(function(codigo){ return REGLA_RAPIDA.codigoSigla[String(codigo)] || ''; });
+    if (siglas.length !== 11 || siglas.indexOf('') >= 0) return;
+    if (firmaLineas(siglas) !== lineas) return;
+    let d = 0;
+    for (let i = 0; i < 11; i++){
+      // Una sigla distinta pesa mucho más que un lateral redondeado distinto:
+      // primero se conserva la forma (PT/CT/CCD/DC…) y después la posición.
+      if (siglas[i] !== f.siglas[i]) d += 24;
+      const a = i === 0 || f.laterales[i] === '' ? 48 : Number(f.laterales[i]);
+      const b = i === 0 || v.laterales[i] == null ? 48 : Number(v.laterales[i]);
+      d += Math.abs(a - b);
+    }
+    if (d < distancia){ distancia = d; mejor = k; }
+  });
+  return mejor;
+}
+function reglaRapidaDe(m){
+  return varianteRapida(m) || varianteCercana(m);
+}
 function clavePosicionRapida(sigla, lat){
   return sigla + (lat == null ? '' : '|' + Math.round(Number(lat)));
+}
+/* FV22B: lateral de la misma casilla en la variante elegida. Cuando el juego
+   devuelve un lateral movido (CDR 88 en vez de 80) la clave real no existe en
+   las tablas; la variante cercana sí sabe cuál era el lateral medido. Solo se
+   usa para leer la regla: el jugador nunca cambia de lateral. */
+function lateralRapidoDeVariante(variante, casilla){
+  const v = REGLA_RAPIDA.variantes[variante] || {};
+  const lats = v.laterales;
+  if (!Array.isArray(lats) || casilla >= lats.length) return null;
+  const lat = lats[casilla];
+  return lat == null ? null : Math.round(Number(lat));
 }
 function flechasDeRegla(esq, variante, casilla, sigla, lat, oi){
   const f = (REGLA_RAPIDA.esquemas[esq] || {}).flechas || {};
@@ -167,7 +223,7 @@ function flechasDeRegla(esq, variante, casilla, sigla, lat, oi){
   return porVariante[String(oi)] ? porVariante[String(oi)].slice() : [];
 }
 function presetParaFormacion(m, opcion){
-  const variante = varianteRapida(m);
+  const variante = reglaRapidaDe(m);
   if (!variante || !REGLA_RAPIDA || !opcion) return null;
   const oi = REGLA_RAPIDA.opciones.findIndex(function(o){ return o.id === opcion.id; });
   if (oi < 0) return null;
@@ -181,12 +237,26 @@ function presetParaFormacion(m, opcion){
     const pos = String(s.pos || '').toUpperCase();
     const sigla = pos && !/^\d+$/.test(pos) ? pos : REGLA_RAPIDA.codigoSigla[String(s.codigo)];
     if (!sigla) continue;
-    const clave = clavePosicionRapida(sigla, c === 0 ? null : s.lat);
+    /* FV22B: si la clave con el lateral real no existe en las tablas, se lee la
+       regla con el lateral que la variante elegida midió para esa misma casilla.
+       El lateral del jugador no se toca: Config. rápida no mueve a lo ancho. */
+    const latReal = c === 0 || s.lat == null ? null : Math.round(Number(s.lat));
+    const claveReal = clavePosicionRapida(sigla, latReal);
+    let lat = latReal;
+    if (!tablas.profundidad[claveReal] && !tablas.actitud[claveReal]){
+      const latVariante = c === 0 ? null : lateralRapidoDeVariante(variante, c);
+      if (latVariante != null) lat = latVariante;
+    }
+    const clave = clavePosicionRapida(sigla, lat);
+    /* Sin regla para esta casilla (ni con el lateral real ni con el de la
+       variante) no se toca nada: ni profundidad, ni actitud, ni flechas. Así
+       nunca se borran las flechas de un jugador por falta de datos. */
+    if (!tablas.profundidad[clave] && !tablas.actitud[clave]) continue;
     const prof = tablas.profundidad[clave] ? tablas.profundidad[clave][oi] : null;
     if (prof != null && prof !== s.prof) profundidad[c] = prof;
     const act = tablas.actitud[clave] ? tablas.actitud[clave][oi] : null;
     if (act != null && act !== s.act) actitud[c] = act;
-    const dirs = flechasDeRegla(esq, variante, c, sigla, c === 0 ? null : s.lat, oi);
+    const dirs = flechasDeRegla(esq, variante, c, sigla, lat, oi);
     if (!mismasListas(s.flechas || [], dirs)) flechas[c] = dirs;
   }
   const a = opcion.ajustes || {};
@@ -226,7 +296,7 @@ async function cargarConfiguracionRapida(){
   return RAPIDA_CARGA;
 }
 function formacionRapidaCompatible(m){
-  return !!varianteRapida(m);
+  return !!reglaRapidaDe(m);
 }
 function planPresetRapida(m, p){
   const cambios = [], grupos = [], ops = [];
@@ -273,6 +343,7 @@ function planPresetRapida(m, p){
   return {
     ops: ops,
     grupos: grupos,
+    cambios: cambios,
     aplicar: function(){
       cambios.forEach(function(c){
         c.obj[c.clave] = Array.isArray(c.valor) ? c.valor.slice() : c.valor;
@@ -1044,16 +1115,21 @@ function canchaHTML(m, opciones){
       const yo = D.sel === i;
       const nombre = nombreDe(m, idx);
       const etiqueta = nombre + ', ' + s.pos;
+      const dorsal = dorsalTexto(jugadorDe(m, idx));
+      const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
       const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%') : '';
       // FV5: en solo lectura el punto se dibuja igual, pero sin botón que
       // elija ni arrastre. Todas las casillas se pintan siempre.
+      // FV22: el dorsal propio va dentro del círculo (también en solo lectura).
       if (o.soloLectura){
-        return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(etiqueta) + '"></span>' + cond;
+        return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
       }
       const focoIndividual = D.menu === 'individual' && D.indSlot === i;
-      const clase = ['ep-pitch-dot', yo ? 'me' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
+      // FV22: el círculo elegido parpadea con la misma animación de Config.
+      // individual (fv-ind-focus) y el dorsal propio queda dentro.
+      const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
       const tag = yo ? '<span class="ep-pitch-tag l-' + (SIGLA_LINEA[s.pos] || 'mid') + '">' + esc(s.pos) + '</span>' : '';
-      return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + tag + '</button>' + cond;
+      return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + tag + '</button>' + cond;
     }).join('');
   }
   const capas = (o.mini || o.rival) ? '' : capaHTML(m, v);
@@ -1165,8 +1241,14 @@ function posInfoHTML(){
   const m = D.mio;
   const u = util();
   if (!m) return '';
-  if (D.sel == null || D.cmp){
-    return '<p class="fv-hint">Toca un punto para elegirlo. Arrástralo (mouse o dedo) o usa las flechas del teclado para moverlo: dentro del mediocampo los carrileros (DLI/DLD) conservan su sigla, al cruzar a otra franja cambia de posición. Toca otro titular para intercambiarlos.</p>';
+  // FV22: la ficha de la cancha vive en un espacio de alto fijo. Al elegir un
+  // jugador no se inserta ni corre el contenido: el bloque vacío ya ocupa ese
+  // alto y solo cambia su contenido.
+  if (D.cmp){
+    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">Confirma el cambio o toca otro jugador para el que entra.</p></div>';
+  }
+  if (D.sel == null){
+    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">Toca un jugador para elegirlo · toca dos círculos titulares para intercambiarlos.</p></div>';
   }
   const i = D.sel, s = m.slots[i];
   const zona = i === 0 ? 'Arquero (posición fija)' : (u ? ({ def: 'Defensa', mid: 'Mediocampo', att: 'Ataque' }[u.tercer(s.x)] || '') : '');
@@ -1178,11 +1260,14 @@ function posInfoHTML(){
         var motivo = o.motivo === 'formacion' ? ' (no en esta formación)' : ' (ocupada)';
         return '<option value="' + escA(o.pos) + '"' + (o.pos === s.pos ? ' selected' : '') + (o.disponible ? '' : ' disabled') + '>' + esc(o.pos) + (o.disponible ? '' : motivo) + '</option>';
       }).join('') + '</select>';
-  return '<div class="ep-pitch-info">'
-    + '<div class="ep-pitch-info-name">' + esc(nombreDe(m, m.orden[i])) + ' <span class="fv-badge">' + esc(s.pos) + '</span></div>'
+  const dorsal = dorsalTexto(jugadorDe(m, m.orden[i]));
+  return '<div class="fv-info-slot"><div class="ep-pitch-info fv-info-sel">'
+    + '<div class="ep-pitch-info-name">' + esc(nombreDe(m, m.orden[i]))
+    + (dorsal ? ' <span class="fv-info-dorsal">#' + esc(dorsal) + '</span>' : '')
+    + ' <span class="fv-badge">' + esc(s.pos) + '</span></div>'
     + '<div class="ep-pitch-posrow"><span class="ep-pitch-info-zone">Posición</span>' + sel + '</div>'
     + '<span class="ep-pitch-info-zone">' + esc(zona) + ' · col ' + s.prof + ' · fila ' + s.y + '</span>'
-    + '</div>';
+    + '</div></div>';
 }
 function moverACasilla(casilla, x, y){
   const u = util(), m = D.mio;
@@ -1217,6 +1302,14 @@ function tocarTitular(casilla){
 }
 function intercambiar(a, b){
   const m = D.mio, o = m.orden;
+  if (a === b) return;
+  // FV22: la misma regla que el cambio desde la lista. Con el partido empezado
+  // al arquero solo lo reemplaza otro portero, también si el cambio se arma
+  // tocando dos círculos.
+  if (enPartido() && (a === 0 || b === 0)){
+    const otro = a === 0 ? b : a;
+    if (!esPortero(m, o[otro])){ msg('Al arquero solo lo reemplaza otro portero.', true); return; }
+  }
   const ia = o[a], ib = o[b];
   o[a] = ib; o[b] = ia;
   pedir('Intercambio de posición: ' + nombreDe(m, ib) + ' ↔ ' + nombreDe(m, ia),
@@ -1473,15 +1566,24 @@ function presetTexto(p){
 }
 function rapidaHTML(){
   const m = D.mio;
-  const compatible = formacionRapidaCompatible(m);
+  const exacta = varianteRapida(m);
+  const variante = reglaRapidaDe(m);
   let texto;
   if (RAPIDA_ERROR) texto = 'No se pudo cargar la regla de Config. rápida.';
-  else if (!compatible) texto = 'Esta alineación no conserva la firma (códigos de posición y laterales) de una de las 100 variantes medidas. Mueve a los jugadores a su sitio o elige una variante para poder aplicar Config. rápida.';
-  else texto = 'Preajustes de PES5 medidos en las 100 variantes (8 esquemas). Se aplican a esta alineación por (esquema, sigla, lateral) y flechas por casilla.';
-  return '<div class="fv-sub"><p class="fv-hint">' + esc(texto) + '</p>'
+  else if (!variante) texto = 'Esta alineación no conserva la firma (códigos y laterales) de ninguna de las 100 variantes medidas ni de una del mismo esquema (misma cantidad por línea). Alinea los 11 o elige una variante.';
+  else if (exacta) texto = 'Preajustes de PES5 medidos en las 100 variantes (8 esquemas). Se aplican a esta alineación por (esquema, sigla, lateral) y flechas por casilla.';
+  else texto = 'La alineación se movió de su sitio exacto. Se aplica la variante más cercana del mismo esquema (misma cantidad por línea: ' + esc(variante) + ').';
+  const aviso = D.msg ? '<p class="fv-msg' + (D.msg.w ? ' wait' : '') + ' fv-rapida-msg">' + esc(D.msg.t) + '</p>' : '';
+  // FV22: si no hay regla, el aviso se ve junto al menú (no solo al final del
+  // panel). Los botones quedan activos cuando hay variante cercana; el handler
+  // vuelve a comprobar y muestra el mensaje ahí mismo.
+  const sinRegla = !RAPIDA_ERROR && !variante
+    ? '<p class="fv-aviso-rapida" role="status">' + ICONO.alerta + 'Config. rápida no tiene regla para esta alineación. Mueve a los jugadores a su sitio o elige una variante en Alineación.</p>'
+    : '';
+  return '<div class="fv-sub"><p class="fv-hint">' + esc(texto) + '</p>' + sinRegla + aviso
     + PRESETS.map(function(p){
-      const plan = !RAPIDA_ERROR && compatible ? presetParaFormacion(m, p) : null;
-      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '"' + (plan ? '' : ' disabled') + '>'
+      const plan = !RAPIDA_ERROR && variante ? presetParaFormacion(m, p) : null;
+      return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '"' + (RAPIDA_ERROR || !variante ? ' disabled' : '') + '>'
         + esc(p.nombre) + '<small>' + esc(plan ? presetTexto(plan) : presetTexto(p)) + '</small></button>';
     }).join('')
     + '<p class="fv-hint">Solo se escriben los campos observados que expone el puente. Las Alineaciones A y B guardadas por el juego siguen sin copiarse desde la web.</p></div>';
@@ -1512,7 +1614,7 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const enCola = (m.cola || []).some(function(q){ return q.entra === indice || q.sale === indice; });
   const salio = D.salidos.indexOf(indice) >= 0;
   const armado = !soloLectura && ((D.sel != null && enOnce && casilla === D.sel) || D.banca === indice);
-  const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado' : '', D.ver === indice ? 'ver' : '',
+  const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado sel-vivo' : '', D.ver === indice ? 'ver' : '',
     enCola ? 'queued' : '', salio ? 'salio' : '', soloLectura ? 'ro' : ''].filter(Boolean).join(' ');
   const delta = (!soloLectura && D.sel != null && seccion !== 'titular' && !salio) ? deltaHTML(m, D.sel, indice) : '';
   const deshabilitado = (soloLectura || salio) ? ' disabled' : '';
@@ -1531,10 +1633,15 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
     + '</button>';
 }
 /* FV18: el dorsal va antes de la flecha de estado y del nombre; si el plantel no lo
-   trae (o es «?»), se muestra un guion. */
-function dorsalHTML(jugador){
+   trae (o es «?»), se muestra un guion. FV22: dorsalTexto devuelve '' para los
+   círculos de la cancha, que no dibujan nada cuando falta el dato. */
+function dorsalTexto(jugador){
   const d = jugador && jugador.dorsal != null ? String(jugador.dorsal).trim() : '';
-  return '<span class="fv-dorsal" aria-label="Dorsal ' + escA(d && d !== '?' ? d : 'sin dato') + '">' + esc(d && d !== '?' ? d : '—') + '</span>';
+  return d && d !== '?' ? d : '';
+}
+function dorsalHTML(jugador){
+  const d = dorsalTexto(jugador);
+  return '<span class="fv-dorsal" aria-label="Dorsal ' + escA(d || 'sin dato') + '">' + esc(d || '—') + '</span>';
 }
 function deltaHTML(m, casilla, indice){
   const MC = window.MEJORAS_CAMBIO;
@@ -1545,43 +1652,56 @@ function deltaHTML(m, casilla, indice){
   return '<span class="ep-form-cmpd">' + MC.htmlDelta(sale, entra) + '</span>';
 }
 function listaHTML(m, soloLectura){
-  let h = '<div class="ep-form-grp">Titulares</div>';
-  h += m.orden.slice(0, 11).map(function(idx, casilla){ return filaHTML(m, casilla, idx, 'titular', soloLectura); }).join('');
-  h += '<div class="ep-form-grp">Banca</div>';
-  h += m.orden.slice(11, 23).map(function(idx, k){ return filaHTML(m, 11 + k, idx, 'suplente', soloLectura); }).join('');
-  if (!enPartido()){
-    h += '<div class="ep-form-grp">Reservas</div>';
-    h += m.orden.slice(23).map(function(idx, k){ return filaHTML(m, 23 + k, idx, 'reserva', soloLectura); }).join('');
-  } else {
-    h += '<div class="ep-form-grp">Reservas ocultas durante el partido, como en el juego</div>';
-  }
-  return '<div class="ep-form-bench fv-bench" role="group" aria-label="Titulares, banca y reservas">' + h + '</div>';
+  // FV22: como en PES, titulares en una columna a la izquierda (casillas 1..11)
+  // y suplentes a la derecha (orden de banca). Las reservas van en un bloque
+  // aparte debajo, con su propio fondo y borde. A 375 px las dos columnas
+  // siguen lado a lado; solo se apilan en pantallas más angostas.
+  const titulares = m.orden.slice(0, 11).map(function(idx, casilla){ return filaHTML(m, casilla, idx, 'titular', soloLectura); }).join('');
+  const suplentes = m.orden.slice(11, 23).map(function(idx, k){ return filaHTML(m, 11 + k, idx, 'suplente', soloLectura); }).join('');
+  const reservas = m.orden.slice(23).map(function(idx, k){ return filaHTML(m, 23 + k, idx, 'reserva', soloLectura); }).join('');
+  let h = '<div class="fv-plantel">'
+    + '<div class="fv-plantel-col fv-plantel-tit"><div class="ep-form-grp">Titulares</div>' + titulares + '</div>'
+    + '<div class="fv-plantel-col fv-plantel-sup"><div class="ep-form-grp">Suplentes</div>' + suplentes + '</div>'
+    + '</div>';
+  h += '<div class="fv-bloque-reservas"><div class="ep-form-grp">Reservas</div>'
+    + (enPartido()
+      ? '<p class="fv-hint">Reservas ocultas durante el partido, como en el juego.</p>'
+      : reservas || '<p class="fv-hint">El plantel no trae reservas.</p>')
+    + '</div>';
+  return '<div class="ep-form-bench fv-bench" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
 }
 function fichaHTML(){
   const m = D.mio;
   if (!m) return '';
   const MC = window.MEJORAS_CAMBIO;
+  let contenido = '';
   if (D.cmp){
     const sale = jugadorDe(m, m.orden[D.cmp.casilla]);
     const entra = jugadorDe(m, D.cmp.entra);
     if (MC && sale && entra && sale.stats && entra.stats){
-      return '<div class="fv-ficha">' + MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false }) + '</div>';
+      contenido = '<div class="fv-ficha">' + MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false }) + '</div>';
+    } else {
+      contenido = '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">Entra <b>' + esc(entra ? entra.name : '—') + '</b> por <b>' + esc(sale ? sale.name : '—') + '</b>.</p>'
+        + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCmpVolver()">Elegir otro</button>'
+        + '<button type="button" class="ep-btn primary" data-onclick="fvCmpConfirmar()">Hacer el cambio</button></div></div>';
     }
-    return '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">Entra <b>' + esc(entra ? entra.name : '—') + '</b> por <b>' + esc(sale ? sale.name : '—') + '</b>.</p>'
-      + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCmpVolver()">Elegir otro</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvCmpConfirmar()">Hacer el cambio</button></div></div>';
-  }
-  if (D.ver != null){
+  } else if (D.ver != null){
     const p = jugadorDe(m, D.ver);
     if (!p) return '';
     const c = casillaDe(m, D.ver);
     const rol = (c >= 0 && c <= 10) ? 'sale' : 'entra';
     const ayuda = D.banca != null ? 'Toca un titular para que entre en su lugar.'
       : (D.sel != null ? 'Toca otro jugador para cambiarlo con este.' : '');
-    if (MC && p.stats) return '<div class="fv-ficha">' + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
-    return '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">' + esc(p.name) + '</p></div>';
+    if (MC && p.stats) contenido = '<div class="fv-ficha">' + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
+    else contenido = '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">' + esc(p.name) + '</p></div>';
   }
-  return '';
+  if (!contenido) return '';
+  // FV22: la ficha va superpuesta (popover fijo) para que elegir un jugador no
+  // empuje el contenido ni obligue a desplazar la página. Se cierra con la X,
+  // con Escape o eligiendo otro jugador.
+  return '<div class="fv-ficha-pop" role="dialog" aria-label="Ficha del jugador">'
+    + '<button type="button" class="fv-ficha-cerrar" data-onclick="fvFichaCerrar()" aria-label="Cerrar ficha">' + ICONO.cerrar + '</button>'
+    + contenido + '</div>';
 }
 function swapbarHTML(){
   if (D.cmp) return '';
@@ -1736,28 +1856,36 @@ function listaCardHTML(editable){
 function pedidoHTML(){
   const total = D.order.length + D.sent.length;
   const estado = puedeEscribir() ? 'Se aplica ya' : 'En espera';
-  const detalle = D.order.length
-    ? '<h4>Cambios pendientes</h4><ol class="fv-ol">' + D.order.map(function(it, k){
+  const pendientes = D.order.length
+    ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">Cambios pendientes</div><ol class="fv-ol fv-ol-compacta">' + D.order.map(function(it, k){
       return '<li><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvDeshacer(this)" data-k="' + k + '">Deshacer</button></li>';
-    }).join('') + '</ol>'
+    }).join('') + '</ol></div>'
     : '';
   const enviados = D.sent.length
-    ? '<h4>En espera de que se abra la alineación</h4><ol class="fv-ol">' + D.sent.map(function(it, k){
+    ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">En espera de que se abra la alineación</div><ol class="fv-ol fv-ol-compacta">' + D.sent.map(function(it, k){
       return '<li class="wait"><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvCancelarEnviado(this)" data-k="' + k + '">Deshacer</button></li>';
-    }).join('') + '</ol>'
+    }).join('') + '</ol></div>'
     : '';
   const aviso = D.msg ? '<span class="fv-msg' + (D.msg.w ? ' wait' : '') + '">' + esc(D.msg.t) + '</span>' : '';
   const dialogo = D.pedidoAbierto
     ? '<div class="fv-pedido-velo" data-onclick="fvPedidoFondo(event)"><section class="fv-pedido-dialog" role="dialog" aria-modal="true" aria-labelledby="fv-pedido-titulo" tabindex="-1">'
       + '<header><div><h3 id="fv-pedido-titulo">Pedido en vivo</h3><span>' + total + ' cambios · ' + esc(estado) + '</span></div><button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar pedido">' + ICONO.cerrar + '</button></header>'
-      + (total ? detalle + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>') + aviso
+      + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>') + aviso
       + '<footer><button type="button" class="ep-btn" data-onclick="fvPedidoCerrar()">Cerrar</button>'
       + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
       + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button></footer></section></div>'
     : '';
-  return '<section class="fv-card fv-pedido"><h3>Pedido en vivo <span class="fv-chip ' + (puedeEscribir() ? 'ok' : 'wait') + '">' + estado + '</span></h3>'
-    + '<button type="button" class="fv-pedido-contador" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '"><span>' + total + '</span><span>' + (total === 1 ? 'cambio en el pedido' : 'cambios en el pedido') + '</span>' + ICONO.next + '</button>'
-    + aviso + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
+  // FV22: la cola va arriba, justo debajo de la cancha, y en compacto: cuántos
+  // cambios hay y una línea por cambio con su Deshacer. El botón de enviar
+  // queda siempre a la vista.
+  return '<section class="fv-card fv-pedido">'
+    + '<h3>Pedido en vivo <span class="fv-chip ' + (puedeEscribir() ? 'ok' : 'wait') + '">' + estado + '</span></h3>'
+    + '<div class="fv-pedido-resumen"><b class="fv-pedido-n">' + total + '</b><span>' + (total === 1 ? 'cambio en el pedido' : 'cambios en el pedido') + '</span>'
+    + (total ? '<button type="button" class="fv-x fv-pedido-ampliar" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '">Ampliar</button>' : '')
+    + '</div>'
+    + (total ? pendientes + enviados : '<p class="fv-hint">Toca dos círculos titulares de la cancha o elige en la lista y añade el cambio.</p>')
+    + aviso
+    + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + (D.order.length ? '' : ' disabled') + '>Restablecer</button>'
     + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : 'Enviar al juego') + '</button></div>'
     + dialogo + '</section>';
 }
@@ -1848,8 +1976,8 @@ function panelHTML(){
       + (editable ? '' : avisoEquipoHTML())
       + estadoHTML()
       + '<div class="fv-grid">'
-        + '<div class="fv-col">' + canchaCardHTML(editable) + (editable ? swapbarHTML() : '') + listaCardHTML(editable) + '</div>'
-        + '<div class="fv-col">' + (editable ? '<section class="fv-card"><h3>Menú del juego</h3>' + menuHTML() + '</section>' + pedidoHTML() : '') + rivalCardHTML() + '</div>'
+        + '<div class="fv-col">' + canchaCardHTML(editable) + (editable ? pedidoHTML() : '') + (editable ? swapbarHTML() : '') + listaCardHTML(editable) + '</div>'
+        + '<div class="fv-col">' + (editable ? '<section class="fv-card"><h3>Menú del juego</h3>' + menuHTML() + '</section>' : '') + rivalCardHTML() + '</div>'
       + '</div></div>';
     pie = editable ? '<div class="fv-foot">'
       + '<button type="button" class="ep-btn fv-soon-btn" data-onclick="fvAuto()" aria-disabled="true" title="El puente todavía no tiene esta operación">Alineación auto. <small>Próximamente</small></button>'
@@ -2219,6 +2347,7 @@ function enganchar(){
     if (e.key === 'Escape'){
       if (D.pedidoAbierto){ fvPedidoCerrar(); e.preventDefault(); return; }
       if (D.panelConexion){ D.panelConexion = false; pintar(); e.preventDefault(); return; }
+      if (D.cmp || D.ver != null){ D.cmp = null; D.ver = null; pintar(); e.preventDefault(); return; }
       if (D.menu){ D.menu = null; D.esqSel = null; D.varSel = null; D.indSlot = null; pintar(); e.preventDefault(); return; }
       if (!D.inline){ cerrar(); e.preventDefault(); }
       return;
@@ -2311,7 +2440,7 @@ function fvPedidoCerrar(){
   const origen = _pedidoFocus;
   D.pedidoAbierto = false;
   pintar();
-  const foco = origen && origen.isConnected ? origen : (D.host && D.host.querySelector('.fv-pedido-contador'));
+  const foco = origen && origen.isConnected ? origen : (D.host && (D.host.querySelector('.fv-pedido-ampliar') || D.host.querySelector('.fv-pedido-contador')));
   if (foco) foco.focus();
   _pedidoFocus = null;
 }
@@ -2388,6 +2517,10 @@ function fvSelPos(valor){
 function fvCancelar(){
   D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
   D.indSlot = null;
+  pintar();
+}
+function fvFichaCerrar(){
+  D.cmp = null; D.ver = null;
   pintar();
 }
 function fvCmpVolver(){ D.cmp = null; pintar(); }
@@ -2641,51 +2774,62 @@ function fvPreset(el){
   if (!puedeEditar() || !m || !p) return;
   const preset = presetParaFormacion(m, p);
   if (!preset){
-    msg('Esta alineación no conserva la firma (códigos y laterales) de una de las 100 variantes medidas; Config. rápida no tiene regla para ella.', true);
+    msg('Config. rápida: esta alineación no coincide con ninguna de las 100 variantes medidas ni con el mismo esquema (misma cantidad por línea). Elige una variante en Alineación.', true);
     pintar();
     return;
   }
   const plan = planPresetRapida(m, preset);
-  if (!plan.ops.length){ msg('La alineación ya tiene esos valores.', false); pintar(); return; }
-  plan.aplicar();
-  plan.grupos.forEach(function(g){
-    const modelo = g.obj, campo = g.campo, anterior = Array.isArray(g.original) ? g.original.slice() : g.original;
-    const destino = Array.isArray(g.valor) ? g.valor.slice() : g.valor;
-    const casillaProf = g.clave.match(/^preset-prof:(\d+)$/);
-    const pendiente = D.order.find(function(it){ return it.clave === g.clave; });
-    const posicion = casillaProf && pendiente && pendiente.posicion || (casillaProf ? {
-      tipo: 'preset', casilla: Number(casillaProf[1]),
-      antes: { prof: anterior, x: g.extras && g.extras.length ? g.extras[0].valor : modelo.x },
-      origen: { prof: anterior, x: g.extras && g.extras.length ? g.extras[0].valor : modelo.x },
-    } : null);
-    pedir('Config. rápida: ' + p.nombre,
-      function(){
-        modelo[campo] = posicion ? posicion.antes.prof : (Array.isArray(anterior) ? anterior.slice() : anterior);
-        (g.extras || []).forEach(function(x){
-          modelo[x.clave] = posicion && x.clave === 'x' ? posicion.antes.x : x.valor;
-        });
-      },
-      g.ops, g.clave, destino, anterior);
-    const item = D.order.find(function(it){ return it.clave === g.clave; });
-    if (item && posicion){
-      if (!item.posicion) item.posicion = posicion;
-      item.posicion.valor = {
-        prof: destino,
-        x: destino,
-      };
-      const mover = D.order.find(function(otro){ return otro.clave === 'mover:' + posicion.casilla; });
-      if (mover && mover.posicion){
-        item.posicion.origen = mover.posicion.origen;
-        mover.posicion.origen = item.posicion.origen;
+  if (!plan.ops.length){ msg('Config. rápida: la alineación ya tiene los valores de ' + p.nombre + '.', false); pintar(); return; }
+  // FV22: toda la opción entra en la cola como UN cambio (una línea) y se
+  // deshace en bloque. Si se elige otra Config. rápida encima, se conserva el
+  // «antes» del primer cambio y se acumulan las ops, para que Deshacer devuelva
+  // la alineación completa al punto de partida.
+  const copiar = function(v){ return Array.isArray(v) ? v.slice() : v; };
+  const previo = D.order.find(function(it){ return it.clave === 'rapida'; });
+  const mapa = previo && Array.isArray(previo.rapidaMapa) ? previo.rapidaMapa.slice() : [];
+  const entrada = function(obj, clave){
+    return mapa.find(function(x){ return x.obj === obj && x.clave === clave; }) || null;
+  };
+  const tocados = [];
+  plan.cambios.forEach(function(c){
+    if (!entrada(c.obj, c.clave)){
+      mapa.push({ obj: c.obj, clave: c.clave, antes: copiar(c.antes), aplicado: null });
+    }
+    tocados.push([c.obj, c.clave]);
+    (c.extras || []).forEach(function(x){
+      if (!entrada(x.obj, x.clave)){
+        mapa.push({ obj: x.obj, clave: x.clave, antes: copiar(x.antes), aplicado: null });
       }
-    }
-    if (item && casillaProf){
-      const moverClave = 'mover:' + casillaProf[1];
-      const iPreset = D.order.indexOf(item);
-      const iMover = D.order.findIndex(function(it){ return it.clave === moverClave; });
-      if (iMover > iPreset) D.order.splice(iMover, 0, D.order.splice(iPreset, 1)[0]);
-    }
+      tocados.push([x.obj, x.clave]);
+    });
   });
+  plan.aplicar();
+  mapa.forEach(function(e){
+    const tocado = tocados.some(function(t){ return t[0] === e.obj && t[1] === e.clave; });
+    if (tocado) e.aplicado = copiar(e.obj[e.clave]);
+  });
+  const opsPrevias = previo && Array.isArray(previo.ops) ? previo.ops : [];
+  const ops = opsDe([{ ops: opsPrevias.concat(plan.ops) }]);
+  const item = {
+    txt: 'Config. rápida: ' + p.nombre + ' · ' + presetTexto(preset),
+    undo: function(){
+      mapa.forEach(function(e){
+        if (mismoValor(e.obj[e.clave], e.aplicado)) e.obj[e.clave] = copiar(e.antes);
+      });
+      D.msg = null;
+      pintar();
+      if (!D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
+    },
+    ops: ops,
+    clave: 'rapida',
+    valor: p.id,
+    valorOriginal: previo ? previo.valorOriginal : null,
+    rapidaMapa: mapa,
+  };
+  const k = D.order.findIndex(function(it){ return it.clave === 'rapida'; });
+  if (k >= 0) D.order[k] = item; else D.order.push(item);
+  D.msg = null;
+  D.autoPausa = false;
   pintar();
 }
 function fvLado(valor){
@@ -2714,6 +2858,7 @@ window.fvPunto = fvPunto;
 window.fvFila = fvFila;
 window.fvSelPos = fvSelPos;
 window.fvCancelar = fvCancelar;
+window.fvFichaCerrar = fvFichaCerrar;
 window.fvCmpVolver = fvCmpVolver;
 window.fvCmpConfirmar = fvCmpConfirmar;
 window.fvCapa = fvCapa;
