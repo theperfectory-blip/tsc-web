@@ -42,6 +42,11 @@
   border-top:1px solid var(--brd);background:var(--card);}
 .fv-root .fv-foot-sp{flex:1 1 auto;}
 .fv-root .fv-foot .ep-btn{min-width:0;}
+/* FV24E: «Alineación auto.» es solo un aviso de lo que vendrá: chico y sin
+   competir con «Cancelar». */
+.fv-root .fv-foot .fv-soon-btn{min-height:32px;padding:2px 10px;font-size:11.5px;color:var(--txt3);
+  border-color:var(--brd);background:transparent;}
+.fv-root .fv-foot .fv-soon-btn:hover{border-color:var(--brd);}
 .fv-root .fv-soon-btn small{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:.08em;
   text-transform:uppercase;color:var(--txt3);}
 .fv-root .fv-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:12px;align-items:start;}
@@ -57,13 +62,16 @@
    La tarjeta de la cancha ya no se estira ni se encoge: las capas van arriba,
    la cancha conserva su relación de aspecto con el ancho de la columna, y la
    ficha y la cola van debajo. Nada se superpone. */
-.fv-root .fv-pitchcol{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;
+.fv-root .fv-pitchcol{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;
   overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:2px;}
-.fv-root .fv-pitchcol .fv-card-cancha{flex:none;overflow:visible;justify-content:flex-start;}
+/* FV24D: la tarjeta de la cancha mide lo que mide su contenido. Las capas y la
+   cancha van pegadas, y el aviso (o la ficha) queda en una línea compacta
+   encima de «Pedido», sin el hueco de 96 px de FV22. */
+.fv-root .fv-pitchcol .fv-card-cancha{flex:none;overflow:visible;justify-content:flex-start;gap:5px;}
 .fv-root .fv-pitchcol .fv-cancha{display:block;min-height:0;overflow:visible;}
 .fv-root .fv-pitchcol .fv-card-cancha .ep-pitch-field{width:100%;}
 .fv-root .fv-panelcol{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;}
-.fv-root .fv-menu-card{flex:1 1 auto;min-height:0;overflow:hidden;padding:10px;}
+.fv-root .fv-menu-card{display:flex;flex-direction:column;flex:1 0 0;flex-shrink:0;min-height:0;overflow:hidden;padding:10px;}
 .fv-root .fv-panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
 .fv-root .fv-menu-card .fv-panel-scroll{margin-top:8px;}
 .fv-root .fv-ruta{display:flex;align-items:center;gap:8px;min-height:40px;padding-bottom:2px;border-bottom:1px solid var(--brd);}
@@ -114,10 +122,20 @@
 .fv-root .fv-error{font-size:12px;color:var(--fv-wait);min-width:0;overflow-wrap:anywhere;}
 
 /* ---------- conexión ---------- */
-.fv-root .fv-conexion{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:9px 12px;
-  background:var(--card2);border:1px solid var(--brd);border-radius:12px;font-size:12.5px;color:var(--txt2);}
-.fv-root .fv-conexion b{font-family:'Barlow Condensed',sans-serif;font-size:13px;letter-spacing:.05em;
-  text-transform:uppercase;color:var(--txt);}
+/* ---------- estado compacto (FV24E) ----------
+   «Conectado al juego» y «Estado del partido» en una sola línea sobre la
+   cancha: punto, momento, indicadores y modo de aplicación. El texto largo va
+   en el `title`, así la cancha entra sin desplazar en 800×600. */
+.fv-root .fv-estado-linea{flex:none;display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;
+  padding:3px 12px;background:var(--card2);border:1px solid var(--brd);border-radius:999px;
+  font-size:12.5px;color:var(--txt2);}
+.fv-root .fv-estado-linea .fv-dot{flex:none;}
+.fv-root .fv-estado-mom{flex:none;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--txt);}
+.fv-root .fv-estado-sep{flex:none;color:var(--txt3);}
+.fv-root .fv-estado-det{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-estado-linea .fv-chip{flex:none;margin-left:auto;padding:1px 8px;font-size:10.5px;}
+.fv-root .fv-estado-linea .fv-error{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fv-root .fv-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--txt3);}
 .fv-root .fv-dot.ok{background:var(--fv-ok);animation:fv-pulso 1.8s infinite;}
 .fv-root .fv-dot.warn{background:var(--fv-wait);}
@@ -192,9 +210,9 @@
 /* FV9: margen interno para que la flecha salga de la cancha sin tocar el borde
    de la pantalla (y sin scroll horizontal en móvil). Las flechas se miden en
    diámetros del punto, así que el lugar que necesitan es un % del ancho: 6 %
-   a los lados (la flecha defensiva del arquero) y 5 % arriba (la flecha de la
-   banda, en la cancha horizontal). */
-.fv-root .fv-cancha{padding:5% 6% 2%;min-width:0;}
+   a los lados (la flecha defensiva del arquero) y 2,5 % arriba (FV24D: menos
+   hueco entre las capas y la cancha; las flechas siguen visibles). */
+.fv-root .fv-cancha{padding:2.5% 6% 2%;min-width:0;}
 .fv-root .fv-cancha.vert{padding:6px 6% 0;}
 .fv-root .fv-capas{display:flex;flex-wrap:wrap;gap:4px;}
 .fv-root .fv-capas button{min-height:44px;padding:4px 12px;border-radius:999px;border:1px solid var(--brd);background:var(--card3);
@@ -206,6 +224,11 @@
 .fv-root .ep-pitch-dot.ro{cursor:default;pointer-events:none;}
 .fv-root .fv-mini .ep-pitch-dot.rv{background:#E05A55;}
 .fv-root .fv-mini .ep-pitch-dot.rv.gk{background:#F2D24A;}
+.fv-root .fv-rival{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.fv-root .fv-rival-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.fv-root .fv-rival-cab .fv-sum{min-width:0;}
+.fv-root .fv-rival-cab .fv-sum>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival .fv-cancha{padding:2% 4% 1%;}
 .fv-root .fv-rival .ep-pitch-field{pointer-events:none;}
 /* Zona de toque de los puntos: el punto se ve de ~12 px y el área de ~44 px
    (el pseudo-elemento es parte del botón, así que también recibe el toque). */
@@ -283,6 +306,9 @@
   min-height:34px;padding:3px 8px 3px 6px;position:relative;}
 .fv-root .fv-fila .ep-form-cmpd{justify-content:flex-end;min-width:0;overflow:hidden;}
 .fv-root .fv-fila .ep-form-cmpd .mc-delta{white-space:nowrap;}
+/* FV24D: sin ninguna condición en el plantel, la fila no reserva la celda de
+   la flecha. */
+.fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:26px minmax(0,1fr) 36px auto;}
 .fv-root .fv-fila .ep-form-subname{line-height:1.15;}
 .fv-root .fv-fila .ep-form-cod{min-width:0;height:24px;font-size:11.5px;}
 .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:24px;height:24px;}
@@ -376,6 +402,9 @@
 .fv-root .fv-mi{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;min-height:44px;
   padding:7px 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card3);color:var(--txt);
   cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;line-height:1.1;}
+/* FV24D: el texto de los botones del menú va centrado (horizontal y
+   vertical), también cuando son chips en el teléfono. */
+.fv-root .fv-menu-bar .fv-mi{justify-content:center;text-align:center;}
 .fv-root .fv-mi:hover{border-color:var(--gold-b);}
 .fv-root .fv-mi:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
 .fv-root .fv-mi.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-b);}
@@ -415,15 +444,18 @@
   font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(7px,1.1vw,13px);line-height:1;letter-spacing:.02em;
   color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
 .fv-root .ep-pitch-dot.gk .fv-dot-dorsal{color:#171A1F;text-shadow:none;}
-/* FV22: ficha de la cancha en un alto reservado (sin saltos al elegir). */
-.fv-root .fv-info-slot{height:96px;min-height:96px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;}
-.fv-root .fv-info-slot .ep-pitch-info{width:100%;margin-top:0;}
+/* FV24D: ficha/aviso compacto pegado a la cancha (alto según contenido). El
+   aviso vacío es una sola línea chica; la ficha del jugador elegido conserva
+   sus datos sin reservar 96 px cuando no hay nada que mostrar. */
+.fv-root .fv-info-slot{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;}
+.fv-root .fv-info-slot .ep-pitch-info{width:100%;margin-top:0;padding:5px 8px;gap:6px;}
 .fv-root .fv-info-slot .ep-pitch-info-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;}
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel .ep-pitch-info-name{grid-column:1;grid-row:1;}
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel .ep-pitch-posrow{grid-column:2;grid-row:1;justify-content:flex-end;}
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel > .ep-pitch-info-zone{grid-column:1 / -1;grid-row:2;}
-.fv-root .fv-info-vacio{margin:0;display:flex;align-items:center;height:96px;min-height:96px;}
+.fv-root .fv-info-vacio{margin:0;display:block;height:auto;min-height:0;color:var(--txt3);line-height:1.25;}
+.fv-root .fv-info-vacio.fv-info-aviso{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .fv-root .ep-pitch-info.fv-info-sel{background:var(--gold-l);border:1px solid var(--gold);border-left:4px solid var(--gold);
   box-shadow:0 0 0 2px var(--gold-b),0 10px 26px rgba(0,0,0,.32);}
 :root[data-theme="light"] .fv-root .ep-pitch-info.fv-info-sel{background:#F6EFD8;border-color:var(--gold);
@@ -536,7 +568,7 @@
   .fv-root .fv-pitchcol .fv-card-cancha{flex:none;}
   /* FV24C: los menús son chips en UNA línea con desplazamiento horizontal. Así
      no empujan el contenido del jugador fuera del panel. */
-  .fv-root .fv-menu-card{flex:1 1 auto;min-height:0;}
+  .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
   .fv-root .fv-menu-bar{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;
     overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
   .fv-root .fv-menu-bar::-webkit-scrollbar{display:none;}
@@ -545,7 +577,7 @@
   .fv-root .fv-capas{gap:3px;}
   .fv-root .fv-capas button{min-height:44px;padding:3px 8px;font-size:10.5px;}
   .fv-root .fv-crest{font-size:11px;gap:6px;}
-  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:48px;min-height:48px;}
+  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
   .fv-root .fv-info-slot:has(.fv-info-vacio){display:none;}
   .fv-root .fv-info-vacio{font-size:11.5px;}
   .fv-root .fv-pedido{display:none;}
@@ -563,6 +595,7 @@
 @media (max-width: 600px){
   .fv-root .fv-plantel{gap:6px;}
   .fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:24px 22px minmax(0,1fr) 32px auto;gap:5px;padding:3px 7px 3px 5px;}
+  .fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:24px minmax(0,1fr) 32px auto;}
   .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:22px;height:22px;}
   .fv-root .fv-fila .ep-form-cod{height:22px;font-size:11px;}
   .fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:24px minmax(0,1fr) 32px;}
@@ -590,7 +623,8 @@
      selector de lado siguen a la vista. */
   .fv-root .fv-hd-chips .fv-chip{display:none;}
   .fv-root .fv-body{padding:8px 10px;}
-  .fv-root .fv-conexion,.fv-root .fv-estado{display:none;}
+  .fv-root .fv-body>.fv-estado-linea{min-height:0;padding:2px 10px;font-size:11.5px;}
+  .fv-root .fv-estado-det{display:none;}
   .fv-root .fv-body:not(.fv-body-vacio)>.fv-aviso-equipo{margin:0;}
   .fv-root .fv-pitchcol{gap:6px;}
   .fv-root .fv-pitchcol .fv-card-cancha{padding:6px 6px 2px;gap:4px;}
@@ -602,7 +636,7 @@
   .fv-root .fv-cancha.vert>.ep-pitch-field.vertical{height:var(--campo-h,45dvh);width:100%;max-width:100%;margin:0 auto;}
   .fv-root #fv-pitch-dots .ep-pitch-dot{width:5.8%;}
   .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(9px,2.7vw,12px);}
-  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:36px;min-height:36px;}
+  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
   .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;}
   .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel>.ep-pitch-info-zone{display:none;}
   /* FV24C: con el panel del jugador abierto, su ficha de la cancha es
@@ -617,6 +651,15 @@
   /* Solo cuando de verdad no caben: titulares y después suplentes, cada bloque
      con su título. A 375 px siguen las dos columnas. */
   .fv-root .fv-plantel{grid-template-columns:1fr;}
+}
+/* FV24E: ventanas anchas pero bajas (por ejemplo 800×600) siguen en dos
+   columnas aunque el ancho caiga bajo el corte del teléfono. Así la cancha
+   entra completa y el panel conserva menú + plantel con su propio scroll; en
+   una sola columna, la cancha se comía todo el alto y el menú quedaba en 0. */
+@media (min-width: 700px) and (max-width: 899.98px) and (max-height: 700px) and (orientation: landscape){
+  .fv-root .fv-work{grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr);}
+  .fv-root .fv-pitchcol{overflow-y:auto;overflow-x:hidden;max-height:none;padding-right:2px;}
+  .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
 }
 @media (prefers-reduced-motion: reduce){
   .fv-root .fv-ind-focus{animation:none;outline:2px solid rgba(255,255,255,.9);outline-offset:3px;}

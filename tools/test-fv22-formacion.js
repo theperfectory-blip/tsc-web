@@ -394,7 +394,7 @@ function equipoDeLeer(archivo, lado){
   // La ficha no empuja el layout: alto reservado y popover.
   assert.match(vivo, /fv-info-slot/, 'FV22 · la ficha de la cancha ocupa un alto reservado');
   assert.match(vivo, /fv-ficha-pop/, 'FV22 · la ficha completa va en un popover');
-  assert.match(css, /\.fv-root \.fv-info-slot\{height:96px;min-height:96px/, 'FV22 · alto fijo para la ficha de la cancha');
+  assert.match(css, /\.fv-root \.fv-info-slot\{height:auto;min-height:0/, 'FV24D · la ficha de la cancha mide según contenido');
   assert.match(css, /\.fv-ficha-pop\{position:fixed/, 'FV22 · el popover no mueve el layout');
   assert.match(vivo, /fv-dot-dorsal/, 'FV22 · el dorsal se dibuja dentro del círculo');
   assert.match(css, /\.ep-pitch-dot \.fv-dot-dorsal\{position:absolute;inset:0/, 'FV22 · el dorsal queda centrado en el círculo');

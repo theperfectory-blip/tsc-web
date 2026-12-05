@@ -1257,6 +1257,39 @@ function condMini(c, pos){
   return '<span class="fv-dotcond c' + i + '" style="' + pos + '" title="Estado: ' + escA(TEXTO_COND[i]) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
+/* FV24D: flechas de estado. El puente las da por índice de plantel
+   (`estadoJugador`), así que en la fuente «defecto» se rearman con el mismo
+   mecanismo de FC3_CONDICIONES: mapa registro → condición desde los equipos que
+   informa estadoBoton() y, después, una condición por índice del plantel. */
+function condicionesDeEquipos(equipos){
+  const mapa = new Map();
+  (equipos || []).forEach(function(eq){
+    const ids = eq && Array.isArray(eq.ids) ? eq.ids : [];
+    const condiciones = eq && Array.isArray(eq.condiciones) ? eq.condiciones : null;
+    if (!condiciones) return;
+    ids.forEach(function(id, i){
+      const registro = num(id);
+      const condicion = num(condiciones[i]);
+      if (registro == null || condicion == null) return;
+      mapa.set(registro, Math.max(0, Math.min(5, condicion)));
+    });
+  });
+  return mapa;
+}
+function condicionesDefectoDe(modelo, mapa){
+  if (!modelo || !Array.isArray(modelo.ids) || !mapa || !mapa.size) return null;
+  let hay = false;
+  const cond = modelo.ids.map(function(id){
+    const registro = num(id);
+    const condicion = registro != null && mapa.has(registro) ? mapa.get(registro) : null;
+    if (condicion != null) hay = true;
+    return condicion;
+  });
+  return hay ? cond : null;
+}
+function tieneCondiciones(m){
+  return !!(m && Array.isArray(m.cond) && m.cond.some(function(v){ return v != null; }));
+}
 /* Resistencia: línea fina al pie de la tarjeta (no ocupa una celda de la
    rejilla), para que la fila quede en una sola línea. */
 function staminaHTML(m, indice){
@@ -1294,7 +1327,7 @@ function puntosCanchaHTML(m, o){
     const etiqueta = nombre + ', ' + s.pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
-    const cond = (D.capa === 'estado' && !esDefecto()) ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%') : '';
+    const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%') : '';
     if (o.soloLectura){
       return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
     }
@@ -1479,10 +1512,10 @@ function posInfoHTML(){
   // jugador no se inserta ni corre el contenido: el bloque vacío ya ocupa ese
   // alto y solo cambia su contenido.
   if (D.cmp){
-    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">' + (D.cmp.tipo === 'intercambio' ? 'Confirma el intercambio o toca otro punto de la cancha.' : 'Confirma el cambio o toca otro jugador para el que entra.') + '</p></div>';
+    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio fv-info-aviso">' + (D.cmp.tipo === 'intercambio' ? 'Confirma el intercambio o toca otro punto.' : 'Confirma el cambio o toca otro jugador.') + '</p></div>';
   }
   if (D.sel == null){
-    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio">Toca un punto de la cancha para abrir la configuración individual del jugador.</p></div>';
+    return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio fv-info-aviso">Toca un punto para configurar al jugador.</p></div>';
   }
   const i = D.sel, s = m.slots[i];
   const zona = i === 0 ? 'Arquero (posición fija)' : (u ? ({ def: 'Defensa', mid: 'Mediocampo', att: 'Ataque' }[u.tercer(s.x)] || '') : '');
@@ -1964,6 +1997,14 @@ function nombreConDorsal(m, indice){
   const dorsal = dorsalTexto(jug);
   return (dorsal ? '#' + dorsal + ' ' : '') + nombreDe(m, indice);
 }
+/* FV24E: el rival ya no es una tarjeta suelta de la columna. En vivo se suma
+   como un chip más al final del menú y su cancha y lista se abren en el mismo
+   panel, con «Volver» como cualquier otro menú. */
+function menusDe(){
+  const lista = MENUS.slice();
+  if (!esDefecto() && D.rival) lista.push(['rival', 'Rival']);
+  return lista;
+}
 function rutaHTML(){
   if (!D.menu) return '';
   const partes = [];
@@ -1973,7 +2014,7 @@ function rutaHTML(){
     partes.push(nombreConDorsal(D.mio, D.mio.orden[D.indSlot]));
     if (D.menuNivel) partes.push(D.menuNivel);
   } else {
-    const menu = (MENUS.find(function(x){ return x[0] === D.menu; }) || [null, 'Config. individual'])[1];
+    const menu = (menusDe().find(function(x){ return x[0] === D.menu; }) || [null, 'Config. individual'])[1];
     partes.push(menu);
     if (D.menuNivel) partes.push(D.menuNivel);
   }
@@ -1982,25 +2023,27 @@ function rutaHTML(){
     + '<span class="fv-ruta-txt">' + partes.map(esc).join(' <i aria-hidden="true">›</i> ') + '</span>'
     + '</div>';
 }
-function menuHTML(){
-  const items = MENUS.map(function(m){
-    const activo = D.menu === m[0];
+function menuHTML(soloRival){
+  const menu = soloRival ? (D.menu === 'rival' ? 'rival' : null) : D.menu;
+  const items = (soloRival ? menusDe().filter(function(m){ return m[0] === 'rival'; }) : menusDe()).map(function(m){
+    const activo = menu === m[0];
     return '<button type="button" class="fv-mi' + (activo ? ' on' : '') + '" data-onclick="fvMenu(this)" data-m="' + m[0] + '" aria-expanded="' + activo + '"'
       + (activo ? ' aria-current="true"' : '') + '>' + m[1] + '</button>';
   }).join('');
   let sub = '';
-  if (D.menu === 'alineacion') sub = esquemaSubHTML();
-  else if (D.menu && D.mio){
-    if (D.menu === 'equipo') sub = ajustesHTML();
-    else if (D.menu === 'estrategia') sub = estrategiaHTML();
-    else if (D.menu === 'individual') sub = individualHTML();
-    else if (D.menu === 'lanzador') sub = lanzadoresHTML();
-    else if (D.menu === 'rapida') sub = rapidaHTML();
+  if (menu === 'alineacion') sub = esquemaSubHTML();
+  else if (menu && D.mio){
+    if (menu === 'equipo') sub = ajustesHTML();
+    else if (menu === 'estrategia') sub = estrategiaHTML();
+    else if (menu === 'individual') sub = individualHTML();
+    else if (menu === 'lanzador') sub = lanzadoresHTML();
+    else if (menu === 'rapida') sub = rapidaHTML();
+    else if (menu === 'rival') sub = rivalCardHTML();
   }
   // FV24: el inicio del panel es el plantel (titulares a la izquierda,
   // suplentes a la derecha y reservas aparte); un menú reemplaza ese contenido
   // en el mismo espacio y la cancha no se mueve.
-  const cuerpo = D.menu
+  const cuerpo = menu
     ? '<div class="fv-sub">' + sub + '</div>'
     : listaHTML(D.mio, !puedeEditar());
   return '<div class="fv-menu-bar" role="group" aria-label="Menú del juego">' + items + '</div>'
@@ -2034,7 +2077,10 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
      como línea fina al pie, sin ocupar una celda. */
   return '<button type="button" class="' + clase + '"' + accion + deshabilitado + titulo + ' aria-pressed="' + (!!armado) + '">'
     + dorsalHTML(jugador)
-    + (cond == null ? '<span class="fv-sincond" aria-hidden="true"></span>' : condIcono(cond))
+    /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
+       la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
+       hueco para que los nombres sigan alineados. */
+    + (cond != null ? condIcono(cond) : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
     + '<span class="ep-form-subname">' + esc(nombre) + '</span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
     + staminaHTML(m, indice)
@@ -2077,7 +2123,7 @@ function listaHTML(m, soloLectura){
       ? '<p class="fv-hint">Reservas ocultas durante el partido, como en el juego.</p>'
       : reservas || '<p class="fv-hint">El plantel no trae reservas.</p>')
     + '</div>';
-  return '<div class="ep-form-bench fv-bench" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
+  return '<div class="ep-form-bench fv-bench' + (tieneCondiciones(m) ? '' : ' fv-sin-estado') + '" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
 }
 function fichaHTML(){
   const m = D.mio;
@@ -2207,38 +2253,38 @@ function conexionPanelHTML(){
     + '<button type="button" class="fv-x" data-onclick="fvCerrarConexion()">Cerrar</button>'
     + '</div></section>';
 }
-function conexionHTML(){
-  const clase = D.conexion === 'ok' ? 'ok' : (D.conexion === 'sin-conexion' ? 'off' : 'warn');
-  const txt = D.conexion === 'ok' ? 'Conectado al juego'
-    : D.conexion === 'sin-conexion' ? 'Reconectando…' : 'Conectando…';
-  const detalle = (D.conexion === 'sin-conexion' && D.error)
-    ? '<span class="fv-error">' + esc(D.error) + '</span>' : '';
-  return '<div class="fv-conexion">'
-    + '<span class="fv-dot ' + clase + '" aria-hidden="true"></span><b>' + esc(txt) + '</b>'
-    + detalle
-    + '<span class="fv-nota">Solo lee y escribe la alineación del juego: nunca el save.</span>'
-    + '</div>';
+function detalleEstado(){
+  if (!D.st) return 'sin datos del juego';
+  const partes = [];
+  if (D.st.alineacionAbierta) partes.push('alineación abierta');
+  if (D.st.partidoEmpezado) partes.push('partido empezado');
+  if (D.st.pausa) partes.push('pausa');
+  if (D.st.balonEnJuego) partes.push('balón en juego');
+  return partes.length ? partes.join(' · ') : 'sin indicadores activos';
 }
-function estadoHTML(){
+/* FV24E: «Conectado al juego» y «Estado del partido» eran dos tarjetas altas
+   sobre la cancha. Ahora son una sola línea compacta: punto de conexión +
+   momento + indicadores + cómo se aplica. El texto largo (qué significa el
+   momento) queda en el `title`, para no empujar la cancha fuera de 800×600. */
+function estadoLineaHTML(){
   const mom = momentoActual();
   const t = TEXTO_MOMENTO[mom] || null;
   const editable = puedeEditar();
   const chip = !editable ? 'ro' : (puedeEscribir() ? 'ok' : 'wait');
   const chipTxt = !editable ? 'Solo lectura' : (puedeEscribir() ? 'Se aplica ya' : 'En espera');
-  let detalle = 'Sin datos del juego.';
-  if (D.st){
-    const partes = [];
-    if (D.st.alineacionAbierta) partes.push('pantalla de alineación abierta');
-    if (D.st.partidoEmpezado) partes.push('partido empezado');
-    if (D.st.pausa) partes.push('pausa');
-    if (D.st.balonEnJuego) partes.push('balón en juego');
-    detalle = partes.length ? partes.join(' · ') : 'sin indicadores activos';
-  }
-  return '<section class="fv-card fv-estado">'
-    + '<h3>Estado del partido <span class="fv-chip ' + chip + '">' + chipTxt + '</span></h3>'
-    + '<div class="fv-momento"><b>' + esc(t ? t.reloj : '—') + '</b><span>' + esc(detalle) + '</span></div>'
-    + '<p class="fv-txt">' + esc(t ? t.txt : 'Conéctate al puente para ver el estado.') + '</p>'
-    + '</section>';
+  const clase = D.conexion === 'ok' ? 'ok' : (D.conexion === 'sin-conexion' ? 'off' : 'warn');
+  const conTxt = D.conexion === 'ok' ? 'Conectado al juego'
+    : D.conexion === 'sin-conexion' ? 'Sin conexión con el juego' : 'Conectando con el juego';
+  const detalle = detalleEstado();
+  const largo = conTxt + '. ' + (t ? t.txt : 'Conéctate al puente para ver el estado.')
+    + (detalle ? ' ' + detalle + '.' : '');
+  return '<div class="fv-estado-linea" title="' + escA(largo) + '">'
+    + '<span class="fv-dot ' + clase + '" aria-hidden="true"></span>'
+    + '<b class="fv-estado-mom">' + esc(t ? t.reloj : '—') + '</b>'
+    + (detalle ? '<span class="fv-estado-sep" aria-hidden="true">·</span><span class="fv-estado-det">' + esc(detalle) + '</span>' : '')
+    + '<span class="fv-chip ' + chip + '">' + esc(chipTxt) + '</span>'
+    + (D.conexion === 'sin-conexion' && D.error ? '<span class="fv-error">' + esc(D.error) + '</span>' : '')
+    + '</div>';
 }
 /* FV5: aviso de solo lectura cuando el partido no es del equipo del
    presidente (o no hay sesión). No se dibuja el pedido ni los botones de
@@ -2360,13 +2406,18 @@ function pedidoHTML(){
     + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
     + '</section>' + dialogo + '</div>';
 }
+/* FV24E: contenido del menú «Rival» (sin tarjeta propia: vive dentro de la
+   tarjeta de menús). Cancha del otro equipo y sus once, solo lectura. */
 function rivalCardHTML(){
   const R = D.rival;
-  if (!R) return '<section class="fv-card fv-rival"><h3>Rival</h3><p class="fv-hint">El puente no devolvió el otro equipo.</p></section>';
+  if (!R) return '<p class="fv-hint">El puente no devolvió el otro equipo.</p>';
   const vertical = esVertical();
-  return '<section class="fv-card fv-rival"><h3>Rival <span class="fv-sum">Supl. Res. <b>' + (enPartido() ? (R.cambiosRestantes == null ? '—' : R.cambiosRestantes) : '—') + '</b></span></h3>'
+  return '<div class="fv-rival">'
+    + '<div class="fv-rival-cab">'
+    + '<span class="fv-sum"><span>' + esc(D.nombreRival || 'Equipo rival') + ' · solo lectura</span><b>' + esc(esquemaTexto(R)) + '</b></span>'
+    + '<span class="fv-sum">Supl. Res. <b>' + (enPartido() ? (R.cambiosRestantes == null ? '—' : R.cambiosRestantes) : '—') + '</b></span>'
+    + '</div>'
     + canchaHTML(R, { mini: true, rival: true, vertical: vertical, alto: vertical ? 240 : null, pref: 'fvr' })
-    + '<div class="fv-sum"><span>' + esc(D.nombreRival || 'Equipo rival') + ' · solo lectura</span><b>' + esc(esquemaTexto(R)) + '</b></div>'
     + '<div class="fv-bench">' + R.orden.slice(0, 11).map(function(idx, i){
       const linea = SIGLA_LINEA[R.slots[i].pos] || 'mid';
       return '<div class="ep-form-subbtn fv-fila fv-fila-rival ro">'
@@ -2374,7 +2425,7 @@ function rivalCardHTML(){
         + '<span class="ep-form-subname">' + esc(nombreDe(R, idx)) + '</span>'
         + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(R.slots[i].pos) + '</span>'
         + '</div>';
-    }).join('') + '</div></section>';
+    }).join('') + '</div></div>';
 }
 function nombreDeEquipo(m){
   if (!m) return 'Equipo';
@@ -2446,20 +2497,25 @@ function panelHTML(){
     // menús a la derecha en PC. En el teléfono la cancha y la línea de la cola
     // quedan arriba y el panel ocupa el resto del alto y es lo único que se
     // desplaza por dentro.
+    const soloRival = !editable && !esDefecto() && !!D.rival;
     const columnaPanel = intercambiando
       ? (D.cmp ? fichaHTML() : '<section class="fv-card fv-menu-card fv-menu-libre"><p class="fv-hint">Elige en la cancha con quién intercambiar. Esc o «Cancelar» para salir sin cambios.</p></section>')
-      : (editable ? '<section class="fv-card fv-menu-card">' + rutaHTML() + swapbarHTML() + menuHTML() + '</section>' : '');
+      : ((editable || soloRival)
+        ? '<section class="fv-card fv-menu-card">'
+          + ((editable || D.menu) ? rutaHTML() : '')
+          + (editable ? swapbarHTML() : '')
+          + menuHTML(!editable)
+          + '</section>'
+        : '');
     cuerpo = '<div class="fv-body">'
       + panel
-      + (esDefecto() ? '' : conexionHTML())
+      + (esDefecto() ? '' : estadoLineaHTML())
       + (editable || bloqueado ? '' : avisoEquipoHTML())
-      + (esDefecto() ? '' : estadoHTML())
       + (esDefecto() ? '' : pedidosAdminHTML())
       + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
         + '<div class="fv-pitchcol">' + canchaCardHTML(editable) + ((editable || bloqueado) ? pedidoHTML() : '') + '</div>'
         + '<div class="fv-panelcol' + (intercambiando ? ' fv-panelcol-libre' : '') + '">'
           + columnaPanel
-          + (esDefecto() ? '' : rivalCardHTML())
         + '</div>'
       + '</div></div>';
     // FV24C: el pie ya no repite «Restablecer»/«Confirmar». Ese par vive en la
@@ -2582,6 +2638,9 @@ function animarPuntos(antes){
 function pintar(){
   const host = D.host;
   if (!host) return;
+  // FV24D: en la fuente «defecto» las condiciones del juego llegan por el
+  // sondeo del botón; se aplican al modelo antes de dibujar cancha y plantel.
+  aplicarCondicionesDefecto();
   const firma = firmaCancha();
   // Solo se anima cuando los puntos cambiaron de casilla: abrir un menú o
   // redimensionar no mueve los jugadores y no debe deslizar nada.
@@ -3176,6 +3235,23 @@ function estadoBotonAhora(){
     registrosPropios: D.registrosPropios,
   }, esAdmin(), esPresidente());
 }
+/* FV24D: con la fuente «defecto» las condiciones del juego solo existen si el
+   puente tiene un partido del equipo. Se leen del mismo estado que el botón
+   «Formación» y se escriben en el modelo por índice de plantel. Sin
+   condiciones, `cond` queda en null y el plantel no reserva el hueco. */
+function aplicarCondicionesDefecto(){
+  const m = D.mio;
+  if (!esDefecto() || !m) return false;
+  const estado = estadoBotonAhora();
+  const cond = condicionesDefectoDe(m, condicionesDeEquipos(estado && estado.equipos));
+  const antes = Array.isArray(m.cond) ? m.cond : null;
+  const igual = (antes == null && cond == null)
+    || (antes != null && cond != null && antes.length === cond.length
+      && antes.every(function(v, i){ return v === cond[i]; }));
+  if (igual) return false;
+  m.cond = cond;
+  return true;
+}
 function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || ''); }
 async function consultar(forzar, soloEstado){
   if (esDefecto()) return consultarBoton(!!forzar);
@@ -3694,9 +3770,10 @@ function fvCapa(el){
   pintar();
 }
 function fvMenu(el){
-  if (!puedeEditar()) return;
   const clave = el && el.dataset ? el.dataset.m : null;
   if (!clave) return;
+  // FV24E: el rival se puede consultar en solo lectura; el resto de menús edita.
+  if (!puedeEditar() && clave !== 'rival') return;
   D.menu = D.menu === clave ? null : clave;
   if (D.menu !== 'individual') D.indSlot = null;
   D.menuNivel = null; D.prev = null;
@@ -3706,7 +3783,7 @@ function fvMenu(el){
   if (D.menu === 'alineacion') cargarVariantes().then(function(){ if (D.menu === 'alineacion') pintar(); });
 }
 function fvVolver(){
-  if (!puedeEditar()) return;
+  if (!puedeEditar() && D.menu !== 'rival') return;
   if (D.menuNivel){ D.menuNivel = null; D.prev = null; pintar(); return; }
   if (D.menu === 'individual' && D.indSlot != null){ cerrarIndividual(); pintar(); return; }
   D.menu = null; D.esqSel = null; D.varSel = null; D.prev = null;
