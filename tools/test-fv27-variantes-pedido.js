@@ -163,7 +163,8 @@ const ESQ_IDX = catalogo.esquemas.indexOf(ESQ);
 
   // Se dibujan fantasmas naranjas solo en esos tres, con su dorsal.
   const html = ctx.previewCapaHTML(m, false);
-  assert.equal((html.match(/fv-prev-ghost/g) || []).length, 3, 'tres fantasmas, no más');
+  // FV28: la clase es la de ficha de Config. rápida (fv-prev-prof fv-prev-ficha).
+  assert.equal((html.match(/fv-prev-ficha/g) || []).length, 3, 'tres marcadores de ficha, no más');
   assert.ok(html.indexOf('>13<') >= 0 && html.indexOf('>17<') >= 0 && html.indexOf('>19<') >= 0, 'cada fantasma lleva su dorsal');
   assert.ok(html.indexOf('>12<') < 0, 'el que no se mueve no tiene fantasma');
 
@@ -284,9 +285,10 @@ const ESQ_IDX = catalogo.esquemas.indexOf(ESQ);
   assert.match(plantillaCss, /@media \(max-width: ?899\.98px\)\{[\s\S]*?\.fv-root \.fv-pedido\{display:none;\}/, 'en el teléfono la tarjeta sigue oculta (la barra de cola)');
 
   // ---------- 4. Color y tamaño de la vista previa ----------
-  assert.match(plantillaCss, /--fv-prev:#F07B28/, 'el naranja de la vista previa es una variable CSS');
-  assert.match(plantillaCss, /\.fv-root \.fv-prev-ghost\{[^}]*border:2px dashed var\(--fv-prev\)/, 'el fantasma usa --fv-prev');
-  assert.match(plantillaCss, /\.fv-root \.fv-prev-ghost\{width:5\.8%/, 'en el teléfono el fantasma tiene el tamaño de los puntos');
+  // FV28: el fantasma naranja se retiró (Jimbo pidió el estilo de ficha); la
+  // variable --fv-prev y las clases fv-prev-ghost ya no existen.
+  assert.doesNotMatch(plantillaCss, /--fv-prev\b|fv-prev-ghost/, 'FV28 · sin el naranja de FV27');
+  assert.match(plantillaCss, /\.fv-root \.fv-prev-prof\.fv-prev-ficha\{display:grid/, 'FV28 · la vista previa de variante usa la ficha de Config. rápida');
 
   // ---------- 5. La variante lleva su atributo de vista previa en el menú ----------
   const html2 = PES5_PLANTILLA.selectorAlineacionHTML({

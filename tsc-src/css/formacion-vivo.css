@@ -89,15 +89,28 @@
 .fv-root .fv-prev-prof{position:absolute;width:3.4%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
   border:2px dashed #FFD45A;background:rgba(255,212,90,.18);box-shadow:0 0 0 2px rgba(0,0,0,.45);}
 .fv-root .fv-prev-op{filter:drop-shadow(0 0 4px rgba(255,212,90,.95));}
-/* FV27: vista previa de variante (Alineación). Punto fantasma naranja donde
-   quedaría el jugador que se mueve, con su dorsal. Solo se dibuja; el color
-   sale de --fv-prev (tema claro y oscuro). */
-.fv-root{--fv-prev:#F07B28;}
-.fv-root .fv-prev-ghost{position:absolute;transform:translate(-50%,-50%);width:3.4%;aspect-ratio:1/1;border-radius:50%;
-  box-sizing:border-box;display:grid;place-items:center;pointer-events:none;color:#fff;
-  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.6);
-  border:2px dashed var(--fv-prev);background:rgba(240,123,40,.38);box-shadow:0 0 0 2px rgba(0,0,0,.35);}
-@media (max-width:859.98px){ .fv-root .fv-prev-ghost{width:5.8%;font-size:9px;} }
+/* FV28: aviso bloqueante sobre la formación por defecto (equipo jugando en vivo).
+   Tapa el panel; el modelo defecto no se toca mientras está visible. */
+.fv-root .fv-aviso-vivo{position:absolute;inset:0;z-index:200;display:grid;place-items:center;padding:16px;
+  background:rgba(5,8,12,.72);}
+.fv-root .fv-aviso-vivo-box{width:min(460px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;
+  border:1px solid var(--brd2);border-radius:16px;background:var(--card);color:var(--txt);box-shadow:0 24px 70px rgba(0,0,0,.5);}
+.fv-root .fv-aviso-vivo-box h3{margin:0;display:flex;align-items:center;gap:8px;font-family:'Bebas Neue',Impact,sans-serif;
+  font-weight:400;font-size:22px;}
+.fv-root .fv-aviso-vivo-box p{margin:0;font-size:14px;line-height:1.4;}
+.fv-root .fv-aviso-vivo-n{color:var(--fv-wait);font-weight:700;}
+.fv-root .fv-aviso-vivo-box .fv-acts{justify-content:flex-end;}
+
+/* FV28: vista previa de variante (Alineación) con el estilo de ficha de Config.
+   rápida (.fv-prev-prof): círculo amarillo punteado con el dorsal dentro. El
+   número es más grande que el de los puntos normales (dorsal de la cancha). */
+.fv-root .fv-prev-prof.fv-prev-ficha{display:grid;place-items:center;box-sizing:border-box;}
+.fv-root .fv-prev-prof.fv-prev-ficha .fv-prev-num{font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(10px,1.6vw,17px);
+  line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
+@media (max-width:859.98px){
+  .fv-root .fv-prev-prof.fv-prev-ficha{width:5.8%;}
+  .fv-root .fv-prev-prof.fv-prev-ficha .fv-prev-num{font-size:clamp(11px,3.4vw,16px);}
+}
 
 /* ---------- piezas comunes ---------- */
 .fv-root .fv-card{background:var(--card2);border:1px solid var(--brd);border-radius:14px;padding:12px;

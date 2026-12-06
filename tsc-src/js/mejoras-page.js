@@ -1637,7 +1637,9 @@ function canAfford(nextCost){ return nextCost <= remainingBalance(); }
 
 /* Presentacion: linea de cada posicion (color de la fila) y codigo corto de la posicion. */
 const LINEA_POS = {GK:'gk', CB:'def', CWP:'def', SB:'def', WB:'def', CMF:'mid', DMF:'mid', AMF:'mid', SMF:'mid', CF:'att', SS:'att', WG:'att'};
-const CODIGO_POS = {GK:'PT', CB:'CT', CWP:'LI', SB:'CAR', WB:'LAT', DMF:'MCD', CMF:'CC', AMF:'MP', SMF:'VOL', WG:'EX', SS:'SD', CF:'DC'};
+/* FV28: siglas que se MUESTRAN (las del juego). Solo presentación: los datos
+   del editor siguen guardándose con la clave interna (GK, CB, SB…). */
+const CODIGO_POS = {GK:'PT', CB:'CT', CWP:'LIB', SB:'CA', WB:'LA', DMF:'CCD', CMF:'CC', AMF:'MP', SMF:'VOL', WG:'EX', SS:'SD', CF:'DC'};
 function sectionKeyOfSlot(slot){ const s = slot ?? 999; return s < 11 ? 'titular' : s < 23 ? 'suplente' : 'reserva'; }
 function renderRoster(){
   const q = (document.getElementById('ep-search').value||'').toLowerCase();
@@ -3469,6 +3471,8 @@ async function actualizarEstadoEstrategia(cargarDatos) {
 async function abrirEstrategia() {
   if (window.FORMACION_VIVO && typeof window.FORMACION_VIVO.consultar === 'function') {
     try {
+      // FV28B: el presidente lee la publicación: antes de decidir, que llegue su primer snapshot.
+      if (typeof window.FORMACION_VIVO.prepararEstado === 'function') await window.FORMACION_VIVO.prepararEstado();
       await window.FORMACION_VIVO.consultar(true);
       const estado = window.FORMACION_VIVO.estadoBoton();
       _pintarEstadoEstrategia(estado);
@@ -4843,20 +4847,71 @@ function iniciarPagina(){
   if (typeof window.closeModal !== 'function') window.closeModal = closeModal;
   if (typeof window.showToast !== 'function') window.showToast = showToast;
   const urlInicial = new URL(window.location.href);
-  const authInicialVivo = urlInicial.searchParams.get('ir') === 'formacion-vivo'
-    ? new Promise(resolve => window.addEventListener('tsc:auth', event => resolve(event.detail), { once: true }))
-    : null;
+  // FV28B: «Estrategia» espera a una sesión con usuario (el primer evento de auth
+  // suele llegar sin sesión y dejaba la formación sin abrir al entrar).
+  const authInicialVivo = pidioEstrategia()
+    ? esperarSesionMejoras()
+    : (urlInicial.searchParams.get('ir') === 'formacion-vivo'
+      ? new Promise(resolve => window.addEventListener('tsc:auth', event => resolve(event.detail), { once: true }))
+      : null);
   if (typeof initDB === 'function') initDB().then(() => { if (typeof onAuthInit === 'function') onAuthInit(); });
   window.addEventListener('load', ()=>procesarEnlaceFormacionVivoPresidente(authInicialVivo), { once: true });
 }
 
+/* FV28B: la formación por defecto necesita la plantilla del equipo (PLAYERS y
+   FORMACION_PUBLICADA se cargan al entrar con sesión, de forma asíncrona). Espera
+   a los 11 titulares o, como mucho, 8 s; luego sigue igual, y la formación muestra
+   su propio aviso si de verdad no hay nada publicado. */
+function esperarPlantillaMejoras(){
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    const mirar = () => {
+      if (PLAYERS.length >= 11 || Date.now() - t0 > 8000) return resolve();
+      setTimeout(mirar, 150);
+    };
+    mirar();
+  });
+}
+
+/* FV28B: resuelve con el primer usuario con sesión (o ya lo hay). Un evento sin
+   usuario no resuelve: se espera al siguiente, cuando entre. */
+function esperarSesionMejoras(){
+  return new Promise(resolve => {
+    const alEvento = (event) => {
+      if (event.detail && event.detail.user){
+        window.removeEventListener('tsc:auth', alEvento);
+        resolve(event.detail);
+      }
+    };
+    window.addEventListener('tsc:auth', alEvento);
+    if (typeof AUTH !== 'undefined' && AUTH && AUTH.user){
+      window.removeEventListener('tsc:auth', alEvento);
+      resolve(AUTH);
+    }
+  });
+}
+
+/* FV28B: «Estrategia» de la tarjeta del presidente pide la formación con
+   #estrategia=1 (fragmento: sobrevive al redirect de /mejoras.html a /mejoras de
+   algunos servidores, que se lleva la consulta). También se acepta ?estrategia=1. */
+function pidioEstrategia(){
+  const enHash = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('estrategia') === '1';
+  return enHash || new URLSearchParams(window.location.search).get('estrategia') === '1';
+}
 function procesarEnlaceFormacionVivoPresidente(authInicial){
   const url = new URL(window.location.href);
-  if(url.searchParams.get('ir') !== 'formacion-vivo') return;
+  // «Estrategia» abre la formación sola (en vivo o por defecto, con la misma FV21 del
+  // botón «Estrategia» de esta página).
+  const estrategia = pidioEstrategia();
+  if(!estrategia && url.searchParams.get('ir') !== 'formacion-vivo') return;
   url.searchParams.delete('ir');
-  history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  url.searchParams.delete('estrategia');
+  history.replaceState(history.state, '', url.pathname + url.search);
   const abrir = (auth)=>{
-    if(auth?.user && (auth.role === 'president' || auth.role === 'admin')) abrirFormacionVivo();
+    if(auth?.user && (auth.role === 'president' || auth.role === 'admin')){
+      if(estrategia) esperarPlantillaMejoras().then(()=>abrirEstrategia()).catch(error=>console.error('[enlace estrategia]', error));
+      else abrirFormacionVivo();
+    }
     else if(auth?.user) window.location.replace('index.html');
     else if(!auth?.user && typeof openAuthModal === 'function') openAuthModal();
   };

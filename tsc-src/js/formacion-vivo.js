@@ -26,6 +26,7 @@ window.FORMACION_VIVO = (function(){
 const URL_POR_DEFECTO = 'http://127.0.0.1:8765';
 const CLAVE_URL = 'tsc_fv_url';
 const MS_SONDEO = 1500;
+const MS_SONDEO_BOTON = 5000;   // FV28: sondeo del estado del equipo con la formación por defecto abierta
 const MS_RECONEXION = 3000;
 const FALLOS_PARA_REINTENTAR = 3;
 
@@ -91,7 +92,8 @@ const SIGLA_LINEA = {
 /* Posición natural publicada -> sigla de la cancha (las mismas siglas del
    editor para un jugador que no está entre los 11). */
 const PPRINCIPAL_SIGLA = {
-  GK: 'PT', CB: 'CT', CWP: 'LIB', SB: 'CAR', WB: 'LAT', DMF: 'MCD', CMF: 'CC',
+  // FV28: siglas de posición del juego (la pantalla de posiciones de PES5).
+  GK: 'PT', CB: 'CT', CWP: 'LIB', SB: 'CA', WB: 'LA', DMF: 'CCD', CMF: 'CC',
   AMF: 'MP', SMF: 'VOL', WG: 'EX', SS: 'SD', CF: 'DC',
 };
 const PPRINCIPAL_LINEA = { GK: 'gk', CB: 'def', CWP: 'def', SB: 'def', WB: 'def', DMF: 'mid', CMF: 'mid', SMF: 'mid', AMF: 'mid', WG: 'att', SS: 'att', CF: 'att' };
@@ -436,6 +438,7 @@ const D = {
   fallos: 0,               // intentos fallidos seguidos contra el puente
   probado: false,          // el admin ya tocó «Probar» en el panel Conexión
   panelConexion: false,    // panel de URL del puente (solo admin)
+  avisoVivo: false,        // FV28: aviso bloqueante (presidente, defecto, equipo en vivo)
   st: null,                // estado que informa el puente
   firma: null,             // JSON del estado, para releer solo cuando cambia algo
   equipos: {},             // {local: modelo, visitante: modelo}
@@ -930,10 +933,15 @@ function modeloDefectoDe(datos){
     : [0, 0, 0, 0];
   while (botones.length < 4) botones.push(0);
   const lanzadoresBase = (datos.tactica && datos.tactica.lanzadores) || {};
-  const aIndice = function(registro){
-    const r = num(registro);
-    if (r == null) return null;
-    return porRegistro.has(r) ? porRegistro.get(r) : null;
+  /* FV28 (lanzadores): la formación publicada guarda cada lanzador como CASILLA
+     DE PLANTEL (0..31, la de pes5-editor), no como ID de registro. El índice del
+     modelo es ese mismo número (ids[slot] = registro, orden usa slots), así que
+     se toma tal cual, validando que haya jugador en esa casilla. Un valor fuera
+     de 0..31 (p. ej. 255 = ninguno) queda sin lanzador. */
+  const aIndice = function(casilla){
+    const n = num(casilla);
+    if (n == null || !Number.isInteger(n) || n < 0 || n > 31) return null;
+    return ids[n] != null ? n : null;
   };
   const lanzadores = {};
   [['ckl', 'cornerIzq'], ['ckr', 'cornerDer'], ['tll', 'tlLargo'], ['tlc', 'tlCorto'], ['pk', 'penal'], ['cap', 'capitan']].forEach(function(par){
@@ -1480,9 +1488,6 @@ function previewCapaHTML(m, v){
     const r = PES5_PLANTILLA.vectorFlechaCancha(p.dir, v);
     const c = punto(m.slots[p.casilla]);
     if (r) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
-  } else if (p.tipo === 'act' && m.slots[p.casilla]){
-    const c = punto(m.slots[p.casilla]);
-    h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + PES5_PLANTILLA.flechaDefensaHTML(p.valor, v) + '</span>';
   } else if (p.tipo === 'mark' && m.slots[p.casilla]){
     const c = punto(m.slots[p.casilla]);
     h += '<span class="fv-ov fv-sig m' + Math.max(0, Math.min(3, p.valor)) + ' fv-prev-op" style="left:' + c.x + '%;top:' + c.y + '%">' + SIGLA_MARCAJE[Math.max(0, Math.min(3, p.valor))] + '</span>';
@@ -1493,11 +1498,12 @@ function previewCapaHTML(m, v){
     h += '<svg class="fv-mkline" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="' + c.x + '" y1="' + c.y + '" x2="' + r.x + '" y2="' + r.y + '"/></svg>'
       + '<span class="fv-rdot fv-prev-op" style="left:' + r.x + '%;top:' + r.y + '%"></span>';
   } else if (p.tipo === 'variante'){
-    // FV27: un punto fantasma naranja donde quedaría cada jugador que se mueve,
-    // con su dorsal. Los que no se mueven no aparecen aquí (siguen en su sitio).
+    // FV28: la misma ficha que Config. rápida (.fv-prev-prof: círculo amarillo
+    // punteado) con el dorsal dentro. Solo los que se mueven; los demás siguen en su sitio.
     (p.puntos || []).forEach(function(pt){
       const x = u.pctX(pt.x, pt.y, v), y = u.pctY(pt.x, pt.y, v);
-      h += '<span class="fv-ov fv-prev-ghost" style="left:' + x + '%;top:' + y + '%">' + esc(pt.dorsal || '') + '</span>';
+      h += '<span class="fv-prev-prof fv-prev-ficha" style="left:' + x + '%;top:' + y + '%">'
+        + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
     });
   } else if (p.tipo === 'rapida' && p.plan){
     m.slots.forEach(function(s, i){
@@ -1928,9 +1934,11 @@ function miniPitch(prev){
    una llamada literal (js/events.js y el auditor de cableado lo leen igual). */
 function cicloHTML(etiqueta, valores, actual, grupo, clave){
   const k = clave == null ? '' : ' data-k="' + escA(clave) + '"';
-  const previo = grupo === 'ind' && (clave === 'act' || clave === 'mark')
+  // FV28: sin vista previa en la actitud defensiva (dos flechas encima una de la
+  // otra confundían). El marcaje sí conserva su vista previa.
+  const previo = grupo === 'ind' && clave === 'mark'
     ? (actual + valores.length - 1) % valores.length : null;
-  const siguiente = grupo === 'ind' && (clave === 'act' || clave === 'mark')
+  const siguiente = grupo === 'ind' && clave === 'mark'
     ? (actual + 1) % valores.length : null;
   const prevAttr = previo == null ? '' : ' data-fvprev="campo|' + clave + '|' + previo + '"';
   const nextAttr = siguiente == null ? '' : ' data-fvprev="campo|' + clave + '|' + siguiente + '"';
@@ -2631,7 +2639,7 @@ function panelHTML(){
     cuerpo = '<div class="fv-body fv-body-vacio">' + panel + estadoVacioHTML() + '</div>';
   }
   const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esDefecto() ? 'Formación' : 'Formación en vivo') + '">'
-    + cabecera + cuerpo + pie + '</div>';
+    + cabecera + cuerpo + pie + '</div>' + avisoVivoHTML();
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }
@@ -3385,6 +3393,22 @@ function arrancarRemoto(){
   // esperar otro evento (el latido, un toque o el sondeo).
   if (!REMOTO.vigia) REMOTO.vigia = setInterval(vigilarFrescura, 1000);
 }
+/* FV28B: antes de decidir la fuente del botón «Estrategia» hace falta que la
+   escucha de la publicación ya haya recibido su primer snapshot; si no, el
+   presidente vería su equipo sin partido y abriría la formación por defecto. Arma
+   la escucha (si no estaba) y espera hasta 4 s. Para el admin no hace falta. */
+function prepararEstado(){
+  if (esAdmin()) return Promise.resolve();
+  arrancarRemoto();
+  return new Promise(function(resolve){
+    const t0 = Date.now();
+    const mirar = function(){
+      if (REMOTO.recibido || Date.now() - t0 > 4000) return resolve();
+      setTimeout(mirar, 100);
+    };
+    mirar();
+  });
+}
 function pararRemoto(){
   if (REMOTO.stop){ try { REMOTO.stop(); } catch(e){ /* ya cerrado */ } }
   REMOTO.stop = null;
@@ -3514,6 +3538,8 @@ async function consultarBoton(forzar){
   if (BOTON.conexion === 'ok' && esPresidente() && !D.registrosPropios.size){
     try { await cargarRegistrosPropios(); } catch(e){ /* sin red: queda sin equipo */ }
   }
+  // FV28: el equipo entró en vivo con la formación por defecto abierta.
+  comprobarAvisoVivo();
 }
 /* Estado del botón «Formación» de Mejoras con las dos fuentes. */
 function estadoBotonAhora(){
@@ -3530,9 +3556,51 @@ function estadoBotonAhora(){
    puente tiene un partido del equipo. Se leen del mismo estado que el botón
    «Formación» y se escriben en el modelo por índice de plantel. Sin
    condiciones, `cond` queda en null y el plantel no reserva el hueco. */
+/* FV28: aviso bloqueante. Un presidente con la formación por defecto abierta
+   cuyo equipo está jugando en vivo (misma condición de FV21 que el botón «En
+   vivo»): los cambios de la formación por defecto no se aplican a ese partido.
+   Tapa el panel y no toca el modelo defecto (FV23B) mientras está visible. */
+function comprobarAvisoVivo(){
+  if (!D.abierto || !esDefecto() || esAdmin() || D.avisoVivo) return;
+  if (!estadoBotonAhora().conectado) return;
+  D.avisoVivo = true;
+  pintar();
+}
+/* FV28: la formación por defecto abierta desde el índice (sin Mejoras) necesita
+   su propio sondeo del estado del equipo; con Mejoras abierta, el sondeo de
+   Mejoras ya lo hace y consultarBoton no se pisa (tiene guarda). */
+let _sondeoBoton = 0;
+function arrancarSondeoBoton(){
+  if (_sondeoBoton) return;
+  _sondeoBoton = setInterval(function(){
+    if (D.abierto && esDefecto()) consultarBoton(false);
+  }, MS_SONDEO_BOTON);
+}
+function pararSondeoBoton(){
+  if (_sondeoBoton){ clearInterval(_sondeoBoton); _sondeoBoton = 0; }
+}
+function avisoVivoHTML(){
+  if (!D.avisoVivo || !esDefecto()) return '';
+  const n = D.order.length;
+  return '<div class="fv-aviso-vivo" role="alertdialog" aria-modal="true" aria-labelledby="fv-aviso-vivo-t" aria-describedby="fv-aviso-vivo-d">'
+    + '<section class="fv-aviso-vivo-box">'
+    + '<h3 id="fv-aviso-vivo-t">' + ICONO.alerta + 'Tu equipo está jugando en vivo</h3>'
+    + '<p id="fv-aviso-vivo-d">Tu equipo está jugando en vivo. Los cambios de la formación por defecto no se aplican a este partido.</p>'
+    + (n ? '<p class="fv-aviso-vivo-n">Se perderán los ' + n + ' cambios sin enviar.</p>' : '')
+    + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvAvisoCerrar()">Cerrar</button>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvAvisoAbrirVivo()">Abrir en vivo</button></div>'
+    + '</section></div>';
+}
+/* «Abrir en vivo»: cierra la formación por defecto (su cola se descarta, como
+   dice el aviso) y abre la formación en vivo. */
+function fvAvisoAbrirVivo(){
+  cerrar();
+  abrir({ fuente: 'vivo' });
+}
+function fvAvisoCerrar(){ cerrar(); }
 function aplicarCondicionesDefecto(){
   const m = D.mio;
-  if (!esDefecto() || !m) return false;
+  if (!esDefecto() || !m || D.avisoVivo) return false;
   const estado = estadoBotonAhora();
   const cond = condicionesDefectoDe(m, condicionesDeEquipos(estado && estado.equipos));
   const antes = Array.isArray(m.cond) ? m.cond : null;
@@ -3693,6 +3761,7 @@ function pararSondeo(){
 /* ---------- ciclo de vida ---------- */
 function reiniciar(){
   D.fuente = 'vivo';
+  D.avisoVivo = false;
   D.conexion = 'iniciando'; D.error = null; D.st = null; D.firma = null;
   D.fallos = 0; D.probado = false; D.panelConexion = false;
   D.equipos = {}; D.mio = null; D.rival = null; D.lado = 'local'; D.ladoMio = 'local'; D.eleccionManual = false;
@@ -3736,6 +3805,9 @@ async function abrir(opciones){
       return;
     }
     pintar();
+    // FV28: sondeo del estado del equipo (aviso «jugando en vivo»).
+    arrancarSondeoBoton();
+    consultarBoton(true);
     return;
   }
   pintar();
@@ -3751,6 +3823,7 @@ function cerrar(){
   const eraDefecto = esDefecto();
   D.abierto = false;
   pararSondeo();
+  pararSondeoBoton();   // FV28
   pararRemoto();   // FV25: sin listeners colgados al salir de la pantalla
   cerrarPedidos();
   if (D.host) D.host.innerHTML = '';
@@ -3764,6 +3837,7 @@ function cerrar(){
   _propiosListo = false; _propiosTeam = null;
   D.nombrePropio = ''; D.equipoPropio = '';
   D.arrastrado = false; D.autoPausa = false;
+  D.avisoVivo = false;
   D.fuente = 'vivo';
   if (eraDefecto){
     const api = apiDefecto();
@@ -3814,7 +3888,7 @@ function previewDe(el){
   const p = dato.split('|');
   if (p[0] === 'flecha'){
     D.prev = { tipo: 'flecha', casilla: Number(p[1]), dir: p[2] };
-  } else if (p[0] === 'campo' && (p[1] === 'act' || p[1] === 'mark')){
+  } else if (p[0] === 'campo' && p[1] === 'mark'){
     D.prev = { tipo: p[1], casilla: D.indSlot, valor: Number(p[2]) };
   } else if (p[0] === 'rival'){
     D.prev = { tipo: 'rival', casilla: Number(p[1]), rival: Number(p[2]) };
@@ -4479,6 +4553,8 @@ window.fvPedidoAbrir = fvPedidoAbrir;
 window.fvPedidoCerrar = fvPedidoCerrar;
 window.fvPedidoFondo = fvPedidoFondo;
 window.fvCerrar = fvCerrar;
+window.fvAvisoAbrirVivo = fvAvisoAbrirVivo;
+window.fvAvisoCerrar = fvAvisoCerrar;
 window.fvReintentar = fvReintentar;
 window.fvConexionPanel = fvConexionPanel;
 window.fvCerrarConexion = fvCerrarConexion;
@@ -4529,6 +4605,8 @@ return {
   desmontar: desmontarPanel,
   consultar: function(forzar){ return consultar(!!forzar); },
   sondearEstado: function(){ return consultar(false); },
+  /* FV28B: espera a que la lectura publicada (presidente) tenga su primer snapshot. */
+  prepararEstado: function(){ return prepararEstado(); },
   condicionHTML: condIcono,
   marcaCondicionHTML: function(c, pos){ return condMini(c, pos); },
   etiquetaCondicion: etiquetaCondicion,

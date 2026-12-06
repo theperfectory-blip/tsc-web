@@ -149,10 +149,11 @@ test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha
   const html = panel(jugador({ positions: { CB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true }, primaryPos: 'CF' }), OP);
   const { izq, der } = mitades(html, 'Posiciones');
-  assert.ok(izq.includes('>CB<'), 'la posición del que sale debe quedar a la izquierda');
-  assert.ok(!izq.includes('>CF<'), 'la posición del que entra no debe quedar a la izquierda');
-  assert.ok(der.includes('>CF<'), 'la posición del que entra debe quedar a la derecha');
-  assert.ok(!der.includes('>CB<'), 'la posición del que sale no debe quedar a la derecha');
+  // FV28: se muestran las siglas del juego (CB → CT, CF → DC).
+  assert.ok(izq.includes('>CT<'), 'la posición del que sale debe quedar a la izquierda');
+  assert.ok(!izq.includes('>DC<'), 'la posición del que entra no debe quedar a la izquierda');
+  assert.ok(der.includes('>DC<'), 'la posición del que entra debe quedar a la derecha');
+  assert.ok(!der.includes('>CT<'), 'la posición del que sale no debe quedar a la derecha');
   assert.ok(html.includes('mc-pos mc-pos-def'));
   assert.ok(html.includes('mc-pos mc-pos-att'));
 });
@@ -160,8 +161,9 @@ test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha
 test('htmlPanel: marca la posición principal en cada mitad', () => {
   const html = panel(jugador({ positions: { CB: true, SB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true, SS: true }, primaryPos: 'CF' }), OP);
-  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CB'));
-  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">CF'));
+  // FV28: se muestran las siglas del juego (CB → CT, CF → DC).
+  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CT'));
+  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">DC'));
 });
 
 /* FV24B: posiciones y casillas arriba, antes de las estadísticas. */
@@ -305,7 +307,7 @@ test('htmlFicha: color según el rol (titular rojo, suplente o reserva verde)', 
 test('htmlFicha: encabezado con nombre, posición y dorsal', () => {
   const f = ficha(jugador({ name: 'Uno', dorsal: '9', primaryPos: 'CB' }), { rol: 'sale' });
   assert.ok(f.includes('<span class="mc-fname">Uno</span>'));
-  assert.ok(f.includes('<span class="mc-fpos mc-pos-def">CB</span>'));
+  assert.ok(f.includes('<span class="mc-fpos mc-pos-def">CT</span>'));   // FV28: sigla del juego
   assert.ok(f.includes('<span class="mc-fdorsal">#9</span>'));
 });
 

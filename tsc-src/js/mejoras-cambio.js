@@ -88,19 +88,22 @@ const ATRIBUTOS = PRINCIPALES.concat(SECUNDARIOS.filter(s => s.max === 99));
 /* Posiciones del juego, en el orden de la página «Posiciones» del editor.
    «linea» decide el color del chip: portero amarillo, defensa azul,
    mediocampo verde, ataque rojo. */
+/* FV28: `k` es la clave interna del editor (los datos la guardan así: no se
+   toca). `j` es la sigla que se MUESTRA, la del juego (pantalla de posiciones
+   de PES5). Única fuente de la traducción: ficha, chips y encabezados la usan. */
 const POSICIONES = [
-  { k:'CF',  l:'Delantero centro',         linea:'att' },
-  { k:'SS',  l:'Segundo delantero',        linea:'att' },
-  { k:'WG',  l:'Extremo',                  linea:'att' },
-  { k:'AMF', l:'Mediapunta',               linea:'mid' },
-  { k:'SMF', l:'Volante',                  linea:'mid' },
-  { k:'CMF', l:'Centrocampista central',   linea:'mid' },
-  { k:'WB',  l:'Lateral',                  linea:'def' },
-  { k:'DMF', l:'Centrocampista defensivo', linea:'mid' },
-  { k:'SB',  l:'Carrilero',                linea:'def' },
-  { k:'CB',  l:'Central',                  linea:'def' },
-  { k:'CWP', l:'Líbero',                   linea:'def' },
-  { k:'GK',  l:'Portero',                  linea:'gk'  },
+  { k:'CF',  j:'DC',  l:'Delantero centro',         linea:'att' },
+  { k:'SS',  j:'SD',  l:'Segundo delantero',        linea:'att' },
+  { k:'WG',  j:'EX',  l:'Extremo',                  linea:'att' },
+  { k:'AMF', j:'MP',  l:'Mediapunta',               linea:'mid' },
+  { k:'SMF', j:'VOL', l:'Volante',                  linea:'mid' },
+  { k:'CMF', j:'CC',  l:'Centrocampista central',   linea:'mid' },
+  { k:'WB',  j:'LA',  l:'Lateral',                  linea:'def' },
+  { k:'DMF', j:'CCD', l:'Centrocampista defensivo', linea:'mid' },
+  { k:'SB',  j:'CA',  l:'Carrilero',                linea:'def' },
+  { k:'CB',  j:'CT',  l:'Central',                  linea:'def' },
+  { k:'CWP', j:'LIB', l:'Líbero',                   linea:'def' },
+  { k:'GK',  j:'PT',  l:'Portero',                  linea:'gk'  },
 ];
 
 /* FV24B: qué posiciones del editor cubren cada casilla de la cancha (las
@@ -313,7 +316,7 @@ function _chipsPosiciones(jugador){
     const principal = jugador && jugador.primaryPos === p.k;
     return '<li class="mc-pos mc-pos-' + p.linea + (principal ? ' mc-pos-main' : '') + '"'
       + ' title="' + escAttr(p.l + (principal ? ' · Principal' : '')) + '">'
-      + escHtml(p.k) + (principal ? SVG_ESTRELLA : '')
+      + escHtml(p.j) + (principal ? SVG_ESTRELLA : '')
       + '</li>';
   }).join('');
 }
@@ -452,7 +455,7 @@ function _boton(texto, nombre, clase, deshabilitado){
 function _fichaHead(p){
   const prin = POSICIONES.find(x => x.k === p.primaryPos) || null;
   const linea = prin ? prin.linea : 'mid';
-  const cod = prin ? prin.k : (p.primaryPos || '—');
+  const cod = prin ? prin.j : (p.primaryPos || '—');
   const dorsal = p.dorsal == null || p.dorsal === '' ? ''
     : '<span class="mc-fdorsal">#' + escHtml(p.dorsal) + '</span>';
   return '<header class="mc-fhead">'
@@ -488,8 +491,11 @@ function htmlFicha(jugador, opciones){
   const datos = _datos(p);
   const ayuda = _ayuda(op);
 
+  /* FV28: las posiciones van arriba del todo, justo después del encabezado y
+     antes de la ayuda, las estadísticas y las habilidades. */
   return '<section class="mc-panel mc-ficha mc-ficha-' + rol + '" aria-label="Ficha del jugador">'
     + _fichaHead(p)
+    + _grupo('Posiciones', '<ul class="mc-list">' + pos + '</ul>', 'mc-grp-listas')
     + (ayuda ? '<div class="mc-ayuda">' + escHtml(ayuda) + '</div>' : '')
     + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')
     + _grupo('Secundarios', '<div class="mc-stats">' + secundarios + '</div>')
@@ -500,7 +506,6 @@ function htmlFicha(jugador, opciones){
     + (hab
         ? _grupo('Habilidades', '<ul class="mc-list">' + hab + '</ul>', 'mc-grp-listas')
         : '')
-    + _grupo('Posiciones', '<ul class="mc-list">' + pos + '</ul>', 'mc-grp-listas')
     + '</section>';
 }
 

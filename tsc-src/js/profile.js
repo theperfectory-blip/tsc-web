@@ -305,6 +305,11 @@ async function renderProfileBody(){
       <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>Mejorar jugadores con YunaCoins</span>
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
     </a>`;
+    // FV28: «Estrategia» junto a Mejorar: abre la formación del equipo (en vivo o por defecto).
+    bd += `<button type="button" class="pp-sec" data-onclick="profileAbrirEstrategia()">
+      <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>Estrategia</span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>`;
   }
 
   if(AUTH.role==='admin'){
@@ -720,6 +725,19 @@ async function profileResendVerification(){
     await AUTH.user.sendEmailVerification();
     showToast('Correo de verificación enviado · revisa tu SPAM');
   } catch(e){ showToast('Error: '+(e.code||e.message),'error'); }
+}
+
+/* FV28B: «Estrategia» desde la tarjeta del presidente. Mejoras abre la formación
+   sola (en vivo o por defecto, con la misma FV21 de su botón «Estrategia»): la
+   formación necesita el estado del editor de Mejoras, que solo existe en su página. */
+function profileAbrirEstrategia(){
+  if (typeof closeModal === 'function') closeModal('profile-modal');
+  // El pedido va en el fragmento (#estrategia=1): un servidor que redirige
+  // mejoras.html a /mejoras conserva el fragmento, no la consulta. Si la página
+  // está en modo emulador (?emu=1, sandbox fuera del puerto 3001), la consulta
+  // emu=1 se conserva para que Mejoras no se abra contra producción.
+  const emu = /[?&]emu=1(&|$)/.test(location.search) ? '?emu=1' : '';
+  window.location.href = 'mejoras.html' + emu + '#estrategia=1';
 }
 
 function profileToggleDisclosure(sectionId, button){

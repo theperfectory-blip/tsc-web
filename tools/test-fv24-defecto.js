@@ -177,7 +177,8 @@ const modeloDefectoDe = vm.runInNewContext(vivo.slice(inicioModelo, finModelo) +
   util: () => null,
 });
 const datos = {
-  tactica: Object.assign(JSON.parse(JSON.stringify(publicada.formacionCompleta)), { lanzadores: { cornerIzq: 31, cornerDer: 32, tlLargo: 33, tlCorto: 34, penal: 35, capitan: 36 } }),
+  // FV28: los lanzadores publicados son CASILLAS DE PLANTEL 0..31 (no registros).
+  tactica: Object.assign(JSON.parse(JSON.stringify(publicada.formacionCompleta)), { lanzadores: { cornerIzq: 31, cornerDer: 30, tlLargo: 29, tlCorto: 28, penal: 27, capitan: 26 } }),
   draft: draftBase,
   banca: ids.slice(11).map(id => 'r' + id),
   players: Array.from({ length: 32 }, (_, i) => ({ id: 'r' + (20 + i), slot: i, name: 'J' + i, dorsal: String(i + 1), primaryPos: i === 0 ? 'GK' : 'CB' })),
@@ -190,7 +191,8 @@ assert.equal(modelo.slots[0].pos, 'PT', 'FV24 · el arquero conserva su posició
 assert.equal(modelo.slots[0].lat, null, 'FV24 · el arquero no tiene lateral');
 assert.equal(modelo.slots[6].prof, 16, 'FV24 · la profundidad sale del borrador publicado');
 assert.equal(modelo.aj.nivel, 2, 'FV24 · los ajustes salen del bloque publicado');
-assert.equal(modelo.cab.lanzadores.ckl, 11, 'FV24 · los lanzadores se resuelven a casilla de plantel');
+assert.equal(modelo.cab.lanzadores.ckl, 31, 'FV24 · el lanzador es la casilla de plantel publicada (FV28: no un registro)');
+assert.equal(modelo.cab.capitan, 26, 'FV24 · el capitán es la casilla de plantel 26');
 
 /* confirmarDefecto vuelca el modelo en el borrador y llama a confirmFormation
    con la táctica ya aplicada: mismo pedido, sin tocar Firestore desde el

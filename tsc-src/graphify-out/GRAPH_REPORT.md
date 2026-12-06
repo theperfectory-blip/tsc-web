@@ -4,29 +4,30 @@
 - solo AST
 
 ## Summary
-- 2118 nodes · 6098 edges · 30 communities detected
-- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 1168 edges (avg confidence: 0.8)
+- 2129 nodes · 6135 edges · 30 communities detected
+- Extraction: 81% EXTRACTED · 19% INFERRED · 0% AMBIGUOUS · INFERRED: 1174 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
 - [[_COMMUNITY_Promo APK|Promo APK]]
 - [[_COMMUNITY_Perfil del presidente|Perfil del presidente]]
 - [[_COMMUNITY_Splash de arranque|Splash de arranque]]
-- [[_COMMUNITY_Capa de datos|Capa de datos]]
+- [[_COMMUNITY_Bracket|Bracket]]
 - [[_COMMUNITY_YuNaCoins|YuNaCoins]]
 - [[_COMMUNITY_Sonido|Sonido]]
 - [[_COMMUNITY_Sorteo en vivo|Sorteo en vivo]]
-- [[_COMMUNITY_Tablas de posiciones|Tablas de posiciones]]
-- [[_COMMUNITY_Navegacion|Navegacion]]
+- [[_COMMUNITY_Calendario|Calendario]]
 - [[_COMMUNITY_Config Cloudinary (ejemplo)|Config Cloudinary (ejemplo)]]
 - [[_COMMUNITY_yunacoins-rules.js|yunacoins-rules.js]]
 - [[_COMMUNITY_Equipos|Equipos]]
+- [[_COMMUNITY_Push y Ajustes y arranque|Push y Ajustes y arranque]]
+- [[_COMMUNITY_Capa de datos|Capa de datos]]
+- [[_COMMUNITY_Historial y H2H|Historial y H2H]]
 - [[_COMMUNITY_Delegacion de eventos|Delegacion de eventos]]
 - [[_COMMUNITY_Config Firebase (ejemplo)|Config Firebase (ejemplo)]]
 - [[_COMMUNITY_Config Firebase|Config Firebase]]
 - [[_COMMUNITY_Generador de fechas|Generador de fechas]]
 - [[_COMMUNITY_formacion-vivo.js|formacion-vivo.js]]
-- [[_COMMUNITY_Historial y H2H|Historial y H2H]]
 - [[_COMMUNITY_mejoras-page.js|mejoras-page.js]]
 - [[_COMMUNITY_pes5-tool.js|pes5-tool.js]]
 - [[_COMMUNITY_Palmares (Sala de Trofeos 3D)|Palmares (Sala de Trofeos 3D)]]
@@ -36,18 +37,17 @@
 - [[_COMMUNITY_pes5-crypt.js|pes5-crypt.js]]
 - [[_COMMUNITY_pes5-editor.js|pes5-editor.js]]
 - [[_COMMUNITY_pes5-save.js|pes5-save.js]]
-- [[_COMMUNITY_Push|Push]]
 - [[_COMMUNITY_save-publicado.js|save-publicado.js]]
 - [[_COMMUNITY_Estado global|Estado global]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `dbGetAll()` - 141 edges
 2. `escHtml()` - 129 edges
-3. `showToast()` - 118 edges
+3. `showToast()` - 119 edges
 4. `dbGet()` - 76 edges
-5. `pintar()` - 67 edges
-6. `aplicarPedidosSeleccionados()` - 41 edges
-7. `esDefecto()` - 38 edges
+5. `pintar()` - 68 edges
+6. `esDefecto()` - 41 edges
+7. `aplicarPedidosSeleccionados()` - 41 edges
 8. `puedeEditar()` - 35 edges
 9. `dbErrorMsg()` - 34 edges
 10. `showConfirm()` - 34 edges
@@ -55,14 +55,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `_calInitHeroCountdown()` --calls--> `countdown()`  [INFERRED]
   D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\calendar.js → D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\motion.js
+- `rebuildMatchSummaryClick()` --calls--> `showConfirm()`  [INFERRED]
+  D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\data.js → D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\ui-utils.js
+- `dbArchivedRows()` --calls--> `_histLiveRecords()`  [INFERRED]
+  D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\db.js → D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\history.js
 - `dbGetAll()` --calls--> `_palmDuplicate()`  [INFERRED]
   D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\db.js → D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\palmares.js
 - `dbWriteBatch()` --calls--> `_palmPersistOrder()`  [INFERRED]
   D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\db.js → D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\palmares.js
-- `getForSeason()` --calls--> `resolveTeamData()`  [INFERRED]
-  D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\db.js → D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\standings.js
-- `ajustarFlechas()` --calls--> `diametroPuntoCancha()`  [INFERRED]
-  D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\formacion-vivo.js → D:\Desktop\tsc.web\.claude\worktrees\formacion-vivo\tsc-src\js\pes5-plantilla.js
 
 ## Communities
 
@@ -70,21 +70,21 @@
 Cohesion: 0.36
 Nodes (9): _apkIsNativeApp(), _apkShouldOffer(), _apkAlreadyDownloaded(), _apkClosedRecently(), openApkPromo(), _apkHideOverlay(), closeApkPromo(), tscApkDownloadClick() (+1 more)
 
-### Community 9 - "Perfil del presidente"
-Cohesion: 0.04
-Nodes (65): _usersCol(), _injectAuthModal(), openAuthModal(), toggleAuthMode(), _renderAuthModalMode(), authForgotPassword(), authSubmit(), _authErrorMsg() (+57 more)
+### Community 10 - "Perfil del presidente"
+Cohesion: 0.05
+Nodes (62): _usersCol(), _injectAuthModal(), openAuthModal(), toggleAuthMode(), _renderAuthModalMode(), authForgotPassword(), authSubmit(), _authErrorMsg() (+54 more)
 
 ### Community 20 - "Splash de arranque"
 Cohesion: 0.4
 Nodes (0): 
 
-### Community 0 - "Capa de datos"
+### Community 0 - "Bracket"
 Cohesion: 0.02
-Nodes (288): getWinner(), spawnRocket(), loop(), _cleanup(), _onClick(), renderBracket(), buildBracketRounds(), getStandingsForPhase() (+280 more)
+Nodes (262): getWinner(), spawnRocket(), loop(), _cleanup(), _onClick(), renderBracket(), buildBracketRounds(), getStandingsForPhase() (+254 more)
 
 ### Community 7 - "YuNaCoins"
 Cohesion: 0.05
-Nodes (87): teamLogoHtml(), _calLogo(), _coinsRun(), _coinsTemporadaInfo(), _coinsTemporadaCobro(), _coinsAmount(), renderAdmCoins(), renderCoinsTable() (+79 more)
+Nodes (86): teamLogoHtml(), _calLogo(), _coinsRun(), _coinsTemporadaInfo(), _coinsTemporadaCobro(), _coinsAmount(), renderAdmCoins(), renderCoinsTable() (+78 more)
 
 ### Community 11 - "Sonido"
 Cohesion: 0.06
@@ -92,15 +92,11 @@ Nodes (45): _getAudioCtx(), resume(), _fwSoundOff(), _soundRocketLaunch(), _soun
 
 ### Community 8 - "Sorteo en vivo"
 Cohesion: 0.06
-Nodes (74): hexToRgb(), lighten(), newBomboId(), newBombo(), emptyState(), _journalCapturePhase(), effectiveDrawnIds(), ensureBC() (+66 more)
+Nodes (77): hexToRgb(), lighten(), newBomboId(), newBombo(), emptyState(), _journalCapturePhase(), _journalCaptureMatches(), effectiveDrawnIds() (+69 more)
 
-### Community 15 - "Tablas de posiciones"
-Cohesion: 0.13
-Nodes (22): refBadgeHTML(), openCriteriaModal(), closeCriteriaModal(), criteriaDragEnd(), criteriaDrop(), criteriaDropOnContainer(), criteriaDisable(), criteriaRestore() (+14 more)
-
-### Community 5 - "Navegacion"
+### Community 5 - "Calendario"
 Cohesion: 0.04
-Nodes (96): _calFormatDay(), _calMatchInstant(), _calMatchTimeLocal(), _calLocalDateStr(), _calJornadaViewerDate(), _calWhenError(), _calSave(), _calSaveSlot() (+88 more)
+Nodes (105): _calFormatDay(), _calTodayStr(), _calViewerTodayStr(), _calMatchInstant(), _calMatchTimeLocal(), _calLocalDateStr(), _calJornadaViewerDate(), _calWhenError() (+97 more)
 
 ### Community 21 - "Config Cloudinary (ejemplo)"
 Cohesion: 1.0
@@ -108,11 +104,23 @@ Nodes (2): cloudReady(), uploadImageToCloud()
 
 ### Community 6 - "yunacoins-rules.js"
 Cohesion: 0.04
-Nodes (94): openColorPicker(), _compPickColor(), guardarReglas(), R(), esc(), ahora(), haceTexto(), emailActual() (+86 more)
+Nodes (94): _coinsDatosTope(), openColorPicker(), _compPickColor(), cargarTopeTemporada(), _bloqueTopeAtributoHTML(), guardarReglas(), R(), esc() (+86 more)
 
-### Community 12 - "Equipos"
+### Community 13 - "Equipos"
+Cohesion: 0.07
+Nodes (40): resize(), frame(), wake(), stop(), setVariant(), init(), reduced(), _settle() (+32 more)
+
+### Community 12 - "Push y Ajustes y arranque"
 Cohesion: 0.06
-Nodes (42): resize(), frame(), wake(), stop(), setVariant(), getVariant(), init(), reduced() (+34 more)
+Nodes (48): getVariant(), _plugin(), isEnabled(), _clearToken(), _setPendingTokenRemoval(), _clearPendingTokenRemoval(), _pushDocRef(), _currentTimezone() (+40 more)
+
+### Community 14 - "Capa de datos"
+Cohesion: 0.08
+Nodes (45): rebuildMatchSummaryClick(), exportFullDB(), downloadJSON(), _dataBackupStores(), _dataTypeOk(), _dataValidateRecord(), _dataValidateStoreItems(), _dataValidateBackup() (+37 more)
+
+### Community 9 - "Historial y H2H"
+Cohesion: 0.06
+Nodes (69): dbIsArchivedSeason(), _histNorm(), _histResolveExactTeam(), _histResolveTeam(), computeResultado(), loadStaticHistory(), seedHistoryIfEmpty(), appendOrUpdateHistory() (+61 more)
 
 ### Community 17 - "Delegacion de eventos"
 Cohesion: 0.2
@@ -130,27 +138,23 @@ Nodes (0):
 Cohesion: 0.19
 Nodes (10): _fxScheduledCount(), _fxShuffle(), fxBuildRoundRobin(), fxBuildLuisRoute(), _fxBuildLuisRouteForLegs(), _fxGenerateCalendarAndRoute(), fxShuffleAgain(), renderFixtureGenModal() (+2 more)
 
-### Community 2 - "formacion-vivo.js"
+### Community 1 - "formacion-vivo.js"
 Cohesion: 0.03
-Nodes (271): mismasListas(), firmaDeSlots(), firmaRapida(), varianteRapida(), firmaLineas(), varianteCercana(), reglaRapidaDe(), clavePosicionRapida() (+263 more)
+Nodes (275): mismasListas(), firmaDeSlots(), firmaRapida(), varianteRapida(), firmaLineas(), varianteCercana(), reglaRapidaDe(), clavePosicionRapida() (+267 more)
 
-### Community 10 - "Historial y H2H"
-Cohesion: 0.06
-Nodes (65): _histNorm(), _histResolveExactTeam(), _histResolveTeam(), computeResultado(), loadStaticHistory(), seedHistoryIfEmpty(), _histLoadCtx(), _applyFilters() (+57 more)
-
-### Community 1 - "mejoras-page.js"
+### Community 2 - "mejoras-page.js"
 Cohesion: 0.02
-Nodes (250): jsq(), openModal(), closeModal(), _syncScrollLock(), showToast(), renderAuthUI(), puedeMandarPedido(), applyTheme() (+242 more)
+Nodes (252): moverACasilla(), jsq(), openModal(), closeModal(), _syncScrollLock(), showToast(), renderAuthUI(), puedeMandarPedido() (+244 more)
 
 ### Community 3 - "pes5-tool.js"
 Cohesion: 0.02
-Nodes (252): jugadorDesdePlantillaReal(), armarLineasTacticaPedido(), desmontar(), vectorFlechaCancha(), origenFlechaCancha(), diametroPuntoCancha(), etiquetaCampoTactica(), etiquetaValorTactica() (+244 more)
+Nodes (257): _tiempoPedido(), jugadorDesdePlantillaReal(), armarLineasTacticaPedido(), desmontar(), vectorFlechaCancha(), origenFlechaCancha(), diametroPuntoCancha(), etiquetaCampoTactica() (+249 more)
 
 ### Community 4 - "Palmares (Sala de Trofeos 3D)"
 Cohesion: 0.03
-Nodes (128): palmaresCompByKey(), getTrophyStyles(), _uid(), trophyClassica(), trophyImperial(), trophyKonami(), trophyOrejona(), trophySobria() (+120 more)
+Nodes (111): getTrophyStyles(), _uid(), trophyClassica(), trophyImperial(), trophyKonami(), trophyOrejona(), trophySobria(), trophyModerno() (+103 more)
 
-### Community 14 - "pedidos-vivo.js"
+### Community 15 - "pedidos-vivo.js"
 Cohesion: 0.13
 Nodes (32): num(), entero(), texto(), invalido(), fnv1a(), flechasDe(), casillaDe(), equipoDe() (+24 more)
 
@@ -173,10 +177,6 @@ Nodes (0):
 ### Community 27 - "pes5-save.js"
 Cohesion: 1.0
 Nodes (0): 
-
-### Community 13 - "Push"
-Cohesion: 0.08
-Nodes (39): _plugin(), isEnabled(), _clearToken(), _setPendingTokenRemoval(), _clearPendingTokenRemoval(), _pushDocRef(), _currentTimezone(), _syncTokenToFirestore() (+31 more)
 
 ### Community 28 - "save-publicado.js"
 Cohesion: 1.0
@@ -207,17 +207,17 @@ Nodes (0):
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `escHtml()` connect `YuNaCoins` to `Capa de datos`, `mejoras-page.js`, `formacion-vivo.js`, `pes5-tool.js`, `Palmares (Sala de Trofeos 3D)`, `Navegacion`, `yunacoins-rules.js`, `Sorteo en vivo`, `Perfil del presidente`, `Historial y H2H`, `Equipos`, `Push`, `Tablas de posiciones`?**
-  _High betweenness centrality (0.231) - this node is a cross-community bridge._
-- **Why does `dbGetAll()` connect `Capa de datos` to `mejoras-page.js`, `formacion-vivo.js`, `pes5-tool.js`, `Palmares (Sala de Trofeos 3D)`, `Navegacion`, `yunacoins-rules.js`, `YuNaCoins`, `Sorteo en vivo`, `Historial y H2H`, `Equipos`, `Tablas de posiciones`?**
-  _High betweenness centrality (0.191) - this node is a cross-community bridge._
-- **Why does `showToast()` connect `Capa de datos` to `formacion-vivo.js`, `pes5-tool.js`, `Palmares (Sala de Trofeos 3D)`, `Navegacion`, `yunacoins-rules.js`, `YuNaCoins`, `Sorteo en vivo`, `Perfil del presidente`, `Historial y H2H`, `Sonido`, `Push`, `Tablas de posiciones`, `Generador de fechas`?**
+- **Why does `escHtml()` connect `YuNaCoins` to `Bracket`, `formacion-vivo.js`, `mejoras-page.js`, `pes5-tool.js`, `Palmares (Sala de Trofeos 3D)`, `Calendario`, `yunacoins-rules.js`, `Sorteo en vivo`, `Historial y H2H`, `Perfil del presidente`, `Push y Ajustes y arranque`, `Equipos`?**
+  _High betweenness centrality (0.254) - this node is a cross-community bridge._
+- **Why does `dbGetAll()` connect `Bracket` to `formacion-vivo.js`, `mejoras-page.js`, `pes5-tool.js`, `Palmares (Sala de Trofeos 3D)`, `Calendario`, `yunacoins-rules.js`, `YuNaCoins`, `Sorteo en vivo`, `Historial y H2H`, `Equipos`, `Capa de datos`?**
   _High betweenness centrality (0.183) - this node is a cross-community bridge._
+- **Why does `showToast()` connect `Bracket` to `formacion-vivo.js`, `pes5-tool.js`, `Palmares (Sala de Trofeos 3D)`, `Calendario`, `yunacoins-rules.js`, `YuNaCoins`, `Sorteo en vivo`, `Historial y H2H`, `Perfil del presidente`, `Sonido`, `Push y Ajustes y arranque`, `Capa de datos`, `Generador de fechas`?**
+  _High betweenness centrality (0.173) - this node is a cross-community bridge._
 - **Are the 137 inferred relationships involving `dbGetAll()` (e.g. with `renderBracket()` and `getStandingsForPhase()`) actually correct?**
   _`dbGetAll()` has 137 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 127 inferred relationships involving `escHtml()` (e.g. with `authForgotPassword()` and `teamLogoHtml()`) actually correct?**
   _`escHtml()` has 127 INFERRED edges - model-reasoned connections that need verification._
-- **Are the 114 inferred relationships involving `showToast()` (e.g. with `authForgotPassword()` and `authSignOut()`) actually correct?**
-  _`showToast()` has 114 INFERRED edges - model-reasoned connections that need verification._
+- **Are the 115 inferred relationships involving `showToast()` (e.g. with `authForgotPassword()` and `authSignOut()`) actually correct?**
+  _`showToast()` has 115 INFERRED edges - model-reasoned connections that need verification._
 - **Are the 73 inferred relationships involving `dbGet()` (e.g. with `renderBracket()` and `getStandingsForPhase()`) actually correct?**
   _`dbGet()` has 73 INFERRED edges - model-reasoned connections that need verification._
