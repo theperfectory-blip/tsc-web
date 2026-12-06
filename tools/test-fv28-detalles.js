@@ -319,29 +319,31 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
     'abrirEstrategia espera el primer snapshot antes de decidir la fuente');
 }
 {
-  // prepararEstado: admin sin espera; presidente arma la escucha y espera su primer snapshot (máx. 4 s).
+  // prepararEstado (FV28C): admin sin espera; presidente arma la escucha y espera
+  // un latido fresco (máx. MS_ESPERA_LATIDO = 7 s). Detalle completo en test-fv28c-frescura.js.
   const codigoPrep = bloque(vivo, 'function prepararEstado(', 'function pararRemoto(');
-  const ctxPrep = { REMOTO: { recibido: false }, llamadas: 0, admin: true, esAdmin: () => ctxPrep.admin, Date: { now: () => ctxPrep.t }, t: 0 };
+  const ctxPrep = { REMOTO: { latidoEn: 0 }, llamadas: 0, admin: true, esAdmin: () => ctxPrep.admin, Date: { now: () => ctxPrep.t }, t: 0, MS_ESPERA_LATIDO: 7000 };
+  ctxPrep.publicacionFresca = () => !!ctxPrep.REMOTO.latidoEn;
   ctxPrep.window = ctxPrep;
   ctxPrep.arrancarRemoto = () => {
     ctxPrep.llamadas++;
-    setImmediate(() => { if (ctxPrep.primerSnapshot) ctxPrep.REMOTO.recibido = true; });
+    setImmediate(() => { if (ctxPrep.latidoLlega) ctxPrep.REMOTO.latidoEn = 1; });
   };
-  ctxPrep.setTimeout = (fn) => { ctxPrep.t += 1000; setImmediate(fn); };
+  ctxPrep.setTimeout = (fn) => { ctxPrep.t += 100; setImmediate(fn); };
   vm.createContext(ctxPrep);
   vm.runInContext(codigoPrep + '\nthis.prepararEstado = prepararEstado;', ctxPrep);
   await ctxPrep.prepararEstado();
   assert.equal(ctxPrep.llamadas, 0, 'el admin no arma la escucha de la publicación');
   ctxPrep.admin = false;
-  ctxPrep.primerSnapshot = true;
+  ctxPrep.latidoLlega = true;
   await ctxPrep.prepararEstado();
   assert.equal(ctxPrep.llamadas, 1, 'el presidente arma la escucha');
-  assert.equal(ctxPrep.REMOTO.recibido, true, 'espera hasta el primer snapshot');
-  // Sin snapshot: no se queda colgado; vuelve al cabo de 4 s simulados.
-  ctxPrep.REMOTO.recibido = false; ctxPrep.primerSnapshot = false; ctxPrep.t = 0;
+  assert.ok(ctxPrep.REMOTO.latidoEn, 'espera hasta un latido fresco');
+  // Sin latido: no se queda colgado; vuelve al cabo de 7 s simulados.
+  ctxPrep.REMOTO.latidoEn = 0; ctxPrep.latidoLlega = false; ctxPrep.t = 0;
   await ctxPrep.prepararEstado();
-  assert.equal(ctxPrep.REMOTO.recibido, false, 'sin snapshot sigue (tope de espera)');
-  assert.ok(ctxPrep.t >= 4000, 'la espera máxima es de 4 s');
+  assert.equal(ctxPrep.REMOTO.latidoEn, 0, 'sin latido sigue (tope de espera)');
+  assert.ok(ctxPrep.t >= 7000 && ctxPrep.t < 7500, 'la espera máxima es de 7 s');
   assert.match(vivo, /prepararEstado: function\(\)\{ return prepararEstado\(\); \}/, 'se expone en FORMACION_VIVO');
 }
 

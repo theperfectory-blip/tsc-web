@@ -3300,6 +3300,7 @@ async function aplicar(items){
    entrega a consultar()/leer()/consultarBoton() en vez de pedir el puente. El
    admin sigue leyendo el puente directo. */
 const MS_LECTURA_VIEJA = 15000;   // sin latido en 15 s: «Lectura desactualizada»
+const MS_ESPERA_LATIDO = 7000;    // FV28C: cuánto espera prepararEstado() un latido fresco
 const REMOTO = {
   stop: null,        // corta el onSnapshot
   recibido: false,   // llegó algún snapshot (de caché o del servidor)
@@ -3340,6 +3341,12 @@ function pedirFuente(ruta){
 function vivoDesactualizada(){
   if (!usaLecturaPublicada() || esDefecto()) return false;
   return !REMOTO.latidoEn || (Date.now() - REMOTO.latidoEn) > MS_LECTURA_VIEJA;
+}
+/* FV28C: solo cuenta como «en vivo» para un presidente una publicación fresca,
+   con el mismo criterio de FV25B: hubo un latido del servidor en los últimos
+   15 s. El primer snapshot no basta. El admin no usa la publicación. */
+function publicacionFresca(){
+  return !!REMOTO.latidoEn && (Date.now() - REMOTO.latidoEn) <= MS_LECTURA_VIEJA;
 }
 /* FV25B: el presidente no sabe la hora del reloj de Luis, así que la edad se
    cuenta desde el último latido recibido aquí (no desde actualizadoEn). */
@@ -3393,17 +3400,17 @@ function arrancarRemoto(){
   // esperar otro evento (el latido, un toque o el sondeo).
   if (!REMOTO.vigia) REMOTO.vigia = setInterval(vigilarFrescura, 1000);
 }
-/* FV28B: antes de decidir la fuente del botón «Estrategia» hace falta que la
-   escucha de la publicación ya haya recibido su primer snapshot; si no, el
-   presidente vería su equipo sin partido y abriría la formación por defecto. Arma
-   la escucha (si no estaba) y espera hasta 4 s. Para el admin no hace falta. */
+/* FV28B/FV28C: antes de decidir la fuente del botón «Estrategia» hace falta una
+   publicación fresca (latido del servidor). Arma la escucha si no estaba y espera
+   hasta MS_ESPERA_LATIDO (7 s). Si no llega latido, la decisión sigue como «sin
+   partido» y se abre la formación por defecto. Para el admin no hace falta. */
 function prepararEstado(){
   if (esAdmin()) return Promise.resolve();
   arrancarRemoto();
   return new Promise(function(resolve){
     const t0 = Date.now();
     const mirar = function(){
-      if (REMOTO.recibido || Date.now() - t0 > 4000) return resolve();
+      if (publicacionFresca() || Date.now() - t0 > MS_ESPERA_LATIDO) return resolve();
       setTimeout(mirar, 100);
     };
     mirar();
@@ -3542,12 +3549,16 @@ async function consultarBoton(forzar){
   comprobarAvisoVivo();
 }
 /* Estado del botón «Formación» de Mejoras con las dos fuentes. */
+/* FV28C: un presidente solo ve «en vivo» con publicación fresca (latido del
+   servidor en los últimos 15 s). Sin frescura el estado es «sin partido». */
 function estadoBotonAhora(){
-  if (!esDefecto()) return estadoBotonDe(D, esAdmin(), esPresidente());
+  const sinFrescura = !esAdmin() && !publicacionFresca();
+  if (!esDefecto()) return estadoBotonDe(sinFrescura ? Object.assign({}, D, { conexion: null }) : D, esAdmin(), esPresidente());
+  const conexion = sinFrescura ? null : BOTON.conexion;
   return estadoBotonDe({
-    conexion: BOTON.conexion,
+    conexion: conexion,
     st: BOTON.st,
-    mio: BOTON.conexion === 'ok' ? {} : null,
+    mio: conexion === 'ok' ? {} : null,
     equipos: BOTON.equipos || {},
     registrosPropios: D.registrosPropios,
   }, esAdmin(), esPresidente());
@@ -3559,11 +3570,14 @@ function estadoBotonAhora(){
 /* FV28: aviso bloqueante. Un presidente con la formación por defecto abierta
    cuyo equipo está jugando en vivo (misma condición de FV21 que el botón «En
    vivo»): los cambios de la formación por defecto no se aplican a ese partido.
-   Tapa el panel y no toca el modelo defecto (FV23B) mientras está visible. */
+   Tapa el panel y no toca el modelo defecto (FV23B) mientras está visible.
+   FV28C: sigue la condición de «en vivo» con frescura; si la publicación deja de
+   ser fresca, el aviso se quita. */
 function comprobarAvisoVivo(){
-  if (!D.abierto || !esDefecto() || esAdmin() || D.avisoVivo) return;
-  if (!estadoBotonAhora().conectado) return;
-  D.avisoVivo = true;
+  if (!D.abierto || !esDefecto() || esAdmin()) return;
+  const enVivo = !!estadoBotonAhora().conectado;
+  if (enVivo === !!D.avisoVivo) return;
+  D.avisoVivo = enVivo;
   pintar();
 }
 /* FV28: la formación por defecto abierta desde el índice (sin Mejoras) necesita

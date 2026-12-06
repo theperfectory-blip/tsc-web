@@ -229,8 +229,8 @@ assert.match(vivoSource, /function estadoBotonDe\(d, admin, presidente\)/,
   'FV21: el botón de Mejoras calcula su estado con una función pura');
 assert.match(vivoSource, /estadoBoton: function\(\)\{\s*return estadoBotonAhora\(\);/,
   'FV21/FV23B: estadoBoton delega en el estado del rol actual (vivo o defecto)');
-assert.match(vivoSource, /function estadoBotonAhora\(\)[\s\S]{0,400}estadoBotonDe\(D, esAdmin\(\), esPresidente\(\)\)/,
-  'FV21/FV23B: con la fuente vivo el estado sale de D y del rol actual');
+assert.match(vivoSource, /function estadoBotonAhora\(\)[\s\S]{0,400}estadoBotonDe\(sinFrescura \? Object\.assign\(\{\}, D, \{ conexion: null \}\) : D, esAdmin\(\), esPresidente\(\)\)/,
+  'FV21/FV23B/FV28C: con la fuente vivo el estado sale de D y del rol actual (sin frescura, sin partido)');
 assert.doesNotMatch(vivoSource, /D\.conexion === 'ok' \|\| D\.conexion === 'sin-partido'/,
   'FV21: el juego abierto sin partido ya no enciende el botón «en vivo»');
 assert.match(source, /await window\.FORMACION_VIVO\.sondearEstado\(\)/,
