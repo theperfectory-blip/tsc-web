@@ -221,7 +221,12 @@ function flechasDeRegla(esq, variante, casilla, sigla, lat, oi){
   const porVariante = (propio.flechas || {})[String(casilla)] || {};
   return porVariante[String(oi)] ? porVariante[String(oi)].slice() : [];
 }
-function presetParaFormacion(m, opcion){
+/* FV26: plan COMPLETO de una opción de Config. rápida sobre la alineación:
+   profundidad, actitud y flechas de TODAS las casillas que tienen regla, aunque
+   ya coincidan con el estado actual. Es lo que se DIBUJA al pasar el cursor (la
+   vista previa muestra la configuración completa, como el juego). Las casillas
+   sin regla no aparecen: nada se inventa. No escribe nada. */
+function reglaRapidaCompleta(m, opcion){
   const variante = reglaRapidaDe(m);
   if (!variante || !REGLA_RAPIDA || !opcion) return null;
   const oi = REGLA_RAPIDA.opciones.findIndex(function(o){ return o.id === opcion.id; });
@@ -252,18 +257,43 @@ function presetParaFormacion(m, opcion){
        nunca se borran las flechas de un jugador por falta de datos. */
     if (!tablas.profundidad[clave] && !tablas.actitud[clave]) continue;
     const prof = tablas.profundidad[clave] ? tablas.profundidad[clave][oi] : null;
-    if (prof != null && prof !== s.prof) profundidad[c] = prof;
+    if (prof != null) profundidad[c] = prof;
     const act = tablas.actitud[clave] ? tablas.actitud[clave][oi] : null;
-    if (act != null && act !== s.act) actitud[c] = act;
+    if (act != null) actitud[c] = act;
     const dirs = flechasDeRegla(esq, variante, c, sigla, lat, oi);
-    if (!mismasListas(s.flechas || [], dirs)) flechas[c] = dirs;
+    flechas[c] = dirs;
   }
+  const a = opcion.ajustes || {};
+  Object.keys(AJUSTE_RAPIDA_MODELO).forEach(function(k){
+    if (a[k] != null) ajustes[AJUSTE_RAPIDA_MODELO[k]] = a[k];
+  });
+  return { id: opcion.id, nombre: opcion.nombre, profundidad: profundidad, flechas: flechas, actitud: actitud, ajustes: ajustes };
+}
+/* FV26: lo que se APLICA con Config. rápida: solo las diferencias con el estado
+   actual (lo que ya coincide no se escribe ni se cuenta). Sale del plan completo
+   y es la misma cola de siempre (planPresetRapida / fvPreset). */
+function presetParaFormacion(m, opcion){
+  const completo = reglaRapidaCompleta(m, opcion);
+  if (!completo) return null;
+  const profundidad = {}, flechas = {}, actitud = {}, ajustes = {};
+  Object.keys(completo.profundidad).forEach(function(c){
+    const s = m.slots[c];
+    if (completo.profundidad[c] !== s.prof) profundidad[c] = completo.profundidad[c];
+  });
+  Object.keys(completo.actitud).forEach(function(c){
+    const s = m.slots[c];
+    if (completo.actitud[c] !== s.act) actitud[c] = completo.actitud[c];
+  });
+  Object.keys(completo.flechas).forEach(function(c){
+    const s = m.slots[c];
+    if (!mismasListas(s.flechas || [], completo.flechas[c])) flechas[c] = completo.flechas[c];
+  });
   const a = opcion.ajustes || {};
   const aj = m.aj || {};
   Object.keys(AJUSTE_RAPIDA_MODELO).forEach(function(k){
     if (a[k] != null && a[k] !== aj[AJUSTE_RAPIDA_MODELO[k]]) ajustes[AJUSTE_RAPIDA_MODELO[k]] = a[k];
   });
-  return { id: opcion.id, nombre: opcion.nombre, profundidad: profundidad, flechas: flechas, actitud: actitud, ajustes: ajustes };
+  return { id: completo.id, nombre: completo.nombre, profundidad: profundidad, flechas: flechas, actitud: actitud, ajustes: ajustes };
 }
 function crearOpcionesRapida(regla){
   return regla.opciones.map(function(o){
@@ -3724,7 +3754,8 @@ function previewDe(el){
     D.prev = { tipo: 'rival', casilla: Number(p[1]), rival: Number(p[2]) };
   } else if (p[0] === 'rapida'){
     const preset = PRESETS.find(function(x){ return x.id === p[1]; });
-    const plan = preset ? presetParaFormacion(D.mio, preset) : null;
+    // FV26: se dibuja la configuración completa (no solo las diferencias).
+    const plan = preset ? reglaRapidaCompleta(D.mio, preset) : null;
     D.prev = plan ? { tipo: 'rapida', plan: plan } : null;
   } else {
     D.prev = null;
