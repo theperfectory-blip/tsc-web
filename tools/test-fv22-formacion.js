@@ -358,6 +358,7 @@ function equipoDeLeer(archivo, lado){
     D: D, PRESETS: opciones,
     presetParaFormacion: rapida.preset, planPresetRapida: rapida.plan,
     pintar: function(){}, consultar: function(){}, msg: function(t, w){ D.msg = { t: t, w: !!w }; },
+    capturarPuntos: function(){ return new Map(); },   // FV27: posiciones de antes del cambio (FLIP)
     puedeEditar: function(){ return true; }, sincronizarModoAuto: function(){},
     guardarBorradorDefecto: function(){},
     mismoValor: function(a, b){ try { return JSON.stringify(a) === JSON.stringify(b); } catch(e){ return a === b; } },

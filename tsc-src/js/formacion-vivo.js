@@ -1363,7 +1363,7 @@ function puntosCanchaHTML(m, o){
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
     const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%') : '';
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
     }
     const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
     const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
@@ -1492,6 +1492,13 @@ function previewCapaHTML(m, v){
     const r = { x: u.pctX(49 - rs.x, 48 - rs.y, v), y: u.pctY(49 - rs.x, 48 - rs.y, v) };
     h += '<svg class="fv-mkline" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="' + c.x + '" y1="' + c.y + '" x2="' + r.x + '" y2="' + r.y + '"/></svg>'
       + '<span class="fv-rdot fv-prev-op" style="left:' + r.x + '%;top:' + r.y + '%"></span>';
+  } else if (p.tipo === 'variante'){
+    // FV27: un punto fantasma naranja donde quedaría cada jugador que se mueve,
+    // con su dorsal. Los que no se mueven no aparecen aquí (siguen en su sitio).
+    (p.puntos || []).forEach(function(pt){
+      const x = u.pctX(pt.x, pt.y, v), y = u.pctY(pt.x, pt.y, v);
+      h += '<span class="fv-ov fv-prev-ghost" style="left:' + x + '%;top:' + y + '%">' + esc(pt.dorsal || '') + '</span>';
+    });
   } else if (p.tipo === 'rapida' && p.plan){
     m.slots.forEach(function(s, i){
       const c = punto(s);
@@ -1820,6 +1827,39 @@ function lineasDeVariante(v){
   });
   return n;
 }
+/* FV27: dónde queda cada una de las 11 casillas con la variante. Es el cálculo
+   ÚNICO: lo usan aplicarVariante (escribe el modelo) y la vista previa del menú
+   (solo dibuja). Función pura: no toca el modelo. */
+function destinosVariante(variante){
+  return (variante && variante.puestos ? variante.puestos : []).map(function(p, i){
+    const prof = Math.max(2, Math.min(47, Math.round(num(p.prof) || 2)));
+    const lat = num(p.lat);
+    const latF = lat == null ? null : Math.max(6, Math.min(99, Math.round(lat)));
+    return {
+      prof: prof,
+      lat: latF,
+      pos: String(p.sigla || '').toUpperCase(),
+      x: prof,
+      y: (i === 0 || latF == null) ? 24 : filaLateral(latF),
+    };
+  });
+}
+/* FV27: solo los jugadores que se MUEVEN con la variante (los que ya están en
+   su sitio no aparecen). Para la vista previa; no escribe nada. */
+function movimientosVariante(m, variante){
+  if (!m || !m.slots) return [];
+  const destinos = destinosVariante(variante);
+  const puntos = [];
+  destinos.forEach(function(d, i){
+    const s = m.slots[i];
+    if (!s) return;
+    const igual = Math.abs(Number(s.x) - d.x) < 0.5 && Math.abs(Number(s.y) - d.y) < 0.5;
+    if (igual) return;
+    const indice = m.orden && m.orden[i] != null ? m.orden[i] : null;
+    puntos.push({ casilla: i, x: d.x, y: d.y, dorsal: dorsalTexto(jugadorDe(m, indice)) });
+  });
+  return puntos;
+}
 function aplicarVariante(){
   const cur = varianteSel();
   const m = D.mio;
@@ -1828,15 +1868,15 @@ function aplicarVariante(){
   const antes = instantaneaSlots(m);
   const antesBase = Object.assign({}, m.slots.bandasBase || {});
   const regla = (D.variantes && D.variantes.reglaActitud) || {};
+  const destinos = destinosVariante(cur.variante);
   cur.variante.puestos.forEach(function(p, i){
     const s = m.slots[i];
-    const prof = Math.max(2, Math.min(47, Math.round(num(p.prof) || 2)));
-    const lat = num(p.lat);
-    s.prof = prof;
-    s.lat = lat == null ? null : Math.max(6, Math.min(99, Math.round(lat)));
-    s.pos = String(p.sigla || s.pos).toUpperCase();
-    s.x = s.prof;
-    s.y = (i === 0 || s.lat == null) ? 24 : filaLateral(s.lat);
+    const d = destinos[i];
+    s.prof = d.prof;
+    s.lat = d.lat;
+    s.pos = d.pos || s.pos;
+    s.x = d.x;
+    s.y = d.y;
     if (i > 0 && !esDefecto()){
       s.flechas = [];
       s.act = num(regla[s.pos]) == null ? 1 : num(regla[s.pos]);
@@ -1851,6 +1891,7 @@ function aplicarVariante(){
   if (u && u.fijarBandasBase) u.fijarBandasBase(m.slots);
   D.menu = null; D.esqSel = null; D.varSel = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
+  D.prev = null;   // FV27: la vista previa del menú ya se aplicó: no queda dibujada
   // La variante reescribe posiciones, flechas y actitud de los 11: las líneas
   // individuales de esos datos ya no representan la alineación que se ve.
   D.order = D.order.filter(function(it){
@@ -2445,18 +2486,23 @@ function pedidoHTML(){
     + '</div>';
   // La cola va debajo de la cancha en PC. En el teléfono queda una sola línea
   // fija («Cambios · Pedido · Confirmar») y el detalle se abre en el diálogo.
+  // FV27: orden de la tarjeta: título → total → fila con «Restablecer» y el
+  // envío (un solo par, siempre visible) → lista de cambios con alto máximo y su
+  // propio scroll. El estado, el aviso y los cambios restantes van al final.
   return '<div class="fv-queuewrap">' + barra
     + '<section class="fv-card fv-pedido">'
     + '<h3>Pedido <span class="fv-chip ' + claseEstado + '">' + esc(estado) + '</span></h3>'
-    + estadoLinea
-    + '<div class="fv-cambios-linea">' + cambiosPitchHTML() + '</div>'
     + '<div class="fv-pedido-resumen"><b class="fv-pedido-n">' + total + '</b><span>' + (total === 1 ? 'cambio en el pedido' : 'cambios en el pedido') + '</span>'
     + (total ? '<button type="button" class="fv-x fv-pedido-ampliar" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '">Ampliar</button>' : '')
     + '</div>'
-    + (total ? pendientes + enviados : '<p class="fv-hint">Toca un punto para abrir la configuración individual del jugador o elige un jugador del plantel y añade el cambio.</p>')
-    + aviso
-    + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
+    + '<div class="fv-acts fv-pedido-acciones"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
     + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada()) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
+    + (total
+      ? '<div class="fv-pedido-lista">' + pendientes + enviados + '</div>'
+      : '<p class="fv-hint">Toca un punto para abrir la configuración individual del jugador o elige un jugador del plantel y añade el cambio.</p>')
+    + aviso
+    + estadoLinea
+    + '<div class="fv-cambios-linea">' + cambiosPitchHTML() + '</div>'
     + '</section>' + dialogo + '</div>';
 }
 /* FV24E: contenido del menú «Rival» (sin tarjeta propia: vive dentro de la
@@ -2599,6 +2645,8 @@ function esquemaSubHTML(){
     esqSel: D.esqSel,
     esc: esc, escA: escA, icono: ICONO.prev,
     acciones: { esquema: 'data-onclick="fvEsqEsquema(this)"', volver: 'data-onclick="fvEsqVolver()"', variante: 'data-onclick="fvEsqVariante(this)"' },
+    // FV27: cada variante lleva su vista previa (cursor, foco o toque largo).
+    prevVariante: function(esq, i){ return ' data-fvprev="variante|' + esq + '|' + i + '"'; },
   }) + copiarBloquesHTML();
 }
 /* FV24B: recupera «Copiar alineación» de FV24: principal → bloque A o B, con
@@ -2665,18 +2713,27 @@ function capturarPuntos(){
   const host = D.host;
   const mapa = new Map();
   if (!host || !host.querySelectorAll) return mapa;
-  host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot[data-slot]').forEach(function(el){
+  host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot').forEach(function(el){
+    const clave = slotDeDot(el);
+    if (clave == null) return;
     const r = el.getBoundingClientRect();
-    mapa.set(String(el.dataset.slot), { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    mapa.set(clave, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
   });
   return mapa;
+}
+/* FV27: casilla de un punto de la cancha. Los puntos editables llevan data-slot;
+   los de solo lectura (rival, presidente sin su equipo) llevan data-fvslot. */
+function slotDeDot(el){
+  const d = el && el.dataset ? el.dataset : {};
+  return d.slot != null ? String(d.slot) : (d.fvslot != null ? String(d.fvslot) : null);
 }
 function animarPuntos(antes){
   if (!antes || !antes.size || movimientoReducido()) return;
   const host = D.host;
   if (!host || !host.querySelectorAll) return;
-  host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot[data-slot]').forEach(function(el){
-    const prev = antes.get(String(el.dataset.slot));
+  host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot').forEach(function(el){
+    const clave = slotDeDot(el);
+    const prev = clave == null ? null : antes.get(clave);
     if (!prev || typeof el.animate !== 'function') return;
     const r = el.getBoundingClientRect();
     const dx = prev.x - (r.left + r.width / 2);
@@ -2688,7 +2745,10 @@ function animarPuntos(antes){
     ], { duration: 340, easing: 'cubic-bezier(.22,.61,.36,1)' });
   });
 }
-function pintar(){
+/* opts.antes: posiciones de los puntos tomadas ANTES de cambiar el modelo (las
+   pasan las acciones que aplican una variante o una Config. rápida). Con ellas
+   el FLIP no depende de lo que haya en el DOM en ese momento. */
+function pintar(opts){
   const host = D.host;
   if (!host) return;
   // FV25B: el valor de frescura con el que se pinta; el vigía repinta cuando cambia.
@@ -2700,7 +2760,7 @@ function pintar(){
   // Solo se anima cuando los puntos cambiaron de casilla: abrir un menú o
   // redimensionar no mueve los jugadores y no debe deslizar nada.
   const deslizar = !!(D.canchaFirma && D.canchaFirma !== firma && !D.arrastrado);
-  const puntosAntes = deslizar ? capturarPuntos() : null;
+  const puntosAntes = (opts && opts.antes) ? opts.antes : (deslizar ? capturarPuntos() : null);
   const prev = host.querySelector('.fv-body');
   const scroll = prev ? prev.scrollTop : 0;
   const panelPrev = host.querySelector('.fv-panel-scroll');
@@ -3742,6 +3802,12 @@ function focoEnCampo(){
 }
 /* FV24: vista previa de una opción sobre la cancha (cursor o foco). No cambia
    el modelo: al elegir, el cambio entra a la cola como siempre. */
+/* FV27: toque largo de la vista previa de variantes (móvil). */
+const MS_TOQUE_LARGO = 450;
+const TOQUE_LARGO = { timer: 0, activo: false, x0: 0, y0: 0 };
+function esVariantePrev(el){
+  return !!(el && el.dataset && /^variante\|/.test(el.dataset.fvprev || ''));
+}
 function previewDe(el){
   const dato = el && el.dataset ? el.dataset.fvprev : null;
   if (!dato || !D.mio || D.cmp) return;
@@ -3752,6 +3818,12 @@ function previewDe(el){
     D.prev = { tipo: p[1], casilla: D.indSlot, valor: Number(p[2]) };
   } else if (p[0] === 'rival'){
     D.prev = { tipo: 'rival', casilla: Number(p[1]), rival: Number(p[2]) };
+  } else if (p[0] === 'variante'){
+    // FV27: vista previa de una variante del menú Alineación: solo los que se
+    // mueven. Mismo cálculo que aplica la variante (destinosVariante); no escribe.
+    const esq = D.variantes && D.variantes.esquemas ? D.variantes.esquemas[Number(p[1])] : null;
+    const v = esq && esq.variantes ? esq.variantes[Number(p[2])] : null;
+    D.prev = v && D.mio ? { tipo: 'variante', puntos: movimientosVariante(D.mio, v) } : null;
   } else if (p[0] === 'rapida'){
     const preset = PRESETS.find(function(x){ return x.id === p[1]; });
     // FV26: se dibuja la configuración completa (no solo las diferencias).
@@ -3859,8 +3931,40 @@ function enganchar(){
   document.addEventListener('pointerover', function(e){
     if (!D.abierto) return;
     const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
-    if (el) previewDe(el);
+    // FV27: en el teléfono, una variante muestra su vista previa con toque largo
+    // (el toque corto la aplica): el toque que empieza no la abre.
+    if (el && !(e.pointerType === 'touch' && esVariantePrev(el))) previewDe(el);
   });
+  // FV27: toque largo sobre una variante → vista previa. Si el dedo se mueve
+  // (desplazamiento) o se suelta antes, no hay vista previa y el toque corto aplica.
+  document.addEventListener('pointerdown', function(e){
+    if (!D.abierto) return;
+    TOQUE_LARGO.activo = false;
+    if (TOQUE_LARGO.timer){ clearTimeout(TOQUE_LARGO.timer); TOQUE_LARGO.timer = 0; }
+    if (e.pointerType !== 'touch') return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
+    if (!esVariantePrev(el)) return;
+    TOQUE_LARGO.x0 = e.clientX; TOQUE_LARGO.y0 = e.clientY;
+    TOQUE_LARGO.timer = setTimeout(function(){
+      TOQUE_LARGO.timer = 0;
+      TOQUE_LARGO.activo = true;
+      previewDe(el);
+    }, MS_TOQUE_LARGO);
+  });
+  document.addEventListener('pointermove', function(e){
+    if (!TOQUE_LARGO.timer || e.pointerType !== 'touch') return;
+    if (Math.hypot(e.clientX - TOQUE_LARGO.x0, e.clientY - TOQUE_LARGO.y0) > 10){
+      clearTimeout(TOQUE_LARGO.timer); TOQUE_LARGO.timer = 0;
+    }
+  });
+  const soltarToque = function(){
+    if (TOQUE_LARGO.timer){ clearTimeout(TOQUE_LARGO.timer); TOQUE_LARGO.timer = 0; }
+    // Al soltar el dedo tras el toque largo se quita la vista previa. El clic
+    // que llega después no aplica nada (fvEsqVariante revisa TOQUE_LARGO.activo).
+    if (TOQUE_LARGO.activo) limpiarPreview();
+  };
+  document.addEventListener('pointerup', soltarToque);
+  document.addEventListener('pointercancel', soltarToque);
   document.addEventListener('pointerout', function(e){
     if (!D.abierto) return;
     const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
@@ -4082,10 +4186,14 @@ function fvEsqVolver(){
   pintar();
 }
 function fvEsqVariante(el){
+  // FV27: el toque largo solo abre la vista previa; no aplica la variante.
+  if (TOQUE_LARGO.activo){ TOQUE_LARGO.activo = false; return; }
   if (!el || !el.dataset || !puedeEditar()) return;
   D.varSel = Number(el.dataset.i);
+  // FV27: posiciones de ANTES del cambio: el FLIP parte de ellas.
+  const antesPuntos = capturarPuntos();
   aplicarVariante();
-  pintar();
+  pintar({ antes: antesPuntos });
 }
 function fvAuto(){
   msg('Alineación auto.: próximamente. El puente todavía no tiene esa operación.', true);
@@ -4321,6 +4429,8 @@ function fvPreset(el){
       tocados.push([x.obj, x.clave]);
     });
   });
+  // FV27: posiciones de ANTES de aplicar la Config. rápida: el FLIP parte de ellas.
+  const antesPuntos = capturarPuntos();
   plan.aplicar();
   mapa.forEach(function(e){
     const tocado = tocados.some(function(t){ return t[0] === e.obj && t[1] === e.clave; });
@@ -4349,7 +4459,7 @@ function fvPreset(el){
   D.msg = null;
   D.autoPausa = false;
   guardarBorradorDefecto();
-  pintar();
+  pintar({ antes: antesPuntos });
 }
 function fvLado(valor){
   if (!esAdmin()) return;

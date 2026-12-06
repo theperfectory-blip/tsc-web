@@ -715,7 +715,8 @@
       + '<p class="fv-hint">' + esc(e.nombre) + ': toca una variante para aplicarla.</p>'
       + '<div class="fv-esq-vars" role="group" aria-label="Variantes ' + escA(e.nombre) + '">' + (e.variantes || []).map(function (v, i) {
         const esta = !!act && act.e === o.esqSel && act.v === i;
-        return '<button type="button" class="fv-esq-var' + (esta ? ' on' : '') + '" ' + ac.variante + ' data-i="' + i + '" aria-pressed="' + esta + '">' + esc(v.nombre) + '</button>';
+        const prevAttr = o.prevVariante ? o.prevVariante(o.esqSel, i) : '';
+        return '<button type="button" class="fv-esq-var' + (esta ? ' on' : '') + '" ' + ac.variante + ' data-i="' + i + '" aria-pressed="' + esta + '"' + prevAttr + '>' + esc(v.nombre) + '</button>';
       }).join('') + '</div></div>';
   }
 

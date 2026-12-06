@@ -89,6 +89,15 @@
 .fv-root .fv-prev-prof{position:absolute;width:3.4%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
   border:2px dashed #FFD45A;background:rgba(255,212,90,.18);box-shadow:0 0 0 2px rgba(0,0,0,.45);}
 .fv-root .fv-prev-op{filter:drop-shadow(0 0 4px rgba(255,212,90,.95));}
+/* FV27: vista previa de variante (Alineación). Punto fantasma naranja donde
+   quedaría el jugador que se mueve, con su dorsal. Solo se dibuja; el color
+   sale de --fv-prev (tema claro y oscuro). */
+.fv-root{--fv-prev:#F07B28;}
+.fv-root .fv-prev-ghost{position:absolute;transform:translate(-50%,-50%);width:3.4%;aspect-ratio:1/1;border-radius:50%;
+  box-sizing:border-box;display:grid;place-items:center;pointer-events:none;color:#fff;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.6);
+  border:2px dashed var(--fv-prev);background:rgba(240,123,40,.38);box-shadow:0 0 0 2px rgba(0,0,0,.35);}
+@media (max-width:859.98px){ .fv-root .fv-prev-ghost{width:5.8%;font-size:9px;} }
 
 /* ---------- piezas comunes ---------- */
 .fv-root .fv-card{background:var(--card2);border:1px solid var(--brd);border-radius:14px;padding:12px;
@@ -489,6 +498,12 @@
 .fv-root .fv-kick td.nm{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;}
 .fv-root .fv-kick input{accent-color:var(--gold);width:18px;height:18px;margin:0 auto;display:block;cursor:pointer;}
 .fv-root .fv-pedido .fv-acts{margin-top:2px;}
+/* FV27: tarjeta Pedido en orden: título, total, fila de botones (sin el par de
+   abajo), lista de cambios con alto máximo y scroll propio. Los botones quedan
+   visibles sin desplazar la tarjeta. */
+.fv-root .fv-pedido{display:flex;flex-direction:column;gap:8px;}
+.fv-root .fv-pedido-acciones{margin:0;}
+.fv-root .fv-pedido-lista{display:flex;flex-direction:column;gap:8px;max-height:min(34vh,260px);overflow:auto;padding-right:2px;}
 
 /* ---------- pedido en vivo ---------- */
 .fv-root .fv-ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
