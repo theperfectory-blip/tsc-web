@@ -22,7 +22,8 @@ window.PES5_ADMIN = (() => {
     'js/mejoras-cambio.js',   // INTEG: panel «comparar antes de cambiar», antes de mejoras-page.js
     'js/mejoras-page.js',   // editor de mejoras (MEJORAS_EDITOR), se monta en el modal del jugador
     'js/pedidos-vivo.js',     // FV23B: pedidos en vivo (datos puros), antes de formacion-vivo.js
-    'js/formacion-vivo.js',   // FV2: pestaña «En vivo» (usa MEJORAS_EDITOR.vivo), antes de pes5-tool.js
+    'js/vivo-estado.js',      // FV25: lectura publicada para presidentes remotos, antes de formacion-vivo.js
+    'js/formacion-vivo.js',  // FV2: pestaña «En vivo» (usa MEJORAS_EDITOR.vivo), antes de pes5-tool.js
     'js/pes5-clubes.js',      // club PES5 repetido (2.0-4): logica pura, antes de pes5-tool.js
     'js/save-publicado.js',   // SAVE-1: subir/bajar el save publicado (Storage + pes5_config/save), antes de pes5-tool.js
     'js/pes5-tool.js',

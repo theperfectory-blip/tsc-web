@@ -145,6 +145,11 @@ const ctxEstado = {
   puedeEscribir: function(){ return true; },
   esc: function(v){ return String(v == null ? '' : v); },
   escA: function(v){ return String(v == null ? '' : v); },
+  // FV25: esta prueba cubre la línea del admin (puente); no hay lectura publicada.
+  esDefecto: function(){ return false; },
+  usaLecturaPublicada: function(){ return false; },
+  vivoDesactualizada: function(){ return false; },
+  lecturaPublicadaHTML: function(){ return ''; },
 };
 vm.createContext(ctxEstado);
 vm.runInContext(extraer('function detalleEstado(', 'function avisoEquipoHTML(')

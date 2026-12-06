@@ -421,6 +421,31 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- FV25: lectura publicada de la formación en vivo (vivo-estado.js) ---
+    // El admin publica, con el puente conectado, el cuerpo de /estado y /leer en
+    // un doc único; los presidentes remotos lo leen (no alcanzan el puente). Solo
+    // el admin escribe, con allowlist de campos, tamaños acotados y la hora del
+    // servidor (actualizadoEn == request.time). Nadie borra.
+    match /vivo_estado/{id} {
+      allow read: if signedIn();
+
+      allow create, update: if isAdmin()
+                    && request.resource.data.keys().hasOnly([
+                         'estadoJson', 'lecturaJson', 'firmas', 'publicadoPor', 'actualizadoEn',
+                       ])
+                    && request.resource.data.estadoJson is string
+                    && request.resource.data.estadoJson.size() <= 200000
+                    && (request.resource.data.lecturaJson == null
+                        || (request.resource.data.lecturaJson is string
+                            && request.resource.data.lecturaJson.size() <= 900000))
+                    && request.resource.data.firmas is map
+                    && request.resource.data.firmas.keys().hasOnly(['local', 'visitante'])
+                    && request.resource.data.publicadoPor == request.auth.uid
+                    && request.resource.data.actualizadoEn == request.time;
+
+      allow delete: if false;
+    }
+
     // --- Bloqueo por equipo (un solo editor a la vez): lo toman el admin o el presidente de ese equipo ---
     match /pes5_bloqueos/{teamId} {
       allow read: if signedIn();

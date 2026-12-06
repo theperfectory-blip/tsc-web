@@ -445,6 +445,9 @@ const D = {
   autoPausa: false,
   releerPendiente: false,
   canchaFirma: null,        // FV24C: posiciones de los puntos en el último pintado
+  estadoCrudo: null,        // FV25: cuerpo de /estado de la última lectura (lo publica el admin)
+  lecturaCruda: null,       // FV25: cuerpo de /leer?lado=ambos de la última lectura
+  firmasPublicadas: null,   // FV25: firmas publicadas junto con esa lectura (el pedido las usa)
 };
 let _timer = 0;
 let _consultando = false;
@@ -560,6 +563,7 @@ function olvidarEquipos(){
   D.nombresRival = new Map();
   D.nombrePropio = '';
   D.lectura = null;
+  D.lecturaCruda = null; D.firmasPublicadas = null;
 }
 function puedeEscribir(){
   if (esDefecto()) return true;
@@ -2184,6 +2188,24 @@ function swapbarHTML(){
 
 /* ---------- panel ---------- */
 function estadoVacioDatos(){
+  // FV25B: el presidente no ve nada del puente: los textos hablan de Luis y de
+  // la publicación. Juego cerrado y sin partido son iguales para todos.
+  if (usaLecturaPublicada() && !esDefecto()){
+    if (D.conexion === 'sin-conexion'){
+      return { tono: 'off', icono: 'sinConexion', gira: false,
+        titulo: 'Sin alineación de Luis',
+        txt: 'Luis todavía no publicó la alineación. Aparece en cuanto la publique.' };
+    }
+    if (D.conexion === 'iniciando'){
+      return { tono: 'info', icono: 'cargando', gira: true,
+        titulo: 'Conectando con Luis', txt: 'Leyendo la alineación publicada.' };
+    }
+    if (D.conexion !== 'juego-cerrado' && D.conexion !== 'sin-partido'){
+      return { tono: 'warn', icono: 'alerta', gira: false,
+        titulo: 'No hay alineación para mostrar',
+        txt: 'Luis todavía no publicó la alineación de este partido.' };
+    }
+  }
   if (D.conexion === 'sin-conexion'){
     return { tono: 'off', icono: 'sinConexion', gira: false,
       titulo: 'No hay conexión con el juego',
@@ -2217,7 +2239,7 @@ function estadoVacioHTML(){
     + '<p class="fv-txt">' + esc(d.txt) + '</p>';
   if (D.conexion === 'sin-conexion'){
     h += '<div class="fv-vacio-pie"><span class="fv-reconectando">' + ICONO.cargando + 'Reconectando…</span>'
-      + (D.fallos >= FALLOS_PARA_REINTENTAR
+      + (admin && D.fallos >= FALLOS_PARA_REINTENTAR
         ? '<button type="button" class="ep-btn fv-btn-mini" data-onclick="fvReintentar()">Reintentar ahora</button>'
         : '')
       + '</div>';
@@ -2272,7 +2294,7 @@ function estadoLineaHTML(){
   const editable = puedeEditar();
   const chip = !editable ? 'ro' : (puedeEscribir() ? 'ok' : 'wait');
   const chipTxt = !editable ? 'Solo lectura' : (puedeEscribir() ? 'Se aplica ya' : 'En espera');
-  const clase = D.conexion === 'ok' ? 'ok' : (D.conexion === 'sin-conexion' ? 'off' : 'warn');
+  const clase = vivoDesactualizada() ? 'warn' : (D.conexion === 'ok' ? 'ok' : (D.conexion === 'sin-conexion' ? 'off' : 'warn'));
   const conTxt = D.conexion === 'ok' ? 'Conectado al juego'
     : D.conexion === 'sin-conexion' ? 'Sin conexión con el juego' : 'Conectando con el juego';
   const detalle = detalleEstado();
@@ -2283,6 +2305,7 @@ function estadoLineaHTML(){
     + '<b class="fv-estado-mom">' + esc(t ? t.reloj : '—') + '</b>'
     + (detalle ? '<span class="fv-estado-sep" aria-hidden="true">·</span><span class="fv-estado-det">' + esc(detalle) + '</span>' : '')
     + '<span class="fv-chip ' + chip + '">' + esc(chipTxt) + '</span>'
+    + (usaLecturaPublicada() && !esDefecto() ? lecturaPublicadaHTML() : '')
     + (D.conexion === 'sin-conexion' && D.error ? '<span class="fv-error">' + esc(D.error) + '</span>' : '')
     + '</div>';
 }
@@ -2379,7 +2402,7 @@ function pedidoHTML(){
       + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>') + aviso
       + '<footer><button type="button" class="ep-btn" data-onclick="fvPedidoCerrar()">Cerrar</button>'
       + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></footer></section></div>'
+      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada()) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></footer></section></div>'
     : '';
   const barra = '<div class="fv-queuebar' + (esDefecto() ? ' fv-queue-solo' : '') + '">'
     + cambiosPitchHTML()
@@ -2387,7 +2410,7 @@ function pedidoHTML(){
     + ' aria-label="Pedido: ' + total + ' ' + (total === 1 ? 'cambio' : 'cambios') + '">'
     + 'Pedido · <b>' + total + '</b> <span class="fv-queue-cambios">' + (total === 1 ? 'cambio' : 'cambios') + '</span></button>'
     + '<button type="button" class="ep-btn fv-queue-reset" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary fv-queue-send" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>'
+    + '<button type="button" class="ep-btn primary fv-queue-send" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada()) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>'
     + estadoLinea
     + '</div>';
   // La cola va debajo de la cancha en PC. En el teléfono queda una sola línea
@@ -2403,7 +2426,7 @@ function pedidoHTML(){
     + (total ? pendientes + enviados : '<p class="fv-hint">Toca un punto para abrir la configuración individual del jugador o elige un jugador del plantel y añade el cambio.</p>')
     + aviso
     + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada()) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
     + '</section>' + dialogo + '</div>';
 }
 /* FV24E: contenido del menú «Rival» (sin tarjeta propia: vive dentro de la
@@ -2638,6 +2661,8 @@ function animarPuntos(antes){
 function pintar(){
   const host = D.host;
   if (!host) return;
+  // FV25B: el valor de frescura con el que se pinta; el vigía repinta cuando cambia.
+  REMOTO.staleVisto = vivoDesactualizada();
   // FV24D: en la fuente «defecto» las condiciones del juego llegan por el
   // sondeo del botón; se aplican al modelo antes de dibujar cancha y plantel.
   aplicarCondicionesDefecto();
@@ -2892,8 +2917,10 @@ async function enviarPedido(items){
   if (!api){ msg('Los pedidos en vivo no están disponibles en esta página.', true); pintar(); return; }
   if (!ses.uid || !ses.teamId){ msg('Inicia sesión con tu cuenta de presidente para enviar el pedido.', true); pintar(); return; }
   const lectura = (D.lectura && Array.isArray(D.lectura.equipos)) ? D.lectura : lecturaLocal();
-  const base = api.firmaBase(lectura, D.ladoMio);
-  if (!base){ msg('No se pudo leer la alineación del juego: reconecta con «Reintentar».', true); pintar(); return; }
+  // FV25: la firma es la publicada junto con la lectura que el presidente vio.
+  const publicada = D.firmasPublicadas ? D.firmasPublicadas[D.ladoMio] : null;
+  const base = publicada || api.firmaBase(lectura, D.ladoMio);
+  if (!base){ msg('No se pudo leer la alineación del juego: ' + pistaReconectar() + '.', true); pintar(); return; }
   const unicos = itemsUnicos(items);
   const ops = opsDe(unicos);
   if (!ops.length){ msg('Esos cambios todavía no se pueden escribir en el juego.', true); pintar(); return; }
@@ -3095,10 +3122,17 @@ async function enviar(){
     pintar();
     return;
   }
+  // FV25: sin latido de Luis en 15 s la alineación que ve el presidente no es
+  // la del juego: no se envía nada hasta que vuelva a publicarse.
+  if (vivoDesactualizada()){
+    msg('Lectura desactualizada: Luis no ha publicado la alineación en los últimos 15 s.', true);
+    pintar();
+    return;
+  }
   const items = itemsUnicos(D.order.slice());
   const ops = opsDe(items);
   if (!ops.length){ msg('Esos cambios todavía no se pueden escribir en el juego.', true); pintar(); return; }
-  if (!D.mio){ msg('No hay datos del juego: reconecta con «Reintentar».', true); pintar(); return; }
+  if (!D.mio){ msg('No hay datos del juego: ' + pistaReconectar() + '.', true); pintar(); return; }
   // El admin sigue escribiendo el juego directo con «Enviar al juego».
   if (!esAdmin()){
     if (!esPresidente()){
@@ -3118,6 +3152,8 @@ async function enviar(){
   await aplicar(items);
 }
 async function aplicar(items){
+  // FV25: POST /aplicar es del admin (el puente solo lo alcanza el PC del juego).
+  if (!esAdmin()) return;
   if (D.aplicando || !items.length) return;
   if (!puedeEditar()) return;
   const ops = opsDe(itemsUnicos(items));
@@ -3158,6 +3194,167 @@ async function aplicar(items){
    abierto pasaba a mostrar «PES5 está cerrado». Por eso el sondeo de la fuente
    defecto guarda su resultado aparte, en BOTON, y nunca toca el modelo ni
    repinta. */
+/* ---------- lectura publicada (FV25) ----------
+   Los presidentes remotos no alcanzan el puente (127.0.0.1 del PC del juego).
+   Mientras el admin tiene el puente conectado, publica en vivo_estado/actual
+   los mismos cuerpos de /estado y /leer (js/vivo-estado.js). El presidente los
+   lee con un onSnapshot mientras tiene la pantalla abierta: pedirFuente() los
+   entrega a consultar()/leer()/consultarBoton() en vez de pedir el puente. El
+   admin sigue leyendo el puente directo. */
+const MS_LECTURA_VIEJA = 15000;   // sin latido en 15 s: «Lectura desactualizada»
+const REMOTO = {
+  stop: null,        // corta el onSnapshot
+  recibido: false,   // llegó algún snapshot (de caché o del servidor)
+  horaServidor: null,// actualizadoEn del último snapshot del SERVIDOR (clave, no reloj)
+  latidoEn: 0,       // hora local del último latido fresco (0 = todavía no hay)
+  staleVisto: null,  // último valor de vivoDesactualizada() pintado
+  vigia: 0,          // temporizador que detecta el cambio de frescura
+  existe: false,     // el doc vivo_estado/actual existe
+  estado: null,      // cuerpo de /estado publicado
+  lectura: null,     // cuerpo de /leer?lado=ambos publicado
+  firmas: {},        // firmaBase por lado, de la misma publicación
+  version: 0,        // sube cuando cambia el contenido (no con el latido)
+  clave: null,
+  error: null,
+};
+/* Quien no es admin lee la publicación; el admin lee el puente. */
+function usaLecturaPublicada(){ return !esAdmin(); }
+function pedirFuente(ruta){
+  if (!usaLecturaPublicada()) return pedirJson(ruta);
+  if (!REMOTO.recibido){
+    return Promise.reject(new Error(REMOTO.error ? 'No se pudo leer la alineación publicada.' : 'Esperando la alineación que publica Luis.'));
+  }
+  if (ruta === '/estado'){
+    return REMOTO.existe && REMOTO.estado
+      ? Promise.resolve(REMOTO.estado)
+      : Promise.reject(new Error('Luis todavía no publicó el estado del juego.'));
+  }
+  if (ruta.indexOf('/leer') === 0){
+    return REMOTO.lectura
+      ? Promise.resolve(REMOTO.lectura)
+      : Promise.reject(new Error('Luis todavía no publicó la alineación.'));
+  }
+  return Promise.reject(new Error('Esa lectura no está publicada.'));
+}
+/* Lectura vieja: solo en la fuente «vivo» (la de defecto no lee el juego).
+   Sin latido fresco (todavía no llegó un segundo snapshot del servidor) o con
+   más de 15 s desde el último latido, la lectura no vale para enviar. */
+function vivoDesactualizada(){
+  if (!usaLecturaPublicada() || esDefecto()) return false;
+  return !REMOTO.latidoEn || (Date.now() - REMOTO.latidoEn) > MS_LECTURA_VIEJA;
+}
+/* FV25B: el presidente no sabe la hora del reloj de Luis, así que la edad se
+   cuenta desde el último latido recibido aquí (no desde actualizadoEn). */
+function edadLecturaSeg(){
+  return REMOTO.latidoEn ? Math.floor((Date.now() - REMOTO.latidoEn) / 1000) : null;
+}
+/* FV25B: un snapshot aporta contenido siempre, pero la frescura solo sale de
+   snapshots del SERVIDOR (no de caché) cuyo actualizadoEn cambia respecto del
+   anterior del servidor. El primero no cuenta: un doc viejo al abrir se queda en
+   «Esperando a Luis…» hasta que llegue un latido real. */
+function aplicarPublicado(data, meta){
+  const dec = (typeof VIVO_ESTADO !== 'undefined') ? VIVO_ESTADO.decodificar(data) : null;
+  REMOTO.recibido = true;
+  const delServidor = !(meta && meta.fromCache);
+  if (delServidor && typeof VIVO_ESTADO !== 'undefined'){
+    const hora = data ? VIVO_ESTADO.claveHora(data.actualizadoEn) : null;
+    if (hora !== null){
+      if (REMOTO.horaServidor !== null && hora !== REMOTO.horaServidor) REMOTO.latidoEn = Date.now();
+      REMOTO.horaServidor = hora;
+    }
+  }
+  REMOTO.error = null;
+  REMOTO.existe = !!dec;
+  const clave = dec ? dec.clave : '';
+  if (clave !== REMOTO.clave){
+    REMOTO.clave = clave;
+    REMOTO.version++;
+    REMOTO.estado = dec ? dec.estado : null;
+    REMOTO.lectura = dec ? dec.lectura : null;
+    REMOTO.firmas = dec ? dec.firmas : {};
+  }
+  // Un latido que cambia la frescura se pinta de inmediato (consultar compara
+  // contra lo que ya quedó actualizado y no lo vería como cambio).
+  if (D.abierto && !esDefecto()){
+    vigilarFrescura();
+    consultar(false);
+  }
+}
+function arrancarRemoto(){
+  if (!usaLecturaPublicada() || REMOTO.stop || typeof VIVO_ESTADO === 'undefined') return;
+  try {
+    REMOTO.stop = VIVO_ESTADO.suscribir(aplicarPublicado, function(err){
+      // Un listener que murió no se reintenta solo: lo vuelve a abrir la
+      // próxima entrada a la pantalla (abrir/montar).
+      REMOTO.error = (err && err.code) || 'sin permiso o sin conexión';
+    });
+  } catch(e){
+    REMOTO.error = (e && e.message) || 'Firestore no está disponible';
+  }
+  // FV25B: el temporizador vigila la frescura para repintar cuando cambia sin
+  // esperar otro evento (el latido, un toque o el sondeo).
+  if (!REMOTO.vigia) REMOTO.vigia = setInterval(vigilarFrescura, 1000);
+}
+function pararRemoto(){
+  if (REMOTO.stop){ try { REMOTO.stop(); } catch(e){ /* ya cerrado */ } }
+  REMOTO.stop = null;
+  if (REMOTO.vigia){ clearInterval(REMOTO.vigia); REMOTO.vigia = 0; }
+  REMOTO.recibido = false; REMOTO.horaServidor = null; REMOTO.latidoEn = 0; REMOTO.staleVisto = null;
+  REMOTO.existe = false; REMOTO.estado = null; REMOTO.lectura = null;
+  REMOTO.firmas = {}; REMOTO.clave = null; REMOTO.error = null;
+}
+/* FV25B: «Esperando a Luis…» antes del primer latido fresco; luego «Actualizado
+   hace N s», y «Lectura desactualizada» a partir de los 15 s sin latido. */
+function lecturaPublicadaHTML(){
+  if (!REMOTO.latidoEn) return '<span class="fv-chip wait fv-lectura-espera">Esperando a Luis…</span>';
+  if (vivoDesactualizada()) return '<span class="fv-chip wait fv-lectura-vieja">Lectura desactualizada</span>';
+  return '<span class="fv-estado-edad">' + textoEdad() + '</span>';
+}
+function textoEdad(){
+  const s = edadLecturaSeg();
+  return 'Actualizado hace ' + (s == null ? '—' : s) + ' s';
+}
+/* Refresca solo el texto «Actualizado hace N s» sin repintar el panel. */
+function refrescarEdad(){
+  if (!D.host || !D.host.querySelectorAll || esDefecto() || !usaLecturaPublicada()) return;
+  D.host.querySelectorAll('.fv-estado-edad').forEach(function(n){ n.textContent = textoEdad(); });
+}
+/* FV25B: lo llama el temporizador cada segundo. Si vivoDesactualizada() cambió
+   de valor (p. ej. a los 15 s sin latido), repinta: el chip y el bloqueo de
+   Enviar aparecen sin esperar otro evento. Si no cambió, solo refresca la edad. */
+function vigilarFrescura(){
+  if (!D.abierto || esDefecto() || !usaLecturaPublicada()) return;
+  if (vivoDesactualizada() !== REMOTO.staleVisto){
+    pintar();   // pintar() guarda el valor nuevo en staleVisto
+    return;
+  }
+  refrescarEdad();
+}
+/* Publicador (solo el admin, con la fuente «vivo» y el puente conectado). */
+let PUBLICADOR = null;
+function publicarVivo(){
+  if (typeof VIVO_ESTADO === 'undefined' || !esAdmin() || esDefecto()) return;
+  if (!PUBLICADOR){
+    PUBLICADOR = VIVO_ESTADO.crearPublicador({
+      escribir: VIVO_ESTADO.escribir,
+      firmaBase: function(lectura, lado){ return pedidosApi() ? pedidosApi().firmaBase(lectura, lado) : null; },
+      ahora: function(){ return Date.now(); },
+      uid: function(){ return sesionActual().uid; },
+    });
+  }
+  if (D.conexion === 'ok' && D.estadoCrudo && D.lecturaCruda){
+    PUBLICADOR.ver(D.estadoCrudo, D.lecturaCruda);
+  } else if ((D.conexion === 'sin-partido' || D.conexion === 'juego-cerrado') && D.estadoCrudo){
+    PUBLICADOR.ver(D.estadoCrudo, null);
+  }
+  // Con el puente caído no se publica nada: el latido se corta y el presidente
+  // ve «Lectura desactualizada» a los 15 s.
+}
+/* Texto de la pista para reconectar: el presidente no ve el puente ni Reintentar. */
+function pistaReconectar(){
+  return esAdmin() ? 'reconecta con «Reintentar»' : 'espera a que Luis vuelva a publicar la alineación';
+}
+
 const BOTON = {
   conexion: null,   // ok | juego-cerrado | sin-partido | sin-conexion
   st: null,         // último estado del puente (solo para el botón)
@@ -3174,15 +3371,19 @@ function equiposDeBoton(lectura){
     if (!eq) return;
     const lado = String(eq.lado || '').toLowerCase();
     const m = modeloDe(eq, lado);
-    if (m) out[lado] = { ids: m.ids, cond: m.cond };
+    // FV25: el modelo completo (slots y orden). estadoBotonDe necesita las
+    // casillas para reconocer al equipo del presidente; con solo ids no lo veía.
+    if (m) out[lado] = m;
   });
   return out;
 }
 async function consultarBoton(forzar){
   if (_consultandoBoton) return;
   _consultandoBoton = true;
+  // FV25: el presidente no alcanza el puente; el botón lee la publicación del admin.
+  arrancarRemoto();
   try {
-    const r = await pedirJson('/estado');
+    const r = await pedirFuente('/estado');
     if (r.ok === false){
       BOTON.conexion = 'sin-conexion';
       BOTON.st = null; BOTON.firma = null; BOTON.equipos = {}; BOTON.listo = false;
@@ -3194,7 +3395,7 @@ async function consultarBoton(forzar){
       return;
     }
     const estado = r.estado || {};
-    const firma = JSON.stringify(estado);
+    const firma = JSON.stringify(estado) + (usaLecturaPublicada() ? '|v' + REMOTO.version : '');
     BOTON.st = estado;
     if (estado.partidoCargado === false){
       BOTON.conexion = 'sin-partido';
@@ -3207,7 +3408,7 @@ async function consultarBoton(forzar){
     // lectura se guarda SOLO acá (ids y condiciones), nunca en D.equipos.
     if (forzar || firma !== BOTON.firma || !BOTON.listo){
       let lectura = null;
-      try { lectura = await pedirJson('/leer?lado=ambos'); } catch(e){ lectura = null; }
+      try { lectura = await pedirFuente('/leer?lado=ambos'); } catch(e){ lectura = null; }
       BOTON.equipos = equiposDeBoton(lectura);
       BOTON.listo = !!lectura;
     }
@@ -3252,7 +3453,7 @@ function aplicarCondicionesDefecto(){
   m.cond = cond;
   return true;
 }
-function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || ''); }
+function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0); }
 async function consultar(forzar, soloEstado){
   if (esDefecto()) return consultarBoton(!!forzar);
   if (_consultando) return;
@@ -3262,7 +3463,8 @@ async function consultar(forzar, soloEstado){
   let releyo = false;
   let respuesta = false;
   try {
-    const r = await pedirJson('/estado');
+    const r = await pedirFuente('/estado');
+    if (r.ok !== false) D.estadoCrudo = r;   // FV25: lo que publica el admin
     if (r.ok === false){
       D.conexion = 'sin-conexion';
       D.error = (r.errores || []).join(' · ') || 'el puente devolvió un error';
@@ -3282,7 +3484,9 @@ async function consultar(forzar, soloEstado){
     } else {
       respuesta = true;
       const estado = r.estado || {};
-      const firma = JSON.stringify(estado);
+      // FV25: con la publicación, un cambio de contenido (sin cambio de estado)
+      // también fuerza la relectura: la versión sube solo cuando cambia.
+      const firma = JSON.stringify(estado) + (usaLecturaPublicada() ? '|v' + REMOTO.version : '');
       const abiertaAntes = !!(D.st && D.st.alineacionAbierta);
       const teniaEquipos = !!D.mio;
       D.st = estado;
@@ -3331,11 +3535,13 @@ async function consultar(forzar, soloEstado){
   // lo que se está escribiendo en la URL del puente (panel de admin).
   const escribiendo = D.panelConexion && focoEnCampo();
   if ((releyo || claveEstado() !== antes) && !escribiendo) pintar();
+  refrescarEdad();
+  publicarVivo();   // FV25: el admin publica lo que acaba de leer del puente
   if (D.abierto && hayPartido() && puedeEditar() && D.sent.length && puedeEscribir() && !D.aplicando && !D.autoPausa) await aplicar(D.sent.slice());
 }
 async function leer(forzar){
   if (!forzar && (D.order.length || D.sent.length)){ D.releerPendiente = true; return; }
-  const r = await pedirJson('/leer?lado=ambos');
+  const r = await pedirFuente('/leer?lado=ambos');
   if (r.ok === false) throw new Error((r.errores || []).join(' · ') || 'el puente no devolvió la alineación');
   if (r.estado) D.st = r.estado;
   if (r.estado && r.estado.partidoCargado === false){
@@ -3363,6 +3569,10 @@ async function leer(forzar){
   // FV23B: la firma del pedido se calcula sobre la lectura cruda del puente
   // (la misma que va a ver el admin al aprobar).
   D.lectura = { estado: r.estado || null, equipos: equipos };
+  // FV25: la lectura cruda la publica el admin; el presidente arma el pedido
+  // con las firmas que venían en la misma publicación que esta lectura.
+  D.lecturaCruda = r;
+  D.firmasPublicadas = usaLecturaPublicada() ? Object.assign({}, REMOTO.firmas) : null;
   asignarLados();
   D.releerPendiente = false;
   if (!puedeEditar()){
@@ -3403,6 +3613,7 @@ function reiniciar(){
   D.pedido = null; D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
   D.lectura = null;
+  D.estadoCrudo = null; D.lecturaCruda = null; D.firmasPublicadas = null;
   _propiosListo = false; _propiosTeam = null;
   D.nombresPropios = new Map(); D.nombresRival = new Map(); D.nombreRival = ''; D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set();
   D.modoAutoPrevio = null;
@@ -3440,6 +3651,7 @@ async function abrir(opciones){
   pintar();
   await cargarNombres();
   pintar();
+  arrancarRemoto();   // FV25: el presidente lee la publicación mientras tiene la pantalla
   arrancarSondeo();
   escucharPedidosPropios();
   escucharPedidosAdmin();
@@ -3449,6 +3661,7 @@ function cerrar(){
   const eraDefecto = esDefecto();
   D.abierto = false;
   pararSondeo();
+  pararRemoto();   // FV25: sin listeners colgados al salir de la pantalla
   cerrarPedidos();
   if (D.host) D.host.innerHTML = '';
   if (!D.inline) document.documentElement.classList.remove('ep-lock');
@@ -3485,6 +3698,7 @@ async function montarPanel(contenedor, opciones){
   pintar();
   await cargarNombres();
   pintar();
+  arrancarRemoto();   // FV25: el presidente lee la publicación mientras tiene la pantalla
   arrancarSondeo();
   escucharPedidosPropios();
   escucharPedidosAdmin();

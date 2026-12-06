@@ -99,6 +99,21 @@ const op = {
     });
     return res.status;
   },
+  // Escritura completa del documento con `actualizadoEn` = request.time (la
+  // hora del servidor, como hace el publicador de vivo-estado.js).
+  async setTS(path, data, auth){
+    const res = await fetch(`${ROOT}:commit`, {
+      method: 'POST', headers: headers(auth),
+      body: JSON.stringify({ writes: [{
+        update: {
+          name: `projects/${PROJECT}/databases/(default)/documents/${path}`,
+          fields: toFields(data),
+        },
+        updateTransforms: [{ fieldPath: 'actualizadoEn', setToServerValue: 'REQUEST_TIME' }],
+      }] }),
+    });
+    return res.status;
+  },
   async del(path, auth){
     return (await fetch(`${ROOT}/${path}`, { method: 'DELETE', headers: headers(auth) })).status;
   },
@@ -410,6 +425,34 @@ add('pedidos_vivo: cancela sin tocar otros campos',       () => op.update('pedid
 add('pedidos_vivo: admin marca cualquiera',               () => op.update('pedidos_vivo/pv_admin', { estado: 'enviado', resueltoPor: 'admin1', resueltoEn: '2026-06-01T00:00:00.000Z', resultado: 'Aplicado' }, AS.admin), 200);
 add('pedidos_vivo: nadie borra (presidente)',             () => op.del('pedidos_vivo/pv_admin', AS.pres), 403);
 add('pedidos_vivo: nadie borra (admin)',                  () => op.del('pedidos_vivo/pv_admin', AS.admin), 403);
+
+// --- FV25: vivo_estado/actual (lectura publicada de la formación en vivo) ---
+// Solo el admin escribe (publicadoPor = su uid, actualizadoEn = hora del
+// servidor, allowlist de campos, tamaños acotados); cualquiera con sesión lee.
+const VIVO = (over = {}) => ({
+  estadoJson: '{"partidoCargado":true,"alineacionAbierta":true}',
+  lecturaJson: '{"equipos":[]}',
+  firmas: { local: 'v1:0123abcd' },
+  publicadoPor: 'admin1', ...over,
+});
+add('vivo_estado: (siembra)', () => fetch(`${ROOT}/vivo_estado/actual`, { method: 'PATCH', headers: headers('owner'), body: JSON.stringify({ fields: toFields(VIVO()) }) }).then(r => r.status), 200);
+add('vivo_estado: anónimo no lee',                 () => op.get('vivo_estado/actual', AS.anon), 403);
+add('vivo_estado: presidente lee la publicación',  () => op.get('vivo_estado/actual', AS.pres), 200);
+add('vivo_estado: usuario sin equipo lee',         () => op.get('vivo_estado/actual', AS.user), 200);
+add('vivo_estado: anónimo no publica',             () => op.setTS('vivo_estado/actual', VIVO(), AS.anon), 403);
+add('vivo_estado: presidente no publica',          () => op.setTS('vivo_estado/actual', VIVO(), AS.pres), 403);
+add('vivo_estado: admin publica (con hora del servidor)', () => op.setTS('vivo_estado/actual', VIVO(), AS.admin), 200);
+add('vivo_estado: admin crea otro doc con su hora',       () => op.setTS('vivo_estado/otro', VIVO(), AS.admin), 200);
+add('vivo_estado: admin latido (mismo contenido)',        () => op.setTS('vivo_estado/actual', VIVO(), AS.admin), 200);
+add('vivo_estado: no acepta actualizadoEn del cliente',   () => op.create('vivo_estado/falsa_hora', VIVO({ actualizadoEn: '2026-06-01T00:00:00.000Z' }), AS.admin), 403);
+add('vivo_estado: no acepta campos extra',                () => op.setTS('vivo_estado/actual', VIVO({ resultado: 'x' }), AS.admin), 403);
+add('vivo_estado: no acepta publicadoPor ajeno',          () => op.setTS('vivo_estado/actual', VIVO({ publicadoPor: 'pres5' }), AS.admin), 403);
+add('vivo_estado: no acepta firma de otro lado',          () => op.setTS('vivo_estado/actual', VIVO({ firmas: { neutral: 'x' } }), AS.admin), 403);
+add('vivo_estado: no acepta estadoJson que no es texto',  () => op.setTS('vivo_estado/actual', VIVO({ estadoJson: { partidoCargado: true } }), AS.admin), 403);
+add('vivo_estado: no acepta lecturaJson de más de 900 KB', () => op.setTS('vivo_estado/actual', VIVO({ lecturaJson: 'x'.repeat(900001) }), AS.admin), 403);
+add('vivo_estado: acepta sin lectura (juego cerrado)',    () => op.setTS('vivo_estado/actual', VIVO({ estadoJson: '{"juego":false}', lecturaJson: null, firmas: {} }), AS.admin), 200);
+add('vivo_estado: nadie borra (admin)',                   () => op.del('vivo_estado/actual', AS.admin), 403);
+add('vivo_estado: nadie borra (presidente)',              () => op.del('vivo_estado/actual', AS.pres), 403);
 
 // --- Colección no declarada: cerrada por defecto ---
 add('colección sin regla: admin no escribe', () => op.create('otra/x', { x: 1 }, AS.admin), 403);

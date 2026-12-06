@@ -52,7 +52,9 @@ const ctx = {
   conservarBandasBase: function(){},
   asignarLados: function(){ D.mio = D.equipos.local || null; },
   esDefecto: function(){ return D.fuente === 'defecto'; },
-  esAdmin: function(){ return false; },
+  // FV25: el sondeo que se prueba es el del puente (rol admin). El presidente
+  // remoto lee la publicación y no pasa por pedirJson.
+  esAdmin: function(){ return true; },
   esPresidente: function(){ return true; },
   cargarRegistrosPropios: async function(){},
   focoEnCampo: function(){ return false; },
