@@ -255,8 +255,11 @@ assert.match(vivoSource, /function refrescarCancha\(/, 'FV24: la vista previa re
 const fv21Inicio = vivoSource.indexOf('function idDeCasilla(');
 const fv21Fin = vivoSource.indexOf('/* El admin edita los dos lados.', fv21Inicio);
 assert.ok(fv21Inicio >= 0 && fv21Fin > fv21Inicio, 'FV21: se encuentra el cálculo del estado del botón');
+const fv32Inicio = vivoSource.indexOf('function partidoActivo(st){');
+const fv32Fin = vivoSource.indexOf('/* Con partido cargado se dibuja', fv32Inicio);
+assert.ok(fv32Inicio >= 0 && fv32Fin > fv32Inicio, 'FV32: se encuentra partidoActivo');
 const estadoBotonDe = vm.runInNewContext(
-  vivoSource.slice(fv21Inicio, fv21Fin) + '; estadoBotonDe',
+  vivoSource.slice(fv32Inicio, fv32Fin) + '\n' + vivoSource.slice(fv21Inicio, fv21Fin) + '; estadoBotonDe',
   { D: {}, num: v => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; } }
 );
 const equipoVivo = ids => ({ ids, orden: ids.map((_, i) => i), slots: ids.map(id => ({ id })), cond: ids.map(() => 2) });

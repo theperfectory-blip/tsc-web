@@ -26,6 +26,7 @@ function bloque(texto, desde, hasta){
 }
 
 const CODIGO = [
+  bloque(vivo, 'function partidoActivo(st){', '/* Con partido cargado se dibuja'),
   bloque(vivo, 'function publicacionFresca(', '/* FV25B: el presidente no sabe'),
   bloque(vivo, 'function estadoBotonDe(', '/* El admin edita los dos lados.'),
   bloque(vivo, 'function estadoBotonAhora(', '/* FV24D: con la fuente'),

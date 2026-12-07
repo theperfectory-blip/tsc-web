@@ -72,7 +72,11 @@ const ctx = {
   },
 };
 vm.createContext(ctx);
-vm.runInContext(vivo.slice(inicio, fin) + '\nthis.BOTON = BOTON;'
+/* FV32: consultarBoton usa partidoActivo (función previa al bloque de conexión). */
+const inicioActivo = vivo.indexOf('function partidoActivo(st){');
+const finActivo = vivo.indexOf('/* Con partido cargado se dibuja', inicioActivo);
+assert.ok(inicioActivo >= 0 && finActivo > inicioActivo, 'FV32: se encuentra partidoActivo');
+vm.runInContext(vivo.slice(inicioActivo, finActivo) + '\n' + vivo.slice(inicio, fin) + '\nthis.BOTON = BOTON;'
   + 'this.consultar = consultar; this.estadoBoton = estadoBotonAhora;', ctx);
 
 function foto(){

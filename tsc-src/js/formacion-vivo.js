@@ -503,13 +503,24 @@ function reg(v){ const n = Number(String(v == null ? '' : v).replace(/^r/i, ''))
 function baseUrl(){ return String(D.url || URL_POR_DEFECTO).replace(/\/+$/, ''); }
 function esDefecto(){ return D.fuente === 'defecto'; }
 function enPartido(){ return !esDefecto() && !!(D.st && D.st.partidoEmpezado); }
+/* FV32: el puente deja `partidoCargado: true` aunque el juego ya esté en el menú
+   (los registros de los equipos siguen en memoria). Un partido está ACTIVO si
+   está cargado y hay alineación abierta (previa, pausa o entretiempo) o partido
+   empezado (jugando o pausa). Sin esos campos (datos viejos o fixtures) queda el
+   criterio anterior: solo partidoCargado. Función única: todo lo que decide «en
+   vivo» / «sin partido» la usa. */
+function partidoActivo(st){
+  if (!st || st.partidoCargado === false) return false;
+  if (st.alineacionAbierta === undefined && st.partidoEmpezado === undefined) return true;
+  return !!(st.alineacionAbierta || st.partidoEmpezado);
+}
 /* Con partido cargado se dibuja la cancha, la lista y el pedido. En los demás
    estados (sin puente, juego cerrado o juego abierto sin partido) no hay
    alineación real: el panel muestra solo la tarjeta del estado. Con la fuente
    «defecto» el modelo viene de la formación publicada y siempre hay cancha. */
 function hayPartido(){
   if (esDefecto()) return !!D.mio;
-  return !!(D.conexion === 'ok' && D.st && D.st.partidoCargado !== false && D.mio);
+  return !!(D.conexion === 'ok' && partidoActivo(D.st) && D.mio);
 }
 /* «AUTH» es un `let` de nivel superior de js/auth.js: no es propiedad de
    window (igual que en el resto de la app, se consulta con typeof). */
@@ -561,7 +572,7 @@ function estadoBotonDe(d, admin, presidente){
   const equipos = (d && d.equipos) || {};
   const lados = Object.keys(equipos);
   const conectado = !!(d && d.conexion === 'ok' && d.mio && d.st
-    && d.st.partidoCargado !== false && lados.length
+    && partidoActivo(d.st) && lados.length
     && (admin || (presidente && lados.some(function(l){ return esMiEquipoEn(equipos[l], d.registrosPropios); }))));
   return {
     conectado: conectado,
@@ -3649,7 +3660,7 @@ async function consultarBoton(forzar){
     const estado = r.estado || {};
     const firma = JSON.stringify(estado) + (usaLecturaPublicada() ? '|v' + REMOTO.version : '');
     BOTON.st = estado;
-    if (estado.partidoCargado === false){
+    if (!partidoActivo(estado)){
       BOTON.conexion = 'sin-partido';
       BOTON.firma = firma;
       BOTON.equipos = {}; BOTON.listo = false;
@@ -3802,7 +3813,7 @@ async function consultar(forzar, soloEstado){
       const abiertaAntes = !!(D.st && D.st.alineacionAbierta);
       const teniaEquipos = !!D.mio;
       D.st = estado;
-      if (estado.partidoCargado === false){
+      if (!partidoActivo(estado)){
         D.conexion = 'sin-partido';
         D.error = null;
         D.firma = firma;
@@ -3856,7 +3867,7 @@ async function leer(forzar){
   const r = await pedirFuente('/leer?lado=ambos');
   if (r.ok === false) throw new Error((r.errores || []).join(' · ') || 'el puente no devolvió la alineación');
   if (r.estado) D.st = r.estado;
-  if (r.estado && r.estado.partidoCargado === false){
+  if (r.estado && !partidoActivo(r.estado)){
     // El juego quedó en el menú (o cambiando de equipos): no hay alineación.
     D.conexion = 'sin-partido';
     D.error = null;

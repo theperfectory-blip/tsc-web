@@ -37,6 +37,7 @@ const CODIGO_VIVO = [
   bloque(vivo, 'function sesionActual(){', '/* Mientras hay un pedido pendiente'),
   bloque(vivo, 'function esAdmin(){', 'function esLogueado(){'),
   bloque(vivo, 'const MS_LECTURA_VIEJA', '/* Publicador (solo el admin'),
+  bloque(vivo, 'function partidoActivo(st){', '/* Con partido cargado se dibuja'),
   bloque(vivo, 'function estadoBotonDe(', '/* El admin edita los dos lados.'),
   bloque(vivo, 'function estadoBotonAhora(', '/* FV24D: con la fuente'),
   bloque(vivo, 'function cerrar(){', 'async function montarPanel('),
