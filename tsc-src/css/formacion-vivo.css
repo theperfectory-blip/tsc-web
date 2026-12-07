@@ -725,3 +725,30 @@
 .fv-root .fv-auto-item.is-hl{background:rgba(255,212,90,.12);border-radius:8px;}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-hl{box-shadow:0 0 0 3px rgba(255,212,90,.45);}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-dim{opacity:.35;}
+
+/* FV33: celular. El cuerpo del modal es el único que se desplaza: la cabecera
+   queda fija y las columnas toman su alto natural. Antes el cuerpo tenía
+   overflow hidden y las columnas se encogían (min-height:0 y flex 1 0 0), así
+   que ni el dedo ni la rueda movían nada. La cancha conserva touch-action:none
+   solo en .ep-pitch-field (arrastrar jugadores); el resto del modal usa pan-y.
+   Los scrollers horizontales (menú de chips y tablas) admiten pan-x para que su
+   propio gesto no quede bloqueado. Fuera de este corte (800×600 horizontal,
+   FV24E y escritorio) no cambia nada. */
+@media (max-width: 899.98px) and (orientation: portrait), (max-width: 699.98px){
+  .fv-root .fv-hd{flex:none;}
+  .fv-root .fv-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}
+  .fv-root .fv-body>*{flex:none;min-height:auto;}
+  .fv-root .fv-work{flex:none;min-height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:start;}
+  .fv-root .fv-pitchcol,.fv-root .fv-panelcol{flex:none;min-height:auto;}
+  .fv-root .fv-pitchcol{overflow:visible;}
+  .fv-root .fv-menu-card{flex:none;min-height:auto;overflow:visible;}
+  .fv-root .fv-panel-scroll{flex:none;min-height:auto;overflow:visible;}
+  .fv-root .fv-auto-card{flex:none;}
+  /* FV30C: la lista de «Alineación auto.» conserva al menos 400 px de alto. */
+  .fv-root .fv-auto-card .fv-auto-lista{min-height:400px;}
+  .fv-root .fv-foot{flex:none;}
+  .fv-root .fv-menu-bar{touch-action:pan-x pan-y;}
+  .fv-root .fv-tabla-wrap{touch-action:pan-x pan-y;}
+  .fv-root .fv-card-cancha .ep-pitch-field{touch-action:none;}
+}
