@@ -3468,6 +3468,31 @@ async function actualizarEstadoEstrategia(cargarDatos) {
   }
 }
 
+/* FV31: sondeo liviano del botón «Estrategia»: solo con la página visible y sin
+   solapar consultas (si la anterior sigue en curso, esta vuelta no hace nada). */
+let _sondeoEstrategiaEnCurso = false;
+async function sondearEstrategia() {
+  if (document.hidden || _sondeoEstrategiaEnCurso) return;
+  _sondeoEstrategiaEnCurso = true;
+  try { await actualizarEstadoEstrategia(); }
+  finally { _sondeoEstrategiaEnCurso = false; }
+}
+
+/* FV31: el botón se repinta al instante (alCambiarEstado) y, para el presidente con
+   equipo, la escucha de la publicación queda abierta mientras Mejoras esté abierta.
+   Sin cuenta de presidente con equipo la escucha se suelta. Se llama al cargar la
+   página y en cada cambio de sesión (tsc:auth). */
+let _estrategiaSuscrita = false;
+function engancharEstrategia() {
+  const fv = window.FORMACION_VIVO;
+  if (!fv) return;
+  if (!_estrategiaSuscrita && typeof fv.alCambiarEstado === 'function') {
+    _estrategiaSuscrita = true;
+    fv.alCambiarEstado(_pintarEstadoEstrategia);
+  }
+  if (typeof fv.escucharEstado === 'function') fv.escucharEstado();
+}
+
 async function abrirEstrategia() {
   if (window.FORMACION_VIVO && typeof window.FORMACION_VIVO.consultar === 'function') {
     try {
@@ -4777,7 +4802,7 @@ function _observarWraps(){
   });
 }
 
-function _alCambiarAuthPresidente(){ renderAuthUI(); _montarBarraSave(); }
+function _alCambiarAuthPresidente(){ renderAuthUI(); _montarBarraSave(); engancharEstrategia(); }
 
 /* SAVE-1: barra «Descargar save» (solo en mejoras.html; en el panel no existe el contenedor). */
 function _montarBarraSave(){
@@ -4838,7 +4863,9 @@ function iniciarPagina(){
   if (!host) return;
   montar(host, { modo: 'presidente' });
   if (!ESTRATEGIA_TIMER) {
-    ESTRATEGIA_TIMER = setInterval(actualizarEstadoEstrategia, 5000);
+    ESTRATEGIA_TIMER = setInterval(sondearEstrategia, 5000);
+    // FV31: formacion-vivo.js carga después de este archivo: se engancha al cargar la página.
+    window.addEventListener('load', engancharEstrategia, { once: true });
     setTimeout(() => actualizarEstadoEstrategia(true), 1200);
   }
   // mejoras.html no carga ui-utils.js: el editor pone sus openModal/closeModal/showToast

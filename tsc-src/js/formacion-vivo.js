@@ -2821,6 +2821,7 @@ function animarPuntos(antes){
    pasan las acciones que aplican una variante o una Config. rápida). Con ellas
    el FLIP no depende de lo que haya en el DOM en ese momento. */
 function pintar(opts){
+  notificarEstado();   // FV31
   const host = D.host;
   if (!host) return;
   // FV30D: en la formación predeterminada no hay «Alineación auto.»: si quedó abierto, se cierra.
@@ -3367,6 +3368,10 @@ async function aplicar(items){
    admin sigue leyendo el puente directo. */
 const MS_LECTURA_VIEJA = 15000;   // sin latido en 15 s: «Lectura desactualizada»
 const MS_ESPERA_LATIDO = 7000;    // FV28C: cuánto espera prepararEstado() un latido fresco
+/* FV31: margen del PRIMER snapshot del servidor. Si su actualizadoEn está a ≤ 20 s
+   del reloj local, cuenta como latido fresco de inmediato (no hace falta esperar
+   un segundo snapshot). Más viejo, se sigue esperando un latido como antes. */
+const MS_PRIMER_SNAPSHOT_FRESCO = 20000;
 const REMOTO = {
   stop: null,        // corta el onSnapshot
   recibido: false,   // llegó algún snapshot (de caché o del servidor)
@@ -3431,6 +3436,8 @@ function aplicarPublicado(data, meta){
     const hora = data ? VIVO_ESTADO.claveHora(data.actualizadoEn) : null;
     if (hora !== null){
       if (REMOTO.horaServidor !== null && hora !== REMOTO.horaServidor) REMOTO.latidoEn = Date.now();
+      // FV31: el primer snapshot del servidor cuenta si su hora está al día.
+      else if (REMOTO.horaServidor === null && horaFresca(hora)) REMOTO.latidoEn = Date.now();
       REMOTO.horaServidor = hora;
     }
   }
@@ -3449,7 +3456,17 @@ function aplicarPublicado(data, meta){
   if (D.abierto && !esDefecto()){
     vigilarFrescura();
     consultar(false);
+  } else if (!D.abierto){
+    // FV31: con el panel cerrado (Mejoras) el botón sale de BOTON; lo refresca el latido.
+    consultarBoton(false);
   }
+  notificarEstado();
+}
+/* FV31: la hora del servidor (clave de claveHora, en ms) está al día si queda a
+   ≤ MS_PRIMER_SNAPSHOT_FRESCO del reloj local. */
+function horaFresca(hora){
+  const ms = Number(hora);
+  return Number.isFinite(ms) && Math.abs(Date.now() - ms) <= MS_PRIMER_SNAPSHOT_FRESCO;
 }
 function arrancarRemoto(){
   if (!usaLecturaPublicada() || REMOTO.stop || typeof VIVO_ESTADO === 'undefined') return;
@@ -3489,6 +3506,7 @@ function pararRemoto(){
   REMOTO.recibido = false; REMOTO.horaServidor = null; REMOTO.latidoEn = 0; REMOTO.staleVisto = null;
   REMOTO.existe = false; REMOTO.estado = null; REMOTO.lectura = null;
   REMOTO.firmas = {}; REMOTO.clave = null; REMOTO.error = null;
+  notificarEstado();
 }
 /* FV25B: «Esperando a Luis…» antes del primer latido fresco; luego «Actualizado
    hace N s», y «Lectura desactualizada» a partir de los 15 s sin latido. */
@@ -3510,6 +3528,8 @@ function refrescarEdad(){
    de valor (p. ej. a los 15 s sin latido), repinta: el chip y el bloqueo de
    Enviar aparecen sin esperar otro evento. Si no cambió, solo refresca la edad. */
 function vigilarFrescura(){
+  // FV31: el vencimiento de los 15 s avisa aunque el panel esté cerrado (Mejoras).
+  notificarEstado();
   if (!D.abierto || esDefecto() || !usaLecturaPublicada()) return;
   if (vivoDesactualizada() !== REMOTO.staleVisto){
     pintar();   // pintar() guarda el valor nuevo en staleVisto
@@ -3517,6 +3537,51 @@ function vigilarFrescura(){
   }
   refrescarEdad();
 }
+/* FV31: quien muestra el botón «Estrategia» (Mejoras) se suscribe a los cambios
+   de estadoBotonAhora(). Solo avisa cuando el resultado cambia (por latido, por
+   vencimiento de los 15 s, o por cambio de partido). */
+const ESTADO_OYENTES = [];
+let _claveEstadoAvisada = null;
+function notificarEstado(){
+  if (!ESTADO_OYENTES.length) return;
+  const estado = estadoBotonAhora();
+  const clave = JSON.stringify(estado);
+  if (clave === _claveEstadoAvisada) return;
+  _claveEstadoAvisada = clave;
+  ESTADO_OYENTES.slice().forEach(function(fn){
+    try { fn(estado); } catch(e){ console.error('[formacion-vivo] alCambiarEstado', e); }
+  });
+}
+function alCambiarEstado(fn){
+  if (typeof fn !== 'function') return function(){};
+  ESTADO_OYENTES.push(fn);
+  return function(){
+    const i = ESTADO_OYENTES.indexOf(fn);
+    if (i >= 0) ESTADO_OYENTES.splice(i, 1);
+  };
+}
+/* FV31: Mejoras retiene la escucha del presidente: cerrar el panel de formación
+   no la apaga. Se suelta al cerrar sesión (escucharEstado sin equipo) y al salir
+   de la página (soltarAlSalir). */
+let ESCUCHA_RETENIDA = false;
+function escucharEstado(){
+  const ses = sesionActual();
+  if (!ses.presidente || !ses.teamId){ soltarEscucha(); return false; }
+  ESCUCHA_RETENIDA = true;
+  arrancarRemoto();   // no duplica: arrancarRemoto no arma si ya hay escucha
+  notificarEstado();
+  return true;
+}
+function soltarEscucha(){
+  ESCUCHA_RETENIDA = false;
+  if (!D.abierto) pararRemoto();
+  notificarEstado();
+}
+function soltarAlSalir(){
+  ESCUCHA_RETENIDA = false;
+  pararRemoto();
+}
+
 /* Publicador (solo el admin, con la fuente «vivo» y el puente conectado). */
 let PUBLICADOR = null;
 function publicarVivo(){
@@ -3605,6 +3670,7 @@ async function consultarBoton(forzar){
     BOTON.st = null; BOTON.firma = null; BOTON.equipos = {}; BOTON.listo = false;
   } finally {
     _consultandoBoton = false;
+    notificarEstado();   // FV31: cualquier salida (también las tempranas) avisa el cambio
   }
   // El plantel propio ya lo dejó cargado la fuente defecto; si no, el botón
   // no puede decidir y se pide una sola vez por equipo.
@@ -3614,12 +3680,21 @@ async function consultarBoton(forzar){
   // FV28: el equipo entró en vivo con la formación por defecto abierta.
   comprobarAvisoVivo();
 }
+/* FV31: consulta para Mejoras. Con el panel de formación abierta (fuente vivo)
+   usa consultar(); con el panel cerrado, o con la fuente por defecto, refresca
+   BOTON (consultarBoton), que es lo que lee el botón «Estrategia» al cerrarse el panel. */
+function consultarPublico(forzar){
+  const p = (D.abierto && !esDefecto()) ? consultar(!!forzar) : consultarBoton(!!forzar);
+  return Promise.resolve(p).then(function(r){ notificarEstado(); return r; });
+}
 /* Estado del botón «Formación» de Mejoras con las dos fuentes. */
 /* FV28C: un presidente solo ve «en vivo» con publicación fresca (latido del
    servidor en los últimos 15 s). Sin frescura el estado es «sin partido». */
 function estadoBotonAhora(){
   const sinFrescura = !esAdmin() && !publicacionFresca();
-  if (!esDefecto()) return estadoBotonDe(sinFrescura ? Object.assign({}, D, { conexion: null }) : D, esAdmin(), esPresidente());
+  // FV31: con el panel de formación en vivo abierto, el estado sale de D. Con el
+  // panel cerrado (botón de Mejoras) D.mio ya no existe: sale de BOTON.
+  if (!esDefecto() && D.abierto) return estadoBotonDe(sinFrescura ? Object.assign({}, D, { conexion: null }) : D, esAdmin(), esPresidente());
   const conexion = sinFrescura ? null : BOTON.conexion;
   return estadoBotonDe({
     conexion: conexion,
@@ -3903,7 +3978,9 @@ function cerrar(){
   D.abierto = false;
   pararSondeo();
   pararSondeoBoton();   // FV28
-  pararRemoto();   // FV25: sin listeners colgados al salir de la pantalla
+  // FV25: sin listeners colgados al salir de la pantalla. FV31: si Mejoras retiene
+  // la escucha del presidente, cerrar el panel no la apaga.
+  if (!ESCUCHA_RETENIDA) pararRemoto();
   cerrarPedidos();
   if (D.host) D.host.innerHTML = '';
   if (!D.inline) document.documentElement.classList.remove('ep-lock');
@@ -3922,6 +3999,7 @@ function cerrar(){
     const api = apiDefecto();
     if (api && typeof api.cerrar === 'function') api.cerrar();
   }
+  notificarEstado();   // FV31
 }
 async function montarPanel(contenedor, opciones){
   if (!contenedor) return;
@@ -4895,14 +4973,21 @@ window.fvVerPedido = fvVerPedido;
 window.fvAprobarPedido = fvAprobarPedido;
 window.fvRechazarPedido = fvRechazarPedido;
 
+/* FV31: al salir de la página se corta la escucha (no quedan listeners). */
+if (typeof window !== 'undefined' && window.addEventListener){
+  window.addEventListener('pagehide', soltarAlSalir);
+  window.addEventListener('beforeunload', soltarAlSalir);
+}
+
 return {
   abrir: abrir,
   cerrar: cerrar,
   montar: montarPanel,
   desmontar: desmontarPanel,
-  consultar: function(forzar){ return consultar(!!forzar); },
-  sondearEstado: function(){ return consultar(false); },
-  /* FV28B: espera a que la lectura publicada (presidente) tenga su primer snapshot. */
+  consultar: function(forzar){ return consultarPublico(!!forzar); },
+  sondearEstado: function(){ return consultarPublico(false); },
+  /* FV28B: espera a que la lectura publicada (presidente) tenga su primer snapshot.
+     FV31: si ya hay latido fresco, vuelve al toque. */
   prepararEstado: function(){ return prepararEstado(); },
   condicionHTML: condIcono,
   marcaCondicionHTML: function(c, pos){ return condMini(c, pos); },
@@ -4910,5 +4995,10 @@ return {
   estadoBoton: function(){
     return estadoBotonAhora();
   },
+  /* FV31: suscripción al resultado de estadoBoton(). Devuelve la función para soltarla. */
+  alCambiarEstado: alCambiarEstado,
+  /* FV31: Mejoras retiene la escucha del presidente (con equipo) mientras esté abierta. */
+  escucharEstado: escucharEstado,
+  soltarEscucha: soltarEscucha,
 };
 })();

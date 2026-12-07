@@ -105,7 +105,8 @@ faltantes.length = 0;
 /* El bug que rompió FV24: la variable está declarada y su uso no cae al global. */
 const fuenteMejoras = leer('mejoras-page.js');
 assert.match(fuenteMejoras, /let ESTRATEGIA_TIMER = 0;/, 'FV24B: ESTRATEGIA_TIMER vuelve a estar declarada');
-assert.match(fuenteMejoras, /ESTRATEGIA_TIMER = setInterval\(actualizarEstadoEstrategia, 5000\)/,
+// FV31: el sondeo pasa por sondearEstrategia (página visible y sin solapar consultas).
+assert.match(fuenteMejoras, /ESTRATEGIA_TIMER = setInterval\(sondearEstrategia, 5000\)/,
   'FV24B: el sondeo de Estrategia conserva su timer');
 
 const sinDeclararMejoras = correr('mejoras-page.js');
