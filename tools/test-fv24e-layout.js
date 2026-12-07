@@ -176,6 +176,7 @@ assert.match(css, /\.fv-root \.fv-estado-linea \.fv-chip\{[^}]*margin-left:auto/
 
 /* ---------- 7. «Alineación auto.» chico en el pie ---------- */
 assert.match(js, /fv-auto-btn[^>]*data-onclick="fvAutoAbrir\(\)"[^>]*>Alineación auto\.<\/button>/, 'FV30 · el botón del pie abre la Alineación auto.');
+assert.ok(js.includes("(esDefecto() ? '' : '<button type=\"button\" class=\"ep-btn fv-auto-btn\""), 'FV30D · el botón no aparece en la formación predeterminada');
 assert.match(css, /\.fv-root \.fv-foot \.fv-soon-btn\{min-height:32px[^}]*font-size:11\.5px/, 'FV24E · el aviso del pie es chico');
 assert.match(css, /\.fv-root \.fv-rival\{display:flex;flex-direction:column;gap:8px;min-width:0;\}/,
   'FV24E · el contenido del rival se apila dentro del panel');

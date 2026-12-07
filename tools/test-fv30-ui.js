@@ -38,6 +38,7 @@ function crearContexto(jugadores, mio, opciones){
     console: console,
     D: {
       mio: mio, order: [], auto: null, msg: null,
+      fuente: op.defecto ? 'defecto' : 'vivo',
       host: { querySelector: function(){ return ctx.__boton; } },
     },
     __boton: { disabled: false, textContent: '' },
@@ -48,6 +49,7 @@ function crearContexto(jugadores, mio, opciones){
     nombreDe: function(m, i){ const j = jugadores[i]; return j ? j.name : '—'; },
     totalCambiosDe: function(){ return 3; },
     enPartido: function(){ return !!op.enPartido; },
+    esDefecto: function(){ return !!op.defecto; },
     puedeEditar: function(){ return true; },
     capturarPuntos: function(){ return []; },
     msg: function(t, w){ ctx.__msgs.push({ t: t, w: !!w }); ctx.D.msg = { t: t, w: !!w }; },
@@ -288,6 +290,39 @@ prueba('la vista previa solo existe mientras la vista está abierta', () => {
   ctx.fvAutoCerrar();
   assert.equal(ctx.D.auto, null);
   assert.equal(ctx.autoCapaHTML(ctx.D.mio, false), '', 'cerrado no hay fichas');
+});
+
+prueba('FV30D: en la formación predeterminada «Alineación auto.» no abre, no calcula y no aplica', () => {
+  const { fx, p } = cargar('prometeus.json', 1);
+  const { jugadores, mio } = mioDe(fx, p, false);
+  const ctx = crearContexto(jugadores, mio, { defecto: true });
+  const orden = mio.orden.slice();
+  ctx.fvAutoAbrir();
+  assert.equal(ctx.D.auto, null, 'no abre el panel');
+  ctx.D.auto = { fase: 'menu', modo: null, cambios: [], marcados: [], como: false };
+  ctx.fvAutoCalcular('mejor');
+  assert.equal(ctx.D.auto.fase, 'menu', 'no calcula: sigue en el menú');
+  assert.equal(ctx.D.auto.cambios.length, 0, 'no arma vista previa');
+  ctx.D.auto = { fase: 'vista', modo: 'mejor', cambios: [{ ops: [{ tipo: 'intercambio', casillaA: 0, casillaB: 1 }] }], marcados: [true], como: false };
+  ctx.fvAutoAplicar();
+  assert.deepEqual(ctx.D.mio.orden, orden, 'no cambia el once');
+  assert.equal(ctx.D.order.length, 0, 'no entra ningún pedido');
+});
+
+prueba('FV30D: en la formación en vivo «Alineación auto.» sí abre y calcula', () => {
+  const { fx, p } = cargar('prometeus.json', 1);
+  const { jugadores, mio } = mioDe(fx, p, false);
+  const ctx = crearContexto(jugadores, mio);
+  ctx.fvAutoAbrir();
+  assert.equal(ctx.D.auto.fase, 'menu', 'abre el menú en vivo');
+});
+
+prueba('FV30D: el botón del pie solo existe fuera de la formación predeterminada y el panel se cierra en ella', () => {
+  const boton = "(esDefecto() ? '' : '<button type=\"button\" class=\"ep-btn fv-auto-btn\"";
+  assert.ok(vivo.includes(boton), 'el botón del pie va detrás de esDefecto()');
+  assert.ok(vivo.includes('if (esDefecto() && D.auto) D.auto = null;'), 'pintar cierra D.auto en defecto');
+  const reglas = fs.readFileSync(path.join(JS, 'alineacion-auto.js'), 'utf8');
+  assert.ok(reglas.includes('el estado es el del partido en vivo'), 'el texto de reglas aclara la fuente en vivo');
 });
 
 prueba('FV30C: en el teléfono la tarjeta se desplaza y la lista no se encoge', () => {

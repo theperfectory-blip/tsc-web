@@ -2690,8 +2690,10 @@ function panelHTML(){
     // FV24C: el pie ya no repite «Restablecer»/«Confirmar». Ese par vive en la
     // tarjeta del pedido (PC) o en la línea de la cola (teléfono). El pie queda
     // solo con «Cancelar»; para cerrar está también la X de la cabecera.
+    // FV30D: «Alineación auto.» solo en la formación en vivo (usa el estado del
+    // partido; la predeterminada no tiene flechas de estado).
     pie = editable ? '<div class="fv-foot">'
-      + '<button type="button" class="ep-btn fv-auto-btn" data-onclick="fvAutoAbrir()" aria-haspopup="dialog" title="Armar la alineación con reglas que se explican">Alineación auto.</button>'
+      + (esDefecto() ? '' : '<button type="button" class="ep-btn fv-auto-btn" data-onclick="fvAutoAbrir()" aria-haspopup="dialog" title="Armar la alineación con reglas que se explican">Alineación auto.</button>')
       + '<span class="fv-foot-sp"></span>'
       + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || intercambiando) ? '' : ' disabled') + '>Cancelar</button>'
       + '</div>' : '';
@@ -2821,6 +2823,8 @@ function animarPuntos(antes){
 function pintar(opts){
   const host = D.host;
   if (!host) return;
+  // FV30D: en la formación predeterminada no hay «Alineación auto.»: si quedó abierto, se cierra.
+  if (esDefecto() && D.auto) D.auto = null;
   // FV25B: el valor de frescura con el que se pinta; el vigía repinta cuando cambia.
   REMOTO.staleVisto = vivoDesactualizada();
   // FV24D: en la fuente «defecto» las condiciones del juego llegan por el
@@ -4362,7 +4366,7 @@ function autoJugadores(m){
 }
 function autoRestantes(m){ return m.cambiosRestantes != null ? m.cambiosRestantes : totalCambiosDe(m); }
 function fvAutoAbrir(){
-  if (!puedeEditar() || !D.mio) return;
+  if (esDefecto() || !puedeEditar() || !D.mio) return;
   D.auto = { fase: 'menu', modo: null, cambios: [], marcados: [], como: false };
   D.msg = null;
   pintar();
@@ -4378,7 +4382,7 @@ function fvAutoComo(){
 }
 function fvAutoCalcular(modo){
   const m = D.mio;
-  if (!puedeEditar() || !m || !window.ALINEACION_AUTO || !D.auto) return;
+  if (esDefecto() || !puedeEditar() || !m || !window.ALINEACION_AUTO || !D.auto) return;
   const jugadores = autoJugadores(m);
   let faltan = 0;
   for (let c = 0; c < 11; c++) if (!jugadores[m.orden[c]]) faltan++;
@@ -4489,7 +4493,7 @@ function autoEncaja(sim, c, partido){
 }
 function fvAutoAplicar(){
   const a = D.auto, m = D.mio;
-  if (!a || a.fase !== 'vista' || !m || !puedeEditar()) return;
+  if (esDefecto() || !a || a.fase !== 'vista' || !m || !puedeEditar()) return;
   const antes = capturarPuntos();
   const partido = enPartido();
   let sim = m.orden.slice();
