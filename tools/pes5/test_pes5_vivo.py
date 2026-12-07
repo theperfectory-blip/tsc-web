@@ -1169,6 +1169,40 @@ class TestCondicionYResistencia(Base):
         self.assertIsNone(equipo["resistencia"][1])
         self.assertEqual(maximos, {1000: 90})
 
+    def test_lesionado_con_semanas_de_baja(self):
+        """FV29: flecha 10 = lesionado; semanas 2 en el índice 3 (memoria falsa)."""
+        mem = self.memoria()
+        rec = vivo.REC["local"]
+        estado = bytearray([2] * 32)
+        estado[3] = vivo.ESTADO_LESIONADO
+        semanas = bytearray(32)
+        semanas[3] = 2
+        mem.sembrar(rec + vivo.REL_ESTADO_JUGADOR, bytes(estado))
+        mem.sembrar(rec + vivo.REL_SEMANAS_LESION, bytes(semanas))
+        equipo = vivo.leer_equipo(mem, "local")
+        self.assertEqual(equipo["estadoJugador"][3], 10)
+        self.assertEqual(equipo["semanasLesion"][3], 2)
+        self.assertEqual(equipo["semanasLesion"][0], 0)
+        self.assertEqual(len(equipo["semanasLesion"]), 32)
+        self.assertEqual(vivo.leer_semanas_lesion(mem, "local"), list(semanas))
+
+    def test_curado_vuelve_a_flecha_y_cero_semanas(self):
+        """FV29: al curarse, la flecha vuelve a 0..4 y las semanas a 0."""
+        mem = self.memoria()
+        rec = vivo.REC["local"]
+        mem.sembrar(rec + vivo.REL_ESTADO_JUGADOR, bytes([2] * 32))
+        mem.sembrar(rec + vivo.REL_SEMANAS_LESION, bytes(32))
+        equipo = vivo.leer_equipo(mem, "local")
+        self.assertEqual(equipo["estadoJugador"], [2] * 32)
+        self.assertEqual(equipo["semanasLesion"], [0] * 32)
+
+    def test_semanas_lesion_es_por_lado(self):
+        mem = self.memoria()
+        mem.sembrar(vivo.REC["local"] + vivo.REL_SEMANAS_LESION, bytes([1] + [0] * 31))
+        mem.sembrar(vivo.REC["visitante"] + vivo.REL_SEMANAS_LESION, bytes([0, 5] + [0] * 30))
+        self.assertEqual(vivo.leer_semanas_lesion(mem, "local")[0], 1)
+        self.assertEqual(vivo.leer_semanas_lesion(mem, "visitante")[1], 5)
+
 
 # ------------------------------------------------------------------ mover
 

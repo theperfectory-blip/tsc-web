@@ -311,6 +311,7 @@
 .fv-root .fv-dotcond.c3{background:#2D86C9;} .fv-root .fv-dotcond.c4{background:#6B7280;}
 .fv-root .fv-dotcond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A,0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond.c5 svg{stroke:#F2D24A;}
+.fv-root .fv-lesion{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;}
 .fv-root .fv-dorsal{flex:none;min-width:24px;text-align:right;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;line-height:1;color:var(--txt2);font-variant-numeric:tabular-nums;}
 .fv-root .fv-sincond{width:24px;height:24px;flex:none;}
 /* colores del juego (flecha roja, naranja, verde, azul, gris y cruz amarilla) */

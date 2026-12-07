@@ -153,12 +153,14 @@ Dos lecturas nuevas (verificadas por el coordinador el 24-11-2026):
 
 | Qué | Dónde | Detalle |
 |---|---|---|
-| Flecha de condición | `rec-1678`, 32 bytes (copia en `rec+1302`) | Un byte por **índice de plantel**: 0 roja, 1 naranja, 2 verde, 3 azul, 4 gris. La lectura usa la principal. |
+| Flecha de condición | `rec-1678`, 32 bytes (copia en `rec+1302`) | Un byte por **índice de plantel**: 0 roja, 1 naranja, 2 verde, 3 azul, 4 gris, **10 = lesionado** (FV29). La lectura usa la principal. |
+| Semanas de baja | `rec-1454`, 32 bytes (copia idéntica en `rec+1526`) | Un byte por **índice de plantel**: semanas de baja; **0 = sano** (FV29). Solo tiene valor con la flecha 10. Al curarse, la flecha vuelve a 0..4 y las semanas a 0. |
 | Resistencia actual | `0x3BD3E00`, 836 bytes (`0x344`) por jugador | Entrada `k`: id u16 del jugador en `+0`, resistencia actual (byte) en `+146`. Hasta ~46 entradas; se asocia por id. Vale 0 antes del saque. |
 
-- `leer_equipo()` devuelve `estadoJugador` (32 valores 0..4 por índice de
-  plantel) y `resistencia` (32 elementos: `null` antes del saque o si el id no
-  está en la tabla, o `{actual, maxSaque}`).
+- `leer_equipo()` devuelve `estadoJugador` (32 valores por índice de plantel:
+  0..4 son las flechas y 10 es lesionado), `semanasLesion` (32 valores por
+  índice de plantel, 0 = sano; FV29) y `resistencia` (32 elementos: `null`
+  antes del saque o si el id no está en la tabla, o `{actual, maxSaque}`).
 - El **máximo de resistencia** no está en memoria: lo guarda el llamador. La
   función `leer_resistencia(mem, ids, maximos, partidoEmpezado)` recibe el
   diccionario `{id: máximo}` y lo sube la primera vez que ve un valor mayor
@@ -558,6 +560,7 @@ lecturas, no para escribir. `--help` lista todo.
   "ajustes": {"nivel": 2, "sistema": 0, "libero": 0, "linea": 1,
               "presion": 0, "offside": 2, "contra": 1},
   "estadoJugador": [2],
+  "semanasLesion": [0],
   "resistencia": [{"actual": 80, "maxSaque": 90}],
   "bandas": {"izq": "dl", "der": "dl"}
 }
@@ -570,8 +573,9 @@ lecturas, no para escribir. `--help` lista todo.
   pantalla `c2`** (`rec+979`), la misma que dibuja el minimapa del juego
   (FV7).
 - `estadoJugador` tiene 32 valores por **índice de plantel** (0 roja, 1 naranja,
-  2 verde, 3 azul, 4 gris) y `resistencia` 32 elementos (`null` antes del
-  saque o si el id no está en la tabla).
+  2 verde, 3 azul, 4 gris, 10 lesionado) y `semanasLesion` 32 valores por
+  índice de plantel (semanas de baja, 0 = sano; FV29). `resistencia` tiene 32
+  elementos (`null` antes del saque o si el id no está en la tabla).
 - `cabecera.botones` son los 4 códigos de estrategia; `lanzadores` y
   `capitan` son **índices de plantel**.
 - `bandas` (FV8) dice qué familia de medio por banda usa la formación:
@@ -730,6 +734,7 @@ python -m unittest tools/pes5/test_pes5_vivo.py -v
     `{id: máximo}` por partido y se reinicia cuando `partidoEmpezado` vuelve a
     0. Antes del saque, o si el id no está en la tabla, la entrada es `null`.
     `estadoJugador` se lee de `rec-1678`; la copia `rec+1302` no se usa.
+    `semanasLesion` se lee de `rec-1454` (FV29).
 18. **El puente no escribe saves** y escucha solo en `127.0.0.1`. CORS por
     lista exacta: un `Origin` no permitido recibe 403. Valida `Host`; las
     peticiones sin `Origin` requieren un `Host` valido. `POST /aplicar` da

@@ -191,6 +191,7 @@ class TestPuente(base.Base):
     def test_leer_local_contrato_completo(self):
         mem = self.mem
         mem.sembrar(vivo.REC["local"] + vivo.REL_ESTADO_JUGADOR, bytes([2] * 32))
+        mem.sembrar(vivo.REC["local"] + vivo.REL_SEMANAS_LESION, bytes([0, 0, 0, 2] + [0] * 28))
         self.sembrar_resistencia(mem, [(1000, 80), (1005, 0)])
         estado, _cabeceras, datos = self.pedir("/leer?lado=local")
         self.assertEqual(estado, 200)
@@ -213,6 +214,10 @@ class TestPuente(base.Base):
         self.assertEqual(slot["flechas"], [])
         self.assertEqual(len(equipo["estadoJugador"]), 32)
         self.assertEqual(equipo["estadoJugador"], [2] * 32)
+        # FV29: las semanas de baja viajan en el mismo /leer, por índice de plantel.
+        self.assertEqual(len(equipo["semanasLesion"]), 32)
+        self.assertEqual(equipo["semanasLesion"][3], 2)
+        self.assertEqual(equipo["semanasLesion"][0], 0)
         self.assertEqual(len(equipo["resistencia"]), 32)
         self.assertEqual(equipo["resistencia"][0], {"actual": 80, "maxSaque": None})
         self.assertIsNone(equipo["resistencia"][5])

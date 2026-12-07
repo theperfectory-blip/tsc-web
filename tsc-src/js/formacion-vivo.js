@@ -570,6 +570,7 @@ function estadoBotonDe(d, admin, presidente){
       return {
         ids: Array.isArray(eq.ids) ? eq.ids.slice() : [],
         condiciones: Array.isArray(eq.cond) ? eq.cond.slice() : null,
+        semanas: Array.isArray(eq.sem) ? eq.sem.slice() : null,
       };
     }) : [],
   };
@@ -800,6 +801,11 @@ function modeloDe(eq, lado){
     },
     aj: ajustes,
     cond: Array.isArray(eq.estadoJugador) ? eq.estadoJugador.map(function(v){ return num(v); }) : null,
+    /* FV29: semanas de baja por índice de plantel (0 = sano). Si el puente no las
+       trae (versión anterior), queda null y todo sigue igual, sin semanas. */
+    sem: Array.isArray(eq.semanasLesion)
+      ? eq.semanasLesion.map(function(v){ const n = num(v); return n != null && n > 0 ? n : 0; })
+      : null,
     res: Array.isArray(eq.resistencia) ? eq.resistencia.map(function(r){ return r ? { actual: num(r.actual), max: num(r.maxSaque) } : null; }) : null,
   };
 }
@@ -1284,19 +1290,40 @@ function instantaneaSlots(m){
 }
 
 /* ---------- cancha ---------- */
-function condIcono(c){
-  if (c == null) return '';
-  const i = Math.max(0, Math.min(5, c));
-  return '<span class="fv-cond c' + i + '" role="img" aria-label="Estado: ' + escA(TEXTO_COND[i]) + '" title="Estado: ' + escA(TEXTO_COND[i]) + '">'
+function condIcono(c, semanas){
+  const i = condicionDe(c);
+  if (i == null) return '';
+  const texto = textoCondicion(i, semanas);
+  return '<span class="fv-cond c' + i + '" role="img" aria-label="Estado: ' + escA(texto) + '" title="Estado: ' + escA(texto) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
-function etiquetaCondicion(c){
-  return Number.isInteger(c) && c >= 0 && c < TEXTO_COND.length ? TEXTO_COND[c] : '';
+/* FV29: el juego marca la lesión con la flecha 10. 0..4 son las flechas; cualquier
+   valor mayor que 4 cuenta como lesionado. COND_LESIONADO es el índice de
+   TEXTO_COND y SVG_COND que se dibuja. */
+const COND_LESIONADO = 5;
+function condicionDe(c){
+  const n = num(c);
+  if (n == null) return null;
+  return n > 4 ? COND_LESIONADO : Math.max(0, n);
 }
-function condMini(c, pos){
-  if (c == null) return '';
-  const i = Math.max(0, Math.min(5, c));
-  return '<span class="fv-dotcond c' + i + '" style="' + pos + '" title="Estado: ' + escA(TEXTO_COND[i]) + '">'
+/* FV29: «Lesionado · N semana(s)» con semanas > 0 (singular con 1). Sin semanas o
+   sin dato queda solo «Lesionado». Las semanas solo cuentan con la lesión. */
+function textoCondicion(i, semanas){
+  const base = TEXTO_COND[i];
+  if (i !== COND_LESIONADO) return base;
+  const n = num(semanas);
+  if (n == null || n <= 0) return base;
+  return base + ' · ' + n + (n === 1 ? ' semana' : ' semanas');
+}
+function etiquetaCondicion(c){
+  const i = condicionDe(c);
+  return i == null ? '' : TEXTO_COND[i];
+}
+function condMini(c, pos, semanas){
+  const i = condicionDe(c);
+  if (i == null) return '';
+  const texto = textoCondicion(i, semanas);
+  return '<span class="fv-dotcond c' + i + '" style="' + pos + '" title="Estado: ' + escA(texto) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
 /* FV24D: flechas de estado. El puente las da por índice de plantel
@@ -1311,9 +1338,9 @@ function condicionesDeEquipos(equipos){
     if (!condiciones) return;
     ids.forEach(function(id, i){
       const registro = num(id);
-      const condicion = num(condiciones[i]);
+      const condicion = condicionDe(condiciones[i]);
       if (registro == null || condicion == null) return;
-      mapa.set(registro, Math.max(0, Math.min(5, condicion)));
+      mapa.set(registro, condicion);
     });
   });
   return mapa;
@@ -1328,6 +1355,31 @@ function condicionesDefectoDe(modelo, mapa){
     return condicion;
   });
   return hay ? cond : null;
+}
+/* FV29: semanas de baja por registro, con el mismo mecanismo que
+   condicionesDeEquipos (estadoBoton() las informa como `semanas`). El resultado
+   se arma con condicionesDefectoDe, igual que las condiciones. */
+function semanasDeEquipos(equipos){
+  const mapa = new Map();
+  (equipos || []).forEach(function(eq){
+    const ids = eq && Array.isArray(eq.ids) ? eq.ids : [];
+    const semanas = eq && Array.isArray(eq.semanas) ? eq.semanas : null;
+    if (!semanas) return;
+    ids.forEach(function(id, i){
+      const registro = num(id);
+      const n = num(semanas[i]);
+      if (registro == null || n == null) return;
+      mapa.set(registro, Math.max(0, n));
+    });
+  });
+  return mapa;
+}
+/* Dos listas por índice iguales (null cuenta como igual a null). */
+function igualLista(a, b){
+  const x = Array.isArray(a) ? a : null;
+  const y = Array.isArray(b) ? b : null;
+  if (x == null || y == null) return x == null && y == null;
+  return x.length === y.length && x.every(function(v, i){ return v === y[i]; });
 }
 function tieneCondiciones(m){
   return !!(m && Array.isArray(m.cond) && m.cond.some(function(v){ return v != null; }));
@@ -1369,7 +1421,7 @@ function puntosCanchaHTML(m, o){
     const etiqueta = nombre + ', ' + s.pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
-    const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%') : '';
+    const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%', m.sem ? m.sem[idx] : null) : '';
     if (o.soloLectura){
       return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
     }
@@ -2147,6 +2199,7 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
     enCola ? 'queued' : '', salio ? 'salio' : '', soloLectura ? 'ro' : ''].filter(Boolean).join(' ');
   const delta = (!soloLectura && D.sel != null && seccion !== 'titular' && !salio) ? deltaHTML(m, D.sel, indice) : '';
   const cond = m.cond ? m.cond[indice] : null;
+  const semanas = m.sem ? m.sem[indice] : null;
   /* FV24B: sin sustituciones disponibles la banca queda deshabilitada con el
      motivo a la vista (la reserva también, si el partido empezó). */
   const sinCambios = enPartido() && seccion === 'suplente' && (function(){
@@ -2163,7 +2216,7 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
        la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
        hueco para que los nombres sigan alineados. */
-    + (cond != null ? condIcono(cond) : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
+    + (cond != null ? condIcono(cond, semanas) : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
     + '<span class="ep-form-subname">' + esc(nombre) + '</span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
     + staminaHTML(m, indice)
@@ -2208,6 +2261,14 @@ function listaHTML(m, soloLectura){
     + '</div>';
   return '<div class="ep-form-bench fv-bench' + (tieneCondiciones(m) ? '' : ' fv-sin-estado') + '" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
 }
+/* FV29: en la ficha, un jugador lesionado muestra su flecha con «Lesionado ·
+   N semana(s)». Sin lesión no aporta nada. */
+function lesionFichaHTML(m, indice){
+  const i = m && m.cond ? condicionDe(m.cond[indice]) : null;
+  if (i !== COND_LESIONADO) return '';
+  const semanas = m.sem ? m.sem[indice] : null;
+  return '<p class="fv-lesion">' + condIcono(i, semanas) + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>';
+}
 function fichaHTML(){
   const m = D.mio;
   if (!m) return '';
@@ -2245,8 +2306,8 @@ function fichaHTML(){
     const rol = (c >= 0 && c <= 10) ? 'sale' : 'entra';
     const ayuda = D.banca != null ? 'Toca un titular para que entre en su lugar.'
       : (D.sel != null ? 'Toca otro jugador para cambiarlo con este.' : '');
-    if (MC && p.stats) contenido = '<div class="fv-ficha">' + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
-    else contenido = '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">' + esc(p.name) + '</p></div>';
+    if (MC && p.stats) contenido = '<div class="fv-ficha">' + lesionFichaHTML(m, D.ver) + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
+    else contenido = '<div class="fv-ficha fv-ficha-simple">' + lesionFichaHTML(m, D.ver) + '<p class="fv-hint">' + esc(p.name) + '</p></div>';
   }
   if (!contenido) return '';
   // FV22: la ficha va superpuesta (popover fijo) para que elegir un jugador no
@@ -3616,13 +3677,12 @@ function aplicarCondicionesDefecto(){
   const m = D.mio;
   if (!esDefecto() || !m || D.avisoVivo) return false;
   const estado = estadoBotonAhora();
-  const cond = condicionesDefectoDe(m, condicionesDeEquipos(estado && estado.equipos));
-  const antes = Array.isArray(m.cond) ? m.cond : null;
-  const igual = (antes == null && cond == null)
-    || (antes != null && cond != null && antes.length === cond.length
-      && antes.every(function(v, i){ return v === cond[i]; }));
-  if (igual) return false;
+  const equipos = estado && estado.equipos;
+  const cond = condicionesDefectoDe(m, condicionesDeEquipos(equipos));
+  const sem = condicionesDefectoDe(m, semanasDeEquipos(equipos));
+  if (igualLista(m.cond, cond) && igualLista(m.sem, sem)) return false;
   m.cond = cond;
+  m.sem = sem;
   return true;
 }
 function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0); }

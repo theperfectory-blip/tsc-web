@@ -48,7 +48,8 @@ Reglas que respeta el módulo
   códigos de posición que dibuja la pantalla (``rec+945..955``), salvo la marca
   de LIB del líbero, que pone el juego y no se pisa (FV10).
 - La lectura incluye ``estadoJugador`` (flecha de condición por índice de
-  plantel, en ``rec-1678``) y ``resistencia`` (tabla global en ``0x3BD3E00``,
+  plantel, en ``rec-1678``; 10 = lesionado), ``semanasLesion`` (semanas de baja
+  por índice de plantel, en ``rec-1454``; 0 = sano) y ``resistencia`` (tabla global en ``0x3BD3E00``,
   asociada por id). El máximo de resistencia no está en memoria: lo guarda el
   llamador con ``maximos`` y lo reinicia cuando el partido termina.
 
@@ -127,6 +128,14 @@ REL_ESTADO_JUGADOR = -1678
 REL_ESTADO_COPIA = 1302
 LARGO_ESTADO = 32
 NOMBRES_ESTADO = {0: "roja", 1: "naranja", 2: "verde", 3: "azul", 4: "gris"}
+# FV29: en esa misma tabla, el valor 10 es «lesionado» (los 0..4 siguen siendo
+# las flechas). El puente lo devuelve tal cual; la web lo interpreta.
+ESTADO_LESIONADO = 10
+
+# FV29: semanas de baja por índice de plantel, 32 bytes relativos a rec
+# (rec-1454). 0 = sano. Al curarse, el jugador vuelve a su flecha 0..4 y las
+# semanas a 0. La copia de rec+1526 es idéntica; no se lee.
+REL_SEMANAS_LESION = -1454
 
 # Resistencia en partido: una tabla global con una entrada por jugador.
 # Cada entrada mide 836 bytes (0x344); en +0 va el id u16 del jugador y en +146
@@ -501,6 +510,16 @@ def leer_estado_jugador(mem, lado):
     return list(mem.leer(rec + REL_ESTADO_JUGADOR, LARGO_ESTADO))
 
 
+def leer_semanas_lesion(mem, lado):
+    """Semanas de baja de los 32 índices de plantel de un lado (0 = sano).
+
+    Viven en ``rec-1454``. Solo tienen sentido cuando la flecha del jugador es
+    ``ESTADO_LESIONADO``; con cualquier otra flecha el valor es 0.
+    """
+    rec = rec_de(lado)
+    return list(mem.leer(rec + REL_SEMANAS_LESION, LARGO_ESTADO))
+
+
 def _tabla_resistencia(mem):
     """``{id: resistencia actual}`` de la tabla global del partido.
 
@@ -556,7 +575,8 @@ def leer_equipo(mem, lado, maximos=None):
     reservas), la cabecera (capitán y lanzadores con índice, id y casilla),
     todos los campos del bloque principal del mapa, la cola de cambios, los
     cambios restantes, la flecha de condición por índice de plantel
-    (``estadoJugador``) y la resistencia (``resistencia``, ver
+    (``estadoJugador``), las semanas de baja (``semanasLesion``) y la
+    resistencia (``resistencia``, ver
     ``leer_resistencia``). Con ``maximos`` se actualiza ese diccionario.
     """
     rec = rec_de(lado)
@@ -655,6 +675,7 @@ def leer_equipo(mem, lado, maximos=None):
         "cambiosRestantes": cambios_restantes,
         "cambiosRestantesByte": restantes_byte,
         "estadoJugador": list(mem.leer(rec + REL_ESTADO_JUGADOR, LARGO_ESTADO)),
+        "semanasLesion": list(mem.leer(rec + REL_SEMANAS_LESION, LARGO_ESTADO)),
         "resistencia": leer_resistencia(mem, ids, maximos,
                                         bool(estado(mem)["partidoEmpezado"])),
         # FV8: familia de medio por banda que usa la formación ("dl", "ci" o None).

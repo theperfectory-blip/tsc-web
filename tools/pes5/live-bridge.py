@@ -128,6 +128,8 @@ def equipo_contrato(equipo):
             "contra": campos["contraataque"],
         },
         "estadoJugador": equipo["estadoJugador"],
+        # FV29: semanas de baja por índice de plantel (0 = sano).
+        "semanasLesion": equipo["semanasLesion"],
         "resistencia": equipo["resistencia"],
         # FV8: familia de medio por banda que usa la formación ("dl", "ci" o
         # None si esa banda no tiene medio declarado). Se lee de los códigos de

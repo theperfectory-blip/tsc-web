@@ -514,6 +514,21 @@ Valores: **0 roja, 1 naranja, 2 verde, 3 azul, 4 gris**. Es la flecha que se
 ve junto al nombre del jugador; no se escribe con ninguna operación del agente
 (solo se lee).
 
+**10 = lesionado** (FV29, medido por el coordinador el 2026-12-06 en 4 casos
+de ligas). Los 0..4 siguen siendo las flechas. Las semanas de baja van en su
+propia tabla (abajo).
+
+### Semanas de baja (FV29)
+
+| Qué | Dirección | Detalle |
+|---|---|---|
+| Semanas de baja | `rec-1454`, 32 bytes | Un byte por **índice de plantel** (0..31). **0 = sano**. |
+| Copia | `rec+1526`, 32 bytes | Copia idéntica a `rec-1454`; no se usa para leer. |
+
+Ejemplo medido: Rummenigge con flecha 10 y **2** semanas de baja. Al curarse,
+el jugador vuelve a su flecha 0..4 y las semanas a 0. El lector las expone en
+`leer_equipo()["semanasLesion"]` y `leer_semanas_lesion(mem, lado)`.
+
 ### Resistencia en partido
 
 | Qué | Dirección | Detalle |
@@ -528,8 +543,8 @@ en memoria: el puente lo guarda la primera vez que ve un valor mayor de ese id
 en el partido y lo reinicia cuando `partidoEmpezado` vuelve a 0. Un jugador sin
 entrada en la tabla, o con resistencia 0, sale `null`.
 
-El núcleo lo expone en `leer_equipo()["estadoJugador"]` y
-`leer_equipo()["resistencia"]`; el detalle del contrato HTTP está en
+El núcleo lo expone en `leer_equipo()["estadoJugador"]`,
+`leer_equipo()["semanasLesion"]` (FV29) y `leer_equipo()["resistencia"]`; el detalle del contrato HTTP está en
 [CONTROL_VIVO.md](CONTROL_VIVO.md#puente-local).
 
 ## Lo que reescribe cada menú

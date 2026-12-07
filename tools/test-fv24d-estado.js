@@ -35,7 +35,7 @@ const ctxCond = { num, escA, TEXTO_COND, SVG_COND, Map };
 vm.createContext(ctxCond);
 vm.runInContext(extraer('function condIcono(', 'function tieneCondiciones(')
   + '\nthis.icono=condIcono; this.mini=condMini; this.mapa=condicionesDeEquipos;'
-  + ' this.defecto=condicionesDefectoDe;', ctxCond);
+  + ' this.defecto=condicionesDefectoDe; this.semanas=semanasDeEquipos; this.igual=igualLista;', ctxCond);
 
 assert.match(ctxCond.icono(0), /fv-cond c0/, 'FV24D · la flecha de lista usa la clase del estado');
 assert.match(ctxCond.icono(4), /fv-cond c4/, 'FV24D · el gris también se dibuja');
@@ -133,6 +133,8 @@ const ctxAplicar = {
   estadoBotonAhora: function(){ return { conectado: true, equipos: equiposVivo }; },
   condicionesDeEquipos: ctxCond.mapa,
   condicionesDefectoDe: ctxCond.defecto,
+  semanasDeEquipos: ctxCond.semanas,
+  igualLista: ctxCond.igual,
 };
 vm.createContext(ctxAplicar);
 vm.runInContext(extraer('function aplicarCondicionesDefecto(', 'function claveEstado(')
