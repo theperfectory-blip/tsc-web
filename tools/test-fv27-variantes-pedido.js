@@ -35,7 +35,7 @@ const CODIGO = [
   bloque('function movimientoReducido(', 'function pintar('),
   bloque('function previewCapaHTML(', 'function refrescarCancha('),
   bloque('const MS_TOQUE_LARGO', 'function enganchar('),
-  bloque('function fvEsqVariante(', 'function fvAuto('),
+  bloque('function fvEsqVariante(', 'function fvCiclo('),
   bloque('function fvPreset(', 'function fvLado('),
   bloque('function pedidoHTML(', 'function rivalCardHTML('),
 ].join('\n') + '\nthis.TOQUE_LARGO = TOQUE_LARGO;';

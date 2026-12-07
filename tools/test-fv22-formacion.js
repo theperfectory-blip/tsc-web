@@ -411,7 +411,7 @@ function equipoDeLeer(archivo, lado){
   // la derecha; en el teléfono la línea de cola queda fija arriba del panel.
   assert.match(vivo, /fv-pitchcol">' \+ canchaCardHTML\(editable\) \+ \(\(editable \|\| bloqueado\) \? pedidoHTML\(\) : ''\)/,
     'FV24 · el pedido va justo debajo de la cancha');
-  assert.match(vivo, /const columnaPanel = intercambiando[\s\S]{0,400}fv-menu-card/,
+  assert.match(vivo, /const columnaPanel = [\s\S]{0,160}intercambiando[\s\S]{0,400}fv-menu-card/,
     'FV24 · el panel de menús va a la derecha');
   assert.match(vivo, /fv-panelcol/, 'FV24 · la columna del panel existe');
   assert.match(vivo, /fv-queuebar/, 'FV24 · la cola tiene su línea fija para el teléfono');

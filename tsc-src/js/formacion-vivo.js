@@ -1533,6 +1533,7 @@ function capaInteriorHTML(m, v){
 function previewCapaHTML(m, v){
   const u = util();
   const p = D.prev;
+  if (u && m && !p && m === D.mio && D.auto && D.auto.fase === 'vista') return autoCapaHTML(m, v);
   if (!u || !p || !m) return '';
   let h = '';
   const punto = function(s){ return { x: u.pctX(s.x, s.y, v), y: u.pctY(s.x, s.y, v) }; };
@@ -2666,7 +2667,7 @@ function panelHTML(){
     // quedan arriba y el panel ocupa el resto del alto y es lo único que se
     // desplaza por dentro.
     const soloRival = !editable && !esDefecto() && !!D.rival;
-    const columnaPanel = intercambiando
+    const columnaPanel = (D.auto && editable && !intercambiando) ? autoPanelHTML() : intercambiando
       ? (D.cmp ? fichaHTML() : '<section class="fv-card fv-menu-card fv-menu-libre"><p class="fv-hint">Elige en la cancha con quién intercambiar. Esc o «Cancelar» para salir sin cambios.</p></section>')
       : ((editable || soloRival)
         ? '<section class="fv-card fv-menu-card">'
@@ -2690,7 +2691,7 @@ function panelHTML(){
     // tarjeta del pedido (PC) o en la línea de la cola (teléfono). El pie queda
     // solo con «Cancelar»; para cerrar está también la X de la cabecera.
     pie = editable ? '<div class="fv-foot">'
-      + (esDefecto() ? '' : '<button type="button" class="ep-btn fv-soon-btn" data-onclick="fvAuto()" aria-disabled="true" title="El puente todavía no tiene esta operación">Alineación auto. <small>Próximamente</small></button>')
+      + '<button type="button" class="ep-btn fv-auto-btn" data-onclick="fvAutoAbrir()" aria-haspopup="dialog" title="Armar la alineación con reglas que se explican">Alineación auto.</button>'
       + '<span class="fv-foot-sp"></span>'
       + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || intercambiando) ? '' : ' disabled') + '>Cancelar</button>'
       + '</div>' : '';
@@ -3986,6 +3987,9 @@ function limpiarPreview(){ if (!D.prev) return; D.prev = null; refrescarCancha()
 function enganchar(){
   if (_oyentes) return;
   _oyentes = true;
+  document.addEventListener('pointerup', function(e){
+    if (e.pointerType === 'touch' && D.auto && D.auto.resalta != null) fvAutoResaltar(null);
+  });
   document.addEventListener('keydown', function(e){
     if (!D.abierto) return;
     if (e.key === 'Escape'){
@@ -4152,7 +4156,7 @@ function fvPedidoCerrar(){
   _pedidoFocus = null;
 }
 function fvPedidoFondo(e){ if (e && e.target === e.currentTarget) fvPedidoCerrar(); }
-function fvCerrar(){ cerrar(); }
+function fvCerrar(){ D.auto = null; cerrar(); }
 function fvReintentar(){
   D.error = null; D.firma = null; D.fallos = 0;
   consultar(true).then(programar, programar);
@@ -4343,9 +4347,217 @@ function fvEsqVariante(el){
   aplicarVariante();
   pintar({ antes: antesPuntos });
 }
-function fvAuto(){
-  msg('Alineación auto.: próximamente. El puente todavía no tiene esa operación.', true);
+/* ---------- Alineación auto. (FV30) ----------
+   El cálculo vive en js/alineacion-auto.js (puro). Acá se arma el modelo con
+   los datos de la formación, se muestra la vista previa con el motivo de cada
+   cambio y se aplica: cada cambio entra al pedido como uno normal
+   (intercambiar / aplicarCambio), así se puede deshacer uno por uno. */
+function autoJugadores(m){
+  const out = {};
+  for (let i = 0; i < 32; i++){
+    const j = jugadorDe(m, i);
+    if (j && j.stats) out[i] = { name: j.name, dorsal: j.dorsal, primaryPos: j.primaryPos, positions: j.positions || {}, stats: j.stats, sec: j.sec || {}, foot: j.foot, side: j.side };
+  }
+  return out;
+}
+function autoRestantes(m){ return m.cambiosRestantes != null ? m.cambiosRestantes : totalCambiosDe(m); }
+function fvAutoAbrir(){
+  if (!puedeEditar() || !D.mio) return;
+  D.auto = { fase: 'menu', modo: null, cambios: [], marcados: [], como: false };
+  D.msg = null;
   pintar();
+}
+function fvAutoCerrar(){
+  D.auto = null;
+  pintar();
+}
+function fvAutoComo(){
+  if (!D.auto) return;
+  D.auto.como = !D.auto.como;
+  pintar();
+}
+function fvAutoCalcular(modo){
+  const m = D.mio;
+  if (!puedeEditar() || !m || !window.ALINEACION_AUTO || !D.auto) return;
+  const jugadores = autoJugadores(m);
+  let faltan = 0;
+  for (let c = 0; c < 11; c++) if (!jugadores[m.orden[c]]) faltan++;
+  if (faltan){
+    msg('Faltan datos de algún titular en el plantel: no puedo armar la alineación.', true);
+    pintar();
+    return;
+  }
+  const partido = enPartido();
+  const res = window.ALINEACION_AUTO.mejorOnce({
+    orden: m.orden.slice(),
+    siglas: m.slots.slice(0, 11).map(function(s){ return s.pos; }),
+    cond: m.cond || [],
+    enPartido: partido,
+    cambiosRestantes: partido ? autoRestantes(m) : null,
+    salidos: (m.cola || []).map(function(q){ return q.sale; }),
+  }, jugadores, { modo: modo, nombre: function(i){ return nombreDe(m, i); } });
+  D.auto = {
+    fase: res.cambios.length ? 'vista' : 'vacio',
+    modo: modo, cambios: res.cambios,
+    marcados: res.cambios.map(function(){ return true; }),
+    como: D.auto.como, resalta: null,
+  };
+  D.msg = null;
+  pintar();
+}
+function fvAutoMarcar(el){
+  if (!D.auto || !el || !el.dataset) return;
+  const i = Number(el.dataset.i);
+  if (!(i >= 0) || i >= D.auto.marcados.length) return;
+  D.auto.marcados[i] = !!el.checked;
+  const n = D.auto.marcados.filter(Boolean).length;
+  const boton = D.host ? D.host.querySelector('.fv-auto-aplicar') : null;
+  if (boton){
+    boton.disabled = n === 0;
+    boton.textContent = 'Aplicar (' + n + ')';
+  }
+  refrescarCancha();
+}
+/* FV30B: al pasar el cursor (o mantener pulsado en el celular) sobre un ítem,
+   se resaltan solo sus casillas en la cancha. */
+function fvAutoResaltar(el){
+  if (!D.auto || D.auto.fase !== 'vista') return;
+  const i = el && el.dataset ? Number(el.dataset.i) : NaN;
+  const nuevo = (i >= 0 && i < D.auto.cambios.length) ? i : null;
+  if (D.auto.resalta === nuevo) return;
+  D.auto.resalta = nuevo;
+  refrescarCancha();
+}
+/* Salir de un ítem solo cuenta si el cursor deja también al ítem entero. */
+function fvAutoSalir(el, ev){
+  const hasta = ev && ev.relatedTarget;
+  if (el && hasta && el.contains && el.contains(hasta)) return;
+  fvAutoResaltar(null);
+}
+/* FV30B: la cancha muestra el once propuesto solo con los cambios marcados
+   (ficha con el dorsal, como las variantes). Los que no están marcados no se
+   dibujan; el resaltado atenúa lo que no es del ítem en foco. */
+function autoCapaHTML(m, v){
+  const u = util();
+  const a = D.auto;
+  if (!u || !m || !a || a.fase !== 'vista') return '';
+  const partido = enPartido();
+  let sim = m.orden.slice();
+  a.cambios.forEach(function(c, i){
+    if (!a.marcados[i]) return;
+    if (!autoEncaja(sim, c, partido)) return;
+    sim = window.ALINEACION_AUTO.aplicarOps(sim, c.ops);
+  });
+  const enFoco = (a.resalta != null && a.cambios[a.resalta]) ? a.cambios[a.resalta].casillas : null;
+  let h = '';
+  for (let c = 0; c <= 10; c++){
+    if (sim[c] === m.orden[c]) continue;
+    const s = m.slots[c];
+    if (!s) continue;
+    const j = jugadorDe(m, sim[c]);
+    const dorsal = j && j.dorsal != null ? j.dorsal : '';
+    const clase = 'fv-prev-prof fv-prev-ficha' + (enFoco ? (enFoco.indexOf(c) >= 0 ? ' is-hl' : ' is-dim') : '');
+    h += '<span class="' + clase + '" style="left:' + u.pctX(s.x, s.y, v) + '%;top:' + u.pctY(s.x, s.y, v) + '%">'
+      + '<span class="fv-prev-num">' + esc(dorsal) + '</span></span>';
+  }
+  return h ? '<div class="fv-prevcapa">' + h + '</div>' : '';
+}
+/* Texto de una línea del motivo: lo escapado, con **nombre** en negrita. */
+function autoLineaHTML(texto){
+  return esc(texto).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+/* Un cambio se aplica solo si la formación sigue como cuando se calculó: las
+   casillas tienen los mismos jugadores. Devuelve la formación después del
+   cambio, o null si ya no encaja (entonces no se toca nada). */
+function autoEncaja(sim, c, partido){
+  const s = sim.slice();
+  for (let k = 0; k < c.ops.length; k++){
+    const o = c.ops[k];
+    if (o.tipo === 'intercambio'){
+      if (s[o.casillaA] !== o.esperado.a || s[o.casillaB] !== o.esperado.b) return null;
+      const t = s[o.casillaA]; s[o.casillaA] = s[o.casillaB]; s[o.casillaB] = t;
+    } else {
+      if (s[o.casilla] !== o.esperado.a) return null;
+      if (!partido){
+        const pos = s.indexOf(o.entra);
+        if (pos <= 10) return null;
+        s[o.casilla] = o.entra; s[pos] = o.esperado.a;
+      }
+    }
+  }
+  return s;
+}
+function fvAutoAplicar(){
+  const a = D.auto, m = D.mio;
+  if (!a || a.fase !== 'vista' || !m || !puedeEditar()) return;
+  const antes = capturarPuntos();
+  const partido = enPartido();
+  let sim = m.orden.slice();
+  let aplicados = 0, omitidos = 0;
+  a.cambios.forEach(function(c, i){
+    if (!a.marcados[i]) return;
+    const nuevo = autoEncaja(sim, c, partido);
+    if (!nuevo){ omitidos++; return; }
+    const n0 = D.order.length;
+    c.ops.forEach(function(o){
+      if (o.tipo === 'intercambio') intercambiar(o.casillaA, o.casillaB);
+      else aplicarCambio(o.casilla, o.entra);
+    });
+    if (D.order.length > n0){ aplicados++; sim = nuevo; }
+    else omitidos++;
+  });
+  D.auto = null;
+  pintar({ antes: antes });
+  if (!aplicados && !omitidos) msg('No marcaste ningún cambio.', true);
+  else {
+    let txt = aplicados ? ('Se agregaron ' + aplicados + (aplicados === 1 ? ' cambio' : ' cambios') + ' al pedido. Se deshacen uno por uno.') : 'No se agregó ningún cambio.';
+    if (omitidos) txt += ' ' + omitidos + (omitidos === 1 ? ' no se aplicó' : ' no se aplicaron') + ' porque la formación cambió.';
+    msg(txt, !aplicados || omitidos > 0);
+  }
+  pintar();
+}
+/* Tarjeta de la columna derecha: el menú, la vista previa o «ya es la mejor». */
+function autoPanelHTML(){
+  const a = D.auto, m = D.mio;
+  const cabecera = '<div class="fv-auto-head"><h3>Alineación auto.</h3>'
+    + '<button type="button" class="fv-cerrar" data-onclick="fvAutoCerrar()" aria-label="Cerrar">' + ICONO.cerrar + '</button></div>';
+  let cuerpo = '';
+  if (a.fase === 'menu'){
+    cuerpo = '<p class="fv-hint">Arma la alineación con reglas que se pueden leer. Cada cambio trae su motivo y puedes desmarcar los que no quieras antes de aplicar.</p>'
+      + '<div class="fv-auto-opciones">'
+      + '<button type="button" class="ep-btn" data-onclick="fvAutoCalcular(\'acomodar\')">Acomodar titulares</button>'
+      + '<p class="fv-auto-desc">Reparte a los mismos 11 titulares entre las 11 casillas.</p>'
+      + '<button type="button" class="ep-btn" data-onclick="fvAutoCalcular(\'mejor\')">Mejor once</button>'
+      + '<p class="fv-auto-desc">Elige el once entre titulares y suplentes.' + (enPartido() ? ' Con el partido empezado solo entra alguien del banco, hasta los cambios que quedan.' : '') + '</p>'
+      + '</div>';
+  } else if (a.fase === 'vacio'){
+    cuerpo = '<p class="fv-hint">Tu alineación ya es la mejor según estas reglas.</p>'
+      + '<button type="button" class="ep-btn" data-onclick="fvAutoAbrir()">Volver</button>';
+  } else {
+    const n = a.marcados.filter(Boolean).length;
+    cuerpo = '<p class="fv-hint">' + (a.modo === 'acomodar' ? 'Acomodar titulares' : 'Mejor once') + ': ' + a.cambios.length + (a.cambios.length === 1 ? ' cambio propuesto.' : ' cambios propuestos.') + '</p>'
+      + '<ul class="fv-auto-lista">'
+      + a.cambios.map(function(c, i){
+          const op = c.ops[0];
+          const idx = op.tipo === 'cambio' ? op.entra : op.esperado.b;
+          const j = m ? jugadorDe(m, idx) : null;
+          const dorsal = j && j.dorsal != null ? j.dorsal : '';
+          return '<li class="fv-auto-item' + (a.resalta === i ? ' is-hl' : '') + '" data-i="' + i + '"'
+            + ' data-onmouseover="fvAutoResaltar(this)" data-onmouseout="fvAutoSalir(this, event)" data-onpointerdown="fvAutoResaltar(this)">'
+            + '<label><input type="checkbox" data-onchange="fvAutoMarcar(this)" data-i="' + i + '"' + (a.marcados[i] ? ' checked' : '') + '>'
+            + '<span class="fv-auto-dorsal">' + esc(dorsal) + '</span>'
+            + '<span class="fv-auto-motivo"><strong class="fv-auto-cab">' + esc(c.cabecera) + '</strong>'
+            + '<ul class="fv-auto-lineas">' + c.lineas.map(function(l){ return '<li>' + autoLineaHTML(l) + '</li>'; }).join('') + '</ul></span></label></li>';
+        }).join('')
+      + '</ul>'
+      + '<div class="fv-auto-acciones">'
+      + '<button type="button" class="ep-btn fv-auto-aplicar" data-onclick="fvAutoAplicar()"' + (n ? '' : ' disabled') + '>Aplicar (' + n + ')</button>'
+      + '<button type="button" class="ep-btn" data-onclick="fvAutoCerrar()">Cancelar</button>'
+      + '</div>';
+  }
+  const como = '<button type="button" class="ep-btn fv-auto-como" data-onclick="fvAutoComo()" aria-expanded="' + (!!a.como) + '">¿Cómo decide?</button>'
+    + (a.como ? '<ol class="fv-auto-reglas">' + window.ALINEACION_AUTO.REGLAS.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('') + '</ol>' : '');
+  return '<section class="fv-card fv-menu-card fv-auto-card" aria-label="Alineación auto.">' + cabecera + cuerpo + como + '</section>';
 }
 /* Un solo handler para los botones ‹ › de los ajustes: el grupo (equipo,
    config. individual o modo) y la clave viajan en data-*. */
@@ -4656,7 +4868,14 @@ window.fvRestablecer = fvRestablecer;
 window.fvEsqEsquema = fvEsqEsquema;
 window.fvEsqVariante = fvEsqVariante;
 window.fvEsqVolver = fvEsqVolver;
-window.fvAuto = fvAuto;
+window.fvAutoAbrir = fvAutoAbrir;
+window.fvAutoCerrar = fvAutoCerrar;
+window.fvAutoComo = fvAutoComo;
+window.fvAutoCalcular = fvAutoCalcular;
+window.fvAutoMarcar = fvAutoMarcar;
+window.fvAutoAplicar = fvAutoAplicar;
+window.fvAutoResaltar = fvAutoResaltar;
+window.fvAutoSalir = fvAutoSalir;
 window.fvCiclo = fvCiclo;
 window.fvLibero = fvLibero;
 window.fvEstrategia = fvEstrategia;

@@ -674,6 +674,11 @@
   .fv-root .fv-queuebar{padding:2px 0 0;}
   .fv-root .fv-menu-card{padding:6px;gap:6px;}
   .fv-root .fv-menu-card .fv-panel-scroll{margin-top:0;}
+  /* FV30C: en el teléfono el panel tiene poco alto. La tarjeta de la alineación
+     auto. se desplaza entera y su lista conserva el alto natural (tope 50 vh)
+     en vez de encogerse a unos pocos píxeles. */
+  .fv-root .fv-auto-card{overflow-y:auto;overscroll-behavior:contain;}
+  .fv-root .fv-auto-card .fv-auto-lista{flex:none;}
   .fv-root .fv-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
 }
 @media (max-width: 359.98px){
@@ -697,3 +702,26 @@
   .fv-root .fv-dot.ok{animation:none;}
   .fv-root .fv-vacio-ic.gira svg,.fv-root .fv-reconectando svg{animation:none;}
 }
+
+/* FV30: Alineación auto. (tarjeta del panel, vista previa con motivos y dorsal). */
+.fv-root .fv-auto-card{display:flex;flex-direction:column;gap:10px;}
+.fv-root .fv-auto-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.fv-root .fv-auto-head h3{margin:0;font-size:15px;font-weight:700;}
+.fv-root .fv-auto-opciones{display:grid;gap:6px;justify-items:start;}
+.fv-root .fv-auto-opciones .ep-btn{width:100%;}
+.fv-root .fv-auto-desc{margin:0 0 8px;font-size:12px;color:var(--txt3);}
+.fv-root .fv-auto-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:50vh;overflow:auto;}
+.fv-root .fv-auto-item label{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:start;font-size:13px;line-height:1.4;cursor:pointer;}
+.fv-root .fv-auto-item input{margin-top:4px;}
+.fv-root .fv-auto-dorsal{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;box-sizing:border-box;border-radius:50%;border:1px dashed currentColor;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;}
+.fv-root .fv-auto-motivo{color:var(--txt);}
+.fv-root .fv-auto-acciones{display:flex;gap:8px;flex-wrap:wrap;}
+.fv-root .fv-auto-como{align-self:flex-start;}
+.fv-root .fv-auto-reglas{margin:0;padding-left:18px;font-size:12.5px;line-height:1.45;color:var(--txt2);display:grid;gap:6px;}
+/* FV30B: cabecera corta, una línea por movimiento y resaltado en la cancha. */
+.fv-root .fv-auto-motivo{display:grid;gap:4px;min-width:0;}
+.fv-root .fv-auto-cab{font-weight:700;font-size:13.5px;}
+.fv-root .fv-auto-lineas{margin:0;padding-left:16px;display:grid;gap:3px;font-size:12.5px;line-height:1.4;color:var(--txt2);}
+.fv-root .fv-auto-item.is-hl{background:rgba(255,212,90,.12);border-radius:8px;}
+.fv-root .fv-prev-prof.fv-prev-ficha.is-hl{box-shadow:0 0 0 3px rgba(255,212,90,.45);}
+.fv-root .fv-prev-prof.fv-prev-ficha.is-dim{opacity:.35;}

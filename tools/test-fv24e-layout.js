@@ -175,7 +175,7 @@ assert.match(css, /\.fv-root \.fv-estado-det\{[^}]*white-space:nowrap/, 'FV24E �
 assert.match(css, /\.fv-root \.fv-estado-linea \.fv-chip\{[^}]*margin-left:auto/, 'FV24E · el chip cierra la línea');
 
 /* ---------- 7. «Alineación auto.» chico en el pie ---------- */
-assert.match(js, /Alineación auto\. <small>Próximamente<\/small>/, 'FV24E · el aviso sigue en el pie');
+assert.match(js, /fv-auto-btn[^>]*data-onclick="fvAutoAbrir\(\)"[^>]*>Alineación auto\.<\/button>/, 'FV30 · el botón del pie abre la Alineación auto.');
 assert.match(css, /\.fv-root \.fv-foot \.fv-soon-btn\{min-height:32px[^}]*font-size:11\.5px/, 'FV24E · el aviso del pie es chico');
 assert.match(css, /\.fv-root \.fv-rival\{display:flex;flex-direction:column;gap:8px;min-width:0;\}/,
   'FV24E · el contenido del rival se apila dentro del panel');
