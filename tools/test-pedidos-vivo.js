@@ -123,8 +123,8 @@ assert.equal(doc.ops.length, 2);
 assert.deepEqual(JSON.parse(JSON.stringify(doc.salieron)), [20, 21]);
 assert.equal(doc.resumen.length, 2);
 assert.equal(doc.base, firma);
-assert.ok(doc.venceEn >= ahora + PV.VENCE_MS - 1000 && doc.venceEn <= Date.now() + PV.VENCE_MS + 1000, 'vence a los 3 minutos');
-assert.equal(PV.VENCE_MS, 180000, 'VENCE_MS es la constante única de 3 minutos');
+assert.ok(doc.venceEn >= ahora + PV.VENCE_MS - 1000 && doc.venceEn <= Date.now() + PV.VENCE_MS + 1000, 'vence a los 10 minutos');
+assert.equal(PV.VENCE_MS, 600000, 'VENCE_MS es la constante única de 10 minutos (FV34)');
 /* FV23B: la hora que manda es creadoEn (serverTimestamp) + VENCE_MS; el
    venceEn que escribe el cliente no decide nada. */
 const creado = Date.now() - 30000;
@@ -134,7 +134,7 @@ assert.equal(PV.restanteMs({ creadoEn: creado }, creado + PV.VENCE_MS + 500), 0,
 assert.equal(PV.restanteMs({ creadoEn: null }), null, 'sin hora del servidor no hay restante');
 assert.equal(PV.venceDe({ creadoEn: null }), null, 'sin creadoEn no hay vencimiento calculable');
 assert.equal(PV.haVencido({ creadoEn: creado }, creado + 1000), false, 'recién creado no venció');
-assert.equal(PV.haVencido({ creadoEn: creado }, creado + PV.VENCE_MS + 1), true, 'a los 3 minutos venció');
+assert.equal(PV.haVencido({ creadoEn: creado }, creado + PV.VENCE_MS + 1), true, 'a los 10 minutos venció');
 assert.equal(PV.haVencido({ creadoEn: null }, Date.now()), false, 'sin hora del servidor no se afirma que venció');
 assert.equal(PV.estadoTexto('pendiente'), 'Esperando a Luis');
 assert.equal(PV.estadoTexto('enviado'), 'Enviado al juego');

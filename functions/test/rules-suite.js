@@ -380,7 +380,7 @@ const PED = (over = {}) => ({
   uid: 'pres5', teamId: '5', lado: 'local',
   ops: [{ op: 'mover', casilla: 1 }], salieron: [20],
   resumen: ['Casilla 2: entra 20 por 21'], base: 'v1:0123abcd',
-  venceEn: Date.now() + 180000, estado: 'pendiente', ...over,
+  venceEn: Date.now() + 600000, estado: 'pendiente', ...over,
 });
 const PED_SEED = async () => {
   const put = (path, data) => fetch(`${ROOT}/${path}`, { method: 'PATCH', headers: headers('owner'), body: JSON.stringify({ fields: toFields(data) }) });

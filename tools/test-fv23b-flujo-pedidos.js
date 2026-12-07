@@ -108,7 +108,7 @@ D.order = [
   assert.equal(entorno.esperandoPedido(), true, 'la UI sabe que espera a Luis');
   assert.equal(entorno.bloqueadoPorPedido(), true, 'la cola queda bloqueada');
   assert.equal(entorno.estadoPedido().texto, 'Esperando a Luis');
-  assert.match(entorno.restanteTexto(D.pedido), /^\d:\d\d$/, 'muestra el tiempo restante');
+  assert.match(entorno.restanteTexto(D.pedido), /^\d{1,2}:\d\d$/, 'muestra el tiempo restante (FV34: hasta 10:00)');
   const linea = entorno.pedidoEstadoHTML();
   assert.match(linea, /Esperando a Luis/, 'la línea de la cola muestra el estado');
   assert.match(linea, /data-onclick="fvCancelarPedido\(\)"/, 'mientras espera se puede cancelar');

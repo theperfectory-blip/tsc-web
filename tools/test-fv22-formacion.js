@@ -356,6 +356,7 @@ function equipoDeLeer(archivo, lado){
     'FV22 · se encuentran presetTexto y fvPreset');
   const ctxPreset = {
     D: D, PRESETS: opciones,
+    NIVEL: ['Manual', 'Auto def.', 'Normal', 'Auto atq.'], ABC: ['A', 'B', 'C'],   // FV34: presetTexto usa NIVEL y ABC
     presetParaFormacion: rapida.preset, planPresetRapida: rapida.plan,
     pintar: function(){}, consultar: function(){}, msg: function(t, w){ D.msg = { t: t, w: !!w }; },
     capturarPuntos: function(){ return new Map(); },   // FV27: posiciones de antes del cambio (FLIP)

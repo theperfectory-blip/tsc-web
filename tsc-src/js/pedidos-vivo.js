@@ -17,7 +17,7 @@
    (ids, orden y casillas del lado). Si al aprobar el juego ya cambió, el
    pedido NO se aplica: queda en `error` y el presidente debe rearmarlo.
 
-   FV23B: el vencimiento (3 min) se calcula con la hora del SERVIDOR
+   FV23B: el vencimiento (10 min, FV34) se calcula con la hora del SERVIDOR
    (`creadoEn` + VENCE_MS). El `venceEn` que escribe el cliente se guarda,
    pero no decide nada: aprobar y `haVencido` lo ignoran, y las reglas exigen
    `creadoEn == request.time` al crear.
@@ -28,7 +28,7 @@
 var PEDIDOS_VIVO = (typeof PEDIDOS_VIVO !== 'undefined' && PEDIDOS_VIVO) || (function(){
 'use strict';
 
-const VENCE_MS = 3 * 60 * 1000;   // constante única: 3 minutos
+const VENCE_MS = 10 * 60 * 1000;  // constante única: 10 minutos (FV34; antes 3)
 const COL = 'pedidos_vivo';
 
 const LADOS = ['local', 'visitante'];

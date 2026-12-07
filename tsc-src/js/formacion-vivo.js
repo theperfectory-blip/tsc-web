@@ -1494,6 +1494,21 @@ function moverOverlay(casilla, x, y){
 /* Capas que dibuja el juego sobre la cancha según el submenú. Devuelve el
    contenido (sin el contenedor .fv-capa) para poder refrescar solo la cancha
    durante la vista previa sin repintar el panel ni perder el foco. */
+/* FV34: con una vista previa sobre una casilla, la capa real de esa casilla
+   (sigla de marcaje, flechas de ataque, actitud defensiva, línea de marca) no
+   se dibuja: la vista previa ocupa su lugar y no parpadean dos marcas. */
+function capaOcultaPorPrevia(i, capa){
+  const p = D.prev;
+  if (!p) return false;
+  if (p.tipo === 'mark') return capa === 'marcaje' && p.casilla === i;
+  if (p.tipo === 'flecha') return capa === 'ataque' && p.casilla === i;
+  if (p.tipo === 'rival') return capa === 'marcaje' && p.casilla === i;
+  if (p.tipo === 'rapida' && p.plan){
+    if (capa === 'defensa') return p.plan.actitud[i] != null;
+    if (capa === 'ataque') return Array.isArray(p.plan.flechas[i]);
+  }
+  return false;
+}
 function capaInteriorHTML(m, v){
   const u = util();
   const c = D.capa;
@@ -1502,11 +1517,11 @@ function capaInteriorHTML(m, v){
   m.slots.forEach(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const pos = 'left:' + x + '%;top:' + y + '%';
-    if (c === 'ataque') (s.flechas || []).forEach(function(f){
+    if (c === 'ataque' && !capaOcultaPorPrevia(i, 'ataque')) (s.flechas || []).forEach(function(f){
       const r = PES5_PLANTILLA.vectorFlechaCancha(f, v); if (!r) return;
       h += '<span class="fv-ov" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], '#FFFFFF', 1.45) + '</span>';
     });
-    if (c === 'defensa'){
+    if (c === 'defensa' && !capaOcultaPorPrevia(i, 'defensa')){
       // FV5: también el arquero tiene su flecha defensiva (Normal = celeste).
       // FV6: apunta al arco propio: izquierda en horizontal, abajo en vertical.
       // FV9: el largo (Alto/Normal/Bajo) va en diámetros del punto, igual que
@@ -1517,7 +1532,7 @@ function capaInteriorHTML(m, v){
       const linea = SIGLA_LINEA[s.pos] || 'mid';
       h += '<span class="fv-ov fv-sig l-' + linea + '" style="' + pos + '">' + esc(s.pos) + '</span>';
     }
-    if (c === 'marcaje' && i > 0){
+    if (c === 'marcaje' && i > 0 && !capaOcultaPorPrevia(i, 'marcaje')){
       const mk = Math.max(0, Math.min(3, s.mark));
       h += '<span class="fv-ov fv-sig m' + mk + '" style="' + pos + '">' + SIGLA_MARCAJE[mk] + '</span>';
     }
@@ -1526,8 +1541,9 @@ function capaInteriorHTML(m, v){
     const R = D.rival;
     const espejo = function(i){ const s = R.slots[i]; return { x: 49 - s.x, y: 48 - s.y }; };
     let svg = '';
-    m.slots.forEach(function(s){
+    m.slots.forEach(function(s, i){
       if (s.mark < 2 || s.rival == null || !R.slots[s.rival]) return;
+      if (D.prev && D.prev.tipo === 'rival' && D.prev.casilla === i) return;   // FV34
       const r = espejo(s.rival);
       svg += '<line x1="' + u.pctX(s.x, s.y, v) + '" y1="' + u.pctY(s.x, s.y, v) + '" x2="' + u.pctX(r.x, r.y, v) + '" y2="' + u.pctY(r.x, r.y, v) + '"/>';
     });
@@ -1959,7 +1975,7 @@ function aplicarVariante(){
   });
   // FV8: la variante es la que fija la familia de medio por banda de partida.
   if (u && u.fijarBandasBase) u.fijarBandasBase(m.slots);
-  D.menu = null; D.esqSel = null; D.varSel = null;
+  // FV34: se queda en Alineación, en el mismo esquema y con la variante elegida.
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.prev = null;   // FV27: la vista previa del menú ya se aplicó: no queda dibujada
   // La variante reescribe posiciones, flechas y actitud de los 11: las líneas
@@ -2103,12 +2119,16 @@ function lanzadoresHTML(){
 }
 function presetTexto(p){
   const partes = [];
-  const etiquetas = { nivel: ['defensa', 'normal', 'ataque'], linea: ['A', 'B', 'C'], contra: ['A', 'B', 'C'], presion: ['A', 'B', 'C'],
-    fueraDeJuego: ['A', 'B', 'C'], contraataque: ['A', 'B', 'C'] };
+  // FV34: el nivel usa NIVEL (0 Manual, 1 Auto def., 2 Normal, 3 Auto atq.); antes
+  // solo había 3 textos y el 3 salía «Nivel undefined». Las claves del plan
+  // (offside, contra) y las de la regla (fueraDeJuego, contraataque) tienen nombre.
+  const etiquetas = { nivel: NIVEL, linea: ABC, contra: ABC, presion: ABC, offside: ABC, fueraDeJuego: ABC, contraataque: ABC };
+  const nombres = { nivel: 'Nivel', linea: 'Línea', contra: 'Contraataque', presion: 'Presión',
+    offside: 'Fuera de juego', fueraDeJuego: 'Fuera de juego', contraataque: 'Contraataque' };
   Object.keys(p.ajustes).forEach(function(k){
-    const nombres = { nivel: 'Nivel', linea: 'Línea', contra: 'Contraataque', presion: 'Presión',
-      fueraDeJuego: 'Fuera de juego', contraataque: 'Contraataque' };
-    const valores = etiquetas[k]; if (valores) partes.push(nombres[k] + ' ' + valores[p.ajustes[k]]);
+    const valores = etiquetas[k];
+    const valor = valores ? valores[p.ajustes[k]] : undefined;
+    if (valor !== undefined && nombres[k]) partes.push(nombres[k] + ' ' + valor);
   });
   const cantidades = [Object.keys(p.profundidad || {}).length, Object.keys(p.flechas || {}).length, Object.keys(p.actitud || {}).length];
   const labels = ['profundidades', 'flechas', 'actitudes'];
@@ -2861,7 +2881,12 @@ function pintar(opts){
   if (panelAhora && scrollPanel) panelAhora.scrollTop = scrollPanel;
   if (focoSel){
     const destino = host.querySelector(focoSel);
-    if (destino) destino.focus();
+    // FV34: el foco que devuelve pintar() no es una acción del usuario: no abre
+    // la vista previa de la opción (la que se acaba de aplicar).
+    if (destino){
+      _restaurandoFoco = true;
+      try { destino.focus(); } finally { _restaurandoFoco = false; }
+    }
   }
   animarPuntos(puntosAntes);
   ajustarFlechas(host);
@@ -4077,6 +4102,10 @@ function previewDe(el){
   refrescarCancha();
 }
 function limpiarPreview(){ if (!D.prev) return; D.prev = null; refrescarCancha(); }
+let _restaurandoFoco = false;
+function esFocoVisible(el){
+  try { return !!(el && el.matches && el.matches(':focus-visible')); } catch(e){ return false; }
+}
 function enganchar(){
   if (_oyentes) return;
   _oyentes = true;
@@ -4217,10 +4246,13 @@ function enganchar(){
     const dentro = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-fvprev]') : null;
     if (!dentro) limpiarPreview();
   });
+  // FV34: el foco solo abre la vista previa con teclado (:focus-visible). Un
+  // clic de puntero enfoca el botón sin mostrar nada, y el foco que pintar()
+  // devuelve tras aplicar una opción tampoco.
   document.addEventListener('focusin', function(e){
-    if (!D.abierto) return;
+    if (!D.abierto || _restaurandoFoco) return;
     const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
-    if (el) previewDe(el);
+    if (el && esFocoVisible(el)) previewDe(el);
   });
   document.addEventListener('focusout', function(e){
     if (!D.abierto) return;
@@ -4911,6 +4943,7 @@ function fvPreset(el){
   if (k >= 0) D.order[k] = item; else D.order.push(item);
   D.msg = null;
   D.autoPausa = false;
+  D.prev = null;   // FV34: la vista previa de la opción aplicada no queda dibujada
   guardarBorradorDefecto();
   pintar({ antes: antesPuntos });
 }
