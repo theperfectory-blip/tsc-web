@@ -1250,14 +1250,23 @@ function _carritoExcede(){
    `bonoRestanteDeJugador`. Lo que los pedidos reemplazados ya reservaban vuelve a estar libre. */
 function _carritoFalta(){
   if (!_carritoActivo()) return 0;
-  const neto = _carritoNeto();
-  if (!(neto > 0)) return 0;
   const entradas = _carritoEntradas();
   if (!entradas.length) return 0;
-  const rep = _repartoCarrito(entradas);
-  const faltaGeneral = rep.totalGeneral - (APP.budget.general || 0) - rep.liberadoGeneral;
-  const faltaSaldo = neto - (APP.saldo || 0);
-  return Math.max(0, faltaGeneral, faltaSaldo);
+  const h = YUNACOINS_RULES.holguraCarrito({
+    saldo: APP.saldo || 0,
+    general: APP.budget.general || 0,
+    liberadoGeneral: _repartoCarrito(entradas).liberadoGeneral,
+    cobra: !(EQUIPO_TSC && EQUIPO_TSC.cobra === false),
+    entradas: entradas.map(e => ({
+      costo: e.costo,
+      reservado: costoReservadoJugador(e.p),
+      bono: bonoRestanteDeJugador(e.p),
+      esSuscriptor: !!(e.p && e.p.subscriber),
+    })),
+  });
+  // Falta = cuánto se pasa en saldo o en general (el que sea mayor). Sin corte por neto <= 0:
+  // un exceso de general puede aparecer aunque el neto del carrito no sea positivo.
+  return Math.max(0, -h.saldoLibre, -h.generalLibre);
 }
 /* Guarda el borrador abierto en el carrito (si cambio respecto de su base) y persiste. */
 function guardarDraftActual(){
@@ -1382,10 +1391,62 @@ function remainingForPlayer(p){
   const techo = Math.max(0, APP.budget.general || 0) + bonoRestanteDeJugador(p);
   return cobra ? Math.min(Math.max(0, APP.saldo || 0), techo) : techo;
 }
-/* saldo disponible EN VIVO — ya descuenta lo acumulado en TODO el carrito (BONO-3: cada
-   jugador consume su propio tope, el bono solo si tiene «$»), sin contar dos veces los
-   pedidos pendientes que ya venian reservados */
-function remainingBalance(){ return remainingForPlayer(currentPlayer()) - (ADMIN_EMBED ? pendingCostSinReservar() : _carritoNeto()); }
+/* BONO-5 · carrito: cuánto MÁS puede sumar el jugador abierto. Cada entrada del carrito
+   reparte su costo primero con SU bono («$») y después con el general compartido. El margen
+   del jugador abierto es min(saldo libre, su bono no usado + general libre): el bono de los
+   OTROS suscriptores no se descuenta del general (solo lo que sacan del general). Los pedidos
+   pendientes que el carrito reemplaza se liberan (liberadoGeneral y reservado), sin contarse
+   dos veces. Lógica pura en YUNACOINS_RULES.margenJugadorCarrito. */
+function margenCarritoJugador(p){
+  if (!p) return 0;
+  const entradas = _carritoEntradas();
+  const propia = entradas.find(e => e.p.id === p.id) || null;
+  const otros = entradas.filter(e => !propia || e.p.id !== p.id);
+  const fila = e => ({
+    costo: e.costo,
+    reservado: costoReservadoJugador(e.p),
+    bono: bonoRestanteDeJugador(e.p),
+    esSuscriptor: !!(e.p && e.p.subscriber),
+  });
+  // Sin entrada en el carrito el jugador abierto no reserva nada (igual que _carritoNeto).
+  const propio = propia ? fila(propia) : { costo: 0, reservado: 0, bono: bonoRestanteDeJugador(p), esSuscriptor: !!p.subscriber };
+  return YUNACOINS_RULES.margenJugadorCarrito({
+    saldo: APP.saldo || 0,
+    general: APP.budget.general || 0,
+    liberadoGeneral: _repartoCarrito(entradas).liberadoGeneral,
+    cobra: !(EQUIPO_TSC && EQUIPO_TSC.cobra === false),
+    propio: propio,
+    otros: otros.map(fila),
+  });
+}
+/* BONO-5 · envío de UN jugador (commitChanges): su pedido nuevo reemplaza al pendiente, así que
+   entra con costo = costo nuevo (costoNuevo, contra lo publicado) y reservado = lo que el pendiente
+   ya reserva. El resto del carrito queda como está (sus pendientes siguen reservados y sus cobros
+   salen de su bono y del general). Se valida con la misma holgura del carrito: el saldo y el general
+   compartidos cuentan lo que los OTROS sacan; el bono de los otros no entra al general de este. */
+function _cabeEnvioJugador(p, costoNuevo){
+  if (!p) return false;
+  const otros = _carritoEntradas().filter(e => e.p.id !== p.id);
+  const entries = otros.concat([{ p: p, costo: costoNuevo }]);
+  return YUNACOINS_RULES.cabeCarrito({
+    saldo: APP.saldo || 0,
+    general: APP.budget.general || 0,
+    liberadoGeneral: _repartoCarrito(entries).liberadoGeneral,
+    cobra: !(EQUIPO_TSC && EQUIPO_TSC.cobra === false),
+    entradas: entries.map(e => ({
+      costo: e.costo,
+      reservado: costoReservadoJugador(e.p),
+      bono: bonoRestanteDeJugador(e.p),
+      esSuscriptor: !!(e.p && e.p.subscriber),
+    })),
+  });
+}
+/* saldo disponible EN VIVO para el jugador abierto (BONO-3/BONO-5). En modo admin se mantiene
+   el cálculo anterior: la Tool no tiene carrito, solo el pedido en curso. */
+function remainingBalance(){
+  if (ADMIN_EMBED) return remainingForPlayer(currentPlayer()) - pendingCostSinReservar();
+  return margenCarritoJugador(currentPlayer());
+}
 function canAfford(nextCost){ return nextCost <= remainingBalance(); }
 
 /* ================= render: roster (agrupado por posicion, estilo PES5) ================= */
@@ -2768,10 +2829,9 @@ async function commitChanges(){
     showMiniToast('Se actualizó tu pedido pendiente de ' + p.name + ': vuelve a abrirlo para sumar esos cambios.');
     return;
   }
-  // PED1: el pedido pendiente del jugador ya reserva su costo; el nuevo lo reemplaza (no suma dos veces).
-  const reservado = costoReservadoJugador(p);
-  const costoSinReservar = Math.max(0, cost - reservado);
-  if (costoSinReservar > remainingForPlayer(p)){ closeApplyConfirm(); return; }
+  // PED1 + BONO-5: el pedido nuevo reemplaza al pendiente (no suma dos veces) y se valida con
+  // la holgura del carrito: saldo y general de los demas jugadores descontados, bono propio aparte.
+  if (!_cabeEnvioJugador(p, cost)){ closeApplyConfirm(); return; }
   if (pendientesEmparejarDeJugador(p).length){
     closeApplyConfirm();
     showMiniToast('Este jugador tiene un pedido de emparejar pendiente: espera a que Luis lo aplique o cancélalo en Pedidos antes de mandar mejoras.');

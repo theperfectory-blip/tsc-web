@@ -416,6 +416,62 @@
   }
 
   /* ============================================================
+     margenJugadorCarrito (BONO-5 · carrito) — cuánto MÁS puede sumar el jugador
+     abierto al carrito sin pasar el saldo ni el tope general compartido.
+     Puro: recibe números, no toca Firestore ni el DOM.
+       saldo          saldo libre del equipo (APP.saldo, ya sin lo reservado en pedidos).
+       general        tope general restante (APP.budget.general, sin el carrito).
+       liberadoGeneral  fromGeneral de los pedidos pendientes que el carrito reemplaza.
+       cobra          false: sin cobro (edición libre), no hay tope de saldo.
+       propio         jugador abierto: {costo, reservado, bono, esSuscriptor}.
+                      costo 0 y reservado 0 si no tiene borrador en el carrito.
+       otros          resto del carrito: [{costo, reservado, bono, esSuscriptor}].
+     Cada entrada reparte su costo con distribuirCosto: primero consume SU bono (si tiene
+     «$») y después el general compartido. Por eso el margen del jugador abierto es:
+       min(saldo libre, bono propio no usado + general libre)
+     donde saldo libre = saldo − neto del carrito (costo − reservado, con piso en 0) y
+     general libre = general + liberadoGeneral − lo que todo el carrito saca del general.
+     El bono de los OTROS suscriptores no entra en el general: solo cuenta lo que
+     su cobro saca del general (fromGeneral).
+     ============================================================ */
+  function holguraCarrito(d) {
+    const x = d || {};
+    let costoTotal = 0;
+    let reservadoTotal = 0;
+    let generalUsado = 0;
+    (x.entradas || []).forEach(function (e) {
+      const costo = Math.max(0, Number(e.costo) || 0);
+      costoTotal += costo;
+      reservadoTotal += Math.max(0, Number(e.reservado) || 0);
+      generalUsado += distribuirCosto(costo, e.bono, !!e.esSuscriptor).fromGeneral;
+    });
+    const neto = Math.max(0, costoTotal - reservadoTotal);
+    const cobra = x.cobra !== false;
+    return {
+      saldoLibre: cobra ? (Number(x.saldo) || 0) - neto : Infinity,
+      generalLibre: (Number(x.general) || 0) + (Number(x.liberadoGeneral) || 0) - generalUsado,
+    };
+  }
+  /* true si todo el carrito (entradas) cabe en saldo y en general: lo que el pedido de
+     un jugador, o el de todo el carrito, puede sacar sin pasarse. */
+  function cabeCarrito(d) {
+    const h = holguraCarrito(d);
+    return h.saldoLibre >= 0 && h.generalLibre >= 0;
+  }
+  function margenJugadorCarrito(d) {
+    const x = d || {};
+    const propio = x.propio || {};
+    const h = holguraCarrito(Object.assign({}, x, { entradas: [propio].concat(x.otros || []) }));
+    const bonoUsadoPropio = propio.esSuscriptor
+      ? distribuirCosto(Math.max(0, Number(propio.costo) || 0), propio.bono, true).fromSub
+      : 0;
+    const bonoLibrePropio = propio.esSuscriptor
+      ? Math.max(0, (Number(propio.bono) || 0) - bonoUsadoPropio)
+      : 0;
+    return Math.max(0, Math.min(Math.max(0, h.saldoLibre), bonoLibrePropio + h.generalLibre));
+  }
+
+  /* ============================================================
      resumenPresupuesto (slice 2.1-A) — arma los numeros del aviso grande del
      editor de mejoras. Puro: no lee Firestore ni el DOM.
        - saldo: saldo real del equipo (teams.yunacoin).
@@ -1389,6 +1445,9 @@
     topesRestantes: topesRestantes,
     gastoBonoJugador: gastoBonoJugador,
     bonoRestanteJugador: bonoRestanteJugador,
+    holguraCarrito: holguraCarrito,
+    cabeCarrito: cabeCarrito,
+    margenJugadorCarrito: margenJugadorCarrito,
     resumenPresupuesto: resumenPresupuesto,
     resumenCarga: resumenCarga,
     agruparHistorialCoins: agruparHistorialCoins,
