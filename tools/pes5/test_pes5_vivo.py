@@ -1203,6 +1203,29 @@ class TestCondicionYResistencia(Base):
         self.assertEqual(vivo.leer_semanas_lesion(mem, "local")[0], 1)
         self.assertEqual(vivo.leer_semanas_lesion(mem, "visitante")[1], 5)
 
+    def test_fatiga_se_lee_de_rec_menos_1742(self):
+        """FV35: 32 valores de frescura por índice de plantel en rec-1742."""
+        self.assertEqual(vivo.REL_FATIGA, -1742)
+        mem = self.memoria()
+        rec = vivo.REC["local"]
+        valores = [88, 65, 100, 81, 81, 64, 82, 81, 62, 61, 64, 100] + [100] * 20
+        mem.sembrar(rec + vivo.REL_FATIGA, bytes(valores))
+        equipo = vivo.leer_equipo(mem, "local")
+        self.assertEqual(equipo["fatiga"], valores)
+        self.assertEqual(len(equipo["fatiga"]), 32)
+        self.assertEqual(vivo.leer_fatiga(mem, "local"), valores)
+
+    def test_fatiga_es_por_lado_y_relativa_a_rec(self):
+        mem = self.memoria()
+        mem.sembrar(vivo.REC["local"] + vivo.REL_FATIGA, bytes([81] + [100] * 31))
+        mem.sembrar(vivo.REC["visitante"] + vivo.REL_FATIGA, bytes([100, 61] + [100] * 30))
+        self.assertEqual(vivo.leer_fatiga(mem, "local")[0], 81)
+        self.assertEqual(vivo.leer_fatiga(mem, "local")[1], 100)
+        self.assertEqual(vivo.leer_fatiga(mem, "visitante")[1], 61)
+        # Se escribe un byte en rec-1741 (el índice 1) y otro en rec-1740.
+        self.assertEqual(vivo.leer_fatiga(mem, "local")[2], 100)
+        self.assertEqual(vivo.leer_fatiga(mem, "visitante")[2], 100)
+
 
 # ------------------------------------------------------------------ mover
 

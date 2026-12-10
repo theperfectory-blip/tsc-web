@@ -1,6 +1,6 @@
 /* FV29 — lesionados con semanas de baja (lectura en vivo).
-   1. Condición: la flecha 10 es «lesionado» (cualquier valor > 4); 0..4 siguen
-      siendo las flechas.
+   1. Condición: la flecha ≥ 8 es «lesionado» (se vio 10 y 11) y 5..7 es «vuelve
+      de una lesión» (FV35); 0..4 siguen siendo las flechas.
    2. Texto: «Lesionado · N semana(s)» (singular con 1) en el título del ícono de
       la cancha, en la lista del plantel y en la ficha. Sin semanas o sin dato,
       solo «Lesionado». Las semanas no aplican a quien no está lesionado.
@@ -29,9 +29,10 @@ function extraer(inicio, fin){
   return js.slice(a, b);
 }
 
-const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado'];
+const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado', 'Vuelve de lesión'];
 const SVG_COND = ['<path d="M12 19V5"/>', '<path d="M7 17 17 7"/>', '<path d="M5 12h14"/>',
-  '<path d="M7 7l10 10"/>', '<path d="M12 5v14"/>', '<path d="M12 5v14"/><path d="M5 12h14"/>'];
+  '<path d="M7 7l10 10"/>', '<path d="M12 5v14"/>', '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>'];
 const num = v => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const esc = v => String(v == null ? '' : v);
 const escA = v => String(v == null ? '' : v);
@@ -43,11 +44,15 @@ vm.runInContext(extraer('function condIcono(', 'function tieneCondiciones(')
   + '\nthis.icono=condIcono; this.mini=condMini; this.mapa=condicionesDeEquipos;'
   + ' this.defecto=condicionesDefectoDe; this.semanas=semanasDeEquipos; this.igual=igualLista;'
   + ' this.texto=textoCondicion; this.condicion=condicionDe; this.etiqueta=etiquetaCondicion;'
-  + ' this.lesionado=COND_LESIONADO;', ctxCond);
+  + ' this.lesionado=COND_LESIONADO; this.vuelta=COND_VUELTA;', ctxCond);
 
 assert.equal(ctxCond.lesionado, 5, 'FV29 · el lesionado se dibuja con el índice 5');
+assert.equal(ctxCond.vuelta, 6, 'FV35 · «vuelve de lesión» se dibuja con el índice 6');
 assert.equal(ctxCond.condicion(10), 5, 'FV29 · la flecha 10 es lesionado');
-assert.equal(ctxCond.condicion(7), 5, 'FV29 · cualquier valor mayor que 4 es lesionado');
+assert.equal(ctxCond.condicion(11), 7, 'FV35D · la flecha 11 es lesión larga (cruz roja), también lesionado');
+assert.equal(ctxCond.condicion(7), 6, 'FV35 · la flecha 7 es «vuelve de lesión», no lesionado');
+assert.equal(ctxCond.condicion(5), 6, 'FV35 · las flechas 5 y 6 se tratan como la 7');
+assert.equal(ctxCond.condicion(6), 6, 'FV35 · la flecha 6 es «vuelve de lesión»');
 assert.equal(ctxCond.condicion(4), 4, 'FV29 · la flecha 4 (gris) sigue siendo flecha');
 assert.equal(ctxCond.condicion(0), 0, 'FV29 · la flecha 0 (roja) sigue siendo flecha');
 assert.equal(ctxCond.condicion(null), null, 'FV29 · sin dato no hay condición');
@@ -103,10 +108,11 @@ assert.equal(ctxCond.igual([1], null), false, 'FV29 · lista y null no son igual
 assert.equal(ctxCond.igual([0, 5], [0, 2]), false, 'FV29 · cambia una posición, cambia la lista');
 
 /* ---------- ficha del jugador ---------- */
-const ctxFicha = { condicionDe: ctxCond.condicion, COND_LESIONADO: 5, textoCondicion: ctxCond.texto,
+const ctxFicha = { condicionDe: ctxCond.condicion, COND_LESIONADO: 5, COND_LESION_LARGA: 7, textoCondicion: ctxCond.texto,
   condIcono: ctxCond.icono, esc };
 vm.createContext(ctxFicha);
-vm.runInContext(extraer('function lesionFichaHTML(', 'function fichaHTML(') + '\nthis.lesion=lesionFichaHTML;', ctxFicha);
+vm.runInContext(extraer('function lesionFichaHTML(', 'function fichaHTML(')
+  + extraer('function esLesion(', 'function textoCondicion(') + '\nthis.lesion=lesionFichaHTML;', ctxFicha);
 
 const conLesion = ctxFicha.lesion({ cond: [0, 10, 2], sem: [0, 2, 0] }, 1);
 assert.match(conLesion, /class="fv-lesion"/, 'FV29 · la ficha muestra el bloque de lesión');

@@ -309,8 +309,14 @@
 /* FV18: los colores de la flecha de estado en la cancha son los mismos que en la lista */
 .fv-root .fv-dotcond.c0{background:#E2452B;} .fv-root .fv-dotcond.c1{background:#E89A1E;} .fv-root .fv-dotcond.c2{background:#2FA84F;}
 .fv-root .fv-dotcond.c3{background:#2D86C9;} .fv-root .fv-dotcond.c4{background:#6B7280;}
+/* FV35: «vuelve de lesión» es gris (la más baja), con un borde fino que la
+   distingue de la gris de siempre. */
+.fv-root .fv-dotcond.c6{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55,0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A,0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond.c5 svg{stroke:#F2D24A;}
+/* FV35D: lesión larga (código 11) es la misma cruz, en rojo (cruz y borde). */
+.fv-root .fv-dotcond.c7{background:#1B1F27;box-shadow:inset 0 0 0 2px #E2452B,0 1px 2px rgba(0,0,0,.6);}
+.fv-root .fv-dotcond.c7 svg{stroke:#E2452B;}
 .fv-root .fv-lesion{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;}
 .fv-root .fv-dorsal{flex:none;min-width:24px;text-align:right;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;line-height:1;color:var(--txt2);font-variant-numeric:tabular-nums;}
 .fv-root .fv-sincond{width:24px;height:24px;flex:none;}
@@ -319,6 +325,27 @@
 .fv-root .fv-cond.c3,.ep-root .fv-cond.c3{background:#2D86C9;} .fv-root .fv-cond.c4,.ep-root .fv-cond.c4{background:#6B7280;}
 .fv-root .fv-cond.c5,.ep-root .fv-cond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A;}
 .fv-root .fv-cond.c5 svg,.ep-root .fv-cond.c5 svg{stroke:#F2D24A;}
+/* FV35D: lesión larga (código 11): misma cruz, en rojo (cruz y borde). */
+.fv-root .fv-cond.c7,.ep-root .fv-cond.c7{background:#1B1F27;box-shadow:inset 0 0 0 2px #E2452B;}
+.fv-root .fv-cond.c7 svg,.ep-root .fv-cond.c7 svg{stroke:#E2452B;}
+.fv-root .fv-cond.c6,.ep-root .fv-cond.c6{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55;}
+/* FV35/FV35B: bajo la flecha, la barra de energía de la lista (barrita + número)
+   y la línea con barra de la ficha. El relleno marrón mide el CANSANCIO del
+   juego: se llena entero a los 40 puntos de gasto (byte ≤ 60), por eso el número
+   del byte va siempre al lado. La barrita + número caben en la celda de la flecha
+   (24 px; 22 px en ≤ 600 px), así la fila de una sola línea no cambia de rejilla
+   ni se rompe a 375 px. */
+.fv-root .fv-condbox{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:24px;flex:none;}
+.fv-root .fv-fat-lista{display:inline-flex;align-items:center;gap:2px;line-height:1;flex:none;}
+.fv-root .fv-fresh{display:block;width:11px;height:3px;border-radius:2px;background:rgba(127,127,127,.25);
+  overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);}
+.fv-root .fv-fresh i{display:block;height:100%;background:#8B5A2B;}
+.fv-root .fv-fat-num{font-family:'Barlow Condensed',sans-serif;font-size:9.5px;font-weight:700;line-height:1;
+  color:var(--txt3);font-variant-numeric:tabular-nums;}
+.fv-root .fv-fat{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;}
+.fv-root .fv-fat-bar{flex:0 1 160px;height:6px;border-radius:3px;background:rgba(127,127,127,.22);
+  overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);}
+.fv-root .fv-fat-bar i{display:block;height:100%;background:#8B5A2B;}
 
 /* ---------- filas de la lista (mismas clases del editor) ---------- */
 /* FV7: una sola línea — condición · nombre · posición — con la tarjeta
@@ -626,6 +653,9 @@
   .fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:24px 22px minmax(0,1fr) 32px auto;gap:5px;padding:3px 7px 3px 5px;}
   .fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:24px minmax(0,1fr) 32px auto;}
   .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:22px;height:22px;}
+  .fv-root .fv-condbox{width:22px;}
+  .fv-root .fv-fresh{width:9px;}
+  .fv-root .fv-fat-num{font-size:9px;}
   .fv-root .fv-fila .ep-form-cod{height:22px;font-size:11px;}
   .fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:24px minmax(0,1fr) 32px;}
   .fv-root .fv-url{width:150px;}

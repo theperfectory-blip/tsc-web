@@ -197,6 +197,7 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
     consultarBoton: () => llamadas.push('consultarBoton'),
     condicionesDeEquipos: () => null,
     condicionesDefectoDe: () => [1],
+    fatigaDeEquipos: () => new Map(),
     setInterval: (fn) => { seq++; intervalos.set(seq, fn); return seq; },
     clearInterval: (id) => intervalos.delete(id),
   };

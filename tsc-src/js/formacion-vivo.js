@@ -30,13 +30,15 @@ const MS_SONDEO_BOTON = 5000;   // FV28: sondeo del estado del equipo con la for
 const MS_RECONEXION = 3000;
 const FALLOS_PARA_REINTENTAR = 3;
 
-const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado'];
+const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado', 'Vuelve de lesión', 'Lesión larga'];
 const SVG_COND = [
   '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
   '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
   '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   '<path d="M7 7l10 10"/><path d="M17 8v9H8"/>',
   '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   '<path d="M12 5v14"/><path d="M5 12h14"/>',
 ];
 /* Las 8 flechas de ataque, en el orden de los bytes del juego (FV20F):
@@ -582,6 +584,8 @@ function estadoBotonDe(d, admin, presidente){
         ids: Array.isArray(eq.ids) ? eq.ids.slice() : [],
         condiciones: Array.isArray(eq.cond) ? eq.cond.slice() : null,
         semanas: Array.isArray(eq.sem) ? eq.sem.slice() : null,
+        // FV35: energía acumulada por índice de plantel (100 = fresco).
+        fatiga: Array.isArray(eq.fat) ? eq.fat.slice() : null,
       };
     }) : [],
   };
@@ -816,6 +820,11 @@ function modeloDe(eq, lado){
        trae (versión anterior), queda null y todo sigue igual, sin semanas. */
     sem: Array.isArray(eq.semanasLesion)
       ? eq.semanasLesion.map(function(v){ const n = num(v); return n != null && n > 0 ? n : 0; })
+      : null,
+    /* FV35: energía acumulada entre partidos por índice de plantel (100 =
+       fresco). Si el puente no la trae, queda null y no se muestra nada. */
+    fat: Array.isArray(eq.fatiga)
+      ? eq.fatiga.map(function(v){ const n = num(v); return n == null ? null : Math.max(0, Math.min(100, n)); })
       : null,
     res: Array.isArray(eq.resistencia) ? eq.resistencia.map(function(r){ return r ? { actual: num(r.actual), max: num(r.maxSaque) } : null; }) : null,
   };
@@ -1308,20 +1317,34 @@ function condIcono(c, semanas){
   return '<span class="fv-cond c' + i + '" role="img" aria-label="Estado: ' + escA(texto) + '" title="Estado: ' + escA(texto) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
-/* FV29: el juego marca la lesión con la flecha 10. 0..4 son las flechas; cualquier
-   valor mayor que 4 cuenta como lesionado. COND_LESIONADO es el índice de
-   TEXTO_COND y SVG_COND que se dibuja. */
+/* FV29/FV35/FV35D: el juego marca la lesión con un valor ≥ 8: 11 es la lesión
+   larga (cruz roja) y el resto ≥ 8 el lesionado de siempre (cruz amarilla; se
+   vio 10, y 8, 9 y ≥ 12 se tratan igual). El «vuelve de una lesión» es 5..7 (en
+   pantalla, flecha gris horizontal). 0..4 son las flechas; 5..7 se tratan como
+   gris y cuentan como COND_VUELTA.
+   COND_LESIONADO, COND_VUELTA y COND_LESION_LARGA son los índices de TEXTO_COND
+   y SVG_COND que se dibujan. */
 const COND_LESIONADO = 5;
+const COND_VUELTA = 6;
+const COND_LESION_LARGA = 7;
 function condicionDe(c){
   const n = num(c);
   if (n == null) return null;
-  return n > 4 ? COND_LESIONADO : Math.max(0, n);
+  if (n === 11) return COND_LESION_LARGA;
+  if (n >= 8) return COND_LESIONADO;
+  if (n >= 5) return COND_VUELTA;
+  return Math.max(0, n);
 }
-/* FV29: «Lesionado · N semana(s)» con semanas > 0 (singular con 1). Sin semanas o
-   sin dato queda solo «Lesionado». Las semanas solo cuentan con la lesión. */
+/* FV35D: las dos lesiones comparten el tratamiento (semanas de baja, ficha, XI). */
+function esLesion(i){
+  return i === COND_LESIONADO || i === COND_LESION_LARGA;
+}
+/* FV29: «Lesionado · N semana(s)» / «Lesión larga · N semana(s)» con semanas > 0
+   (singular con 1). Sin semanas o sin dato queda solo el texto de la condición.
+   Las semanas solo cuentan con la lesión. */
 function textoCondicion(i, semanas){
   const base = TEXTO_COND[i];
-  if (i !== COND_LESIONADO) return base;
+  if (!esLesion(i)) return base;
   const n = num(semanas);
   if (n == null || n <= 0) return base;
   return base + ' · ' + n + (n === 1 ? ' semana' : ' semanas');
@@ -1381,6 +1404,24 @@ function semanasDeEquipos(equipos){
       const n = num(semanas[i]);
       if (registro == null || n == null) return;
       mapa.set(registro, Math.max(0, n));
+    });
+  });
+  return mapa;
+}
+/* FV35: energía por registro, con el mismo mecanismo que las semanas
+   (estadoBoton() la informa como `fatiga`, 100 = fresco). El resultado
+   se arma con condicionesDefectoDe, igual que las condiciones. */
+function fatigaDeEquipos(equipos){
+  const mapa = new Map();
+  (equipos || []).forEach(function(eq){
+    const ids = eq && Array.isArray(eq.ids) ? eq.ids : [];
+    const fatiga = eq && Array.isArray(eq.fatiga) ? eq.fatiga : null;
+    if (!fatiga) return;
+    ids.forEach(function(id, i){
+      const registro = num(id);
+      const n = num(fatiga[i]);
+      if (registro == null || n == null) return;
+      mapa.set(registro, Math.max(0, Math.min(100, n)));
     });
   });
   return mapa;
@@ -2247,8 +2288,9 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
     + dorsalHTML(jugador)
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
        la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
-       hueco para que los nombres sigan alineados. */
-    + (cond != null ? condIcono(cond, semanas) : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
+       hueco para que los nombres sigan alineados. FV35/FV35B: bajo la flecha va
+       la barra de energía (barrita + número) cuando el byte es < 100. */
+    + (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + fatigaListaHTML(m, indice) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
     + '<span class="ep-form-subname">' + esc(nombre) + '</span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
     + staminaHTML(m, indice)
@@ -2293,13 +2335,51 @@ function listaHTML(m, soloLectura){
     + '</div>';
   return '<div class="ep-form-bench fv-bench' + (tieneCondiciones(m) ? '' : ' fv-sin-estado') + '" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
 }
-/* FV29: en la ficha, un jugador lesionado muestra su flecha con «Lesionado ·
-   N semana(s)». Sin lesión no aporta nada. */
+/* FV29/FV35D: en la ficha, un jugador lesionado (cruz amarilla o roja) muestra
+   su flecha con «Lesionado · N semana(s)» / «Lesión larga · N semana(s)». Sin
+   lesión no aporta nada. */
 function lesionFichaHTML(m, indice){
-  const i = m && m.cond ? condicionDe(m.cond[indice]) : null;
-  if (i !== COND_LESIONADO) return '';
+  const crudo = m && m.cond ? m.cond[indice] : null;
+  const i = condicionDe(crudo);
+  if (!esLesion(i)) return '';
   const semanas = m.sem ? m.sem[indice] : null;
-  return '<p class="fv-lesion">' + condIcono(i, semanas) + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>';
+  return '<p class="fv-lesion">' + condIcono(crudo, semanas) + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>';
+}
+/* FV35/FV35B: la fatiga que da el juego es un byte de energía (100 = fresco, 0 =
+   agotado; no la resistencia del partido). La barrita marrón NO mide esa energía
+   en 0..100: mide el CANSANCIO y se llena entera a los 40 puntos de gasto, así
+   que desde 60 hacia abajo queda llena y ya no cambia. Por eso el número del byte
+   va siempre al lado. Solo se muestra si el puente la informa y el byte es < 100. */
+function llenadoFatiga(byte){
+  const n = num(byte);
+  if (n == null) return 0;
+  return Math.min(1, Math.max(0, (100 - n) / 40));
+}
+/* Ancho del relleno en % con un decimal: 100 → 0 · 64 → 90 · 61 → 97.5 · 60 → 100. */
+function anchoFatiga(byte){
+  return Math.round(llenadoFatiga(byte) * 1000) / 10;
+}
+function fatigaValor(m, indice){
+  const n = num(m && m.fat ? m.fat[indice] : null);
+  return n == null ? null : Math.max(0, Math.min(100, n));
+}
+/* Lista: barrita fina + el byte en chico («61»), dentro de la celda de la flecha. */
+function fatigaBarraHTML(f){
+  const titulo = escA('Energía ' + f + ' %');
+  return '<span class="fv-fat-lista">'
+    + '<span class="fv-fresh" title="' + titulo + '" aria-label="' + titulo + '"><i style="width:' + anchoFatiga(f) + '%"></i></span>'
+    + '<span class="fv-fat-num">' + esc(f) + '</span></span>';
+}
+function fatigaListaHTML(m, indice){
+  const f = fatigaValor(m, indice);
+  return f == null || f >= 100 ? '' : fatigaBarraHTML(f);
+}
+function fatigaFichaHTML(m, indice){
+  const f = fatigaValor(m, indice);
+  if (f == null || f >= 100) return '';
+  const titulo = escA('Energía ' + f + ' %');
+  return '<p class="fv-fat"><span>Energía ' + esc(f + ' %') + '</span>'
+    + '<span class="fv-fat-bar" role="img" aria-label="' + titulo + '" title="' + titulo + '"><i style="width:' + anchoFatiga(f) + '%"></i></span></p>';
 }
 function fichaHTML(){
   const m = D.mio;
@@ -2338,8 +2418,8 @@ function fichaHTML(){
     const rol = (c >= 0 && c <= 10) ? 'sale' : 'entra';
     const ayuda = D.banca != null ? 'Toca un titular para que entre en su lugar.'
       : (D.sel != null ? 'Toca otro jugador para cambiarlo con este.' : '');
-    if (MC && p.stats) contenido = '<div class="fv-ficha">' + lesionFichaHTML(m, D.ver) + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
-    else contenido = '<div class="fv-ficha fv-ficha-simple">' + lesionFichaHTML(m, D.ver) + '<p class="fv-hint">' + esc(p.name) + '</p></div>';
+    if (MC && p.stats) contenido = '<div class="fv-ficha">' + lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
+    else contenido = '<div class="fv-ficha fv-ficha-simple">' + lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + '<p class="fv-hint">' + esc(p.name) + '</p></div>';
   }
   if (!contenido) return '';
   // FV22: la ficha va superpuesta (popover fijo) para que elegir un jugador no
@@ -3796,9 +3876,11 @@ function aplicarCondicionesDefecto(){
   const equipos = estado && estado.equipos;
   const cond = condicionesDefectoDe(m, condicionesDeEquipos(equipos));
   const sem = condicionesDefectoDe(m, semanasDeEquipos(equipos));
-  if (igualLista(m.cond, cond) && igualLista(m.sem, sem)) return false;
+  const fat = condicionesDefectoDe(m, fatigaDeEquipos(equipos));
+  if (igualLista(m.cond, cond) && igualLista(m.sem, sem) && igualLista(m.fat, fat)) return false;
   m.cond = cond;
   m.sem = sem;
+  m.fat = fat;
   return true;
 }
 function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0); }
@@ -4517,6 +4599,7 @@ function fvAutoCalcular(modo){
     orden: m.orden.slice(),
     siglas: m.slots.slice(0, 11).map(function(s){ return s.pos; }),
     cond: m.cond || [],
+    fat: m.fat || [],
     enPartido: partido,
     cambiosRestantes: partido ? autoRestantes(m) : null,
     salidos: (m.cola || []).map(function(q){ return q.sale; }),
@@ -5036,6 +5119,9 @@ return {
   condicionHTML: condIcono,
   marcaCondicionHTML: function(c, pos){ return condMini(c, pos); },
   etiquetaCondicion: etiquetaCondicion,
+  /* FV35B: escala de la barra de fatiga (cansancio 0..1, llena a los 40 puntos),
+     expuesta para las pruebas igual que el resto de los helpers. */
+  llenadoFatiga: llenadoFatiga,
   estadoBoton: function(){
     return estadoBotonAhora();
   },

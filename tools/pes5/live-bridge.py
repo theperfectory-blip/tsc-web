@@ -5,8 +5,9 @@
 Expone tres endpoints en ``http://127.0.0.1:<puerto>`` (8765 por defecto):
 
 - ``GET /estado``: en qué momento está el juego (y si hay un partido cargado).
-- ``GET /leer?lado=local|visitante|ambos``: alineación decodificada, condición
-  y resistencia de cada jugador. Sin partido cargado devuelve ``equipos: []``.
+- ``GET /leer?lado=local|visitante|ambos``: alineación decodificada, condición,
+  fatiga acumulada y resistencia de cada jugador. Sin partido cargado devuelve
+  ``equipos: []``.
 - ``POST /aplicar``: valida y aplica operaciones (todo o nada). Sin partido
   cargado responde error sin escribir nada.
 
@@ -130,6 +131,9 @@ def equipo_contrato(equipo):
         "estadoJugador": equipo["estadoJugador"],
         # FV29: semanas de baja por índice de plantel (0 = sano).
         "semanasLesion": equipo["semanasLesion"],
+        # FV35: frescura acumulada entre partidos por índice de plantel
+        # (100 = fresco).
+        "fatiga": equipo["fatiga"],
         "resistencia": equipo["resistencia"],
         # FV8: familia de medio por banda que usa la formación ("dl", "ci" o
         # None si esa banda no tiene medio declarado). Se lee de los códigos de

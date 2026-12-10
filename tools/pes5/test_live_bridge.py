@@ -192,6 +192,7 @@ class TestPuente(base.Base):
         mem = self.mem
         mem.sembrar(vivo.REC["local"] + vivo.REL_ESTADO_JUGADOR, bytes([2] * 32))
         mem.sembrar(vivo.REC["local"] + vivo.REL_SEMANAS_LESION, bytes([0, 0, 0, 2] + [0] * 28))
+        mem.sembrar(vivo.REC["local"] + vivo.REL_FATIGA, bytes([100, 81] + [100] * 30))
         self.sembrar_resistencia(mem, [(1000, 80), (1005, 0)])
         estado, _cabeceras, datos = self.pedir("/leer?lado=local")
         self.assertEqual(estado, 200)
@@ -218,6 +219,10 @@ class TestPuente(base.Base):
         self.assertEqual(len(equipo["semanasLesion"]), 32)
         self.assertEqual(equipo["semanasLesion"][3], 2)
         self.assertEqual(equipo["semanasLesion"][0], 0)
+        # FV35: la frescura acumulada viaja en el mismo /leer.
+        self.assertEqual(len(equipo["fatiga"]), 32)
+        self.assertEqual(equipo["fatiga"][:2], [100, 81])
+        self.assertEqual(equipo["fatiga"][2], 100)
         self.assertEqual(len(equipo["resistencia"]), 32)
         self.assertEqual(equipo["resistencia"][0], {"actual": 80, "maxSaque": None})
         self.assertIsNone(equipo["resistencia"][5])
@@ -245,6 +250,18 @@ class TestPuente(base.Base):
         _estado, _cabeceras, datos = self.pedir("/leer?lado=local")
         slot = datos["equipos"][0]["slots"][3]
         self.assertEqual(slot["flechas"], ["arriba"])
+
+    def test_leer_informa_la_fatiga(self):
+        # FV35: la frescura viaja en /leer por índice de plantel, leída de
+        # rec-1742 (32 valores; 100 = fresco).
+        valores = [88, 65, 100, 81, 81, 64, 82, 81, 62, 61, 64, 100] + [100] * 20
+        self.mem.sembrar(vivo.REC["local"] + vivo.REL_FATIGA, bytes(valores))
+        _estado, _cabeceras, datos = self.pedir("/leer?lado=local")
+        equipo = datos["equipos"][0]
+        self.assertEqual(len(equipo["fatiga"]), 32)
+        self.assertEqual(equipo["fatiga"], valores)
+        self.assertEqual(equipo["fatiga"][0], 88)
+        self.assertEqual(equipo["fatiga"][11], 100)
 
     def test_leer_informa_la_familia_de_medio_por_banda(self):
         # FV8: la familia (dl/ci) sale de los códigos de posición del bloque.

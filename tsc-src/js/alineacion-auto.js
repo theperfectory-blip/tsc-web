@@ -14,8 +14,11 @@
      - Aptitud: principal 1.00; posición habilitada (cubre la casilla) 0.96;
        posición afín 0.88; cualquier otra, 0 (no puede ir). Un arquero solo va
        al arco y nunca al campo.
-     - Estado: roja +6, naranja +3, verde 0, azul −3, gris −6. Un lesionado no
-       entra nunca.
+     - Estado: roja +6, naranja +3, verde 0, azul −3, gris −6. Un lesionado
+       (flecha ≥ 8) no entra nunca; la flecha de «vuelve de lesión» (5..7)
+       cuenta como gris.
+     - Fatiga: −1 punto cada 10 % de energía perdida sobre 100 (60 % → −4).
+       Sin dato, 0.
      - Banda (solo casillas de banda): lado o pie de la banda +2; lado «A» (los
        dos) 0; lado o pie contrario −5.
 
@@ -28,6 +31,7 @@
    Contrato:
      modelo   = { orden: [índices de plantel por posición], siglas: [11 siglas
                  de las casillas 0–10], cond: [estado por índice de plantel],
+                 fat: [energía 0–100 por índice de plantel, null si no hay],
                  enPartido, cambiosRestantes, salidos: [índices] }
      jugadores = { [índice de plantel]: { name, primaryPos, positions, stats,
                  side, foot } }   (sin entrada = sin datos: no se elige)
@@ -112,7 +116,7 @@ const AFIN = {
 const REGLAS = [
   'Qué tan bueno es en cada puesto: se miran solo las estadísticas que importan en esa posición. Un central vale por defensa, cabezazo y salto; un delantero, por ataque, precisión y técnica de disparo. No se usa el promedio de todo.',
   'Puede ir según su posición: principal 100 %, posición habilitada 96 %, posición afín 88 %. Lo demás no puede ir. El arquero solo juega de arquero y un arquero nunca va al campo.',
-  'Estado y banda: el estado es el del partido en vivo (por eso esto solo funciona en la formación en vivo): roja +6, naranja +3, verde 0, azul −3, gris −6. Un lesionado nunca entra. En una banda, si el lado o el pie es el de esa banda suma 2; si es el contrario resta 5.',
+  'Estado y banda: el estado es el del partido en vivo (por eso esto solo funciona en la formación en vivo): roja +6, naranja +3, verde 0, azul −3, gris −6. Una flecha de vuelta de lesión cuenta como gris; un lesionado (flecha ≥ 8) nunca entra. La fatiga acumulada resta 1 punto cada 10 % de energía perdida (81 % → −1.9; 60 % → −4). En una banda, si el lado o el pie es el de esa banda suma 2; si es el contrario resta 5.',
   'Cuándo cambia: un suplente entra solo si supera al titular por 2 puntos o más, y dos titulares se intercambian solo si el total mejora 1 punto o más. Con el partido empezado solo entra alguien del banco, hasta los cambios que quedan, y el que salió no vuelve. En un empate se queda el que estaba.',
 ];
 
@@ -165,10 +169,20 @@ function nivelEn(j, sigla){
   return total ? suma / total : 0;
 }
 
-function lesionado(cond){ const n = num(cond); return n != null && n > 4; }
+function lesionado(cond){ const n = num(cond); return n != null && n >= 8; }
 function estadoPuntos(cond){
   const n = num(cond);
-  return n == null || n < 0 || n > 4 ? 0 : ESTADO_PUNTOS[n];
+  if (n == null || n < 0) return 0;
+  if (n >= 5) return n >= 8 ? 0 : ESTADO_PUNTOS[4];   // vuelve de lesión = gris
+  return ESTADO_PUNTOS[n];
+}
+/* FV35: fatiga acumulada (100 = fresco). −1 punto cada 10 % perdido; sin dato,
+   0. 60 → −4, 81 → −1.9. */
+function fatigaPuntos(f){
+  const n = num(f);
+  if (n == null) return 0;
+  const v = Math.max(0, Math.min(100, n));
+  return v >= 100 ? 0 : -Math.round((100 - v) / 10 * 10) / 10;
 }
 /* Banda: +2 si el lado o el pie es el de la banda, 0 si el lado es «A» (los dos),
    −5 si son los contrarios. Solo en casillas de banda. */
@@ -184,16 +198,17 @@ function bandaPuntos(j, sigla){
 }
 
 /* Desglose del puntaje de un jugador en una casilla. */
-function desglose(j, sigla, cond){
-  if (lesionado(cond) || !j) return { nivel: 0, apt: 0, estado: 0, banda: 0, total: NO_PUEDE };
+function desglose(j, sigla, cond, fat){
+  if (lesionado(cond) || !j) return { nivel: 0, apt: 0, estado: 0, fatiga: 0, banda: 0, total: NO_PUEDE };
   const apt = aptitud(j, sigla);
-  if (!apt) return { nivel: 0, apt: 0, estado: 0, banda: 0, total: NO_PUEDE };
+  if (!apt) return { nivel: 0, apt: 0, estado: 0, fatiga: 0, banda: 0, total: NO_PUEDE };
   const nivel = nivelEn(j, sigla);
   const estado = estadoPuntos(cond);
+  const fatiga = fatigaPuntos(fat);
   const banda = bandaPuntos(j, sigla);
-  return { nivel: nivel, apt: apt, estado: estado, banda: banda, total: nivel * apt + estado + banda };
+  return { nivel: nivel, apt: apt, estado: estado, fatiga: fatiga, banda: banda, total: nivel * apt + estado + fatiga + banda };
 }
-function puntaje(j, sigla, cond){ return desglose(j, sigla, cond).total; }
+function puntaje(j, sigla, cond, fat){ return desglose(j, sigla, cond, fat).total; }
 
 /* Asignación de costo mínimo (Húngaro, n filas ≤ m columnas). Devuelve, para
    cada fila, la columna asignada. coste[i][j] es el costo de la fila i en la
@@ -246,13 +261,16 @@ const ETIQUETA_GRUPO = {
   ppc: 'el pase', vpc: 'el pase', ppl: 'el pase', vpl: 'el pase', tec: 'la técnica',
   pre: 'el ataque', pot: 'el ataque', ted: 'el tiro', psf: 'los tiros libres',
   cab: 'el juego aéreo', sal: 'el juego aéreo', agr: 'la agresividad', gk: 'las atajadas',
-  estado: 'el estado físico', banda: 'la banda',
+  estado: 'el estado físico', fatiga: 'la energía', banda: 'la banda',
 };
 
 /* Razones de un jugador que entra en lugar de otro, en lenguaje llano. */
-function razonesDeEntrada(jN, sigla, dN, dO){
+function razonesDeEntrada(jN, sigla, dN, dO, fN, fO){
   const r = [];
   if (dN.estado - dO.estado >= 3) r.push('tiene mejor estado (flecha roja)');
+  if (fN != null && fO != null && dN.fatiga - dO.fatiga >= 1){
+    r.push('más fresco (' + fN + ' % vs ' + fO + ' %)');
+  }
   if (dO.banda < 0){
     const banda = BANDA_DE[sigla];
     if (jN && jN.side === 'A') r.push('juega con las dos piernas');
@@ -271,7 +289,7 @@ function razonesDeEntrada(jN, sigla, dN, dO){
    El total es la diferencia real del puntaje en las casillas donde el titular
    anterior sí podía jugar (sin centinelas). Si alguien no podía jugar en su
    casilla, la línea lo dice con palabras y la cabecera no lleva número. */
-function explicarGrupo(nombreFn, jugOf, previo, sim, sig, cond){
+function explicarGrupo(nombreFn, jugOf, previo, sim, sig, cond, fat){
   const cambiadas = [];
   for (let p = 0; p <= 10; p++) if (sim[p] !== previo[p]) cambiadas.push(p);
   const lineas = [];
@@ -281,7 +299,8 @@ function explicarGrupo(nombreFn, jugOf, previo, sim, sig, cond){
   cambiadas.forEach(function(p){
     const nuevo = sim[p], viejo = previo[p], sg = sig[p];
     const jN = jugOf(nuevo), jO = jugOf(viejo);
-    const dN = desglose(jN, sg, cond[nuevo]), dO = desglose(jO, sg, cond[viejo]);
+    const fN = fat ? num(fat[nuevo]) : null, fO = fat ? num(fat[viejo]) : null;
+    const dN = desglose(jN, sg, cond[nuevo], fN), dO = desglose(jO, sg, cond[viejo], fO);
     const okN = dN.total > NO_PUEDE, okO = dO.total > NO_PUEDE;
     const venia = previo.indexOf(nuevo) > 10;
     const nN = nombreFn(nuevo), nO = nombreFn(viejo);
@@ -290,7 +309,7 @@ function explicarGrupo(nombreFn, jugOf, previo, sim, sig, cond){
       total += dN.total - dO.total;
       antes += dO.total; despues += dN.total;
       cab += ' (' + f1(dN.total) + ' vs ' + f1(dO.total) + ' de **' + nO + '**)';
-      const r = razonesDeEntrada(jN, sg, dN, dO);
+      const r = razonesDeEntrada(jN, sg, dN, dO, fN, fO);
       lineas.push(cab + (r.length ? ', porque ' + r.join(' y ') : '') + '.');
       const pesos = pesosDe(jN, sg);
       const W = Object.keys(pesos).reduce(function(t, k){ return t + pesos[k]; }, 0) || 1;
@@ -299,6 +318,7 @@ function explicarGrupo(nombreFn, jugOf, previo, sim, sig, cond){
         if (a != null && b != null) sumar(k, (pesos[k] / W) * (a - b));
       });
       sumar('estado', dN.estado - dO.estado);
+      sumar('fatiga', dN.fatiga - dO.fatiga);
       sumar('banda', dN.banda - dO.banda);
     } else {
       forzado = true;
@@ -355,6 +375,7 @@ function mejorOnce(modelo, jugadores, opciones){
   const orden = modelo.orden.slice();
   const sig = modelo.siglas || [];
   const cond = modelo.cond || [];
+  const fat = modelo.fat || [];
   const enPartido = !!modelo.enPartido;
   const topeCambios = enPartido ? Math.max(0, num(modelo.cambiosRestantes) || 0) : Infinity;
   const salieron = new Set(modelo.salidos || []);
@@ -379,7 +400,7 @@ function mejorOnce(modelo, jugadores, opciones){
     const fila = [];
     for (let j = 0; j < pool.length; j++){
       const i = pool[j];
-      let s = puntaje(jug(i), sig[r], cond[i]);
+      let s = puntaje(jug(i), sig[r], cond[i], fat[i]);
       if (i === orden[r]) s += EPS_QUEDARSE;
       fila.push(-s);
     }
@@ -441,8 +462,8 @@ function mejorOnce(modelo, jugadores, opciones){
     // como arreglo); lo que se muestra sale de explicarGrupo (sin centinelas).
     let ganancia = 0;
     titularesCambian.forEach(function(p){
-      const dv = puntaje(jug(sim[p]), sig[p], cond[sim[p]]);
-      const av = puntaje(jug(orden[p]), sig[p], cond[orden[p]]);
+      const dv = puntaje(jug(sim[p]), sig[p], cond[sim[p]], fat[sim[p]]);
+      const av = puntaje(jug(orden[p]), sig[p], cond[orden[p]], fat[orden[p]]);
       ganancia += dv - av;
     });
     const minimo = entran.length ? MIN_CAMBIO : MIN_INTERCAMBIO;
@@ -464,7 +485,7 @@ function mejorOnce(modelo, jugadores, opciones){
       orden[s.r] = b; orden[s.k] = a;
       if (s.k > 10 && enPartido){ salieron.add(a); usados++; }
     });
-    const exp = explicarGrupo(nombreFn, jug, previo, sim, sig, cond);
+    const exp = explicarGrupo(nombreFn, jug, previo, sim, sig, cond, fat);
     cambios.push({
       tipo: ops.length === 1 ? ops[0].tipo : 'cadena',
       ops: ops,
@@ -491,6 +512,9 @@ return {
   aptitud: aptitud,
   nivelEn: nivelEn,
   hayGk: hayGk,
+  lesionado: lesionado,
+  estadoPuntos: estadoPuntos,
+  fatigaPuntos: fatigaPuntos,
   aplicarOps: aplicarOps,
   explicarGrupo: explicarGrupo,
   desglose: desglose,

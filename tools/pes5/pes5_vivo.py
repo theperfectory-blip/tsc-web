@@ -48,8 +48,11 @@ Reglas que respeta el módulo
   códigos de posición que dibuja la pantalla (``rec+945..955``), salvo la marca
   de LIB del líbero, que pone el juego y no se pisa (FV10).
 - La lectura incluye ``estadoJugador`` (flecha de condición por índice de
-  plantel, en ``rec-1678``; 10 = lesionado), ``semanasLesion`` (semanas de baja
-  por índice de plantel, en ``rec-1454``; 0 = sano) y ``resistencia`` (tabla global en ``0x3BD3E00``,
+  plantel, en ``rec-1678``; 0..4 flechas, 5..7 vuelve de lesión, 10 lesionado y
+  11 lesión larga; cualquier otro ≥ 8 se trata como lesionado),
+  ``semanasLesion`` (semanas de baja por índice de plantel, en ``rec-1454``;
+  0 = sano), ``fatiga`` (frescura acumulada entre partidos por índice de
+  plantel, en ``rec-1742``; 100 = fresco, con piso 60) y ``resistencia`` (tabla global en ``0x3BD3E00``,
   asociada por id). El máximo de resistencia no está en memoria: lo guarda el
   llamador con ``maximos`` y lo reinicia cuando el partido termina.
 
@@ -128,9 +131,21 @@ REL_ESTADO_JUGADOR = -1678
 REL_ESTADO_COPIA = 1302
 LARGO_ESTADO = 32
 NOMBRES_ESTADO = {0: "roja", 1: "naranja", 2: "verde", 3: "azul", 4: "gris"}
-# FV29: en esa misma tabla, el valor 10 es «lesionado» (los 0..4 siguen siendo
-# las flechas). El puente lo devuelve tal cual; la web lo interpreta.
+# FV29/FV35/FV35D: en esa misma tabla, 5..7 son «vuelve de una lesión» (en
+# pantalla, flecha gris horizontal: se trata como la gris), 10 es «lesionado»
+# (cruz amarilla) y 11 es «lesión larga» (cruz roja; caso real: 6 semanas de
+# baja). 8, 9 y ≥ 12 no se vieron: se tratan como lesionado. El puente lo
+# devuelve tal cual; la web lo interpreta.
+ESTADO_VUELVE = 7
 ESTADO_LESIONADO = 10
+ESTADO_LESION_LARGA = 11
+
+# FV35: fatiga acumulada entre partidos por índice de plantel, 32 bytes
+# relativos a rec (rec-1742, 0x40 antes de las flechas). 100 = fresco; baja con
+# cada partido jugado y sube al descansar. Tiene piso en 60 (el byte no baja de
+# ahí, aunque el jugador acumule más partidos). Es el % que multiplica la
+# resistencia inicial del partido; en amistosos vale siempre 100.
+REL_FATIGA = -1742
 
 # FV29: semanas de baja por índice de plantel, 32 bytes relativos a rec
 # (rec-1454). 0 = sano. Al curarse, el jugador vuelve a su flecha 0..4 y las
@@ -503,8 +518,10 @@ def leer_estado_jugador(mem, lado):
     """Flecha de condición de los 32 índices de plantel de un lado.
 
     Los valores son los del juego: 0 roja, 1 naranja, 2 verde, 3 azul y
-    4 gris. La tabla principal está en ``rec-1678``; el juego mantiene una
-    copia en ``rec+1302`` que no se usa para leer.
+    4 gris; 5..7 = vuelve de una lesión (se trata como gris), 10 = lesionado
+    (cruz amarilla) y 11 = lesión larga (cruz roja). Cualquier otro ≥ 8 se trata
+    como lesionado. La tabla principal está en ``rec-1678``; el juego mantiene
+    una copia en ``rec+1302`` que no se usa para leer.
     """
     rec = rec_de(lado)
     return list(mem.leer(rec + REL_ESTADO_JUGADOR, LARGO_ESTADO))
@@ -514,10 +531,21 @@ def leer_semanas_lesion(mem, lado):
     """Semanas de baja de los 32 índices de plantel de un lado (0 = sano).
 
     Viven en ``rec-1454``. Solo tienen sentido cuando la flecha del jugador es
-    ``ESTADO_LESIONADO``; con cualquier otra flecha el valor es 0.
+    de lesión (≥ 8); con cualquier otra flecha el valor es 0.
     """
     rec = rec_de(lado)
     return list(mem.leer(rec + REL_SEMANAS_LESION, LARGO_ESTADO))
+
+
+def leer_fatiga(mem, lado):
+    """Frescura acumulada de los 32 índices de plantel de un lado (100 = fresco).
+
+    Vive en ``rec-1742`` (0x40 antes de las flechas) y es el % que multiplica
+    la resistencia inicial del partido. Tiene piso en 60: el byte no baja de
+    ahí. En amistosos vale siempre 100.
+    """
+    rec = rec_de(lado)
+    return list(mem.leer(rec + REL_FATIGA, LARGO_ESTADO))
 
 
 def _tabla_resistencia(mem):
@@ -575,7 +603,8 @@ def leer_equipo(mem, lado, maximos=None):
     reservas), la cabecera (capitán y lanzadores con índice, id y casilla),
     todos los campos del bloque principal del mapa, la cola de cambios, los
     cambios restantes, la flecha de condición por índice de plantel
-    (``estadoJugador``), las semanas de baja (``semanasLesion``) y la
+    (``estadoJugador``), las semanas de baja (``semanasLesion``), la fatiga
+    acumulada (``fatiga``, 100 = fresco, ver ``leer_fatiga``) y la
     resistencia (``resistencia``, ver
     ``leer_resistencia``). Con ``maximos`` se actualiza ese diccionario.
     """
@@ -676,6 +705,8 @@ def leer_equipo(mem, lado, maximos=None):
         "cambiosRestantesByte": restantes_byte,
         "estadoJugador": list(mem.leer(rec + REL_ESTADO_JUGADOR, LARGO_ESTADO)),
         "semanasLesion": list(mem.leer(rec + REL_SEMANAS_LESION, LARGO_ESTADO)),
+        # FV35: frescura acumulada entre partidos (100 = fresco).
+        "fatiga": list(mem.leer(rec + REL_FATIGA, LARGO_ESTADO)),
         "resistencia": leer_resistencia(mem, ids, maximos,
                                         bool(estado(mem)["partidoEmpezado"])),
         # FV8: familia de medio por banda que usa la formación ("dl", "ci" o None).

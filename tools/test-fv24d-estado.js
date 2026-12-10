@@ -68,6 +68,7 @@ const ctxFila = {
   tieneCondiciones: function(m){ return !!(m && Array.isArray(m.cond) && m.cond.some(v => v != null)); },
   dorsalHTML: function(){ return '<span class="fv-dorsal">9</span>'; },
   staminaHTML: function(){ return ''; },
+  fatigaListaHTML: function(){ return ''; },
   deltaHTML: function(){ return ''; },
   nombreDe: function(m, indice){ return 'Jugador ' + indice; },
   jugadorDe: function(){ return null; },
@@ -134,6 +135,7 @@ const ctxAplicar = {
   condicionesDeEquipos: ctxCond.mapa,
   condicionesDefectoDe: ctxCond.defecto,
   semanasDeEquipos: ctxCond.semanas,
+  fatigaDeEquipos: () => new Map(),
   igualLista: ctxCond.igual,
 };
 vm.createContext(ctxAplicar);
