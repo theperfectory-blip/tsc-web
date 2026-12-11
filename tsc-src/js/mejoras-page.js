@@ -46,7 +46,6 @@ const MEJ_MARKUP = `
           </div>
           <div class="ep-cap-desg" id="ep-cap-desg" hidden></div>
         </div>
-        <div class="ep-disp" id="ep-disp" hidden>Puedes gastar hasta <b id="ep-disp-val">0</b> YC: te limita el tope de la temporada</div>
       </section>
 
       <div class="ep-access">
@@ -1802,12 +1801,43 @@ function gotoPage(delta){
     'Toca una posición para ver qué significa.'][APP.page-1];
   renderAll();
 }
+/* MARQ: texto que no cabe en su ancho se desplaza solo (ida completa y vuelta a empezar, con pausa al
+   inicio). La distancia y la duracion se calculan aca al renderizar y al cambiar el ancho; la animacion es
+   solo CSS. Con prefers-reduced-motion el CSS hace que el texto pase a varias lineas. */
+function _marqueeAjustar(){
+  document.querySelectorAll('.ep-marq').forEach(m => {
+    const inn = m.querySelector('.ep-marq-in');
+    if (!inn) return;
+    const dist = Math.max(0, inn.scrollWidth - m.clientWidth);
+    if (dist > 2){
+      m.classList.add('on');
+      m.style.setProperty('--marq-dist', (dist + 16) + 'px');
+      m.style.setProperty('--marq-dur', Math.max(7, (dist + 16) / 36 + 4).toFixed(1) + 's');
+    } else {
+      m.classList.remove('on');
+      m.style.removeProperty('--marq-dist');
+      m.style.removeProperty('--marq-dur');
+    }
+  });
+}
+function _marqueeEnvolver(texto, clase){
+  const m = document.createElement('span');
+  m.className = 'ep-marq' + (clase ? ' ' + clase : '');
+  const inn = document.createElement('span');
+  inn.className = 'ep-marq-in';
+  inn.textContent = texto || '';
+  m.appendChild(inn);
+  return m;
+}
+window.addEventListener('resize', () => requestAnimationFrame(_marqueeAjustar));
 function _pintarHint(text){
   const el = document.getElementById('ep-hint');
   if (!el) return;
   el.title = text || '';
   el.classList.remove('accion');
-  el.textContent = text || '';
+  el.textContent = '';
+  if (text) el.appendChild(_marqueeEnvolver(text));
+  requestAnimationFrame(_marqueeAjustar);
   // MEJUI2: con una posición secundaria abierta, la línea de descripción ofrece
   // «Hacer principal» (forma discreta de cambiar la posición natural). La principal
   // no lleva botón: no se puede quitar.
@@ -1815,7 +1845,7 @@ function _pintarHint(text){
   if (!pos || !APP.draft || !APP.draft.positions[pos.k] || pos.k === APP.draft.primaryPos) return;
   const txt = document.createElement('span');
   txt.className = 'ep-hint-txt';
-  txt.textContent = text || '';
+  txt.appendChild(_marqueeEnvolver(text || ''));
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'ep-hint-btn';
@@ -1824,6 +1854,7 @@ function _pintarHint(text){
   el.textContent = '';
   el.append(txt, btn);
   el.classList.add('accion');
+  requestAnimationFrame(_marqueeAjustar);
 }
 function setHint(text){
   APP.posSel = null;
@@ -2024,8 +2055,7 @@ function _topeEquipoDatos(){
    «Presupuesto de la temporada» se quito de ahi). Muestra: tu saldo, la barra
    del tope con su desglose chico, «Gastado: N» dentro del desglose, «Esta
    edición: −N YC» debajo del saldo y, SOLO cuando el tope limita (queda del
-   tope < saldo), la linea «Puedes gastar hasta X». Si limita el saldo no se
-   repite el mismo numero. */
+   tope < saldo) ya no hay linea extra: las dos barras dicen lo mismo. */
 function renderHero(){
   // CARRO1: el saldo baja con TODO el carrito (cada borrador con el costo de su jugador);
   // lo que los pedidos pendientes ya reservaban no se cuenta dos veces.
@@ -2036,12 +2066,6 @@ function renderHero(){
   // lo que queda de cada tope ya descuenta lo gastado y lo reservado; la
   // edicion en curso todavia no esta aplicada, asi que se resta aparte.
   const saldoBruto = Math.max(0, APP.saldo || 0);
-  // BONO-5: «Queda del tope» muestra el tope del EQUIPO (base + bono + extra) para el
-  // general; «Puedes gastar hasta» usa el techo del jugador abierto (general + SU bono si
-  // tiene «$»). Un jugador sin «$» no puede usar ningún bono.
-  const jugadorAbierto = currentPlayer();
-  const esSub = !!(jugadorAbierto && jugadorAbierto.subscriber);
-  const topeJugador = r.restanteGeneral + (esSub ? bonoRestanteDeJugador(jugadorAbierto) : 0);
   const saldo = Math.max(0, saldoBruto - cost);
   animarNumero(document.getElementById('ep-balance-total'), null, saldo);
   // BONO4: dos barras debajo de «Tu saldo». Con un jugador con «$» abierto la barra del
@@ -2098,14 +2122,6 @@ function renderHero(){
       ? (pendiente ? '· reemplaza tu pedido pendiente' : '· reemplaza tus pedidos pendientes')
       : '';
   }
-  // «Disponible ahora» solo si el tope es el que limita; si limita el saldo, el
-  // numero ya esta en «Tu saldo» y no se repite. BONO-3: el techo es el del
-  // jugador abierto (un jugador sin «$» no puede usar el bono).
-  const disponible = Math.max(0, Math.min(saldoBruto, topeJugador) - cost);
-  const disp = document.getElementById('ep-disp');
-  if (disp) disp.hidden = !(topeJugador < saldoBruto);
-  const dv = document.getElementById('ep-disp-val');
-  if (dv) animarNumero(dv, null, disponible);
 }
 /* ================= Slice 2.1-A: aviso de presupuesto (solo Tool PES5) =================
    SALDO1: en el editor del PRESIDENTE este panel ya no se pinta (su bloque compacto
@@ -4010,12 +4026,15 @@ function renderFormationModal(){
     const pl = PLAYER_BY_ID[slot.id];
     const xPct = pitchPctX(slot.x, slot.y);
     const yPct = pitchPctY(slot.x, slot.y);
-    const isSel = i===FORM.sel;
+    // SEL-1: un punto queda «seleccionado» solo mientras el jugador esta marcado (o con su ficha abierta);
+    // al deseleccionar vuelve a su color habitual.
+    const isSel = i === FORM.sel && !!(FORM.armado || FORM.verId === slot.id);
+    const parpadea = isSel && FORM.armado;
     const label = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
     const arrastrando = FORM_DRAG && FORM_DRAG.activo && FORM_DRAG.idx === i && !isKeeperSlot(slot);
     // FORM-LOTE: el dorsal va dentro del punto (el punto es el doble de grande que antes)
     const num = pl.dorsal && pl.dorsal !== '?' ? escHtml(String(pl.dorsal)) : '';
-    return `<div class="ep-pitch-dot ${isSel?'me':''} ${isKeeperSlot(slot)?'gk':''} ${arrastrando?'dragging':''} ${FORM_FLASH===slot.id?'flash':''}"
+    return `<div class="ep-pitch-dot ${isSel?'me':''} ${parpadea?'sel-blink':''} ${isKeeperSlot(slot)?'gk':''} ${arrastrando?'dragging':''} ${FORM_FLASH===slot.id?'flash':''}"
       style="left:${xPct}%;top:${yPct}%;" title="${escHtml(pl.name)}">
       ${num ? `<span class="ep-pitch-num">${num}</span>` : ''}
       ${isSel?`<span class="ep-pitch-tag">${label}</span>`:''}

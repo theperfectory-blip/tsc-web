@@ -271,3 +271,22 @@ Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `aud
 - Tests: `tools/test-mejoras-cambio.js` (rótulos «PASA A BANCA / RESERVAS (casilla N)») y `tools/test-form-lote.js` (par banca↔reserva en `bancaSwaps` y líneas «Banca»).
 - Verificado en el sandbox: suplente↔reserva abre la comparación neutra con los dos rótulos; «Hacer cambio» reordena la lista y el pie vuelve a «Restablecer / Enviar pedido».
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Línea «Puedes gastar hasta», descripciones que se cortan y punto elegido
+
+- (1) Quitada la línea «Puedes gastar hasta X YC: te limita el tope de la temporada» (`#ep-disp`). Se quitaron el elemento, su CSS y el cálculo que solo servía para ella en `renderHero` (`topeJugador`, `disponible`). Las dos barras (bono y tope general) no cambian. El cálculo de tope del aviso de la Tool (`resumenAviso`) es otro bloque y no se tocó. No había tests que lo esperaran.
+- (2) Descripciones de habilidades: la descripción sale en la línea fija de abajo (`#ep-hint`), y era la única que se cortaba (la lista y la tarjeta muestran solo el nombre).
+  - Si el texto no cabe, se desplaza solo en ida y vuelta, con pausa al inicio y al final. Velocidad de 36 px/s aprox. y duración según el largo.
+  - La distancia (`--marq-dist`) y la duración (`--marq-dur`) las calcula `_marqueeAjustar` al mostrar el texto y al cambiar el ancho (resize). La animación es solo CSS.
+  - Si cabe, queda estática.
+  - Con `prefers-reduced-motion`, el texto hace wrap en varias líneas y no se mueve.
+  - Vale también para la línea de «Hacer principal» (posición secundaria).
+- (3) Punto elegido: un punto queda «seleccionado» solo mientras el jugador está marcado (o con su ficha abierta). Al deseleccionar vuelve a su color habitual. La fila de la lista ya seguía la misma regla.
+  - Parpadea como en la 2.8 (`fv-ind-blink`: 1 s, paso a paso, opacidad 1/0), copiado como `ep-sel-blink`.
+  - Con `prefers-reduced-motion` no parpadea y queda con contorno dorado (como la 2.8).
+
+Verificación:
+- En el sandbox a 375 px, la descripción larga de una habilidad quedó con 520 px de desplazamiento y 18,4 s de duración; la animación corre.
+- El parpadeo del punto se verificó solo en CSS (clase `sel-blink` → animación `ep-sel-blink` 1 s steps). No pude abrir el modal de formación en el sandbox: el equipo mostró «Formación no disponible» (sin formación publicada en el emulador en esta sesión). Hay que repetir la prueba de selección a 375 px cuando el sandbox tenga formación publicada.
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
