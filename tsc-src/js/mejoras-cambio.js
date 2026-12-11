@@ -288,6 +288,20 @@ function _posiciones(jugador){
   return out;
 }
 
+/* PLAYERS-CHIPS: chips de TODAS las posiciones habilitadas del jugador para la cabecera del editor: la principal
+   primero (marcada como en la ficha) y luego las secundarias, con la misma píldora y la sigla del juego. */
+function htmlChipsPosicionesPrincipal(jugador){
+  if (!jugador) return '';
+  const principal = POSICIONES.find(p => p.k === jugador.primaryPos) || null;
+  const otras = _posiciones(jugador).filter(p => !principal || p.k !== principal.k);
+  return (principal ? [principal] : []).concat(otras).map(p => {
+    const esP = !!principal && p.k === principal.k;
+    return '<span class="mc-pos mc-pos-' + p.linea + (esP ? ' mc-pos-main' : '') + '"'
+      + ' title="' + escAttr(p.l + (esP ? ' · Principal' : '')) + '">'
+      + escHtml(_sigla(p.k)) + (esP ? SVG_ESTRELLA : '') + '</span>';
+  }).join('');
+}
+
 /* Chips de posiciones, con el color de su línea y la principal marcada. */
 const SVG_ESTRELLA = '<svg class="mc-pos-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
   + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
@@ -511,6 +525,6 @@ function htmlPanel(sale, entra, opciones){
 }
 
 return {
-  promedio, delta, htmlDelta, htmlFicha, htmlPanel,
+  promedio, delta, htmlDelta, htmlFicha, htmlPanel, htmlChipsPosicionesPrincipal,
 };
 })();

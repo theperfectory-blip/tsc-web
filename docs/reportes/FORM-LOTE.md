@@ -271,3 +271,118 @@ Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `aud
 - Tests: `tools/test-mejoras-cambio.js` (rótulos «PASA A BANCA / RESERVAS (casilla N)») y `tools/test-form-lote.js` (par banca↔reserva en `bancaSwaps` y líneas «Banca»).
 - Verificado en el sandbox: suplente↔reserva abre la comparación neutra con los dos rótulos; «Hacer cambio» reordena la lista y el pie vuelve a «Restablecer / Enviar pedido».
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Línea «Puedes gastar hasta», descripciones que se cortan y punto elegido
+
+- (1) Quitada la línea «Puedes gastar hasta X YC: te limita el tope de la temporada» (`#ep-disp`). Se quitaron el elemento, su CSS y el cálculo que solo servía para ella en `renderHero` (`topeJugador`, `disponible`). Las dos barras (bono y tope general) no cambian. El cálculo de tope del aviso de la Tool (`resumenAviso`) es otro bloque y no se tocó. No había tests que lo esperaran.
+- (2) Descripciones de habilidades: la descripción sale en la línea fija de abajo (`#ep-hint`), y era la única que se cortaba (la lista y la tarjeta muestran solo el nombre).
+  - Si el texto no cabe, se desplaza solo en ida y vuelta, con pausa al inicio y al final. Velocidad de 36 px/s aprox. y duración según el largo.
+  - La distancia (`--marq-dist`) y la duración (`--marq-dur`) las calcula `_marqueeAjustar` al mostrar el texto y al cambiar el ancho (resize). La animación es solo CSS.
+  - Si cabe, queda estática.
+  - Con `prefers-reduced-motion`, el texto hace wrap en varias líneas y no se mueve.
+  - Vale también para la línea de «Hacer principal» (posición secundaria).
+- (3) Punto elegido: un punto queda «seleccionado» solo mientras el jugador está marcado (o con su ficha abierta). Al deseleccionar vuelve a su color habitual. La fila de la lista ya seguía la misma regla.
+  - Parpadea como en la 2.8 (`fv-ind-blink`: 1 s, paso a paso, opacidad 1/0), copiado como `ep-sel-blink`.
+  - Con `prefers-reduced-motion` no parpadea y queda con contorno dorado (como la 2.8).
+
+Verificación:
+- En el sandbox a 375 px, la descripción larga de una habilidad quedó con 520 px de desplazamiento y 18,4 s de duración; la animación corre.
+- El parpadeo del punto se verificó solo en CSS (clase `sel-blink` → animación `ep-sel-blink` 1 s steps). No pude abrir el modal de formación en el sandbox: el equipo mostró «Formación no disponible» (sin formación publicada en el emulador en esta sesión). Hay que repetir la prueba de selección a 375 px cuando el sandbox tenga formación publicada.
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Fila de «Res. lesión»: mismos botones y anchos que las demás filas
+
+Causa: la fila de lesiones (`renderRows`, página 2) tenía otra estructura. Valor, barra y botones iban directo dentro de la fila, sin `.ep-rmain` / `.ep-rnum` / `.ep-rstep` como las demás. Al cambiar C→B→A, el valor (una letra) cambiaba el flujo de la fila y los botones se corrían hacia el centro.
+
+Arreglo:
+- `tsc-src/js/mejoras-page.js`: la fila de lesiones usa la misma estructura que `numericRowHTML` (encabezado con nombre y costo, barra, valor en `.ep-rnum`, botones en `.ep-rstep`, con `aria-label`).
+- El botón «−» queda deshabilitado al llegar al nivel original del jugador (como el resto de filas). En la Tool (admin) sigue bajando hasta C.
+- `tsc-src/css/mejoras-editor.css`: `.ep-rnum` tiene ancho fijo de 84 px (antes `min-width` 52 px) y cifras tabulares. El valor no empuja los botones aunque cambie de C a A, ni aunque aparezca el valor viejo tachado.
+
+Verificado en el sandbox (`getBoundingClientRect` de los botones):
+- 375 px: lesiones y una fila numérica dan los mismos botones (254–298 / 304–348). Lesiones B→A→B: los botones quedan en 254–298 / 304–348 en los tres estados. El valor queda en 218–244.
+- Escritorio: lesiones B→A→B: botones en 901–941 / 947–987 en los tres estados.
+- Pie dominante y banda son botones de selección (sin +/−) y no cambian de ancho al tocarlos. Altura y edad no son editables en el editor, así que no hay fila para revisar.
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Cabecera de la tarjeta: sin nombre de equipo, etiqueta SUSCRIPTOR en altura fija
+
+- `tsc-src/js/mejoras-page.js` (`renderCard`): se quitó el nombre del equipo de la línea de abajo de la tarjeta. La etiqueta SUSCRIPTOR (o REAL en fichajes reales, con la misma regla de la lista del plantel) pasó de la línea del nombre a la línea de abajo, en el lugar que ocupaba el equipo.
+- `tsc-src/css/mejoras-editor.css`: la línea de la etiqueta tiene altura fija (20 px) y no envuelve. Sin etiqueta queda vacía con la misma altura, así que la cabecera no salta al pasar entre jugadores.
+- Verificado en el sandbox (`getBoundingClientRect`), pasando con las flechas:
+  - 375 px: suscriptor ($SergioJaude, $Yunifantino) y no suscriptor (Paul Sheaffer): cabecera 64 px, nombre 38 px y etiqueta 20 px en los tres.
+  - Escritorio: no suscriptores (Paul Sheaffer, Michael Saylor, Kurosawa) y suscriptor ($Yunifantino): cabecera 64 px y etiqueta 20 px en todos.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Cabecera de Mejoras: BETA y el save en una sola fila
+
+- `tsc-src/mejoras.html`: se quitó la tarjeta con el texto de BETA. La etiqueta BETA queda a la izquierda y el botón del save (`#mej-save-pub`) a la derecha, en una fila (`.mej-topbar`). El texto de la explicación pasó al `title` y al `aria-label` de la etiqueta (la etiqueta tiene `tabindex="0"` para verlo también con teclado).
+- El comportamiento del save no cambió: sigue oculto sin sesión; con sesión muestra el botón «Save del dd/mm» o «Aún no hay save publicado». Su lógica está en `save-publicado.js`, que no se tocó.
+- Verificado en el sandbox con `getBoundingClientRect`:
+  - 375 px: la fila mide 30 px de alto, BETA en 10–68 px, el texto de estado en 230–365 px, sin desborde horizontal.
+  - Escritorio (1024 px): fila de 36 px, BETA en 14–82 px, el estado en 875–1010 px, en la misma fila.
+  - El sandbox no tiene un save publicado, así que el botón «Save del dd/mm» no se vio con datos reales. Solo cambió su contenedor.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Bono de «$»: ahora descuenta los pedidos pendientes (2.5.3 en producción)
+
+Causa: `bonoRestanteDeJugador` (mejoras-page.js) llamaba `YUNACOINS_RULES.bonoRestanteJugador(APP.coinTx, [], …)` con la lista de pendientes VACÍA. Así, el bono de un «$» solo bajaba con lo que ya estaba en el libro `coins`; los pedidos pagados pendientes no contaban. Por eso el tope general bajaba bien (ese cálculo sí cuenta los pendientes) y la barra del bono no («queda 10.000 de 10.000»).
+
+Qué cambió:
+- `yunacoins-rules.js`: nueva función pura `bonoRestanteConPedidos(transacciones, pedidos, playerId, porJugador, esSuscriptor, opciones)`. Cuenta los pedidos de mejora pendientes del jugador (`registro`, `fromSub`). Ignora los que no son mejoras, los que no están pendientes y los de otro jugador. Con `opciones.reemplazado` no cuenta los pendientes de ese jugador (su pedido nuevo los reemplaza).
+- `mejoras-page.js`: `bonoRestanteDeJugador(p, opts)` usa esa función con `APP.pendientes`. Con `{reemplazado: true}` en: el envío de un jugador, cada fila del carrito (`_repartoCarrito`, margen, `_cabeEnvioJugador`, topes del carrito). La barra del bono (jugador «$» abierto y total de bonos del equipo) muestra el bono «antes» con pendientes y, si el carrito trae ese jugador, la base «queda» sin su pendiente. Así no se cuenta dos veces.
+- `pes5-tool.js`: `_bonoRestanteJugadorTool` también cuenta los pedidos pendientes del equipo para ese registro. El aplicador del lote (`pendientesFuera`) ya los descontaba y no cambió.
+
+Doble gasto:
+- Antes, un segundo pedido del mismo jugador ignoraba el bono ya reservado por el primero. Con el fix, el mismo caso reparte: pendiente 7.000 de bono + pedido nuevo de 5.000 → 3.000 de bono y 2.000 del general (test en `tools/test-bono-pendientes.js`).
+- El carrito usaba el mismo bono sin pendientes; ahora `margenJugadorCarrito` y `cabeCarrito` también descuentan.
+- El aplicador de la Tool recalcula el bono con los pendientes de OTROS pedidos, así que un pedido aplicado no debería haber sacado más bono del permitido. El exceso que el presidente veía en la pantalla iba a salir del general, con sus controles de tope y saldo.
+
+Cómo detectar pedidos ya enviados que se pasaron (solo lectura, no escribe nada): en Firestore, colección `coins` con `reason` que empieza con «mejora PES5», agrupar por `pes5.playerId` y sumar `pes5.fromSub` por temporada y equipo. Si la suma de un jugador supera la cuota de bono del equipo (por defecto 10.000), ese jugador se pasó. Hacer lo mismo con los pedidos `pedidos_pes5` con `estado` `pendiente` o `aplicado` y su `fromSub`.
+
+Pendiente: la lista `PEDIDOS_PENDIENTES` de la Tool solo se carga al abrir la pestaña Pedidos. Si el editor de la Tool se usa sin abrir esa pestaña, el bono que muestra no incluye pendientes (igual que antes).
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos, incluido el nuevo `tools/test-bono-pendientes.js` (10 casos); `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Cabecera de la tarjeta: chips de posiciones en lugar del nombre largo
+
+- `tsc-src/js/mejoras-cambio.js`: nueva `htmlChipsPosicionesPrincipal(jugador)`. Devuelve las píldoras (las mismas de la ficha «POSICIONES», con la sigla del juego) de TODAS las posiciones habilitadas: la principal primero, marcada con la estrella, y luego las secundarias.
+- `tsc-src/js/mejoras-page.js` (`renderCard`): bajo el nombre, la línea muestra «#dorsal» y esos chips. El nombre largo de la posición (p. ej. «Centrocampista defensivo») ya no aparece. Si el jugador tiene una sola posición, muestra un solo chip.
+- `tsc-src/css/mejoras-editor.css`: la línea del dorsal y los chips va en una sola fila sin cambiar su altura (24 px). Si no caben, se desplazan en horizontal, sin scrollbar, y la etiqueta SUSCRIPTOR/REAL queda fija a la derecha. Decidí esto en lugar de «+N» para no ocultar posiciones.
+- Verificado en el sandbox con `getBoundingClientRect`:
+  - 375 px: cabecera 64 px y línea de etiqueta 24 px con 1 chip (PT, CT) y con 2 chips (CT CA, CA MP, CCD CT). Sin desborde.
+  - Escritorio: cabecera 64 px y línea 24 px con 1, 2, 4 y 5 chips (VOL MP LA CCD CA).
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Pedidos en una sola entrada, y racha reciente del perfil
+
+- Pedidos (`tsc-src/js/mejoras-page.js`):
+  - Se quitó el bloque grande «En revisión» de la portada (`#ep-pend`). La tarjeta «Pedidos» es la única entrada: muestra el contador, el total («N en revisión · X YC», en una línea) y el estado «Esperando publicación» si Luis aplicó y aún no publicó.
+  - Un punto (`#ep-pedidos-dot`) en la tarjeta indica que hay cambios sin enviar (carrito o formación en borrador).
+  - Dentro de la vista de pedidos (la que abría «Ver»), arriba: el aviso de bloqueo, los cambios sin enviar del carrito con su botón «Enviar pedido» (`commitCarrito`) y la formación sin enviar con su botón (`enviarFormacionBorrador`).
+  - Lo que ya estaba en la vista no cambió: pestañas en revisión, aplicados y rechazados (con el motivo), detalle de cada pedido, «Cancelar pedido» en los pendientes, y los cobros de la temporada.
+  - Editar un pedido no aprobado no existe como acción en la vista; el bloque grande tampoco lo tenía. Para cambiarlo se vuelve al jugador en el editor y se envía de nuevo (el pedido nuevo reemplaza al pendiente).
+  - El aviso «Cambios sin enviar» de la portada (`#ep-form-pend`) se dejó, porque es el botón para enviar la formación. Si se quiere una sola entrada también ahí, falta decidirlo.
+- Racha «Forma reciente» (`tsc-src/js/profile.js`):
+  - Causa revisada: no es CSS. En el sandbox, a 375 px los 5 chips caben (241–357 px), con y sin scroll. El render tampoco corta por ancho.
+  - La consulta toma los partidos de la temporada con goles y los ordena por la fecha programada. Si un partido se jugó después de su fecha (reprogramado), puede quedar fuera de los últimos 5, que es lo que describe Jimbo.
+  - Cambio: el orden pasa a ser la hora real del resultado (`playedAt`), con la fecha programada como respaldo. En el sandbox ningún equipo cambia sus últimos 5 con este orden (los datos de prueba no reproducen el caso de Jimbo), así que el efecto en producción no está verificado.
+  - Para confirmar la causa en producción (solo lectura): buscar el último partido del club en `matches` con `goalsA`/`goalsB` y comparar su `scheduledDate` con su `playedAt`. Si el partido de la victoria no tiene goles guardados, o está en otra temporada, la racha tampoco lo puede mostrar.
+- Verificado en el sandbox:
+  - La tarjeta Pedidos muestra «1 en revisión · 300 YC», el bloque grande no existe, y la vista abre con sus pestañas y pedidos (375 px).
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Portada sin barras de cambios sin enviar
+
+- Quitados de la portada: la barra «Cambios sin enviar» con «Enviar pedido» (`#ep-form-pend`, debajo de Formación y Pedidos) y el bloque «Cambios en espera» con «Descartar» y «Revisar todo» (`#ep-cart-panel`).
+- La única señal en la portada es el punto amarillo de la tarjeta Pedidos (`#ep-pedidos-dot`), que aparece si hay carrito o formación sin enviar. La tarjeta Formación sigue diciendo «Sin enviar».
+- Dentro de la vista de Pedidos (`_accionesPedidosHTML`), arriba:
+  - Carrito sin enviar: resumen (jugador y cambios, o cantidad de jugadores y total), «Descartar» (`descartarCarrito`) y «Enviar pedido», que cierra la vista y abre la revisión del carrito (`_revisarCarritoDesdePedidos` → `openReviewAll`). La revisión sigue siendo el paso de confirmación («Enviar todo» y «Servir editando»).
+  - Formación sin enviar: su botón «Enviar pedido» (`enviarFormacionBorrador`).
+  - Aviso de bloqueo de Luis, si aplica.
+- No se perdió ninguna acción: «Descartar», «Revisar» y el envío siguen en un solo lugar (la vista de Pedidos).
+- Verificado en el sandbox a 375 px con un carrito cargado (un jugador, un cambio): la portada no tiene barras ni bloques, el punto aparece en Pedidos, y la vista muestra «Descartar» y «Enviar pedido». «Enviar pedido» abre la revisión del carrito.
+- Quitado también el bloque «Cambios en espera» (`#ep-cart-panel`, con «Descartar» y «Revisar todo») y su renderer `renderCarritoPanel`. «Descartar» y la revisión viven en la vista de Pedidos.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 y IDs 3 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

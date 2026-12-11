@@ -286,12 +286,15 @@ async function _refrescarGastoTemporadaEquipo(team, forzar){
 // BONO-5: bono que le queda a UN jugador del plantel abierto (su cuota de la temporada menos
 // lo que ya consumió de su bono en el libro `coins`). 0 si no tiene «$». Si el cache es de
 // otro equipo, se usa el libro vacío (bono completo) en vez de mezclar equipos.
+// BONO-PEND: tambien cuenta los pedidos PENDIENTES de mejora de ese jugador (su fromSub reserva bono). Los
+// pedidos del lote que se esta aplicando no entran aca: el reparto del lote los descuenta aparte (pendientesFuera).
 function _bonoRestanteJugadorTool(registro, esSuscriptor, teamId){
   if (!esSuscriptor || registro == null) return 0;
   const cachePropio = teamId == null || String(GASTO_TEMPORADA_CACHE.teamId) === String(teamId);
   const cuota = (_reglasEquipo(teamId != null ? teamId : GASTO_TEMPORADA_CACHE.teamId) || YC_RULES).budgetSubscribers;
-  return YUNACOINS_RULES.bonoRestanteJugador(
-    cachePropio ? (GASTO_TEMPORADA_CACHE.transacciones || []) : [], [], registro, cuota, true);
+  const pedidosDelEquipo = (PEDIDOS_PENDIENTES || []).filter(x => x && (teamId == null || String(x.teamId) === String(teamId)));
+  return YUNACOINS_RULES.bonoRestanteConPedidos(
+    cachePropio ? (GASTO_TEMPORADA_CACHE.transacciones || []) : [], pedidosDelEquipo, registro, cuota, true);
 }
 
 // Equipo TSC (si existe) al que pertenece el club actualmente abierto en la

@@ -121,13 +121,6 @@
 }
 .ep-root .ep-cap-desg{font-size:11.5px;line-height:1.35;color:var(--txt2);}
 .ep-root .ep-cap-desg[hidden]{display:none;}
-/* SALDO1 · linea de aviso corta: «Puedes gastar hasta X: te limita el tope de la
-   temporada». Solo aparece cuando el tope limita (queda del tope < saldo); si limita
-   el saldo no se muestra nada, porque el numero ya esta en «Tu saldo». */
-.ep-root .ep-disp{padding-top:12px;border-top:1px solid var(--brd);
-  font-size:12.5px;line-height:1.35;color:var(--txt2);}
-.ep-root .ep-disp[hidden]{display:none;}
-.ep-root .ep-disp b{font-family:'Barlow Condensed';font-weight:700;font-size:13.5px;color:var(--txt);}
 
 /* aviso de presupuesto (slice 2.1-A): SOLO en la Tool del admin (SALDO1). En el
    editor del presidente el panel esta oculto: sus numeros ya estan en el bloque
@@ -328,7 +321,7 @@
 .ep-root .ep-rcost{font-size:12px;color:var(--gold);min-width:40px;text-align:right;flex:none;}
 .ep-root .ep-rbar{height:5px;border-radius:3px;background:var(--card3);overflow:hidden;}
 .ep-root .ep-rbar i{display:block;height:100%;border-radius:3px;}
-.ep-root .ep-rnum{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:52px;}
+.ep-root .ep-rnum{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;width:84px;flex:none;font-variant-numeric:tabular-nums;}
 .ep-root .ep-rold{font-family:'Bebas Neue';font-size:16px;color:var(--txt3);text-decoration:line-through;}
 .ep-root .ep-rval{font-family:'Bebas Neue';font-size:24px;line-height:1;min-width:26px;text-align:right;}
 .ep-root .ep-rstep{display:flex;gap:6px;flex:none;}
@@ -838,3 +831,47 @@ html.ep-lock body{overflow:hidden;}
 .ep-root .ep-form-bench .ep-form-subbtn.es-titular{grid-template-columns:20px 44px minmax(0,1fr) auto auto;}
 .ep-root .ep-form-casilla{font-family:'Barlow Condensed';font-weight:700;font-size:11px;color:var(--txt3);text-align:center;}
 .ep-root .ep-form-prin{font-family:'Barlow Condensed';font-weight:600;font-size:11px;color:var(--txt3);padding:0 2px;}
+
+/* MARQ: texto que se desplaza solo cuando no cabe (ida y vuelta, pausa al inicio). La distancia (--marq-dist)
+   y la duracion (--marq-dur) las pone el JS al renderizar o al cambiar el ancho. */
+.ep-root .ep-marq{display:block;overflow:hidden;white-space:nowrap;min-width:0;}
+.ep-root .ep-marq-in{display:inline-block;white-space:nowrap;will-change:transform;}
+@keyframes ep-marq{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(calc(-1 * var(--marq-dist, 0px)))}}
+.ep-root .ep-marq.on .ep-marq-in{animation:ep-marq var(--marq-dur, 10s) linear infinite;}
+.ep-root .ep-hint-txt.ep-marq{display:block;}
+
+/* SEL-1: el punto elegido parpadea como en la 2.8 (fv-ind-blink: 1 s, paso a paso). Con prefers-reduced-motion
+   no parpadea y queda con un contorno dorado. */
+@keyframes ep-sel-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.ep-root .ep-pitch-dot.sel-blink{animation:ep-sel-blink 1s steps(1,end) infinite;}
+
+@media (prefers-reduced-motion:reduce){
+  .ep-root .ep-marq{overflow:visible;white-space:normal;}
+  .ep-root .ep-marq-in{display:block;white-space:normal;}
+  .ep-root .ep-marq.on .ep-marq-in{animation:none;}
+  .ep-root .ep-hint{white-space:normal;overflow:visible;}
+  .ep-root .ep-hint-txt{white-space:normal;}
+  .ep-root .ep-pitch-dot.sel-blink{animation:none;outline:3px solid var(--gold);outline-offset:2px;}
+}
+
+/* ETIQ-1: linea de la etiqueta del jugador (SUSCRIPTOR / REAL). Altura fija aunque no haya etiqueta: la cabecera
+   de la tarjeta no cambia de alto al pasar entre jugadores con y sin suscripcion. */
+.ep-root .ep-ficha-txt .ep-tag{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;height:24px;min-height:24px;white-space:nowrap;overflow:hidden;}
+/* PLAYERS-CHIPS: dorsal y chips de posiciones en UNA linea; si no caben, se desplazan en horizontal (sin cambiar la
+   altura de la cabecera). La etiqueta SUSCRIPTOR/REAL queda fija a la derecha, fuera del desplazamiento. */
+.ep-root .ep-tag-chips{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}
+.ep-root .ep-tag-chips::-webkit-scrollbar{display:none;}
+.ep-root .ep-tag-chips .mc-pos{flex:none;}
+.ep-root .ep-tag-dorsal{flex:none;font-size:13px;color:var(--txt2);margin-right:2px;}
+.ep-root .ep-ficha-txt .ep-tag .ep-subs-badge,
+.ep-root .ep-ficha-txt .ep-tag .ep-real-badge{flex:none;margin:0 0 0 auto;vertical-align:middle;line-height:16px;}
+
+/* PEDIDOS-1: punto de «cambios sin enviar» en la tarjeta Pedidos; acciones dentro de la vista de pedidos. */
+.ep-root .ep-acc{position:relative;}
+.ep-root .ep-acc-dot{position:absolute;top:10px;right:42px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--card);}
+.ep-root .ep-acc-dot[hidden]{display:none;}
+.ep-root .ep-hist-acciones{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.ep-root .ep-hist-accion{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:8px 10px;background:var(--card2);border:1px solid var(--gold-b);border-radius:var(--r);}
+.ep-root .ep-hist-accion-txt{font-size:13px;color:var(--txt2);min-width:0;}
+/* PEDIDOS-1: el resumen de la tarjeta Pedidos en una linea (si no cabe, se corta con elipsis). */
+.ep-root #ep-pedidos-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}

@@ -9,6 +9,7 @@ let _profileAvatarTouched = false;
 let _profileLogoData;
 let _profileLogoFile;
 let _profileLogoTouched = false;
+let _pfVistaClub = null;   // CLUBES-VINC: { teamId, relacion } mientras se mira otro club en solo lectura; null = el club activo
 let _profileReturnFocus = null;   // elemento al que devolver el foco al cerrar el drawer
 
 /* ── Pila de capas cerrables con Escape ─────────────────────────
@@ -102,6 +103,7 @@ function _onProfileOpen(){
 
 /* Al cerrar: desmarca el botón y devuelve el foco al disparador. */
 function _onProfileClose(){
+  _pfVistaClub = null;   // CLUBES-VINC: cerrar vuelve al club activo
   const btn = document.getElementById('profile-btn');
   if(btn) btn.setAttribute('aria-expanded','false');
   _pfPopEscLayer(_pfCloseProfileModal);
@@ -134,6 +136,7 @@ async function openProfile(){
   _profileLogoData = undefined;
   _profileLogoFile = undefined;
   _profileLogoTouched = false;
+  _pfVistaClub = null;   // CLUBES-VINC: al abrir siempre vuelve al club activo
   openModal('profile-modal');
   document.getElementById('profile-body').innerHTML = `<div style="color:var(--txt3);padding:14px;">Cargando...</div>`;
   await renderProfileBody();
@@ -180,18 +183,26 @@ async function renderProfileBody(){
   const body = document.getElementById('profile-body');
   if (!body) return;
 
-  const team   = AUTH.teamId != null ? await dbGet('teams', AUTH.teamId).catch(()=>null) : null;
-  const locked = !!(AUTH.profile && AUTH.profile.lockEdits);
+  // CLUBES-VINC: vista de otro club (solo lectura). Sin vista, todo es del club activo como siempre.
+  const vista = _pfVistaClub;
+  const esVista = !!vista;
+  const teamIdVista = esVista ? vista.teamId : AUTH.teamId;
+  const team   = teamIdVista != null ? await dbGet('teams', teamIdVista).catch(()=>null) : null;
+  const activo = esVista ? (AUTH.teamId != null ? await dbGet('teams', AUTH.teamId).catch(()=>null) : null) : team;
+  const clubesVinc = CLUBES_VINC.normalizar(AUTH.profile?.clubesVinculados);
+  const otrosTeams = await Promise.all(clubesVinc.map(x => dbGet('teams', x.teamId).catch(()=>null)));
+  const locked = esVista ? true : !!(AUTH.profile && AUTH.profile.lockEdits);
   window._profileTeam = team;
 
   const name     = AUTH.profile?.displayName || AUTH.user.email;
   const email    = AUTH.user.email;
   const username = AUTH.profile?.username || '';
   const verified = AUTH.user.emailVerified;
-  const roleLbl  = AUTH.role==='admin' ? 'Admin' : (AUTH.role==='president' ? 'Presidente' : 'Usuario');
+  const roleLbl  = esVista ? CLUBES_VINC.pillRelacion(vista.relacion)
+    : (AUTH.role==='admin' ? 'Admin' : (AUTH.role==='president' ? 'Presidente' : 'Usuario'));
 
   const avatarSrc = _profileAvatarData !== undefined ? _profileAvatarData : (AUTH.profile?.photoURL || null);
-  const currentLogo = _profileLogoData !== undefined ? _profileLogoData : team?.logo;
+  const currentLogo = esVista ? team?.logo : (_profileLogoData !== undefined ? _profileLogoData : team?.logo);
 
   const tc  = (team?.color  && /^#[0-9A-Fa-f]{3,8}$/.test(team.color))  ? team.color  : '#1a1a2e';
   const tc2 = (team?.color2 && /^#[0-9A-Fa-f]{3,8}$/.test(team.color2)) ? team.color2 : tc;
@@ -200,11 +211,13 @@ async function renderProfileBody(){
   let recentForm = [];
   if(team){
     try {
+      // FORMA-1: el orden es el de la jugada (playedAt, la hora en que se guardó el resultado). La fecha
+      // programada solo sirve de respaldo: un partido reprogramado o jugado tarde no puede quedar fuera de los últimos 5.
+      const clave = m => String(m.playedAt || ((m.scheduledDate||'') + ' ' + (m.scheduledTime||'00:00'))) + '|' + String(m.id||0).padStart(9,'0');
       const done = (await getForSeason('matches'))
         .filter(m=>(m.teamA===team.id||m.teamB===team.id) && m.goalsA!=null && m.goalsB!=null)
         .sort((a,b)=>{
-          const ka=(a.scheduledDate||'')+String(a.id||0).padStart(9,'0');
-          const kb=(b.scheduledDate||'')+String(b.id||0).padStart(9,'0');
+          const ka=clave(a), kb=clave(b);
           return ka<kb?-1:ka>kb?1:0;
         });
       recentForm = done.slice(-5).map(m=>{
@@ -214,7 +227,7 @@ async function renderProfileBody(){
     } catch(e){ recentForm=[]; }
   }
 
-  const stats = team ? await _loadTeamStats(AUTH.teamId, team).catch(()=>null) : null;
+  const stats = team ? await _loadTeamStats(teamIdVista, team).catch(()=>null) : null;
 
   // Palmarés del club: títulos ganados, para el contador del header y la vitrina
   const teamTitles = team ? await _pfTeamTitles(team.id).catch(()=>[]) : [];
@@ -240,11 +253,15 @@ async function renderProfileBody(){
   const hdrHtml = `<div class="pp-hdr" style="--team-color:${escHtml(tc)};--team-color-2:${escHtml(tc2)};">
     <div class="pp-id">
       ${team ? `
+        ${esVista ? `<div style="position:relative;display:block;" title="${escHtml(team.name||'')}">
+          <div class="pp-crest" id="profile-logo-preview" style="background:${escHtml(tc)};">${crestContent}</div>
+          ${titlesBadge}
+        </div>` : `
         <label for="profile-logo-file" style="position:relative;display:block;${locked?'':'cursor:pointer;'}" title="${locked?'Bloqueado':'Cambiar escudo'}">
           <div class="pp-crest" id="profile-logo-preview" style="background:${escHtml(tc)};">${crestContent}</div>
           ${titlesBadge}
         </label>
-        <input type="file" id="profile-logo-file" accept="image/*" style="display:none;" ${locked?'disabled':''} data-onchange="profileSelectLogo(this)">
+        <input type="file" id="profile-logo-file" accept="image/*" style="display:none;" ${locked?'disabled':''} data-onchange="profileSelectLogo(this)">`}
       ` : `
         <label for="profile-avatar-file" style="cursor:pointer;" title="Cambiar foto de perfil">
           <div class="pp-crest" id="profile-avatar-preview" style="border-radius:50%;background:rgba(255,255,255,0.15);">
@@ -275,6 +292,11 @@ async function renderProfileBody(){
     </div>`;
   }
 
+  // CLUBES-VINC: «Otros clubes» (solo si hay clubes vinculados, o si se mira uno). Tocar un chip abre ese club.
+  if(clubesVinc.length || esVista){
+    bd += _pfOtrosClubesHTML(clubesVinc, otrosTeams, activo, esVista ? vista.teamId : null, esVista);
+  }
+
   if(vitrinaChips.length){
     bd += `<div class="pp-vitrina">
       <span class="pp-line-label">Vitrina</span>
@@ -295,12 +317,18 @@ async function renderProfileBody(){
 
   if(team){
     bd += `<button type="button" class="pp-sec" data-onclick="openClubDossier(${team.id},this)">
-      <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 15"/></svg>Ver ficha de mi club</span>
+      <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><polyline points="12 7 12 12 15 15"/></svg>Ver ficha de ${escHtml(esVista ? (team.name||'') : 'mi club')}</span>
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
     </button>`;
   }
 
-  if(team){
+  if(team && esVista){
+    bd += `<div class="pp-sec pp-sec-off" aria-disabled="true" title="Solo tu equipo activo">
+      <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Mejorar jugadores con YunaCoins</span>
+      <span class="pp-sec-nota">Solo tu equipo activo</span>
+    </div>`;
+  }
+  if(team && !esVista){
     bd += `<a class="pp-sec" href="mejoras.html" style="text-decoration:none;color:inherit;">
       <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>Mejorar jugadores con YunaCoins</span>
       <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -314,7 +342,7 @@ async function renderProfileBody(){
       </button>`;
   }
 
-  if(team){
+  if(team && !esVista){
     bd += `<button type="button" class="pp-sec" aria-expanded="false" aria-controls="profile-club-section" data-onclick="profileToggleDisclosure('profile-club-section',this)">
       <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h6"/><path d="M9 13h6"/><path d="M9 17h6"/></svg>Club</span>
       <svg class="pp-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
@@ -323,12 +351,12 @@ async function renderProfileBody(){
       ${locked ? `<div class="pp-lock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>El administrador bloqueó la edición del club.</span></div>` : ''}
       <div class="form-group" style="margin:0;"><label for="profile-team-name">Nombre del club</label><input type="text" id="profile-team-name" maxlength="40" value="${escHtml(team.name||'')}" ${locked?'disabled':''}></div>
     </div>`;
-  } else {
+  } else if(!esVista){
     if(AUTH.role==='president') bd += '<div class="pp-empty">Aún no tienes un club vinculado. Pídele al administrador que te asigne tu equipo.</div>';
     bd += '<input type="hidden" id="profile-team-name" value="">';
   }
 
-  bd += `<button type="button" class="pp-sec" aria-expanded="false" aria-controls="profile-account-section" data-onclick="profileToggleDisclosure('profile-account-section',this)">
+  if(!esVista) bd += `<button type="button" class="pp-sec" aria-expanded="false" aria-controls="profile-account-section" data-onclick="profileToggleDisclosure('profile-account-section',this)">
     <span style="display:flex;align-items:center;gap:8px;"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Mi cuenta</span>
     <svg class="pp-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
   </button>
@@ -374,8 +402,46 @@ async function renderProfileBody(){
     <div class="pp-body">${bd}</div>
     <div class="pp-foot">
       <button class="btn btn-danger btn-sm" data-onclick="closeModal('profile-modal');authSignOut();">Cerrar sesión</button>
-      <button class="btn btn-primary" data-onclick="saveProfile()">Guardar cambios</button>
+      ${esVista
+        ? `<button class="btn btn-primary" data-onclick="profileVerClub(null)">Volver a ${escHtml(activo?.name || 'tu equipo')}</button>`
+        : '<button class="btn btn-primary" data-onclick="saveProfile()">Guardar cambios</button>'}
     </div>`;
+}
+
+/* CLUBES-VINC: cambia el perfil a otro club (solo lectura) o vuelve al activo (teamId null). */
+function profileVerClub(teamId){
+  _pfVistaClub = (teamId == null) ? null : { teamId: Number(teamId), relacion: CLUBES_VINC.RELACION };
+  const body = document.getElementById('profile-body');
+  if (body) body.innerHTML = `<div style="color:var(--txt3);padding:14px;">Cargando...</div>`;
+  renderProfileBody();
+}
+
+/* CLUBES-VINC: la línea «OTROS CLUBES»: chips con escudo (o iniciales), nombre y la relación. En vista de otro club,
+   el club activo va primero con «ACTIVO» para volver. */
+function _pfOtrosClubesHTML(clubesVinc, otrosTeams, activo, vistaId, esVista){
+  const crest = t => {
+    const logo = safeImgUrl(t?.logo);
+    return logo
+      ? `<img src="${logo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">`
+      : `<span style="font-family:'Bebas Neue';font-size:10px;color:#fff;">${escHtml((t?.ini||t?.name||'?').slice(0,3).toUpperCase())}</span>`;
+  };
+  const chipActivo = esVista && activo
+    ? `<button type="button" class="pp-club-chip pp-club-chip-act" data-onclick="profileVerClub(null)">
+        <span class="pp-club-chip-crest" style="background:${escHtml(activo.color && /^#[0-9A-Fa-f]{3,8}$/.test(activo.color) ? activo.color : '#1a1a2e')};">${crest(activo)}</span>
+        <span class="pp-club-chip-name">${escHtml(activo.name||'')}</span>
+        <span class="pp-club-chip-rel">ACTIVO</span>
+      </button>` : '';
+  const chips = clubesVinc.map((x, i) => {
+    const t = otrosTeams[i];
+    if (!t) return '';
+    const on = vistaId === x.teamId;
+    return `<button type="button" class="pp-club-chip${on ? ' on' : ''}" aria-pressed="${on ? 'true' : 'false'}" data-onclick="profileVerClub(${x.teamId})">
+        <span class="pp-club-chip-crest" style="background:${escHtml(t.color && /^#[0-9A-Fa-f]{3,8}$/.test(t.color) ? t.color : '#1a1a2e')};">${crest(t)}</span>
+        <span class="pp-club-chip-name">${escHtml(t.name||'')}</span>
+        <span class="pp-club-chip-rel">${escHtml(CLUBES_VINC.etiquetaRelacion(x.relacion))}</span>
+      </button>`;
+  }).join('');
+  return `<div class="pp-line pp-otros"><span class="pp-line-label">Otros clubes</span><div class="pp-club-chips">${chipActivo}${chips}</div></div>`;
 }
 
 /* ── Estadísticas del club (+ rivalidades, misma pasada) ────────
