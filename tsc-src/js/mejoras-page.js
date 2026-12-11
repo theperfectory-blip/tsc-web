@@ -3594,11 +3594,18 @@ function _formRenderFicha(){
     const sale = PLAYER_BY_ID[FORM.draft[FORM_CMP.slot].id];
     const entra = PLAYER_BY_ID[FORM_CMP.entra];
     if (sale && entra){
-      html = window.MEJORAS_CAMBIO.htmlPanel(sale, entra, {
+      // Intercambio entre dos titulares: modo neutro («PASA A» en dorado). Titular ↔ suplente: igual que siempre.
+      const otroLugar = FORM_CMP.intercambio != null ? FORM.draft[FORM_CMP.intercambio] : null;
+      const codigoLugar = sl => sl ? (sl.pos || pitchLabelFor(sl.x, sl.y, sl.id)) : '';
+      const opcionesCmp = otroLugar ? {
+        modo: 'intercambio',
+        pasaA: { sale: codigoLugar(otroLugar), entra: codigoLugar(FORM.draft[FORM_CMP.slot]) },
+      } : {};
+      html = window.MEJORAS_CAMBIO.htmlPanel(sale, entra, Object.assign(opcionesCmp, {
         onVolver: 'mejCmpVolver',
         onConfirmar: 'mejCmpConfirmar',
         bloqueado: _pausaSinAviso(),
-      });
+      }));
       esCmp = true;
     }
   }

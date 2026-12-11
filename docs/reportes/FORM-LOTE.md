@@ -109,3 +109,16 @@ No se tocaron. Se revisó `firebase/firestore.rules` (`pedidos_pes5`, líneas 25
 - Como el panel SALE/ENTRA muestra a los dos titulares, la etiqueta ENTRA aquí significa «el que pasa al lugar del otro», no un suplente.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
 - No probado en navegador: queda para el sandbox.
+
+## Comparación de dos titulares en modo neutro («PASA A»)
+
+- `tsc-src/js/mejoras-cambio.js`, `htmlPanel`: nueva opción `opciones.modo = 'intercambio'` con `opciones.pasaA = { sale, entra }`.
+  - Rótulos: «PASA A <sigla>» en cada lado (por ejemplo «PASA A DD»).
+  - La sección recibe la clase `mc-cmp-neutral`.
+  - Sin `pasaA`, el modo cae a SALE / ENTRA.
+  - Por defecto (sin `modo`) el panel es igual que antes: SALE / ENTRA en rojo y verde.
+- `tsc-src/css/mejoras-cambio.css`: `.mc-cmp-neutral` redefine `--mc-up`, `--mc-down` y `--mc-eq` en `var(--gold)`. Barras, números, etiquetas y la diferencia del promedio pasan a dorado sin tocar cada regla. El mayor de cada fila sigue resaltado con `mc-best`.
+- `tsc-src/js/mejoras-page.js`, `_formRenderFicha`: si `FORM_CMP.intercambio` está puesto (dos titulares), pasa `modo: 'intercambio'` con las siglas de cada lugar: lo del que sale lleva la sigla del lugar del otro, y viceversa. El titular↔suplente no cambia.
+- `tools/test-mejoras-cambio.js`: 3 casos nuevos (modo neutro con rótulos y mayor resaltado; por defecto igual que antes; modo sin `pasaA`). Total 26/26.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+- No probado en navegador: queda para el sandbox, sobre todo el color dorado en tema claro.

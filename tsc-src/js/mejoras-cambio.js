@@ -3,7 +3,8 @@
 
    Dos vistas, las dos EN LÍNEA (sin position:fixed, sin hoja, sin
    panel lateral y sin velo): la página simplemente se alarga.
-     htmlPanel(sale, entra)  comparación SALE / ENTRA en dos mitades
+     htmlPanel(sale, entra, opts)  comparación en dos mitades: SALE / ENTRA en rojo y verde por defecto;
+     con opts.modo = 'intercambio' y opts.pasaA = { sale, entra } dice PASA A <posición>, en dorado
                              (izquierda = sale, roja; derecha = entra,
                              verde), con todos los datos del editor.
      htmlFicha(jugador, { rol })  ficha de un solo jugador, con las MISMAS
@@ -441,6 +442,12 @@ function htmlFicha(jugador, opciones){
    de abajo. */
 function htmlPanel(sale, entra, opciones){
   const op = opciones || {};
+  /* modo «intercambio» (dos titulares que cambian de lugar): sin rojo ni verde, todo en dorado, y cada
+     lado dice a qué posición pasa: opciones.pasaA = { sale: sigla del lugar del otro, entra: idem }.
+     Sin ese modo (por defecto) el panel es el de siempre: SALE en rojo y ENTRA en verde. */
+  const intercambio = op.modo === 'intercambio';
+  const rotSale = intercambio && op.pasaA && op.pasaA.sale ? 'PASA A ' + op.pasaA.sale : 'SALE';
+  const rotEntra = intercambio && op.pasaA && op.pasaA.entra ? 'PASA A ' + op.pasaA.entra : 'ENTRA';
   if (!sale || !entra){
     const uno = sale || entra;
     return htmlFicha(uno, Object.assign({}, op, { rol: sale ? 'sale' : 'entra' }));
@@ -474,15 +481,15 @@ function htmlPanel(sale, entra, opciones){
       + '</div>';
   });
 
-  return '<section class="mc-panel mc-cmp" role="region" aria-label="Comparar antes de cambiar">'
+  return '<section class="mc-panel mc-cmp' + (intercambio ? ' mc-cmp-neutral' : '') + '" role="region" aria-label="Comparar antes de cambiar">'
     + '<header class="mc-head">'
-      + _lado(sale, 'out', 'SALE')
+      + _lado(sale, 'out', rotSale)
       + '<div class="mc-swap" aria-hidden="true">'
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         + '<path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/>'
         + '</svg>'
       + '</div>'
-      + _lado(entra, 'in', 'ENTRA')
+      + _lado(entra, 'in', rotEntra)
     + '</header>'
     + '<div class="mc-deltaline">' + htmlDelta(sale, entra) + '</div>'
     + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')

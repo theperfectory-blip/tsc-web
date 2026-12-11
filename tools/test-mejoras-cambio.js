@@ -287,3 +287,29 @@ test('htmlPanel con un solo jugador devuelve la ficha con el rol correcto', () =
 test('htmlFicha: sin jugador devuelve cadena vacía', () => {
   assert.strictEqual(ficha(null), '');
 });
+
+test('htmlPanel modo intercambio: sin rojo ni verde, rótulos PASA A <posición>, el mayor sigue resaltado', () => {
+  const a = jugador({ name: 'Ana', stats: { atk: 90 } });
+  const b = jugador({ name: 'Bruno', stats: { atk: 60 } });
+  const html = MC.htmlPanel(a, b, { modo: 'intercambio', pasaA: { sale: 'DD', entra: 'DI' } });
+  assert.ok(html.includes('PASA A DD'), 'el que sale dice a qué posición pasa');
+  assert.ok(html.includes('PASA A DI'), 'el que entra dice a qué posición pasa');
+  assert.ok(!/>SALE</.test(html) && !/>ENTRA</.test(html), 'sin SALE / ENTRA');
+  assert.ok(html.includes('mc-cmp-neutral'), 'marca el modo neutro (CSS en dorado)');
+  assert.ok(html.includes('mc-best'), 'el valor mayor de cada fila sigue resaltado');
+  assert.ok(html.includes('mc-delta'), 'la diferencia de promedio sigue visible');
+});
+
+test('htmlPanel por defecto: SALE / ENTRA como antes, sin modo neutro', () => {
+  const a = jugador({ name: 'Ana' });
+  const b = jugador({ name: 'Bruno' });
+  const html = MC.htmlPanel(a, b, {});
+  assert.ok(html.includes('>SALE<') && html.includes('>ENTRA<'));
+  assert.ok(!html.includes('mc-cmp-neutral'));
+  assert.ok(!html.includes('PASA A'));
+});
+
+test('htmlPanel modo intercambio sin pasaA: cae a SALE / ENTRA', () => {
+  const html = MC.htmlPanel(jugador({}), jugador({}), { modo: 'intercambio' });
+  assert.ok(html.includes('>SALE<') && html.includes('>ENTRA<'));
+});
