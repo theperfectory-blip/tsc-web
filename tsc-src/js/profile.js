@@ -409,8 +409,8 @@ async function renderProfileBody(){
 }
 
 /* CLUBES-VINC: cambia el perfil a otro club (solo lectura) o vuelve al activo (teamId null). */
-function profileVerClub(teamId, relacion){
-  _pfVistaClub = (teamId == null) ? null : { teamId: Number(teamId), relacion: relacion === 'preside' ? 'preside' : 'ex' };
+function profileVerClub(teamId){
+  _pfVistaClub = (teamId == null) ? null : { teamId: Number(teamId), relacion: CLUBES_VINC.RELACION };
   const body = document.getElementById('profile-body');
   if (body) body.innerHTML = `<div style="color:var(--txt3);padding:14px;">Cargando...</div>`;
   renderProfileBody();
@@ -435,10 +435,10 @@ function _pfOtrosClubesHTML(clubesVinc, otrosTeams, activo, vistaId, esVista){
     const t = otrosTeams[i];
     if (!t) return '';
     const on = vistaId === x.teamId;
-    return `<button type="button" class="pp-club-chip${on ? ' on' : ''}" aria-pressed="${on ? 'true' : 'false'}" data-onclick="profileVerClub(${x.teamId}, '${x.relacion}')">
+    return `<button type="button" class="pp-club-chip${on ? ' on' : ''}" aria-pressed="${on ? 'true' : 'false'}" data-onclick="profileVerClub(${x.teamId})">
         <span class="pp-club-chip-crest" style="background:${escHtml(t.color && /^#[0-9A-Fa-f]{3,8}$/.test(t.color) ? t.color : '#1a1a2e')};">${crest(t)}</span>
         <span class="pp-club-chip-name">${escHtml(t.name||'')}</span>
-        <span class="pp-club-chip-rel">${escHtml(CLUBES_VINC.pillRelacion(x.relacion))}</span>
+        <span class="pp-club-chip-rel">${escHtml(CLUBES_VINC.etiquetaRelacion(x.relacion))}</span>
       </button>`;
   }).join('');
   return `<div class="pp-line pp-otros"><span class="pp-line-label">Otros clubes</span><div class="pp-club-chips">${chipActivo}${chips}</div></div>`;

@@ -49,3 +49,14 @@ Feature aprobada por Jimbo (diseño en el artefacto VyGBBdkyb1RS9W1QJvf72j). Wor
 
 - Tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos, incluido `tools/test-clubes-vinc.js`.
 - `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado), `build-web` OK, `smoke-parity` PARIDAD OK, `csp --check` OK.
+
+## Ajuste: sin «También preside» (todos son expresidentes)
+
+- Se eliminó la relación «También preside». Todos los clubes vinculados son de expresidente.
+- Datos: cada entrada se guarda como `{ teamId, relacion: 'ex' }`. Al leer, una entrada vieja con `relacion: 'preside'` se trata como expresidente. No hace falta migrar, y el dato de prueba de La Bolsa del sandbox sigue sirviendo.
+- Admin › Usuarios: el «+» solo pide el equipo (sin selector de relación). Los chips dicen «<Nombre> · Ex».
+- Perfil: la línea «Otros clubes» muestra «Expresidente» en cada chip, y la vista del club muestra la píldora «EXPRESIDENTE».
+- Lógica (`tsc-src/js/clubes-vinc.js`): `agregar(lista, teamId, teamIdActivo)` ya no recibe relación. Nuevos `estaVinculado` y `etiquetaCorta`. `RELACION` es `'ex'`.
+- Tests: `tools/test-clubes-vinc.js` (9 casos), incluido el caso de la entrada vieja «preside».
+- Checks: `tools/test-clubes-vinc.js` sin fallos; `build-web` OK, `smoke-parity` PARIDAD OK, `csp --check` OK, `audit-wiring` con 0 rotos. El resto de la suite no se volvió a correr tras este ajuste.
+- No se verificó en el sandbox después de este ajuste.

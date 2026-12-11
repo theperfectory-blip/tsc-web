@@ -1,24 +1,31 @@
 'use strict';
-/* CLUBES-VINC: validar la lista de clubes vinculados de un presidente y las etiquetas por relación.
-   Lógica pura de tsc-src/js/clubes-vinc.js. Fixtures INVENTADOS.
+/* CLUBES-VINC: lista de clubes vinculados de un presidente. Todos son de EXPRESIDENTE; una entrada vieja con
+   relacion 'preside' se lee como expresidente. Lógica pura de tsc-src/js/clubes-vinc.js. Fixtures INVENTADOS.
    Correr: node tools/test-clubes-vinc.js */
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const CV = require('../tsc-src/js/clubes-vinc.js');
 
-test('normalizar: descarta entradas inválidas y repetidas, conserva el orden', () => {
+test('normalizar: descarta entradas inválidas y repetidas, conserva el orden, siempre relacion ex', () => {
   const sucia = [
     { teamId: 10, relacion: 'ex' },
-    { teamId: '11', relacion: 'preside' },        // número en texto: se acepta
-    { teamId: 10, relacion: 'preside' },          // repetido: gana la primera
+    { teamId: '11', relacion: 'ex' },             // número en texto: se acepta
+    { teamId: 10, relacion: 'ex' },               // repetido: gana la primera
     { teamId: 0, relacion: 'ex' },                // teamId no válido
     { teamId: 12, relacion: 'otra' },             // relación desconocida
     null,
     { teamId: 13 },
   ];
-  assert.deepEqual(CV.normalizar(sucia), [{ teamId: 10, relacion: 'ex' }, { teamId: 11, relacion: 'preside' }]);
+  assert.deepEqual(CV.normalizar(sucia), [{ teamId: 10, relacion: 'ex' }, { teamId: 11, relacion: 'ex' }]);
   assert.deepEqual(CV.normalizar(null), []);
   assert.deepEqual(CV.normalizar('no es lista'), []);
+});
+
+test('normalizar: una entrada vieja con relacion preside se lee como expresidente (sin migrar)', () => {
+  assert.deepEqual(CV.normalizar([{ teamId: 10, relacion: 'preside' }]), [{ teamId: 10, relacion: 'ex' }]);
+  assert.equal(CV.etiquetaRelacion('preside'), 'Expresidente');
+  assert.equal(CV.pillRelacion('preside'), 'EXPRESIDENTE');
+  assert.equal(CV.etiquetaCorta('preside'), 'Ex');
 });
 
 test('normalizar: como mucho 5 clubes', () => {
@@ -26,52 +33,53 @@ test('normalizar: como mucho 5 clubes', () => {
   assert.equal(CV.normalizar(seis).length, 5);
 });
 
-test('agregar: un club nuevo con relación válida', () => {
-  const r = CV.agregar([], 20, 'preside', 61);
+test('agregar: un club nuevo, siempre como expresidente (solo se elige el equipo)', () => {
+  const r = CV.agregar([], 20, 61);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.lista, [{ teamId: 20, relacion: 'preside' }]);
+  assert.deepEqual(r.lista, [{ teamId: 20, relacion: 'ex' }]);
   assert.equal(r.motivo, null);
 });
 
-test('agregar: no deja vincular el equipo activo, ni repetidos, ni relación inventada', () => {
-  assert.equal(CV.agregar([], 61, 'ex', 61).ok, false);                                  // equipo activo
-  const repetido = CV.agregar([{ teamId: 20, relacion: 'ex' }], 20, 'preside', 61);
+test('agregar: no deja vincular el equipo activo, ni repetidos, ni un club sin id', () => {
+  assert.equal(CV.agregar([], 61, 61).ok, false);                                   // equipo activo
+  const repetido = CV.agregar([{ teamId: 20, relacion: 'ex' }], 20, 61);
   assert.equal(repetido.ok, false);
   assert.match(repetido.motivo, /ya está vinculado/);
-  assert.equal(CV.agregar([], 20, 'presidente', 61).ok, false);                           // no es 'ex' ni 'preside'
-  assert.equal(CV.agregar([], null, 'ex', 61).ok, false);                                 // sin club
+  assert.equal(CV.agregar([], null, 61).ok, false);                                  // sin club
+  assert.equal(CV.agregar([], 0, 61).ok, false);
 });
 
 test('agregar: no pasa del máximo y no cambia la lista original', () => {
   const llena = [1, 2, 3, 4, 5].map(id => ({ teamId: id, relacion: 'ex' }));
-  const r = CV.agregar(llena, 9, 'ex', 61);
+  const r = CV.agregar(llena, 9, 61);
   assert.equal(r.ok, false);
   assert.match(r.motivo, /Solo se pueden vincular 5/);
   assert.equal(llena.length, 5);
   const original = [{ teamId: 20, relacion: 'ex' }];
-  CV.agregar(original, 21, 'preside', 61);
+  CV.agregar(original, 21, 61);
   assert.deepEqual(original, [{ teamId: 20, relacion: 'ex' }]);
 });
 
 test('quitar: saca el club por teamId y deja el resto', () => {
-  const lista = [{ teamId: 20, relacion: 'ex' }, { teamId: 21, relacion: 'preside' }];
-  assert.deepEqual(CV.quitar(lista, 20), [{ teamId: 21, relacion: 'preside' }]);
+  const lista = [{ teamId: 20, relacion: 'ex' }, { teamId: 21, relacion: 'ex' }];
+  assert.deepEqual(CV.quitar(lista, 20), [{ teamId: 21, relacion: 'ex' }]);
   assert.deepEqual(CV.quitar(lista, '21'), [{ teamId: 20, relacion: 'ex' }]);
   assert.deepEqual(CV.quitar(lista, 99), lista);
 });
 
-test('relacionDe: devuelve la relación o null si no está vinculado', () => {
+test('estaVinculado: true si está en la lista, también con teamId en texto', () => {
   const lista = [{ teamId: 20, relacion: 'ex' }];
-  assert.equal(CV.relacionDe(lista, 20), 'ex');
-  assert.equal(CV.relacionDe(lista, '20'), 'ex');
-  assert.equal(CV.relacionDe(lista, 21), null);
+  assert.equal(CV.estaVinculado(lista, 20), true);
+  assert.equal(CV.estaVinculado(lista, '20'), true);
+  assert.equal(CV.estaVinculado(lista, 21), false);
+  assert.equal(CV.estaVinculado(null, 20), false);
 });
 
-test('etiquetas: admin («Expresidente», «También preside») y píldora del perfil en mayúsculas', () => {
+test('etiquetas: chips del admin «Ex»; perfil «Expresidente» y píldora «EXPRESIDENTE»', () => {
+  assert.equal(CV.etiquetaCorta('ex'), 'Ex');
   assert.equal(CV.etiquetaRelacion('ex'), 'Expresidente');
-  assert.equal(CV.etiquetaRelacion('preside'), 'También preside');
   assert.equal(CV.pillRelacion('ex'), 'EXPRESIDENTE');
-  assert.equal(CV.pillRelacion('preside'), 'TAMBIÉN PRESIDE');
   assert.equal(CV.etiquetaRelacion('x'), '');
   assert.equal(CV.pillRelacion(undefined), '');
+  assert.deepEqual(CV.RELACION, 'ex');
 });
