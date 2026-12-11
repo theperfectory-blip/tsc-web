@@ -54,8 +54,8 @@ const MEJ_MARKUP = `
         <button class="ep-acc" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="badge" id="ep-hist-badge">0</span></button>
       </div>
       <div class="ep-form-pend" id="ep-form-pend" hidden>
-        <span class="ep-form-pend-txt"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Formación sin enviar</span>
-        <button class="ep-btn primary" data-onclick="enviarFormacionBorrador()"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Enviar formación</button>
+        <span class="ep-form-pend-txt"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Cambios sin enviar</span>
+        <button class="ep-btn primary" data-onclick="enviarFormacionBorrador()"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Enviar pedido</button>
       </div>
 
       <div class="ep-cart-panel" id="ep-cart-panel" hidden></div>
@@ -3292,7 +3292,7 @@ function openFormationModal(){
     FORM.bancaPares = _clonarDraft(borr.bancaPares);
     FORM_BASE = _clonarDraft(borr.base);
     FORM_BANCA_BASE = _clonarDraft(borr.bancaBase);
-    showMiniToast('Seguiste con la formación sin enviar.');
+    showMiniToast('Seguiste con los cambios sin enviar.');
   }
   _pitchSyncOrientation();
   _montarModalCancha();
@@ -3300,6 +3300,7 @@ function openFormationModal(){
 /* Arma o rehace el modal con el borrador actual: al abrir y al cambiar la orientacion
    (slice 3d). No reinicia el borrador ni la seleccion. */
 function _montarModalCancha(){
+  _formPieKey = null;   // modal nuevo: el pie se vuelve a pintar
   const wrap = document.getElementById('ep-pitch-wrap');
   FORM_CMP_HTML = ''; // el contenedor de la ficha se rehace con el modal: se vuelve a pintar
   _formCmpVisto = false;
@@ -3358,12 +3359,7 @@ function _montarModalCancha(){
         </div>
       </div>
       <div class="ep-form-swapbar" id="ep-form-swapbar" aria-live="polite" hidden></div>
-      <div class="ep-modal-foot">
-        <button class="ep-btn" data-onclick="resetFormationDraft()">Restablecer</button>
-        <button class="ep-btn" data-onclick="closeFormationModal()">Cancelar</button>
-        <button class="ep-btn primary" data-onclick="confirmFormation()">
-          <svg class="icn" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Enviar formación</button>
-      </div>
+      <div class="ep-modal-foot" id="ep-form-foot"></div>
     </div>
     <div class="ep-form-help" id="ep-form-help"></div>
   </div>`;
@@ -3664,6 +3660,16 @@ document.addEventListener('keydown', function(e){
   e.stopPropagation();
   mejCmpVolver();
 }, true);
+/* Enter con la comparacion abierta = «Hacer cambio» (Esc = «Elegir otro»). No se toma si el foco
+   esta en un campo de texto o en la lista de posiciones. */
+document.addEventListener('keydown', function(e){
+  if (e.key !== 'Enter' || !FORM_CMP || _formAyudaAbierta()) return;
+  const t = e.target;
+  if (t && t.closest && t.closest('input, select, textarea')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  mejCmpConfirmar();
+}, true);
 /* FORM4: Esc cierra solo la ayuda (encima queda la formación tal como estaba). */
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape' || !_formAyudaAbierta()) return;
@@ -3882,7 +3888,37 @@ function renderFormationModal(){
     sel.disabled = keeper;
   }
   FORM_FLASH = null; // la animacion corre una sola vez en este render
+  _formRenderPie();
   _formAjustarAlto();
+}
+
+/* Pie del modal, dinamico segun lo que hay en curso:
+   - comparacion abierta (dos jugadores elegidos): «Elegir otro» y, verde, «Hacer cambio».
+   - seleccion a medias (titular o banca marcado, esperando al otro): «Restablecer», «Cancelar» y
+     «Enviar pedido» deshabilitado (no se envia nada a medias).
+   - en reposo: «Restablecer», «Cancelar» y «Enviar pedido». */
+let _formPieKey = null;
+function _formRenderPie(){
+  const foot = document.getElementById('ep-form-foot');
+  if (!foot) return;
+  const modo = FORM_CMP ? 'cmp' : ((FORM.armado || FORM.banca) ? 'armado' : 'reposo');
+  const pausa = modo === 'cmp' ? _pausaSinAviso() : false;
+  const key = modo + (pausa ? '-pausa' : '');
+  if (key === _formPieKey) return;
+  _formPieKey = key;
+  const icoEnviar = '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>';
+  const icoCheck = '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  if (modo === 'cmp'){
+    foot.innerHTML = `
+        <button type="button" class="ep-btn" data-onclick="mejCmpVolver()">Elegir otro</button>
+        <button type="button" class="ep-btn ep-btn-verde" data-onclick="mejCmpConfirmar()"${pausa ? ' disabled aria-disabled="true"' : ''}>${icoCheck}Hacer cambio</button>`;
+  } else {
+    const enviarOff = modo === 'armado' ? ' disabled aria-disabled="true"' : '';
+    foot.innerHTML = `
+        <button type="button" class="ep-btn" data-onclick="resetFormationDraft()">Restablecer</button>
+        <button type="button" class="ep-btn" data-onclick="closeFormationModal()">Cancelar</button>
+        <button type="button" class="ep-btn primary" data-onclick="confirmFormation()"${enviarOff}>${icoEnviar}Enviar pedido</button>`;
+  }
 }
 
 /* ================= Slice 3d: alto de la cancha (solo vertical; la ficha va debajo, dentro del scroll) ================= */
@@ -4270,7 +4306,7 @@ function _formBorrVigente(){
   if (FORM_BORRADOR.firma === _firmaFormBase()) return FORM_BORRADOR;
   FORM_BORRADOR = null;
   _formBorrPersistir();
-  showMiniToast('Se descartó la formación sin enviar: cambió la formación de tu equipo.');
+  showMiniToast('Se descartaron los cambios sin enviar: cambió la formación de tu equipo.');
   return null;
 }
 /* Afuera del modal: «Formación sin enviar» con el boton para mandarla. */
@@ -4370,7 +4406,7 @@ async function confirmFormation(){
     APP.pendientes.push({ _id: nuevoRef.id, tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...extraBanca });
     renderPending();
     closeFormationModal();
-    showMiniToast(viejas.length ? 'Formación enviada. Reemplaza a la anterior sin aplicar; la Tool aplica solo esta.' : 'Formación enviada. La Tool la aplica al save.');
+    showMiniToast(viejas.length ? 'Pedido enviado. Reemplaza al anterior sin aplicar; la Tool aplica solo este.' : 'Pedido enviado. La Tool lo aplica al save.');
   } catch(e) {
     console.warn('[editor] pedido de formacion', e);
     await _avisarErrorPedido(e, 'No se pudo enviar la formación: ');

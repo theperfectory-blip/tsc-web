@@ -71,3 +71,19 @@ No se tocaron. Se revisó `firebase/firestore.rules` (`pedidos_pes5`, líneas 25
 - `tsc-src/css/mejoras-editor.css`: nombre en 20 px con elipsis; dorsal chico; flechas `ep-pgmini` sin caja (solo chevron SVG Lucide, 18 px); chip de posición de 32 px de alto. En el móvil la fila no envuelve (`flex-wrap:nowrap`).
 - El ancho de 375 px se revisó por cuenta (≈ 327 px útiles: 26 + nombre + chip de hasta 110 px + 26 + gaps); no se probó en navegador. Queda para el sandbox.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Pie dinámico del modal de formación («Enviar pedido» / «Hacer cambio»)
+
+- `tsc-src/js/mejoras-page.js`: el pie (`#ep-form-foot`) lo pinta `_formRenderPie()` desde `renderFormationModal`, con tres modos:
+  - Comparación abierta (`FORM_CMP`): «Elegir otro» (`mejCmpVolver`) y, en verde, «Hacer cambio» (`mejCmpConfirmar`). Sin «Restablecer», «Cancelar» ni envío. Si hay pausa, «Hacer cambio» queda deshabilitado.
+  - Selección a medias (titular o banca marcado, con la barra «Cambiar a X: elige quién entra»): «Restablecer», «Cancelar» y «Enviar pedido» deshabilitado. Decisión simple: no se envía nada a medias.
+  - En reposo: «Restablecer», «Cancelar» y «Enviar pedido» (`confirmFormation`).
+  - Se repinta solo cuando cambia el modo (`_formPieKey`), que se reinicia al montar el modal.
+- Renombres: «Enviar formación» → «Enviar pedido» (pie y aviso de afuera). El aviso de afuera pasa a «Cambios sin enviar». Toasts: «Pedido enviado…», «Seguiste con los cambios sin enviar.», «Se descartaron los cambios sin enviar…».
+- Teclado: Enter con la comparación abierta = «Hacer cambio» (no se toma si el foco está en un campo de texto o select). Esc = «Elegir otro», que ya existía.
+- Verde: `var(--green,#25A864)`, el mismo de «Hacer el cambio» (clase `ep-btn-verde`).
+- `tsc-src/js/mejoras-cambio.js`: `htmlPanel` ya no trae botones ni bloque `mc-actions`. Se quitó `_boton`. Las opciones `onVolver`/`onConfirmar`/`bloqueado` se aceptan pero no se usan.
+- `tsc-src/css/mejoras-editor.css`: clase `ep-btn-verde` y estado `:disabled` para `.ep-btn`. Quedó sin uso `.mc-actions` / `.mc-btn-go` en `mejoras-cambio.css`; no lo borré.
+- `tools/test-mejoras-cambio.js`: dos casos que exigían los botones dentro del panel se cambiaron por otros que comprueban que el panel no trae botones. Son 23 de 23.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+- No probado en navegador: queda para el sandbox.

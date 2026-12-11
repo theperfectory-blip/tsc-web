@@ -373,21 +373,6 @@ function _dosMitades(titulo, out, entra, op){
     + '</section>';
 }
 
-/* Botón con handler por NOMBRE de función global: data-onclick="nombre()".
-   Se valida el nombre (js/events.js solo resuelve window[nombre]); si no es
-   un identificador válido, el botón queda sin handler en vez de romper.
-   Con «deshabilitado» el botón se apaga (p. ej. «Hacer el cambio» en pausa). */
-function _boton(texto, nombre, clase, deshabilitado){
-  const n = nombre == null ? '' : String(nombre).trim();
-  // La llamada se arma en dos pasos, y el atributo se pega en su forma compacta
-  // ('+llamada+'): audit-wiring (sección 1b) lo lee como handler armado en runtime,
-  // no como código escrito dentro del HTML.
-  const llamada = /^[A-Za-z_$][\w$]*$/.test(n) ? n + '()' : '';
-  const attr = llamada ? ' data-onclick="'+llamada+'"' : '';
-  const dis = deshabilitado ? ' disabled aria-disabled="true"' : '';
-  return '<button type="button" class="mc-btn' + (clase || '') + '"' + attr + dis + '>' + escHtml(texto) + '</button>';
-}
-
 /* ---------- ficha de un solo jugador ---------- */
 
 /* Encabezado de la ficha: nombre, posición principal, dorsal y etiqueta, más el
@@ -450,9 +435,8 @@ function htmlFicha(jugador, opciones){
 
 /* ---------- comparación ---------- */
 
-/* HTML de la comparación. opciones = { onVolver:'fnGlobal', onConfirmar:'fnGlobal',
-   bloqueado:true } — los handlers son NOMBRES de funciones globales (data-onclick,
-   nunca onclick). En la tarjeta, todo lo del que sale va a la izquierda (rojo) y
+/* HTML de la comparación. Sin botones: «Elegir otro» y «Hacer cambio» van en el pie del modal
+   de formación (mejoras-page.js). opciones se acepta por compatibilidad y no se usa. En la tarjeta, todo lo del que sale va a la izquierda (rojo) y
    todo lo del que entra a la derecha (verde), también las posiciones y habilidades
    de abajo. */
 function htmlPanel(sale, entra, opciones){
@@ -510,10 +494,6 @@ function htmlPanel(sale, entra, opciones){
         ? _dosMitades('Habilidades', habSale, habEntra, { etiquetas:true })
         : '')
     + _dosMitades('Posiciones', _chipsPosiciones(sale), _chipsPosiciones(entra), { etiquetas:true })
-    + '<div class="mc-actions">'
-      + _boton('Elegir otro', op.onVolver, '', false)
-      + _boton('Hacer el cambio', op.onConfirmar, ' mc-btn-go', !!op.bloqueado)
-    + '</div>'
     + '</section>';
 }
 

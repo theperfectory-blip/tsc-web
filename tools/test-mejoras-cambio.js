@@ -191,27 +191,12 @@ test('htmlPanel: habilidades del que sale a la izquierda y del que entra a la de
   assert.ok(!html.includes('Marcaje'), 'no debe listar habilidades que no tiene');
 });
 
-test('htmlPanel: usa data-onclick con los nombres de opciones y nunca onclick', () => {
+test('htmlPanel: sin botones (van en el pie del modal de formación) y nunca onclick', () => {
   const html = panel(jugador({}), jugador({}), OP);
-  assert.ok(html.includes('data-onclick="elegirOtro()"'));
-  assert.ok(html.includes('data-onclick="hacerCambio()"'));
+  assert.ok(!html.includes('data-onclick'), 'el panel no trae botones: «Elegir otro» y «Hacer cambio» van en el pie');
+  assert.ok(!html.includes('mc-actions'), 'sin bloque de acciones');
   assert.ok(!/(?<![-\w])onclick\s*=/i.test(html), 'hay un onclick= suelto (debe ser data-onclick)');
-  // sin opciones válidas la tarjeta no inventa handlers
   assert.ok(!panel(jugador({}), jugador({}), {}).includes('data-onclick'));
-  assert.ok(!panel(jugador({}), jugador({}), { onVolver: 'mal nombre();' }).includes('data-onclick'));
-});
-
-test('htmlPanel: los botones van al final y «Hacer el cambio» se apaga en pausa', () => {
-  const html = panel(jugador({}), jugador({}), OP);
-  assert.ok(html.indexOf('mc-actions') > html.indexOf('Posiciones'),
-    'las acciones van después de las posiciones, dentro del flujo');
-  assert.ok(!html.includes('disabled'), 'sin pausa el botón queda activo');
-
-  const bloqueado = panel(jugador({}), jugador({}), Object.assign({ bloqueado: true }, OP));
-  assert.ok(bloqueado.includes(
-    'class="mc-btn mc-btn-go" data-onclick="hacerCambio()" disabled aria-disabled="true"'));
-  // «Elegir otro» sigue activo
-  assert.ok(bloqueado.includes('class="mc-btn" data-onclick="elegirOtro()"'));
 });
 
 test('htmlPanel: no es una hoja ni un panel flotante (sin velo ni dialog)', () => {
