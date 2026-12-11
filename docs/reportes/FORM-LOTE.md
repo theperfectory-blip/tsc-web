@@ -373,3 +373,16 @@ Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos, incl
 - Verificado en el sandbox:
   - La tarjeta Pedidos muestra «1 en revisión · 300 YC», el bloque grande no existe, y la vista abre con sus pestañas y pedidos (375 px).
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Portada sin barras de cambios sin enviar
+
+- Quitados de la portada: la barra «Cambios sin enviar» con «Enviar pedido» (`#ep-form-pend`, debajo de Formación y Pedidos) y el bloque «Cambios en espera» con «Descartar» y «Revisar todo» (`#ep-cart-panel`).
+- La única señal en la portada es el punto amarillo de la tarjeta Pedidos (`#ep-pedidos-dot`), que aparece si hay carrito o formación sin enviar. La tarjeta Formación sigue diciendo «Sin enviar».
+- Dentro de la vista de Pedidos (`_accionesPedidosHTML`), arriba:
+  - Carrito sin enviar: resumen (jugador y cambios, o cantidad de jugadores y total), «Descartar» (`descartarCarrito`) y «Enviar pedido», que cierra la vista y abre la revisión del carrito (`_revisarCarritoDesdePedidos` → `openReviewAll`). La revisión sigue siendo el paso de confirmación («Enviar todo» y «Servir editando»).
+  - Formación sin enviar: su botón «Enviar pedido» (`enviarFormacionBorrador`).
+  - Aviso de bloqueo de Luis, si aplica.
+- No se perdió ninguna acción: «Descartar», «Revisar» y el envío siguen en un solo lugar (la vista de Pedidos).
+- Verificado en el sandbox a 375 px con un carrito cargado (un jugador, un cambio): la portada no tiene barras ni bloques, el punto aparece en Pedidos, y la vista muestra «Descartar» y «Enviar pedido». «Enviar pedido» abre la revisión del carrito.
+- Quitado también el bloque «Cambios en espera» (`#ep-cart-panel`, con «Descartar» y «Revisar todo») y su renderer `renderCarritoPanel`. «Descartar» y la revisión viven en la vista de Pedidos.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 y IDs 3 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

@@ -52,12 +52,6 @@ const MEJ_MARKUP = `
         <button class="ep-acc formation" data-onclick="openFormationModal()"><span class="ep-acc-t">Formación</span><span class="ep-acc-s" id="ep-form-sub">Gratis</span></button>
         <button class="ep-acc" id="ep-pedidos-card" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="ep-acc-dot" id="ep-pedidos-dot" hidden title="Hay cambios sin enviar"></span><span class="badge" id="ep-hist-badge">0</span></button>
       </div>
-      <div class="ep-form-pend" id="ep-form-pend" hidden>
-        <span class="ep-form-pend-txt"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Cambios sin enviar</span>
-        <button class="ep-btn primary" data-onclick="enviarFormacionBorrador()"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Enviar pedido</button>
-      </div>
-
-      <div class="ep-cart-panel" id="ep-cart-panel" hidden></div>
 
 
       <div class="ep-roster-hd"><input id="ep-search" type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" data-oninput="renderRoster()"></div>
@@ -1799,6 +1793,12 @@ function _hayCambiosSinEnviar(){
 function _formBorradorVigenteSinToast(){
   return FORM_BORRADOR && FORM_BORRADOR.firma === _firmaFormBase() ? FORM_BORRADOR : null;
 }
+/* Desde la vista de pedidos, «Enviar pedido» cierra la vista y abre la revision del carrito (la de siempre: se
+   confirma ahi con su detalle). Asi no se envia nada sin verlo. */
+function _revisarCarritoDesdePedidos(){
+  closeAuditModal();
+  openReviewAll();
+}
 /* Dentro de la vista de pedidos: aviso de bloqueo, lo que queda sin enviar y su boton «Enviar pedido». */
 function _accionesPedidosHTML(){
   if (ADMIN_EMBED) return '';
@@ -1807,7 +1807,10 @@ function _accionesPedidosHTML(){
   const entradas = _carritoEntradas();
   if (entradas.length){
     const total = entradas.reduce((s, e) => s + Number(e.costo || 0), 0);
-    partes.push(`<div class="ep-hist-accion"><span class="ep-hist-accion-txt">Cambios sin enviar: ${entradas.length} jugador${entradas.length === 1 ? '' : 'es'} · ${Number(total).toLocaleString('es-CL')} YC</span><button type="button" class="ep-btn primary" data-onclick="commitCarrito()">Enviar pedido</button></div>`);
+    const linea = entradas.length === 1
+      ? escHtml(entradas[0].p.name) + ' · ' + _pluralCambios(pendingChangeLinesDe(entradas[0].p, entradas[0].d).length) + ' · ' + _fmtYC(total) + ' YC'
+      : entradas.length + ' jugadores · ' + _fmtYC(total) + ' YC';
+    partes.push(`<div class="ep-hist-accion"><span class="ep-hist-accion-txt">Cambios sin enviar · ${linea}</span><div class="ep-carro-act"><button type="button" class="ep-btn" data-onclick="descartarCarrito()">Descartar</button><button type="button" class="ep-btn primary" data-onclick="_revisarCarritoDesdePedidos()"${_carritoExcede() ? ' disabled' : ''}>Enviar pedido</button></div></div>`);
   }
   if (_formBorradorVigenteSinToast()){
     partes.push(`<div class="ep-hist-accion"><span class="ep-hist-accion-txt">Formación sin enviar</span><button type="button" class="ep-btn primary" data-onclick="enviarFormacionBorrador()">Enviar pedido</button></div>`);
@@ -2344,7 +2347,6 @@ function renderCart(){
     : '';
   renderHero();
   renderAviso();
-  renderCarritoPanel();
   const applyBtn = document.getElementById('ep-apply');
   // En la Tool no hay carrito (entradas siempre vacío): cuenta el borrador abierto o el pendiente previo.
   const sinNada = ADMIN_EMBED
@@ -2432,30 +2434,6 @@ function toggleRevisionTodo(){
 }
 /* El estado del botón también sigue a los clics en cada fila. */
 document.addEventListener('toggle', function(){ _revSyncToggle(); }, true);
-function renderCarritoPanel(){
-  const box = document.getElementById('ep-cart-panel');
-  if (!box) return;
-  const entradas = ADMIN_EMBED ? [] : _carritoEntradas();
-  if (!entradas.length){ box.hidden = true; box.innerHTML = ''; return; }
-  const total = _carritoCosto();
-  const excede = _carritoExcede();
-  const nCambios = entradas.reduce((s, e) => s + pendingChangeLinesDe(e.p, e.d).length, 0);
-  // HIST1: una sola linea. Con un jugador se lo nombra; con varios, la cuenta y el total.
-  const linea = entradas.length === 1
-    ? escHtml(entradas[0].p.name) + ' · ' + _pluralCambios(nCambios) + ' · ' + _fmtYC(total) + ' YC'
-    : entradas.length + ' jugadores · ' + _fmtYC(total) + ' YC';
-  box.hidden = false;
-  box.innerHTML = `
-    <div class="ep-pend-hd">
-      <span class="ep-pend-lbl">Cambios en espera</span>
-    </div>
-    <div class="ep-res-line">${linea}</div>
-    ${excede ? '<div class="ep-carro-warn">El carrito supera lo disponible.</div>' : ''}
-    <div class="ep-carro-act">
-      <button type="button" class="ep-btn" data-onclick="descartarCarrito()">Descartar</button>
-      <button type="button" class="ep-btn primary" data-onclick="openReviewAll()"${excede ? ' disabled' : ''}>Revisar todo</button>
-    </div>`;
-}
 
 function discardChanges(){
   // CARRO1: descarta solo el jugador abierto; el resto del carrito queda.
@@ -4558,8 +4536,6 @@ function renderFormBorrador(){
   const hay = !ADMIN_EMBED && !FORM_ABIERTO && !!_formBorrVigente();
   const sub = document.getElementById('ep-form-sub');
   if (sub) sub.textContent = hay ? 'Sin enviar' : 'Gratis';
-  const aviso = document.getElementById('ep-form-pend');
-  if (aviso) aviso.hidden = !hay;
 }
 /* Envia la formacion sin enviar desde fuera del modal. */
 async function enviarFormacionBorrador(){
@@ -5641,6 +5617,7 @@ window.moveFormationDot = moveFormationDot;
 window.openApplyConfirm = openApplyConfirm;
 window.openReviewAll = openReviewAll;
 window.commitCarrito = commitCarrito;
+window._revisarCarritoDesdePedidos = _revisarCarritoDesdePedidos;
 window.toggleRevisionTodo = toggleRevisionTodo;
 window.setAuditTab = setAuditTab;
 window.descartarCarrito = descartarCarrito;
