@@ -122,3 +122,16 @@ No se tocaron. Se revisó `firebase/firestore.rules` (`pedidos_pes5`, líneas 25
 - `tools/test-mejoras-cambio.js`: 3 casos nuevos (modo neutro con rótulos y mayor resaltado; por defecto igual que antes; modo sin `pasaA`). Total 26/26.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
 - No probado en navegador: queda para el sandbox, sobre todo el color dorado en tema claro.
+
+## Lista de titulares desplegable (orden de casilla)
+
+- `tsc-src/js/mejoras-page.js`:
+  - `_formRenderBancaYPanel` agrega, antes de «Banca», una sección «Titulares» desplegable. Es un botón con chevron SVG Lucide (`formacionToggleTitulares`). Cerrada por defecto y recordada en `localStorage` (`tsc_ep_form_titulares`).
+  - Las 11 filas van en el orden de `FORM.draft`, que es el de `formacion.slots` (casilla 0..10). Cada fila muestra la casilla (1–11), el dorsal, el nombre y el chip con la sigla de la casilla que ocupa (`slot.pos`, o la de `pitchLabelFor`). Si la posición principal del jugador difiere, se muestra en gris al lado.
+  - Tocar una fila llama a `formacionTocarTitularLista(i)`, que delega en `formacionTocarTitular(i)`: el mismo camino que el punto de la cancha. Así funcionan la selección, la deselección, el intercambio con comparación «Pasa a» y titular↔suplente. Con la comparación abierta no hace nada.
+  - Resalte: `armado` (seleccionado), `ver` (ficha) y `puede`/`no` según lo que se pueda hacer con el jugador marcado, igual que en la banca.
+  - Escape con `escHtml` / `escAttr`, `data-onclick` y sin emojis.
+  - El botón «Titulares» queda excluido del toque fuera (`.ep-form-tog`), igual que las filas.
+- `tsc-src/css/mejoras-editor.css`: estilos del botón plegable, filas de titular (columna de casilla) y sigla gris de la posición principal.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+- No probado en navegador: queda para el sandbox (plegado, recordado tras recargar, y que cada fila se comporte igual que su punto).

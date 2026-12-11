@@ -825,3 +825,16 @@ html.ep-lock body{overflow:hidden;}
 .ep-root .ep-pend-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .ep-root .ep-pend-fila .ep-res-line{flex:1;min-width:0;}
 .ep-root .ep-pend-fila .ep-pend-ver{flex:none;margin:0;}
+
+/* TIT-LISTA: seccion «Titulares» desplegable y sus filas (casilla 1-11, dorsal, nombre, sigla de la casilla). */
+.ep-root .ep-form-grp-tog{padding:0;}
+.ep-root .ep-form-tog{width:100%;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 2px;background:none;border:none;color:var(--txt3);font-family:'Barlow Condensed';font-weight:700;
+  font-size:11.5px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;touch-action:manipulation;}
+.ep-root .ep-form-tog:hover,.ep-root .ep-form-tog:focus-visible{color:var(--gold);outline:none;}
+.ep-root .ep-form-chev{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
+.ep-root .ep-form-chev:not(.abierto){transform:rotate(-90deg);}
+.ep-root .ep-form-titulares{grid-column:1 / -1;display:flex;flex-direction:column;gap:4px;}
+.ep-root .ep-form-bench .ep-form-subbtn.es-titular{grid-template-columns:20px 44px minmax(0,1fr) auto auto;}
+.ep-root .ep-form-casilla{font-family:'Barlow Condensed';font-weight:700;font-size:11px;color:var(--txt3);text-align:center;}
+.ep-root .ep-form-prin{font-family:'Barlow Condensed';font-weight:600;font-size:11px;color:var(--txt3);padding:0 2px;}

@@ -3698,7 +3698,7 @@ document.addEventListener('pointerdown', function(e){
   const wrap = document.getElementById('ep-pitch-wrap');
   if (!wrap || !wrap.innerHTML || !e.target || !wrap.contains(e.target)) return;
   const t = e.target;
-  if (t.closest && t.closest('#ep-pitch-field, .ep-form-subbtn, .ep-pitch-possel, .ep-pgbtn, .ep-pitch-info-btn, .ep-btn, .ep-modal-close, .ep-form-help, input, select, textarea, a')) return;
+  if (t.closest && t.closest('#ep-pitch-field, .ep-form-subbtn, .ep-form-tog, .ep-pitch-possel, .ep-pgbtn, .ep-pitch-info-btn, .ep-btn, .ep-modal-close, .ep-form-help, input, select, textarea, a')) return;
   formacionCancelarArmado();
 });
 /* Enter con la comparacion abierta = «Hacer cambio» (Esc = «Elegir otro»). No se toma si el foco
@@ -3727,6 +3727,53 @@ document.addEventListener('keydown', function(e){
 function _lineaFormacion(p, slot, i){
   if (i === 0 || (slot && slot.pos === 'PT')) return 'gk';
   return PITCH_POS_LINEA[slot && slot.pos] || LINEA_POS[p.primaryPos] || 'mid';
+}
+/* TIT-LISTA: seccion «Titulares» desplegable, antes de la banca. Por defecto cerrada; se recuerda en localStorage. */
+const FORM_TIT_CLAVE = 'tsc_ep_form_titulares';
+let FORM_TIT_ABIERTO = null;
+function _formTitAbierto(){
+  if (FORM_TIT_ABIERTO === null){
+    try { FORM_TIT_ABIERTO = localStorage.getItem(FORM_TIT_CLAVE) === '1'; } catch(e){ FORM_TIT_ABIERTO = false; }
+  }
+  return FORM_TIT_ABIERTO;
+}
+function formacionToggleTitulares(){
+  FORM_TIT_ABIERTO = !_formTitAbierto();
+  try { localStorage.setItem(FORM_TIT_CLAVE, FORM_TIT_ABIERTO ? '1' : '0'); } catch(e){ /* sin localStorage: solo en memoria */ }
+  renderFormationModal();
+}
+/* Toque en una fila de titular: lo mismo que tocar su punto en la cancha (seleccion, intercambio,
+   comparacion «Pasa a» o titular↔suplente). Con la comparacion abierta no hace nada. */
+function formacionTocarTitularLista(i){
+  if (FORM_CMP || !FORM.draft[i]) return;
+  formacionTocarTitular(i);
+}
+/* Fila de un titular: el orden es el de la casilla (slot 0..10), igual que formacion.slots. */
+function _formFilaTitular(i, armadoId){
+  const slot = FORM.draft[i];
+  const p = PLAYER_BY_ID[slot.id];
+  if (!p) return '';
+  const linea = _lineaFormacion(p, slot, i);
+  const codCasilla = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
+  const codPrin = CODIGO_POS[p.primaryPos] || p.primaryPos || '';
+  const prinDif = codPrin && codPrin !== codCasilla ? `<span class="ep-form-prin">${escHtml(codPrin)}</span>` : '';
+  const dorsal = p.dorsal && p.dorsal !== '?' ? '#' + p.dorsal : '';
+  const sel = FORM.armado && !FORM.banca && i === FORM.sel;
+  let puede = false;
+  if (armadoId && !sel){
+    puede = FORM.banca ? _formLegalEntrada(FORM.banca, i) : _formPuedeIntercambiar(FORM.sel, i);
+  }
+  const cls = ['ep-form-subbtn', 'es-titular', 'en11',
+    p.id === FORM.verId ? 'ver' : '', sel ? 'armado' : '',
+    armadoId && !sel && !puede ? 'no' : '', armadoId && puede ? 'puede' : '',
+    FORM_FLASH === p.id ? 'flash' : ''].filter(Boolean).join(' ');
+  return `<button type="button" class="${cls}" data-onclick="formacionTocarTitularLista(${i})"
+    data-jugador="${escAttr(p.id)}" title="${escAttr(p.name)}" aria-pressed="${sel ? 'true' : 'false'}">
+    <span class="ep-form-casilla">${i + 1}</span>
+    <span class="ep-form-num ep-line-${linea}${dorsal ? '' : ' vacia'}">${dorsal ? escHtml(dorsal) : ''}</span>
+    <span class="ep-form-subname">${escHtml(p.name)}</span>
+    <span class="ep-form-cod ep-line-${linea}">${escHtml(codCasilla)}</span>${prinDif}
+  </button>`;
 }
 function _formRenderBancaYPanel(){
   const bancaEl = document.getElementById('ep-form-bench');
@@ -3765,7 +3812,13 @@ function _formRenderBancaYPanel(){
     // en la cancha y se tocan ahí): así la lista de cambios queda a la vista en la mitad
     // inferior de la pantalla.
     const grupos = [['suplente', 'Banca'], ['reserva', 'Reservas']];
-    bancaEl.innerHTML = grupos.map(([sec, titulo]) => {
+    // TIT-LISTA: «Titulares» desplegable antes de la banca (cerrada por defecto)
+    const abierto = _formTitAbierto();
+    const cabTit = `<div class="ep-form-grp ep-form-grp-tog"><button type="button" class="ep-form-tog" data-onclick="formacionToggleTitulares()" aria-expanded="${abierto ? 'true' : 'false'}"><span>Titulares</span><svg class="icn ep-form-chev${abierto ? ' abierto' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>`;
+    const bloqueTit = cabTit + (abierto
+      ? `<div class="ep-form-titulares">${FORM.draft.map((_, i) => _formFilaTitular(i, armadoId)).join('')}</div>`
+      : '');
+    bancaEl.innerHTML = bloqueTit + grupos.map(([sec, titulo]) => {
       const ids = _rosterVisible().filter(id => secs[id] === sec && PLAYER_BY_ID[id]);
       if (!ids.length) return '';
       return `<div class="ep-form-grp">${titulo}</div>` + ids.map(id => fila(PLAYER_BY_ID[id], sec)).join('');
@@ -5448,6 +5501,8 @@ window.hacerPrincipal = setPrimaryPos;
 window.setFavFoot = setFavFoot;
 window.setFormationPos = setFormationPos;
 window.formacionTocarBanca = formacionTocarBanca;
+window.formacionTocarTitularLista = formacionTocarTitularLista;
+window.formacionToggleTitulares = formacionToggleTitulares;
 window.formacionCancelarArmado = formacionCancelarArmado;
 // INTEG: handlers por NOMBRE del panel de comparacion (data-onclick del componente)
 window.mejCmpVolver = mejCmpVolver;
