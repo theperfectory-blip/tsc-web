@@ -414,6 +414,26 @@
       : Math.max(0, Number(porJugador) || 0);
     return Math.max(0, cuota - gastoBonoJugador(transacciones, pendientes, playerId));
   }
+  /* BONO-PEND: lo que le queda de bono a UN jugador contando SUS pedidos pendientes de mejora (cada
+     pedido guarda `registro` y `fromSub`). `pedidos` es la lista de pedidos del equipo tal como viene
+     de Firestore (APP.pendientes en la web, PEDIDOS_PENDIENTES en la Tool): se ignoran los que no son
+     mejoras (`tipo` distinto de vacio), los que no estan 'pendiente' y los de otro jugador.
+     opciones.reemplazado: el pedido nuevo de ese jugador reemplaza a sus pendientes (al enviar se cancelan),
+     asi que no cuentan: el bono libre es el que tendria si no existieran. */
+  function bonoRestanteConPedidos(transacciones, pedidos, playerId, porJugador, esSuscriptor, opciones) {
+    if (!esSuscriptor) return 0;
+    const id = String(playerId);
+    const reemplazado = !!(opciones && opciones.reemplazado);
+    const delJugador = (pedidos || []).filter(function (p) {
+      if (!p || p.tipo) return false;
+      if (p.estado && p.estado !== 'pendiente') return false;
+      return p.registro != null && String(p.registro) === id;
+    });
+    const reservas = reemplazado ? [] : delJugador.map(function (p) {
+      return { playerId: id, fromSub: Number(p.fromSub) || 0 };
+    });
+    return bonoRestanteJugador(transacciones, reservas, playerId, porJugador, esSuscriptor);
+  }
 
   /* ============================================================
      margenJugadorCarrito (BONO-5 · carrito) — cuánto MÁS puede sumar el jugador
@@ -1445,6 +1465,7 @@
     topesRestantes: topesRestantes,
     gastoBonoJugador: gastoBonoJugador,
     bonoRestanteJugador: bonoRestanteJugador,
+    bonoRestanteConPedidos: bonoRestanteConPedidos,
     holguraCarrito: holguraCarrito,
     cabeCarrito: cabeCarrito,
     margenJugadorCarrito: margenJugadorCarrito,

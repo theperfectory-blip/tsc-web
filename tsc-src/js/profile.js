@@ -200,11 +200,13 @@ async function renderProfileBody(){
   let recentForm = [];
   if(team){
     try {
+      // FORMA-1: el orden es el de la jugada (playedAt, la hora en que se guardó el resultado). La fecha
+      // programada solo sirve de respaldo: un partido reprogramado o jugado tarde no puede quedar fuera de los últimos 5.
+      const clave = m => String(m.playedAt || ((m.scheduledDate||'') + ' ' + (m.scheduledTime||'00:00'))) + '|' + String(m.id||0).padStart(9,'0');
       const done = (await getForSeason('matches'))
         .filter(m=>(m.teamA===team.id||m.teamB===team.id) && m.goalsA!=null && m.goalsB!=null)
         .sort((a,b)=>{
-          const ka=(a.scheduledDate||'')+String(a.id||0).padStart(9,'0');
-          const kb=(b.scheduledDate||'')+String(b.id||0).padStart(9,'0');
+          const ka=clave(a), kb=clave(b);
           return ka<kb?-1:ka>kb?1:0;
         });
       recentForm = done.slice(-5).map(m=>{

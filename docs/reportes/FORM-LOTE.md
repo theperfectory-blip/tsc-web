@@ -325,3 +325,51 @@ Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `aud
   - Escritorio (1024 px): fila de 36 px, BETA en 14–82 px, el estado en 875–1010 px, en la misma fila.
   - El sandbox no tiene un save publicado, así que el botón «Save del dd/mm» no se vio con datos reales. Solo cambió su contenedor.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Bono de «$»: ahora descuenta los pedidos pendientes (2.5.3 en producción)
+
+Causa: `bonoRestanteDeJugador` (mejoras-page.js) llamaba `YUNACOINS_RULES.bonoRestanteJugador(APP.coinTx, [], …)` con la lista de pendientes VACÍA. Así, el bono de un «$» solo bajaba con lo que ya estaba en el libro `coins`; los pedidos pagados pendientes no contaban. Por eso el tope general bajaba bien (ese cálculo sí cuenta los pendientes) y la barra del bono no («queda 10.000 de 10.000»).
+
+Qué cambió:
+- `yunacoins-rules.js`: nueva función pura `bonoRestanteConPedidos(transacciones, pedidos, playerId, porJugador, esSuscriptor, opciones)`. Cuenta los pedidos de mejora pendientes del jugador (`registro`, `fromSub`). Ignora los que no son mejoras, los que no están pendientes y los de otro jugador. Con `opciones.reemplazado` no cuenta los pendientes de ese jugador (su pedido nuevo los reemplaza).
+- `mejoras-page.js`: `bonoRestanteDeJugador(p, opts)` usa esa función con `APP.pendientes`. Con `{reemplazado: true}` en: el envío de un jugador, cada fila del carrito (`_repartoCarrito`, margen, `_cabeEnvioJugador`, topes del carrito). La barra del bono (jugador «$» abierto y total de bonos del equipo) muestra el bono «antes» con pendientes y, si el carrito trae ese jugador, la base «queda» sin su pendiente. Así no se cuenta dos veces.
+- `pes5-tool.js`: `_bonoRestanteJugadorTool` también cuenta los pedidos pendientes del equipo para ese registro. El aplicador del lote (`pendientesFuera`) ya los descontaba y no cambió.
+
+Doble gasto:
+- Antes, un segundo pedido del mismo jugador ignoraba el bono ya reservado por el primero. Con el fix, el mismo caso reparte: pendiente 7.000 de bono + pedido nuevo de 5.000 → 3.000 de bono y 2.000 del general (test en `tools/test-bono-pendientes.js`).
+- El carrito usaba el mismo bono sin pendientes; ahora `margenJugadorCarrito` y `cabeCarrito` también descuentan.
+- El aplicador de la Tool recalcula el bono con los pendientes de OTROS pedidos, así que un pedido aplicado no debería haber sacado más bono del permitido. El exceso que el presidente veía en la pantalla iba a salir del general, con sus controles de tope y saldo.
+
+Cómo detectar pedidos ya enviados que se pasaron (solo lectura, no escribe nada): en Firestore, colección `coins` con `reason` que empieza con «mejora PES5», agrupar por `pes5.playerId` y sumar `pes5.fromSub` por temporada y equipo. Si la suma de un jugador supera la cuota de bono del equipo (por defecto 10.000), ese jugador se pasó. Hacer lo mismo con los pedidos `pedidos_pes5` con `estado` `pendiente` o `aplicado` y su `fromSub`.
+
+Pendiente: la lista `PEDIDOS_PENDIENTES` de la Tool solo se carga al abrir la pestaña Pedidos. Si el editor de la Tool se usa sin abrir esa pestaña, el bono que muestra no incluye pendientes (igual que antes).
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos, incluido el nuevo `tools/test-bono-pendientes.js` (10 casos); `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Cabecera de la tarjeta: chips de posiciones en lugar del nombre largo
+
+- `tsc-src/js/mejoras-cambio.js`: nueva `htmlChipsPosicionesPrincipal(jugador)`. Devuelve las píldoras (las mismas de la ficha «POSICIONES», con la sigla del juego) de TODAS las posiciones habilitadas: la principal primero, marcada con la estrella, y luego las secundarias.
+- `tsc-src/js/mejoras-page.js` (`renderCard`): bajo el nombre, la línea muestra «#dorsal» y esos chips. El nombre largo de la posición (p. ej. «Centrocampista defensivo») ya no aparece. Si el jugador tiene una sola posición, muestra un solo chip.
+- `tsc-src/css/mejoras-editor.css`: la línea del dorsal y los chips va en una sola fila sin cambiar su altura (24 px). Si no caben, se desplazan en horizontal, sin scrollbar, y la etiqueta SUSCRIPTOR/REAL queda fija a la derecha. Decidí esto en lugar de «+N» para no ocultar posiciones.
+- Verificado en el sandbox con `getBoundingClientRect`:
+  - 375 px: cabecera 64 px y línea de etiqueta 24 px con 1 chip (PT, CT) y con 2 chips (CT CA, CA MP, CCD CT). Sin desborde.
+  - Escritorio: cabecera 64 px y línea 24 px con 1, 2, 4 y 5 chips (VOL MP LA CCD CA).
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Pedidos en una sola entrada, y racha reciente del perfil
+
+- Pedidos (`tsc-src/js/mejoras-page.js`):
+  - Se quitó el bloque grande «En revisión» de la portada (`#ep-pend`). La tarjeta «Pedidos» es la única entrada: muestra el contador, el total («N en revisión · X YC», en una línea) y el estado «Esperando publicación» si Luis aplicó y aún no publicó.
+  - Un punto (`#ep-pedidos-dot`) en la tarjeta indica que hay cambios sin enviar (carrito o formación en borrador).
+  - Dentro de la vista de pedidos (la que abría «Ver»), arriba: el aviso de bloqueo, los cambios sin enviar del carrito con su botón «Enviar pedido» (`commitCarrito`) y la formación sin enviar con su botón (`enviarFormacionBorrador`).
+  - Lo que ya estaba en la vista no cambió: pestañas en revisión, aplicados y rechazados (con el motivo), detalle de cada pedido, «Cancelar pedido» en los pendientes, y los cobros de la temporada.
+  - Editar un pedido no aprobado no existe como acción en la vista; el bloque grande tampoco lo tenía. Para cambiarlo se vuelve al jugador en el editor y se envía de nuevo (el pedido nuevo reemplaza al pendiente).
+  - El aviso «Cambios sin enviar» de la portada (`#ep-form-pend`) se dejó, porque es el botón para enviar la formación. Si se quiere una sola entrada también ahí, falta decidirlo.
+- Racha «Forma reciente» (`tsc-src/js/profile.js`):
+  - Causa revisada: no es CSS. En el sandbox, a 375 px los 5 chips caben (241–357 px), con y sin scroll. El render tampoco corta por ancho.
+  - La consulta toma los partidos de la temporada con goles y los ordena por la fecha programada. Si un partido se jugó después de su fecha (reprogramado), puede quedar fuera de los últimos 5, que es lo que describe Jimbo.
+  - Cambio: el orden pasa a ser la hora real del resultado (`playedAt`), con la fecha programada como respaldo. En el sandbox ningún equipo cambia sus últimos 5 con este orden (los datos de prueba no reproducen el caso de Jimbo), así que el efecto en producción no está verificado.
+  - Para confirmar la causa en producción (solo lectura): buscar el último partido del club en `matches` con `goalsA`/`goalsB` y comparar su `scheduledDate` con su `playedAt`. Si el partido de la victoria no tiene goles guardados, o está en otra temporada, la racha tampoco lo puede mostrar.
+- Verificado en el sandbox:
+  - La tarjeta Pedidos muestra «1 en revisión · 300 YC», el bloque grande no existe, y la vista abre con sus pestañas y pedidos (375 px).
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

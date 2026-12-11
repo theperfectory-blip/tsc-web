@@ -856,7 +856,22 @@ html.ep-lock body{overflow:hidden;}
 
 /* ETIQ-1: linea de la etiqueta del jugador (SUSCRIPTOR / REAL). Altura fija aunque no haya etiqueta: la cabecera
    de la tarjeta no cambia de alto al pasar entre jugadores con y sin suscripcion. */
-.ep-root .ep-ficha-txt .ep-tag{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-height:20px;height:20px;white-space:nowrap;overflow:hidden;}
-.ep-root .ep-ficha-txt .ep-tag > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-ficha-txt .ep-tag{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;height:24px;min-height:24px;white-space:nowrap;overflow:hidden;}
+/* PLAYERS-CHIPS: dorsal y chips de posiciones en UNA linea; si no caben, se desplazan en horizontal (sin cambiar la
+   altura de la cabecera). La etiqueta SUSCRIPTOR/REAL queda fija a la derecha, fuera del desplazamiento. */
+.ep-root .ep-tag-chips{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}
+.ep-root .ep-tag-chips::-webkit-scrollbar{display:none;}
+.ep-root .ep-tag-chips .mc-pos{flex:none;}
+.ep-root .ep-tag-dorsal{flex:none;font-size:13px;color:var(--txt2);margin-right:2px;}
 .ep-root .ep-ficha-txt .ep-tag .ep-subs-badge,
-.ep-root .ep-ficha-txt .ep-tag .ep-real-badge{flex:none;margin:0;vertical-align:middle;line-height:16px;}
+.ep-root .ep-ficha-txt .ep-tag .ep-real-badge{flex:none;margin:0 0 0 auto;vertical-align:middle;line-height:16px;}
+
+/* PEDIDOS-1: punto de «cambios sin enviar» en la tarjeta Pedidos; acciones dentro de la vista de pedidos. */
+.ep-root .ep-acc{position:relative;}
+.ep-root .ep-acc-dot{position:absolute;top:10px;right:42px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--card);}
+.ep-root .ep-acc-dot[hidden]{display:none;}
+.ep-root .ep-hist-acciones{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.ep-root .ep-hist-accion{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:8px 10px;background:var(--card2);border:1px solid var(--gold-b);border-radius:var(--r);}
+.ep-root .ep-hist-accion-txt{font-size:13px;color:var(--txt2);min-width:0;}
+/* PEDIDOS-1: el resumen de la tarjeta Pedidos en una linea (si no cabe, se corta con elipsis). */
+.ep-root #ep-pedidos-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}

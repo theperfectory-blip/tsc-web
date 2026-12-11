@@ -50,7 +50,7 @@ const MEJ_MARKUP = `
 
       <div class="ep-access">
         <button class="ep-acc formation" data-onclick="openFormationModal()"><span class="ep-acc-t">Formación</span><span class="ep-acc-s" id="ep-form-sub">Gratis</span></button>
-        <button class="ep-acc" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="badge" id="ep-hist-badge">0</span></button>
+        <button class="ep-acc" id="ep-pedidos-card" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="ep-acc-dot" id="ep-pedidos-dot" hidden title="Hay cambios sin enviar"></span><span class="badge" id="ep-hist-badge">0</span></button>
       </div>
       <div class="ep-form-pend" id="ep-form-pend" hidden>
         <span class="ep-form-pend-txt"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Cambios sin enviar</span>
@@ -59,7 +59,6 @@ const MEJ_MARKUP = `
 
       <div class="ep-cart-panel" id="ep-cart-panel" hidden></div>
 
-      <div class="ep-pend" id="ep-pend" hidden></div>
 
       <div class="ep-roster-hd"><input id="ep-search" type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" data-oninput="renderRoster()"></div>
 
@@ -748,12 +747,16 @@ function _nSuscriptoresPlantel(){
    reembolsos (`fromSub` negativo) lo devuelven. No se resta su pedido pendiente: el
    borrador ya incluye esos cambios y el pedido nuevo lo reemplaza.
    En modo admin la Tool pasa el bono restante del jugador en `m.bonoJugador`. */
-function bonoRestanteDeJugador(p){
+/* BONO-PEND: bono que le queda al jugador. Cuenta lo que ya gasto (libro coins) Y sus pedidos pendientes de
+   mejora (APP.pendientes), que tambien consumen su bono. opts.reemplazado: en un carrito o en el envio de
+   ese jugador, su pedido nuevo reemplaza al pendiente (al enviar se cancela), asi que el pendiente no cuenta. */
+function bonoRestanteDeJugador(p, opts){
   if (!p || !p.subscriber) return 0;
   if (ADMIN_EMBED) return Math.max(0, Number(APP.bonoJugador) || 0);
   const registro = registroPres(p);
   if (registro == null) return Math.max(0, Number(RULES.budgetSubscribers) || 0);
-  return YUNACOINS_RULES.bonoRestanteJugador(APP.coinTx || [], [], registro, RULES.budgetSubscribers, true);
+  return YUNACOINS_RULES.bonoRestanteConPedidos(APP.coinTx || [], APP.pendientes || [], registro,
+    RULES.budgetSubscribers, true, opts);
 }
 async function recalcularPresupuestoReal(){
   const wallet = EQUIPO_TSC ? (EQUIPO_TSC.yunacoin || 0) : 0;
@@ -1137,7 +1140,7 @@ function pendingCostSinReservar(){
    DEL JUGADOR (su cuota menos lo que ya gastó de su bono esta temporada). El pedido
    pendiente que se reemplaza no cambia ese cálculo: el borrador ya incluye sus cambios. */
 function repartoDelPedidoNuevo(p, cost){
-  return YUNACOINS_RULES.distribuirCosto(cost, bonoRestanteDeJugador(p), !!(p && p.subscriber));
+  return YUNACOINS_RULES.distribuirCosto(cost, bonoRestanteDeJugador(p, { reemplazado: true }), !!(p && p.subscriber));
 }
 /* Cambios del borrador respecto de lo PUBLICADO: es lo que lleva el pedido nuevo. */
 function cambiosDelBorrador(p, d){
@@ -1250,7 +1253,7 @@ function _carritoFalta(){
     entradas: entradas.map(e => ({
       costo: e.costo,
       reservado: costoReservadoJugador(e.p),
-      bono: bonoRestanteDeJugador(e.p),
+      bono: bonoRestanteDeJugador(e.p, { reemplazado: true }),
       esSuscriptor: !!(e.p && e.p.subscriber),
     })),
   });
@@ -1395,7 +1398,7 @@ function margenCarritoJugador(p){
   const fila = e => ({
     costo: e.costo,
     reservado: costoReservadoJugador(e.p),
-    bono: bonoRestanteDeJugador(e.p),
+    bono: bonoRestanteDeJugador(e.p, { reemplazado: true }),
     esSuscriptor: !!(e.p && e.p.subscriber),
   });
   // Sin entrada en el carrito el jugador abierto no reserva nada (igual que _carritoNeto).
@@ -1426,7 +1429,7 @@ function _cabeEnvioJugador(p, costoNuevo){
     entradas: entries.map(e => ({
       costo: e.costo,
       reservado: costoReservadoJugador(e.p),
-      bono: bonoRestanteDeJugador(e.p),
+      bono: bonoRestanteDeJugador(e.p, { reemplazado: true }),
       esSuscriptor: !!(e.p && e.p.subscriber),
     })),
   });
@@ -1740,7 +1743,9 @@ function renderCard(){
         <div class="ep-posbig ep-line-${linea}">${escHtml(CODIGO_POS[posRegistrada] || posRegistrada)}</div>
         <div class="ep-ficha-txt">
           <div class="ep-name">${escHtml(p.name)}</div>
-          <div class="ep-tag"><span>${p.dorsal && p.dorsal !== '?' ? '#' + escHtml(p.dorsal) + ' · ' : ''}${escHtml(posLabel)}</span>${etiqueta}</div>
+          <div class="ep-tag">
+            <div class="ep-tag-chips"><span class="ep-tag-dorsal">${p.dorsal && p.dorsal !== '?' ? '#' + escHtml(p.dorsal) : ''}</span>${(window.MEJORAS_CAMBIO && window.MEJORAS_CAMBIO.htmlChipsPosicionesPrincipal) ? window.MEJORAS_CAMBIO.htmlChipsPosicionesPrincipal(p) : ''}</div>${etiqueta}
+          </div>
         </div>
       </div>
       <div class="ep-casillas">
@@ -1768,30 +1773,46 @@ function renderPager(){
 }
 /* HIST1: tarjeta de resumen del panel lateral, una sola linea y un boton. El detalle
    (y la cancelacion) vive en la ventana del historial, que se abre en Pendientes. */
+/* PEDIDOS-1: todo lo de pedidos vive en la tarjeta «Pedidos» (y en su vista). La tarjeta muestra la cuenta,
+   el total en revisión y un punto si hay cambios sin enviar (carrito o formacion). Ya no hay bloque grande. */
 function renderPending(){
   const pend = (APP.pendientes||[]).filter(x => x.estado === 'pendiente');
+  const bloqueo = !ADMIN_EMBED && !!APP.bloqueoPorAplicado;
   const sub = document.getElementById('ep-pedidos-sub');
-  if (sub) sub.textContent = pend.length ? pend.length + ' en revisión' : 'Sin pendientes';
+  if (sub){
+    const total = pend.reduce((s, x) => s + Number(x.totalCost || 0), 0);
+    sub.textContent = pend.length
+      ? pend.length + ' en revisión · ' + Number(total).toLocaleString('es-CL') + ' YC'
+      : (bloqueo ? 'Esperando publicación' : 'Sin pendientes');
+  }
   // globito: la misma cuenta que el texto (mejoras y formaciones pendientes)
   const globo = document.getElementById('ep-hist-badge');
   if (globo) globo.textContent = pend.length;
-  const box = document.getElementById('ep-pend');
-  if (!box) return;
-  const bloqueo = !ADMIN_EMBED && !!APP.bloqueoPorAplicado;
-  if (ADMIN_EMBED || (!pend.length && !bloqueo)){ box.hidden = true; box.innerHTML = ''; return; }
-
-  const total = pend.reduce((s, x) => s + Number(x.totalCost || 0), 0);
-  const linea = pend.length
-    ? pend.length + (pend.length === 1 ? ' pedido en revisión' : ' pedidos en revisión')
-      + ' · ' + Number(total).toLocaleString('es-CL') + ' YC'
-    : '';
-  box.hidden = false;
-  box.innerHTML = `
-    <div class="ep-pend-hd">
-      <span class="ep-pend-lbl">${pend.length ? 'En revisión' : 'Esperando publicación'}</span>
-    </div>
-    ${linea ? `<div class="ep-pend-fila"><span class="ep-res-line">${linea}</span><button type="button" class="ep-pend-ver" data-onclick="openAuditModal('pendiente')">Ver</button></div>` : ''}
-    ${bloqueo ? '<div class="ep-pend-bloq">Luis aplicó cambios que todavía no publicó.</div>' : ''}`;
+  const punto = document.getElementById('ep-pedidos-dot');
+  if (punto) punto.hidden = !!ADMIN_EMBED || !_hayCambiosSinEnviar();
+}
+/* ¿Hay algo sin enviar? Carrito con cambios de jugadores o formacion en borrador. */
+function _hayCambiosSinEnviar(){
+  if (ADMIN_EMBED) return false;
+  return _carritoEntradas().length > 0 || !!_formBorradorVigenteSinToast();
+}
+function _formBorradorVigenteSinToast(){
+  return FORM_BORRADOR && FORM_BORRADOR.firma === _firmaFormBase() ? FORM_BORRADOR : null;
+}
+/* Dentro de la vista de pedidos: aviso de bloqueo, lo que queda sin enviar y su boton «Enviar pedido». */
+function _accionesPedidosHTML(){
+  if (ADMIN_EMBED) return '';
+  const partes = [];
+  if (APP.bloqueoPorAplicado) partes.push('<div class="ep-pend-bloq">Luis aplicó cambios que todavía no publicó.</div>');
+  const entradas = _carritoEntradas();
+  if (entradas.length){
+    const total = entradas.reduce((s, e) => s + Number(e.costo || 0), 0);
+    partes.push(`<div class="ep-hist-accion"><span class="ep-hist-accion-txt">Cambios sin enviar: ${entradas.length} jugador${entradas.length === 1 ? '' : 'es'} · ${Number(total).toLocaleString('es-CL')} YC</span><button type="button" class="ep-btn primary" data-onclick="commitCarrito()">Enviar pedido</button></div>`);
+  }
+  if (_formBorradorVigenteSinToast()){
+    partes.push(`<div class="ep-hist-accion"><span class="ep-hist-accion-txt">Formación sin enviar</span><button type="button" class="ep-btn primary" data-onclick="enviarFormacionBorrador()">Enviar pedido</button></div>`);
+  }
+  return partes.length ? `<div class="ep-hist-acciones">${partes.join('')}</div>` : '';
 }
 function gotoPage(delta){
   const next = APP.page + delta;
@@ -1975,10 +1996,14 @@ function _bonoDatosBarra(usadoPropio, repCarrito){
   const p = currentPlayer();
   const cuota = Math.max(0, Number(RULES.budgetSubscribers) || 0);
   if (p && p.subscriber){
+    // antes: lo que queda contando sus pedidos pendientes. Si el carrito trae un pedido nuevo de este
+    // jugador, ese pedido reemplaza al pendiente: lo que queda es el bono libre sin el pendiente.
     const antes = bonoRestanteDeJugador(p);
+    const enCarrito = !!(repCarrito && (repCarrito.filas || []).some(f => f.p && f.p.id === p.id));
+    const base = enCarrito ? bonoRestanteDeJugador(p, { reemplazado: true }) : antes;
     return {
       esSub: true, total: cuota, antes: antes,
-      queda: Math.max(0, antes - (usadoPropio || 0)),
+      queda: Math.max(0, base - (usadoPropio || 0)),
       etiqueta: 'Bono de ' + p.name,
     };
   }
@@ -1998,7 +2023,9 @@ function _bonoDatosBarra(usadoPropio, repCarrito){
     const b = bonoRestanteDeJugador(x);
     antes += b;
     const f = filas.find(y => y.p.id === x.id);
-    queda += Math.max(0, b - (f ? f.fromSub : 0));
+    // con pedido nuevo en el carrito, el pendiente que reemplaza ya no cuenta (ver arriba)
+    const base = f ? bonoRestanteDeJugador(x, { reemplazado: true }) : b;
+    queda += Math.max(0, base - (f ? f.fromSub : 0));
   });
   return {
     esSub: false, total: total, antes: antes, queda: queda,
@@ -2575,7 +2602,7 @@ function _repartoCarrito(entradas){
   const liberadoGeneral = entradas.reduce((s, e) => s + pendientesMejoraDeJugador(e.p).reduce((a, x) => a + Number(x.fromGeneral || 0), 0), 0);
   const liberadoSub = entradas.reduce((s, e) => s + pendientesMejoraDeJugador(e.p).reduce((a, x) => a + Number(x.fromSub || 0), 0), 0);
   const filas = entradas.map(e => {
-    const r = YUNACOINS_RULES.distribuirCosto(e.costo, bonoRestanteDeJugador(e.p), !!(e.p && e.p.subscriber));
+    const r = YUNACOINS_RULES.distribuirCosto(e.costo, bonoRestanteDeJugador(e.p, { reemplazado: true }), !!(e.p && e.p.subscriber));
     return Object.assign({}, e, { fromGeneral: r.fromGeneral, fromSub: r.fromSub });
   });
   return {
@@ -2620,7 +2647,7 @@ function openReviewAll(){
   const saldoDespues = Math.max(0, saldoAntes - neto);
   const d = _topeEquipoDatos();
   // BONO-5: cada jugador del carrito suma su propio bono restante al general del equipo.
-  const topeAntes = Math.max(0, d.r.restanteGeneral + entradas.reduce((s, e) => s + bonoRestanteDeJugador(e.p), 0));
+  const topeAntes = Math.max(0, d.r.restanteGeneral + entradas.reduce((s, e) => s + bonoRestanteDeJugador(e.p, { reemplazado: true }), 0));
   const topeDespues = Math.max(0, topeAntes - neto);
   const totalCambios = entradas.reduce((s, e) => s + pendingChangeLinesDe(e.p, e.d).length, 0);
   const grupos = entradas.map(e => _filaRevisionHTML(e)).join('');
@@ -3155,6 +3182,7 @@ function _renderAuditModal(){
         <button class="ep-modal-close" data-onclick="closeAuditModal()" aria-label="Cerrar">&times;</button>
       </div>
       <div class="ep-modal-body">
+        ${_accionesPedidosHTML()}
         <div class="ep-hist-tabs" role="tablist" aria-label="Estado de los pedidos">
           ${AUDIT_TABS.map(([k, l]) => `<button type="button" role="tab" class="ep-hist-tab" aria-selected="${k === tab ? 'true' : 'false'}" data-onclick="setAuditTab('${k}')">${l}<b>${cuenta[k]}</b></button>`).join('')}
         </div>

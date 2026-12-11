@@ -68,9 +68,9 @@ function mitades(html, titulo) {
   return { izq: trozos[0], der: trozos[1] };
 }
 
-test('expone los cinco métodos públicos', () => {
+test('expone los métodos públicos (incluye las píldoras de posiciones de la cabecera)', () => {
   assert.deepStrictEqual(Object.keys(MC).sort(),
-    ['delta', 'htmlDelta', 'htmlFicha', 'htmlPanel', 'promedio']);
+    ['delta', 'htmlChipsPosicionesPrincipal', 'htmlDelta', 'htmlFicha', 'htmlPanel', 'promedio']);
   for (const f of Object.values(MC)) assert.strictEqual(typeof f, 'function');
 });
 
