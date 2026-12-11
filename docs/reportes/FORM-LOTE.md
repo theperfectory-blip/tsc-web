@@ -87,3 +87,25 @@ No se tocaron. Se revisó `firebase/firestore.rules` (`pedidos_pes5`, líneas 25
 - `tools/test-mejoras-cambio.js`: dos casos que exigían los botones dentro del panel se cambiaron por otros que comprueban que el panel no trae botones. Son 23 de 23.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
 - No probado en navegador: queda para el sandbox.
+
+## Deseleccionar al tocar fuera, pie sin «Cancelar», vista arriba tras «Hacer cambio»
+
+- (1) Tocar fuera deselecciona (`tsc-src/js/mejoras-page.js`):
+  - Cesped vacío de la cancha (lejos de cualquier punto): en `_formPointerDown` llama a `formacionCancelarArmado()`. Un arrastre solo empieza cerca de un punto, así que no hay conflicto.
+  - Resto del modal (fondo, cabecera, tarjeta, espacios): listener de `pointerdown` en `document` que actúa solo si el toque cae dentro de `#ep-pitch-wrap`. Excluye la cancha, las filas de la banca (`.ep-form-subbtn`), el select de posición, las flechas ‹ ›, la ayuda (i), los botones del pie, la cruz y la ayuda abierta.
+  - No actúa con la comparación cara a cara abierta (`FORM_CMP`).
+- (2) Pie: sin «Cancelar». En reposo queda «Restablecer» + «Enviar pedido»; con selección a medias, «Restablecer» + «Enviar pedido» deshabilitado. La cruz sigue guardando el borrador (`closeFormationModal`).
+- (3) La barra «Cambiar a X: elige quién entra» (y «Entra X: elige a quién reemplaza») queda solo con el texto. Se deselecciona tocando fuera o tocando de nuevo al mismo jugador.
+- (4) Tras «Hacer cambio», el scroll de `.ep-modal` y `.ep-modal-body` vuelve a 0 (arriba, a la cancha).
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+- No probado en navegador: queda para el sandbox, sobre todo el arrastre con el dedo y el scroll al volver arriba.
+
+## Intercambio entre dos titulares con comparación cara a cara
+
+- `tsc-src/js/mejoras-page.js`, `formacionTocarTitular` (paso 3): con un titular marcado, tocar otro titular de la cancha que se puede intercambiar abre la comparación (`MEJORAS_CAMBIO.htmlPanel`, SALE a la izquierda y ENTRA a la derecha, mismo pie «Elegir otro» / «Hacer cambio»). El intercambio se aplica solo al confirmar.
+- Nueva `_formCmpAbrirIntercambio(a, b)`: guarda `FORM_CMP = { slot: a, entra: id de b, prev, intercambio: b }`. «Elegir otro» vuelve a dejar marcado al primer titular. `mejCmpConfirmar` distingue el intercambio (`intercambio != null`) de la sustitución de banca, y revalida con `_formPuedeIntercambiar` antes de aplicar.
+- Arquero: se mantiene la regla de siempre. Solo intercambian dos porteros o dos jugadores de campo; si no se puede, no abre comparación y muestra el aviso de siempre.
+- Arrastre con el dedo: sin cambios. Un arrastre de punto no pasa por `formacionTocarTitular` y `_formPointerDown` no arranca arrastre si la comparación quedó abierta.
+- Como el panel SALE/ENTRA muestra a los dos titulares, la etiqueta ENTRA aquí significa «el que pasa al lugar del otro», no un suplente.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+- No probado en navegador: queda para el sandbox.

@@ -3463,9 +3463,13 @@ function formacionTocarTitular(i){
     renderFormationModal();
     return false;
   }
-  // 3) hay un titular armado: se intercambian
+  // 3) hay un titular armado: se intercambian. Con la comparacion disponible, primero se compara
+  // (mismo panel SALE/ENTRA y mismo pie) y el intercambio se aplica solo al confirmar.
   if (FORM.armado){
-    if (_formPuedeIntercambiar(FORM.sel, i)){ intercambiarTitulares(FORM.sel, i); renderFormationModal(); return true; }
+    if (_formPuedeIntercambiar(FORM.sel, i)){
+      if (_formCmpAbrirIntercambio(FORM.sel, i)){ renderFormationModal(); return false; }
+      intercambiarTitulares(FORM.sel, i); renderFormationModal(); return true;
+    }
     _formMensajeIlegal();
   }
   // 4) seleccionar: muestra la ficha, marca la fila y abre la franja de cambio
@@ -3556,7 +3560,16 @@ function _formCmpAbrir(entra, slot){
   // se conserva la selección original: «Elegir otro» vuelve a donde estaba.
   const prev = FORM_CMP ? FORM_CMP.prev
     : { sel: FORM.sel, armado: FORM.armado, banca: FORM.banca, verId: FORM.verId };
-  FORM_CMP = { slot, entra, prev };
+  FORM_CMP = { slot, entra, prev, intercambio: null };
+  return true;
+}
+/* Comparacion de un intercambio entre dos titulares (dentro de la cancha): sale = el de «a», entra = el de «b».
+   Al confirmar se intercambian los dos lugares (mejCmpConfirmar). Mismas reglas que _formPuedeIntercambiar. */
+function _formCmpAbrirIntercambio(a, b){
+  if (!_formCmpDisponible() || !FORM.draft[a] || !FORM.draft[b] || !_formPuedeIntercambiar(a, b)) return false;
+  if (!PLAYER_BY_ID[FORM.draft[a].id] || !PLAYER_BY_ID[FORM.draft[b].id]) return false;
+  const prev = { sel: FORM.sel, armado: FORM.armado, banca: FORM.banca, verId: FORM.verId };
+  FORM_CMP = { slot: a, entra: FORM.draft[b].id, prev, intercambio: b };
   return true;
 }
 /* Rol del jugador en la ficha (CMP3): 'sale' si está en el 11 (titular, el que
@@ -3644,13 +3657,22 @@ function mejCmpVolver(){
 function mejCmpConfirmar(){
   if (_bloqueadoPorPausa()) return;
   if (!FORM_CMP) return;
-  const slot = FORM_CMP.slot, entra = FORM_CMP.entra;
+  const slot = FORM_CMP.slot, entra = FORM_CMP.entra, otro = FORM_CMP.intercambio;
   FORM_CMP = null; FORM_CMP_HTML = '';
   _formCmpVisto = false;
   if (!FORM.draft[slot]){ renderFormationModal(); return; }
-  if (!_formLegalEntrada(entra, slot)){ _formMensajeIlegal(entra); renderFormationModal(); return; }
-  _formEntrar(entra, slot);
-  renderFormationModal();
+  if (otro != null){
+    // intercambio entre dos titulares: solo al confirmar
+    if (!_formPuedeIntercambiar(slot, otro)){ _formMensajeIlegal(); renderFormationModal(); return; }
+    intercambiarTitulares(slot, otro);
+    renderFormationModal();
+  } else {
+    if (!_formLegalEntrada(entra, slot)){ _formMensajeIlegal(entra); renderFormationModal(); return; }
+    _formEntrar(entra, slot);
+    renderFormationModal();
+  }
+  // la vista vuelve arriba, a la cancha (no a la banca)
+  document.querySelectorAll('#ep-pitch-wrap .ep-modal, #ep-pitch-wrap .ep-modal-body').forEach(el => { el.scrollTop = 0; });
 }
 /* Esc = «Elegir otro»: cierra la comparación, no el modal. En captura, para que
    ninguna otra capa lo consuma antes (el resto de la app cierra modales con
@@ -3660,6 +3682,18 @@ document.addEventListener('keydown', function(e){
   e.stopPropagation();
   mejCmpVolver();
 }, true);
+/* TOQUE-FUERA (1): con un jugador seleccionado, tocar cualquier parte del modal que no sea un punto de
+   la cancha (ese lo maneja _formPointerDown), una fila de la banca, un control o la ayuda, deselecciona.
+   No hace nada con la comparacion abierta (ahi estan «Elegir otro» y «Hacer cambio»). */
+document.addEventListener('pointerdown', function(e){
+  if (e.button !== 0 || FORM_CMP || !(FORM.armado || FORM.banca || FORM.verId)) return;
+  if (_formAyudaAbierta()) return;
+  const wrap = document.getElementById('ep-pitch-wrap');
+  if (!wrap || !wrap.innerHTML || !e.target || !wrap.contains(e.target)) return;
+  const t = e.target;
+  if (t.closest && t.closest('#ep-pitch-field, .ep-form-subbtn, .ep-pitch-possel, .ep-pgbtn, .ep-pitch-info-btn, .ep-btn, .ep-modal-close, .ep-form-help, input, select, textarea, a')) return;
+  formacionCancelarArmado();
+});
 /* Enter con la comparacion abierta = «Hacer cambio» (Esc = «Elegir otro»). No se toma si el foco
    esta en un campo de texto o en la lista de posiciones. */
 document.addEventListener('keydown', function(e){
@@ -3749,7 +3783,11 @@ function _formPointerDown(e){
     const d = Math.hypot(c.x - e.clientX, c.y - e.clientY);
     if (d < mejorDist){ mejorDist = d; mejor = i; }
   });
-  if (mejor < 0 || mejorDist > FORM_RADIO_TOQUE) return; // toque lejos de los puntos: no hace nada
+  if (mejor < 0 || mejorDist > FORM_RADIO_TOQUE){
+    // TOQUE-FUERA: el cesped vacio deselecciona (no hay arrastre sin un punto cerca)
+    if (FORM.armado || FORM.banca || FORM.verId) formacionCancelarArmado();
+    return;
+  }
   // FORM-2: el toque decide (seleccionar, intercambiar o entrar). Si cambio la formacion, no hay arrastre.
   if (formacionTocarTitular(mejor)) return;
   // INTEG: si ese toque abrio el panel de comparacion, el gesto termina aca (no hay arrastre).
@@ -3843,8 +3881,7 @@ function renderFormationModal(){
         ? `Entra ${nom}: elige a quién reemplaza`
         : `Cambiar a ${nom}: elige quién entra`;
       bar.hidden = false;
-      bar.innerHTML = `<span class="ep-form-swaptxt">${escHtml(texto)}</span>
-        <button type="button" class="ep-btn" data-onclick="formacionCancelarArmado()">Cancelar</button>`;
+      bar.innerHTML = `<span class="ep-form-swaptxt">${escHtml(texto)}</span>`;
     }
   }
 
@@ -3894,9 +3931,8 @@ function renderFormationModal(){
 
 /* Pie del modal, dinamico segun lo que hay en curso:
    - comparacion abierta (dos jugadores elegidos): «Elegir otro» y, verde, «Hacer cambio».
-   - seleccion a medias (titular o banca marcado, esperando al otro): «Restablecer», «Cancelar» y
-     «Enviar pedido» deshabilitado (no se envia nada a medias).
-   - en reposo: «Restablecer», «Cancelar» y «Enviar pedido». */
+   - seleccion a medias (titular o banca marcado, esperando al otro): «Restablecer» y «Enviar pedido» deshabilitado.
+   - en reposo: «Restablecer» y «Enviar pedido». La cruz (×) cierra y guarda el borrador; no hay «Cancelar». */
 let _formPieKey = null;
 function _formRenderPie(){
   const foot = document.getElementById('ep-form-foot');
@@ -3916,7 +3952,6 @@ function _formRenderPie(){
     const enviarOff = modo === 'armado' ? ' disabled aria-disabled="true"' : '';
     foot.innerHTML = `
         <button type="button" class="ep-btn" data-onclick="resetFormationDraft()">Restablecer</button>
-        <button type="button" class="ep-btn" data-onclick="closeFormationModal()">Cancelar</button>
         <button type="button" class="ep-btn primary" data-onclick="confirmFormation()"${enviarOff}>${icoEnviar}Enviar pedido</button>`;
   }
 }
