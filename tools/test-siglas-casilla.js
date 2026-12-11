@@ -7,10 +7,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../tsc-src/js/pes5-plantilla.js');
 
-test('principales sin lado: una sola casilla posible', () => {
+test('tabla oficial de siglas del juego (medida en la 2.8, FV28): fuente unica', () => {
+  assert.deepEqual(P.SIGLA_JUEGO, {
+    GK: 'PT', CB: 'CT', CWP: 'LIB', SB: 'CA', WB: 'LA', DMF: 'CCD', CMF: 'CC',
+    AMF: 'MP', SMF: 'VOL', WG: 'EX', SS: 'SD', CF: 'DC',
+  });
+});
+
+test('principales sin lado: sigla del juego', () => {
   assert.equal(P.siglaDeJugador('GK', 'D'), 'PT');
   assert.equal(P.siglaDeJugador('CB', 'I'), 'CT');
-  assert.equal(P.siglaDeJugador('CWP', null), 'CT');
+  assert.equal(P.siglaDeJugador('CWP', null), 'LIB');
   assert.equal(P.siglaDeJugador('DMF', 'A'), 'CCD');
   assert.equal(P.siglaDeJugador('CMF', 'D'), 'CC');
   assert.equal(P.siglaDeJugador('AMF', null), 'MP');
@@ -29,12 +36,12 @@ test('bandas con lado: WB = lateral (DLI/DLD), SB = carrilero (DI/DD), SMF = CIZ
   assert.equal(P.siglaDeJugador('WG', 'D'), 'ED');
 });
 
-test('bandas sin lado (A o nada): sigla generica del juego, sin inventar lado', () => {
+test('bandas sin lado (A o nada): sigla del juego, sin inventar lado (LA, CA, VOL, EX)', () => {
   assert.equal(P.siglaDeJugador('SMF', 'A'), 'VOL');
   assert.equal(P.siglaDeJugador('SMF', null), 'VOL');
   assert.equal(P.siglaDeJugador('WG', undefined), 'EX');
-  assert.equal(P.siglaDeJugador('WB', 'A'), 'LAT');
-  assert.equal(P.siglaDeJugador('SB', null), 'CAR');
+  assert.equal(P.siglaDeJugador('WB', 'A'), 'LA');
+  assert.equal(P.siglaDeJugador('SB', null), 'CA');
 });
 
 test('casillas de cada banda sin lado: WB = DLI/DLD, SB = DI/DD', () => {

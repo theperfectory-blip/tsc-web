@@ -199,3 +199,34 @@ Pendiente (sin cambiar, mismo vocabulario viejo): `CODIGO_POS` sigue en la tarje
 Tests: `tools/test-siglas-casilla.js` (10 casos: principales sin lado, bandas con y sin lado, WB/SB separados DLI/DLD vs DI/DD, secundarias, equivalencias del caso de Jimbo, jugador fuera de casilla, principal desconocida, cobertura de la tabla).
 
 Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Tabla oficial de siglas del juego (fuente única)
+
+Fuente: la tabla medida en la pantalla de posiciones de PES5 (FV28) en la 2.8 (`formacion-vivo.js`, `PPRINCIPAL_SIGLA`). Se trajo a dev sin tocar la 2.8.
+
+| Código PES (interno, no cambia) | Sigla del juego |
+|---|---|
+| GK | PT |
+| CB | CT |
+| CWP (líbero) | LIB |
+| SB (carrilero) | CA |
+| WB (lateral) | LA |
+| DMF | CCD |
+| CMF | CC |
+| AMF | MP |
+| SMF (volante) | VOL |
+| WG (extremo) | EX |
+| SS | SD |
+| CF | DC |
+
+Qué cambió:
+- `tsc-src/js/pes5-plantilla.js`: `SIGLA_JUEGO` (exportada) es la única tabla. `siglaDeJugador` usa el desglose de casilla solo para las bandas con lado conocido (WB I/D = DLI/DLD, SB = DI/DD, SMF = CIZ/CDR, WG = EI/ED). En los demás casos, y sin lado, muestra la sigla del juego (LA, CA, VOL, EX, LIB…).
+- `tsc-src/js/mejoras-page.js`: `CODIGO_POS` es ahora `PES5_PLANTILLA.SIGLA_JUEGO`. La cancha, el chip de banca, el gris de titulares, el plantel y la tarjeta de posición usan la misma tabla. Los nombres largos (Carrilero, Lateral…) no cambian.
+- `tsc-src/js/pes5-tool.js`: la columna «Posición natural» del plantel muestra la sigla del juego (`SIGLA_JUEGO[primaryPos]`) y el nombre completo queda en el tooltip. Los códigos internos y lo que se guarda o escribe no cambian. Los nombres de `POSITION_MAP` (p. ej. «Centrocampista defensivo (MCD)») se dejan porque son la clave con la que se lee el save; el MCD que aparece dentro es el nombre guardado, no una sigla mostrada.
+- Tests: `tools/test-siglas-casilla.js` (11 casos), incluido un test que compara `SIGLA_JUEGO` con la tabla de la 2.8 palabra por palabra.
+
+Pendiente / para cuando se una la 2.8 a dev:
+- `formacion-vivo.js` (2.8) tiene su propia `PPRINCIPAL_SIGLA` con la misma tabla y un mapa inverso. Al unir, conviene que use `PES5_PLANTILLA.SIGLA_JUEGO` (hoy coincide, no hay conflicto de criterio). No se tocó la 2.8.
+- `POSITION_MAP` (nombres de posición en el save) sigue con sus paréntesis antiguos (MCD, MC, SD, DC): cambiarlos rompería la lectura del save, así que se dejan.
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

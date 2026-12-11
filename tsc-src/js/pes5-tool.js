@@ -1012,7 +1012,7 @@ function renderPlantillaBody(){
       <tr class="pt-row-jugador${JUGADOR_SELECCIONADO===j.id?' selected':''}" data-jugador="${j.id}" data-onclick="ptAbrirEditorJugador(${j.id})">
         <td>${slot+1}</td>
         <td>${escHtml(j.nombre)}${badge}<span data-marca-editado>${marcaCambio}</span></td>
-        <td>${escHtml(j.posicionRegistrada||'—')}</td>
+        <td title="${escHtml(j.posicionRegistrada||'')}">${escHtml(PES5_PLANTILLA.SIGLA_JUEGO[j.primaryPos] || j.posicionRegistrada || '—')}</td>
         ${celda('altura', _valorActual(j, 'simple', 'altura'), j.altura)}
         ${celda('edad', _valorActual(j, 'simple', 'edad'), j.edad)}
         <td class="pt-stat-cell${pieV !== j.pieDominante ? ' pt-cell-changed' : ''}" data-campo="pieDominante">${pieV==='izq'?'Izq.':'Der.'}</td>

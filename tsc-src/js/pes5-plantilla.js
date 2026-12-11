@@ -530,7 +530,12 @@
     WB: { I: 'DLI', D: 'DLD' }, SB: { I: 'DI', D: 'DD' },
     SMF: { I: 'CIZ', D: 'CDR' }, WG: { I: 'EI', D: 'ED' },
   };
-  const SIGLA_GENERICA = { WB: 'LAT', SB: 'CAR', SMF: 'VOL', WG: 'EX' };
+  /* SIGLA-JUEGO: fuente unica de las siglas de posicion principal del juego (pantalla de posiciones de PES5, medida
+     en la 2.8, FV28). Los codigos de PES (GK, CB…) son los que se guardan; estas siglas son solo para mostrar. */
+  const SIGLA_JUEGO = {
+    GK: 'PT', CB: 'CT', CWP: 'LIB', SB: 'CA', WB: 'LA', DMF: 'CCD', CMF: 'CC',
+    AMF: 'MP', SMF: 'VOL', WG: 'EX', SS: 'SD', CF: 'DC',
+  };
   /* Casillas que sirven a un jugador (lista vacia si su principal no esta en la tabla). Sin lado, una banda
      sirve a las dos casillas de su banda. */
   function casillasDeJugador(primaryPos, side) {
@@ -540,11 +545,12 @@
     if (side === 'I' || side === 'D') return [banda[side]];
     return [banda.I, banda.D];
   }
-  /* Sigla que se muestra para la posicion principal: la casilla si se sabe, si no la generica del juego. */
+  /* Sigla que se muestra para la posicion principal. Las bandas con lado conocido muestran su desglose de casilla
+     (WB I/D = DLI/DLD, SB = DI/DD, SMF = CIZ/CDR, WG = EI/ED); el resto, la sigla del juego (SIGLA_JUEGO). */
   function siglaDeJugador(primaryPos, side) {
-    const cs = casillasDeJugador(primaryPos, side);
-    if (cs.length === 1) return cs[0];
-    return SIGLA_GENERICA[primaryPos] || primaryPos || '';
+    const banda = CASILLA_DE_BANDA[primaryPos];
+    if (banda && (side === 'I' || side === 'D')) return banda[side];
+    return SIGLA_JUEGO[primaryPos] || primaryPos || '';
   }
   /* ¿La casilla (sigla de casilla) es equivalente a la posicion principal del jugador? Si lo es, no se
      muestra el gris de «posicion principal» en la lista. Cuentan la principal y las posiciones SECUNDARIAS
@@ -563,8 +569,8 @@
     siglaDeJugador: siglaDeJugador,
     esCasillaEquivalente: esCasillaEquivalente,
     CASILLA_DE_PRINCIPAL: CASILLA_DE_PRINCIPAL,
+    SIGLA_JUEGO: SIGLA_JUEGO,
     CASILLA_DE_BANDA: CASILLA_DE_BANDA,
-    SIGLA_GENERICA: SIGLA_GENERICA,
     armarPedidoFormacion: armarPedidoFormacion,
     lineasDeFormacion: lineasDeFormacion,
     jugadorReglasDeEditor: jugadorReglasDeEditor,

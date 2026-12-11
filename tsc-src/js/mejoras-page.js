@@ -1444,7 +1444,8 @@ function canAfford(nextCost){ return nextCost <= remainingBalance(); }
 
 /* Presentacion: linea de cada posicion (color de la fila) y codigo corto de la posicion. */
 const LINEA_POS = {GK:'gk', CB:'def', CWP:'def', SB:'def', WB:'def', CMF:'mid', DMF:'mid', AMF:'mid', SMF:'mid', CF:'att', SS:'att', WG:'att'};
-const CODIGO_POS = {GK:'PT', CB:'CT', CWP:'LI', SB:'CAR', WB:'LAT', DMF:'MCD', CMF:'CC', AMF:'MP', SMF:'VOL', WG:'EX', SS:'SD', CF:'DC'};
+// SIGLA-JUEGO: la tabla de siglas de posicion vive en pes5-plantilla.js (fuente unica, misma que la 2.8)
+const CODIGO_POS = PES5_PLANTILLA.SIGLA_JUEGO;
 function sectionKeyOfSlot(slot){ const s = slot ?? 999; return s < 11 ? 'titular' : s < 23 ? 'suplente' : 'reserva'; }
 function renderRoster(){
   const q = (document.getElementById('ep-search').value||'').toLowerCase();
