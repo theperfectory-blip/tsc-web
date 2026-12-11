@@ -1730,13 +1730,17 @@ function renderCard(){
   const linea = LINEA_POS[posRegistrada] || 'mid';
   const banda = d.side !== undefined ? (SIDE_LABEL[d.side] || '—') : '—';
   const pie = FOOT_LABEL[d.favfoot] || p.foot;
+  // La etiqueta (SUSCRIPTOR, o REAL en fichajes reales) va en la linea de abajo, donde antes estaba el nombre
+  // del equipo (que ya se ve arriba). La linea tiene altura fija: sin etiqueta queda vacia y no salta la cabecera.
+  const etiqueta = p.heightFixed ? '<span class="ep-real-badge">REAL</span>'
+    : (p.subscriber ? '<span class="ep-subs-badge">SUSCRIPTOR</span>' : '');
   document.getElementById('ep-card').innerHTML = `
     <div class="ep-ficha">
       <div class="ep-ficha-top">
         <div class="ep-posbig ep-line-${linea}">${escHtml(CODIGO_POS[posRegistrada] || posRegistrada)}</div>
         <div class="ep-ficha-txt">
-          <div class="ep-name">${escHtml(p.name)}${p.heightFixed?' <span class="ep-real-badge">REAL</span>':p.subscriber?' <span class="ep-subs-badge">SUSCRIPTOR</span>':''}</div>
-          <div class="ep-tag">${p.dorsal && p.dorsal !== '?' ? '#' + escHtml(p.dorsal) + ' · ' : ''}${escHtml(posLabel)} · ${escHtml(p.country)}</div>
+          <div class="ep-name">${escHtml(p.name)}</div>
+          <div class="ep-tag"><span>${p.dorsal && p.dorsal !== '?' ? '#' + escHtml(p.dorsal) + ' · ' : ''}${escHtml(posLabel)}</span>${etiqueta}</div>
         </div>
       </div>
       <div class="ep-casillas">

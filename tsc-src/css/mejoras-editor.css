@@ -853,3 +853,10 @@ html.ep-lock body{overflow:hidden;}
   .ep-root .ep-hint-txt{white-space:normal;}
   .ep-root .ep-pitch-dot.sel-blink{animation:none;outline:3px solid var(--gold);outline-offset:2px;}
 }
+
+/* ETIQ-1: linea de la etiqueta del jugador (SUSCRIPTOR / REAL). Altura fija aunque no haya etiqueta: la cabecera
+   de la tarjeta no cambia de alto al pasar entre jugadores con y sin suscripcion. */
+.ep-root .ep-ficha-txt .ep-tag{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;min-height:20px;height:20px;white-space:nowrap;overflow:hidden;}
+.ep-root .ep-ficha-txt .ep-tag > span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-ficha-txt .ep-tag .ep-subs-badge,
+.ep-root .ep-ficha-txt .ep-tag .ep-real-badge{flex:none;margin:0;vertical-align:middle;line-height:16px;}

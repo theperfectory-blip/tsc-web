@@ -306,3 +306,12 @@ Verificado en el sandbox (`getBoundingClientRect` de los botones):
 - Pie dominante y banda son botones de selección (sin +/−) y no cambian de ancho al tocarlos. Altura y edad no son editables en el editor, así que no hay fila para revisar.
 
 Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Cabecera de la tarjeta: sin nombre de equipo, etiqueta SUSCRIPTOR en altura fija
+
+- `tsc-src/js/mejoras-page.js` (`renderCard`): se quitó el nombre del equipo de la línea de abajo de la tarjeta. La etiqueta SUSCRIPTOR (o REAL en fichajes reales, con la misma regla de la lista del plantel) pasó de la línea del nombre a la línea de abajo, en el lugar que ocupaba el equipo.
+- `tsc-src/css/mejoras-editor.css`: la línea de la etiqueta tiene altura fija (20 px) y no envuelve. Sin etiqueta queda vacía con la misma altura, así que la cabecera no salta al pasar entre jugadores.
+- Verificado en el sandbox (`getBoundingClientRect`), pasando con las flechas:
+  - 375 px: suscriptor ($SergioJaude, $Yunifantino) y no suscriptor (Paul Sheaffer): cabecera 64 px, nombre 38 px y etiqueta 20 px en los tres.
+  - Escritorio: no suscriptores (Paul Sheaffer, Michael Saylor, Kurosawa) y suscriptor ($Yunifantino): cabecera 64 px y etiqueta 20 px en todos.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
