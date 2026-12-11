@@ -3862,6 +3862,8 @@ function _formPointerDown(e){
   FORM_DRAG = {
     id: e.pointerId, idx: mejor, activo: false,
     celda: { x: slot.x, y: slot.y },
+    orig: { x: slot.x, y: slot.y, pos: slot.pos },   // CASILLA-FIJA: para restaurarla si el arrastre termina en otro titular
+    destino: -1,
     // el punto no salta al dedo: se mueve con el desfasaje con que se lo agarro
     offX: c.x - e.clientX, offY: c.y - e.clientY,
     inicioX: e.clientX, inicioY: e.clientY,
@@ -3880,6 +3882,10 @@ function _formPointerMove(e){
   }
   const celda = pitchCeldaDesdePunto(e.clientX + d.offX, e.clientY + d.offY);
   if (!celda || (celda.x === d.celda.x && celda.y === d.celda.y)) return;
+  // CASILLA-FIJA: sobre la casilla de otro titular no se mueve la casilla: al soltar, es un intercambio de jugadores
+  const otro = _formIdxEnCelda(celda, d.idx);
+  if (otro >= 0){ d.destino = otro; _formProgramarRender(); return; }
+  d.destino = -1;
   d.celda = celda;
   FORM.sel = d.idx;
   // Si el destino no vale, el punto queda en la ultima celda valida; el motivo
@@ -3893,8 +3899,22 @@ function _formPointerFin(e){
   FORM_DRAG = null;
   try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
   if (_formRaf){ cancelAnimationFrame(_formRaf); _formRaf = 0; }
+  // CASILLA-FIJA: soltar sobre otro titular = intercambio de JUGADORES entre las dos casillas (igual que el
+  // toque en dos puntos o en la lista). La casilla arrastrada vuelve a su sitio; solo se mueve si suelta en vacio.
+  if (e.type === 'pointerup' && d.activo && d.destino >= 0 && FORM.draft[d.idx]){
+    const s = FORM.draft[d.idx];
+    s.x = d.orig.x; s.y = d.orig.y; s.pos = d.orig.pos;
+    if (!_formPuedeIntercambiar(d.idx, d.destino)){ _formMensajeIlegal(); renderFormationModal(); return; }
+    if (!_formCmpAbrirIntercambio(d.idx, d.destino)) intercambiarTitulares(d.idx, d.destino);
+    renderFormationModal();
+    return;
+  }
   renderFormationModal();
   if (e.type === 'pointerup' && d.motivo) showMiniToast(d.motivo);
+}
+/* CASILLA-FIJA: indice del titular que ocupa la casilla (x, y), salvo `excepto`; -1 si la casilla esta libre. */
+function _formIdxEnCelda(celda, excepto){
+  return FORM.draft.findIndex((s, j) => j !== excepto && s.x === celda.x && s.y === celda.y);
 }
 function _engancharArrastreCampo(){
   const campo = document.getElementById('ep-pitch-field');

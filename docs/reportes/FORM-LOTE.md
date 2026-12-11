@@ -135,3 +135,26 @@ No se tocaron. Se revisó `firebase/firestore.rules` (`pedidos_pes5`, líneas 25
 - `tsc-src/css/mejoras-editor.css`: estilos del botón plegable, filas de titular (columna de casilla) y sigla gris de la posición principal.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
 - No probado en navegador: queda para el sandbox (plegado, recordado tras recargar, y que cada fila se comporte igual que su punto).
+
+## Intercambio por arrastre: los jugadores cambian de casilla, no las coordenadas
+
+Causa (reproducida en el sandbox con la sesión del presidente de prueba):
+- Tocar dos puntos o dos filas de titulares ya intercambiaba bien los JUGADORES (`intercambiarTitulares`). La lista «Titulares» se reordenaba y la Tool escribía el mismo orden.
+- El fallo era el ARRASTRE de un punto sobre el de otro titular. `moveFormationDotTo` movía las COORDENADAS (y la sigla) de la casilla arrastrada a la celda ocupada. El jugador no se movía: quedaban dos casillas en el mismo lugar y la lista seguía con Chiqui en la 4 y $Yunifantino en la 5, como describió Jimbo.
+
+Arreglo (`tsc-src/js/mejoras-page.js`, `_formPointerDown` / `_formPointerMove` / `_formPointerFin`):
+- Cada arrastre guarda la casilla de origen (`orig`).
+- Si el punto llega a una casilla ocupada por otro titular (`_formIdxEnCelda`), no se mueve la casilla: se marca el destino.
+- Al soltar sobre otro titular, la casilla arrastrada vuelve a su sitio y el intercambio pasa por el mismo camino que el toque: `_formCmpAbrirIntercambio` (comparación «Elegir otro» / «Hacer cambio») o, si no se puede, el aviso de siempre (arquero).
+- Soltar en una casilla vacía sigue moviendo la casilla (cambio de la casilla, no del jugador).
+
+Verificado en el sandbox (copia del worktree en otro puerto, sesión del presidente de prueba):
+- Arrastrar «Michael Saylor» (casilla 4, DD) sobre «Kurosawa» (casilla 5, DI): abre la comparación, las coordenadas no cambian, y tras «Hacer cambio» la lista queda Kurosawa en la 4 (DD) y Michael en la 5 (DI).
+- Tocar dos puntos o dos filas: mismo resultado.
+- Arrastrar a una casilla vacía: mueve la casilla y no abre comparación.
+
+Pedido y Tool: el pedido manda `formacion.slots` con el jugador de cada casilla (orden de juego). La Tool lo aplica con `ordenarTitulares` (orden del roster); las coordenadas se escriben por casilla. `tools/test-form-titular-swap.js` lo fija (orden de casillas, arquero fijo, dorsal con el jugador, y que ordenarBancaSwaps no toma titulares). Un swap titular↔titular no va en `bancaSwaps`: lo rechazaría (código `banca`) y se aplicaría dos veces.
+
+Pendiente: la cruz y las flechas del teclado (`moveFormationDot`) todavía pueden llevar una casilla sobre otra. No lo cambié porque es un movimiento de casilla y no un intercambio; si Jimbo quiere, se puede tratar igual que el arrastre.
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
