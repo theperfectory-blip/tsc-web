@@ -158,3 +158,43 @@ Pedido y Tool: el pedido manda `formacion.slots` con el jugador de cada casilla 
 Pendiente: la cruz y las flechas del teclado (`moveFormationDot`) todavía pueden llevar una casilla sobre otra. No lo cambié porque es un movimiento de casilla y no un intercambio; si Jimbo quiere, se puede tratar igual que el arrastre.
 
 Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Siglas: un solo vocabulario en la lista de titulares y la banca
+
+Dónde nacen los dos vocabularios:
+- Siglas de CASILLA (cancha, formación guardada y chip de la lista): `PITCH_POS_ZONAS`, `PITCH_POS_POR_BLOQUE` y `PITCH_POS_LINEA` en `tsc-src/js/mejoras-page.js`. Son PT, CT, DI, DD, CIZ, CDR, CCD, CC, MP, EI, ED, SD, DC.
+- Posición PRINCIPAL del jugador (códigos de PES, en el perfil y la plantilla): `GK, CB, CWP, SB, WB, DMF, CMF, AMF, SMF, WG, SS, CF`. Se traducía con `CODIGO_POS` (`mejoras-page.js`, l.1447). Ahí nacía VOL, CAR, EX, LAT, MCD y LI, que no son de casilla. `POSITIONS` (mejoras-page) y `POSICIONES` (mejoras-cambio) usan los mismos códigos PES con sus nombres.
+
+Tabla de equivalencias (`PES5_PLANTILLA.casillasDeJugador`, `siglaDeJugador`, `esCasillaEquivalente` en `pes5-plantilla.js`):
+
+| Principal (PES) | Casilla del juego | Con lado I / D | Sin lado (A o nada) |
+|---|---|---|---|
+| GK | PT | PT | PT |
+| CB, CWP (líbero) | CT | CT | CT |
+| DMF | CCD | CCD | CCD |
+| CMF | CC | CC | CC |
+| AMF | MP | MP | MP |
+| SS | SD | SD | SD |
+| CF | DC | DC | DC |
+| WB (lateral) | DI / DD | DI / DD | LAT (genérica) |
+| SB (carrilero) | DI / DD | DI / DD | CAR (genérica) |
+| SMF (volante) | CIZ / CDR | CIZ / CDR | VOL (genérica) |
+| WG (extremo) | EI / ED | EI / ED | EX (genérica) |
+
+Decisiones:
+- Carrilero (SB) lo tomé como lateral de defensa (DI/DD). Es la lectura menos segura de la tabla, y conviene confirmarla con Jimbo.
+- Un jugador de banda sin lado conocido se considera equivalente a las dos casillas de su banda. Así no hay avisos falsos.
+- Sin lado, la sigla es la genérica del juego (VOL, CAR, EX, LAT). Las mismas siglas genéricas nunca aparecen en la cancha ni en el chip de casilla.
+- El gris de «posición principal» en la lista de titulares aparece SOLO si la casilla no es equivalente. Keegan DC en SD sí se marca. Chiqui (CDR, VOL), Chino (CIZ, VOL) y Haru (CCD, MCD) no.
+
+Qué cambió (`tsc-src/js/mejoras-page.js`):
+- `_formFilaTitular`: el gris usa `siglaDeJugador` y se oculta si `esCasillaEquivalente`.
+- Chip de banca y reservas (`_formRenderBancaYPanel`): `siglaDeJugador` en lugar de `CODIGO_POS`.
+- Lista de plantel (`item()` del sidebar): mismo vocabulario.
+- No se tocaron datos guardados ni lo que se escribe en el save.
+
+Pendiente (sin cambiar, mismo vocabulario viejo): `CODIGO_POS` sigue en la tarjeta grande de la posición (`ep-posbig`, ~l.1735) y en la página «Posiciones» del editor (~l.4985). Son etiquetas de la posición principal y no de la formación.
+
+Tests: `tools/test-siglas-casilla.js` (7 casos: principales sin lado, bandas con y sin lado, equivalencias del caso de Jimbo, jugador fuera de casilla, principal desconocida, cobertura de la tabla).
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

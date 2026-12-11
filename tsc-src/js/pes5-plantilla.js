@@ -519,9 +519,47 @@
     return { lines: lines, bancaSwaps: bancaSwaps };
   }
 
+  /* SIGLAS-1: un solo vocabulario para la lista y la cancha. Las siglas de CASILLA (PT, CT, DI, DD, CIZ, CDR,
+     CCD, CC, MP, EI, ED, SD, DC) son las del juego y las que se guardan en la formacion. La posicion PRINCIPAL del
+     jugador usa los codigos de PES (GK, CB, WB, SB, DMF, CMF, AMF, SMF, WG, SS, CF). Con el lado del jugador
+     (side: 'I' izq., 'D' der., 'A' o nada = no se sabe) cada principal se traduce a la casilla que le corresponde;
+     las de banda (WB, SB, SMF, WG) sin lado no se pueden traducir y quedan con la sigla generica del juego. */
+  const CASILLA_DE_PRINCIPAL = { GK: 'PT', CB: 'CT', CWP: 'CT', DMF: 'CCD', CMF: 'CC', AMF: 'MP', SS: 'SD', CF: 'DC' };
+  const CASILLA_DE_BANDA = {
+    WB: { I: 'DI', D: 'DD' }, SB: { I: 'DI', D: 'DD' },
+    SMF: { I: 'CIZ', D: 'CDR' }, WG: { I: 'EI', D: 'ED' },
+  };
+  const SIGLA_GENERICA = { WB: 'LAT', SB: 'CAR', SMF: 'VOL', WG: 'EX' };
+  /* Casillas que sirven a un jugador (lista vacia si su principal no esta en la tabla). Sin lado, una banda
+     sirve a las dos casillas de su banda. */
+  function casillasDeJugador(primaryPos, side) {
+    if (CASILLA_DE_PRINCIPAL[primaryPos]) return [CASILLA_DE_PRINCIPAL[primaryPos]];
+    const banda = CASILLA_DE_BANDA[primaryPos];
+    if (!banda) return [];
+    if (side === 'I' || side === 'D') return [banda[side]];
+    return [banda.I, banda.D];
+  }
+  /* Sigla que se muestra para la posicion principal: la casilla si se sabe, si no la generica del juego. */
+  function siglaDeJugador(primaryPos, side) {
+    const cs = casillasDeJugador(primaryPos, side);
+    if (cs.length === 1) return cs[0];
+    return SIGLA_GENERICA[primaryPos] || primaryPos || '';
+  }
+  /* ¿La casilla (sigla de casilla) es equivalente a la posicion principal del jugador? Si lo es, no se
+     muestra el gris de «posicion principal» en la lista. */
+  function esCasillaEquivalente(casilla, primaryPos, side) {
+    return casillasDeJugador(primaryPos, side).indexOf(casilla) >= 0;
+  }
+
   return {
     publicadoConAplicados: publicadoConAplicados,
     formacionesDelLote: formacionesDelLote,
+    casillasDeJugador: casillasDeJugador,
+    siglaDeJugador: siglaDeJugador,
+    esCasillaEquivalente: esCasillaEquivalente,
+    CASILLA_DE_PRINCIPAL: CASILLA_DE_PRINCIPAL,
+    CASILLA_DE_BANDA: CASILLA_DE_BANDA,
+    SIGLA_GENERICA: SIGLA_GENERICA,
     armarPedidoFormacion: armarPedidoFormacion,
     lineasDeFormacion: lineasDeFormacion,
     jugadorReglasDeEditor: jugadorReglasDeEditor,

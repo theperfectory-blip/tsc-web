@@ -1469,7 +1469,8 @@ function renderRoster(){
   function item(p){
     const pos = p.primaryPos || 'CB';
     const sp = titularSpot(p.id); // en el 11: la etiqueta es el lugar de la cancha
-    const codigo = sp ? (sp.pos || CODIGO_POS[pos] || pos) : (CODIGO_POS[pos] || pos);
+    // SIGLAS-1: mismo vocabulario de casilla que la cancha (lado del jugador si se sabe)
+    const codigo = sp ? (sp.pos || PES5_PLANTILLA.siglaDeJugador(pos, p.side)) : PES5_PLANTILLA.siglaDeJugador(pos, p.side);
     const linea = sp ? (PITCH_POS_LINEA[sp.pos] || LINEA_POS[pos] || 'mid') : (LINEA_POS[pos] || 'mid');
     const pendiente = (APP.pendientes||[]).some(x => x.playerId === p.id && x.estado === 'pendiente');
     const enCarro = carro[p.id];
@@ -3755,8 +3756,10 @@ function _formFilaTitular(i, armadoId){
   if (!p) return '';
   const linea = _lineaFormacion(p, slot, i);
   const codCasilla = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
-  const codPrin = CODIGO_POS[p.primaryPos] || p.primaryPos || '';
-  const prinDif = codPrin && codPrin !== codCasilla ? `<span class="ep-form-prin">${escHtml(codPrin)}</span>` : '';
+  // SIGLAS-1: la principal se muestra con el vocabulario de casilla; solo si no es equivalente a la casilla
+  const codPrin = PES5_PLANTILLA.siglaDeJugador(p.primaryPos, p.side);
+  const prinDif = codPrin && !PES5_PLANTILLA.esCasillaEquivalente(codCasilla, p.primaryPos, p.side)
+    ? `<span class="ep-form-prin">${escHtml(codPrin)}</span>` : '';
   const dorsal = p.dorsal && p.dorsal !== '?' ? '#' + p.dorsal : '';
   const sel = FORM.armado && !FORM.banca && i === FORM.sel;
   let puede = false;
@@ -3789,7 +3792,8 @@ function _formRenderBancaYPanel(){
       const i = _formIdxDeId(p.id);
       const slot = i >= 0 ? FORM.draft[i] : null;
       const linea = _lineaFormacion(p, slot, i);
-      const cod = (slot && slot.pos) || CODIGO_POS[p.primaryPos] || p.primaryPos || '';
+      // SIGLAS-1: banca y reservas usan el mismo vocabulario de casilla que la cancha y la lista de titulares
+      const cod = (slot && slot.pos) || PES5_PLANTILLA.siglaDeJugador(p.primaryPos, p.side);
       const dorsal = p.dorsal && p.dorsal !== '?' ? '#' + p.dorsal : '';
       const puede = !armadoId || p.id === armadoId || (
         FORM.banca
