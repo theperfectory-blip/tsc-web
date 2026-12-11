@@ -15,7 +15,9 @@ const fuente = fs.readFileSync(path.join(SRC, 'mejoras-cambio.js'), 'utf8');
 const sanitize = fs.readFileSync(path.join(SRC, 'sanitize.js'), 'utf8');
 
 const ctx = vm.createContext({ window: {} });
-vm.runInContext(sanitize + '\n' + fuente, ctx, { filename: 'mejoras-cambio+viz.js' });
+// SIGLA-JUEGO: en el navegador pes5-plantilla.js carga antes que este archivo (mejoras.html)
+const plantilla = fs.readFileSync(path.join(SRC, 'pes5-plantilla.js'), 'utf8');
+vm.runInContext(sanitize + '\n' + plantilla + '\nwindow.PES5_PLANTILLA = PES5_PLANTILLA;\n' + fuente, ctx, { filename: 'mejoras-cambio+viz.js' });
 const MC = ctx.window.MEJORAS_CAMBIO;
 
 const CLAVES_STATS = ['atk', 'def', 'equ', 'res', 'vm', 'ace', 'rsp', 'agi', 'pcd', 'vcd',
@@ -149,10 +151,10 @@ test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha
   const html = panel(jugador({ positions: { CB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true }, primaryPos: 'CF' }), OP);
   const { izq, der } = mitades(html, 'Posiciones');
-  assert.ok(izq.includes('>CB<'), 'la posición del que sale debe quedar a la izquierda');
-  assert.ok(!izq.includes('>CF<'), 'la posición del que entra no debe quedar a la izquierda');
-  assert.ok(der.includes('>CF<'), 'la posición del que entra debe quedar a la derecha');
-  assert.ok(!der.includes('>CB<'), 'la posición del que sale no debe quedar a la derecha');
+  assert.ok(izq.includes('>CT<'), 'la posición del que sale debe quedar a la izquierda (CT = central)');
+  assert.ok(!izq.includes('>DC<'), 'la posición del que entra no debe quedar a la izquierda');
+  assert.ok(der.includes('>DC<'), 'la posición del que entra debe quedar a la derecha (DC = delantero centro)');
+  assert.ok(!der.includes('>CT<'), 'la posición del que sale no debe quedar a la derecha');
   assert.ok(html.includes('mc-pos mc-pos-def'));
   assert.ok(html.includes('mc-pos mc-pos-att'));
 });
@@ -160,8 +162,8 @@ test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha
 test('htmlPanel: marca la posición principal en cada mitad', () => {
   const html = panel(jugador({ positions: { CB: true, SB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true, SS: true }, primaryPos: 'CF' }), OP);
-  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CB'));
-  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">CF'));
+  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CT'));
+  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">DC'));
 });
 
 test('htmlPanel: altura, edad y pie del que sale a la izquierda y del que entra a la derecha', () => {
@@ -191,27 +193,12 @@ test('htmlPanel: habilidades del que sale a la izquierda y del que entra a la de
   assert.ok(!html.includes('Marcaje'), 'no debe listar habilidades que no tiene');
 });
 
-test('htmlPanel: usa data-onclick con los nombres de opciones y nunca onclick', () => {
+test('htmlPanel: sin botones (van en el pie del modal de formación) y nunca onclick', () => {
   const html = panel(jugador({}), jugador({}), OP);
-  assert.ok(html.includes('data-onclick="elegirOtro()"'));
-  assert.ok(html.includes('data-onclick="hacerCambio()"'));
+  assert.ok(!html.includes('data-onclick'), 'el panel no trae botones: «Elegir otro» y «Hacer cambio» van en el pie');
+  assert.ok(!html.includes('mc-actions'), 'sin bloque de acciones');
   assert.ok(!/(?<![-\w])onclick\s*=/i.test(html), 'hay un onclick= suelto (debe ser data-onclick)');
-  // sin opciones válidas la tarjeta no inventa handlers
   assert.ok(!panel(jugador({}), jugador({}), {}).includes('data-onclick'));
-  assert.ok(!panel(jugador({}), jugador({}), { onVolver: 'mal nombre();' }).includes('data-onclick'));
-});
-
-test('htmlPanel: los botones van al final y «Hacer el cambio» se apaga en pausa', () => {
-  const html = panel(jugador({}), jugador({}), OP);
-  assert.ok(html.indexOf('mc-actions') > html.indexOf('Posiciones'),
-    'las acciones van después de las posiciones, dentro del flujo');
-  assert.ok(!html.includes('disabled'), 'sin pausa el botón queda activo');
-
-  const bloqueado = panel(jugador({}), jugador({}), Object.assign({ bloqueado: true }, OP));
-  assert.ok(bloqueado.includes(
-    'class="mc-btn mc-btn-go" data-onclick="hacerCambio()" disabled aria-disabled="true"'));
-  // «Elegir otro» sigue activo
-  assert.ok(bloqueado.includes('class="mc-btn" data-onclick="elegirOtro()"'));
 });
 
 test('htmlPanel: no es una hoja ni un panel flotante (sin velo ni dialog)', () => {
@@ -267,7 +254,7 @@ test('htmlFicha: color según el rol (titular rojo, suplente o reserva verde)', 
 test('htmlFicha: encabezado con nombre, posición y dorsal', () => {
   const f = ficha(jugador({ name: 'Uno', dorsal: '9', primaryPos: 'CB' }), { rol: 'sale' });
   assert.ok(f.includes('<span class="mc-fname">Uno</span>'));
-  assert.ok(f.includes('<span class="mc-fpos mc-pos-def">CB</span>'));
+  assert.ok(f.includes('<span class="mc-fpos mc-pos-def">CT</span>'));
   assert.ok(f.includes('<span class="mc-fdorsal">#9</span>'));
 });
 
@@ -301,4 +288,55 @@ test('htmlPanel con un solo jugador devuelve la ficha con el rol correcto', () =
 
 test('htmlFicha: sin jugador devuelve cadena vacía', () => {
   assert.strictEqual(ficha(null), '');
+});
+
+test('htmlPanel modo intercambio: sin rojo ni verde, rótulos PASA A <posición>, el mayor sigue resaltado', () => {
+  const a = jugador({ name: 'Ana', stats: { atk: 90 } });
+  const b = jugador({ name: 'Bruno', stats: { atk: 60 } });
+  const html = MC.htmlPanel(a, b, { modo: 'intercambio', pasaA: { sale: 'DD', entra: 'DI' } });
+  assert.ok(html.includes('PASA A DD'), 'el que sale dice a qué posición pasa');
+  assert.ok(html.includes('PASA A DI'), 'el que entra dice a qué posición pasa');
+  assert.ok(!/>SALE</.test(html) && !/>ENTRA</.test(html), 'sin SALE / ENTRA');
+  assert.ok(html.includes('mc-cmp-neutral'), 'marca el modo neutro (CSS en dorado)');
+  assert.ok(html.includes('mc-best'), 'el valor mayor de cada fila sigue resaltado');
+  assert.ok(html.includes('mc-delta'), 'la diferencia de promedio sigue visible');
+});
+
+test('htmlPanel por defecto: SALE / ENTRA como antes, sin modo neutro', () => {
+  const a = jugador({ name: 'Ana' });
+  const b = jugador({ name: 'Bruno' });
+  const html = MC.htmlPanel(a, b, {});
+  assert.ok(html.includes('>SALE<') && html.includes('>ENTRA<'));
+  assert.ok(!html.includes('mc-cmp-neutral'));
+  assert.ok(!html.includes('PASA A'));
+});
+
+test('htmlPanel modo intercambio sin pasaA: cae a SALE / ENTRA', () => {
+  const html = MC.htmlPanel(jugador({}), jugador({}), { modo: 'intercambio' });
+  assert.ok(html.includes('>SALE<') && html.includes('>ENTRA<'));
+});
+
+test('SIGLA-JUEGO: las posiciones de la ficha salen en español (CT, CA, LA, VOL…), no en código de PES', () => {
+  const central = jugador({ primaryPos: 'CB', positions: { CB: true, SB: true, WB: true, SMF: true } });
+  const html = ficha(central, {});
+  assert.ok(html.includes('>CT'), 'central: CB se muestra como CT');
+  assert.ok(!/>CB\b/.test(html), 'no queda CB en los chips');
+  assert.ok(html.includes('>CA'), 'carrilero: SB se muestra como CA');
+  assert.ok(html.includes('>LA'), 'lateral: WB se muestra como LA');
+  assert.ok(html.includes('>VOL'), 'volante: SMF se muestra como VOL');
+  const todos = ['CF', 'SS', 'WG', 'AMF', 'SMF', 'CMF', 'WB', 'DMF', 'SB', 'CB', 'CWP', 'GK'];
+  const esp = { CF:'DC', SS:'SD', WG:'EX', AMF:'MP', SMF:'VOL', CMF:'CC', WB:'LA', DMF:'CCD', SB:'CA', CB:'CT', CWP:'LIB', GK:'PT' };
+  const marcados = {}; todos.forEach(k => { marcados[k] = true; });
+  const cabe = panel(jugador({ primaryPos: 'GK', positions: marcados }), jugador({ positions: marcados }), OP);
+  for (const k of todos) assert.ok(cabe.includes('>' + esp[k] + '<') || cabe.includes('>' + esp[k] + ' '), k + ' se ve como ' + esp[k]);
+});
+
+test('htmlPanel modo intercambio en la banca: «PASA A BANCA (casilla N)» / «PASA A RESERVAS (casilla N)», neutro', () => {
+  const a = jugador({ name: 'Suplente' });
+  const b = jugador({ name: 'Reserva' });
+  const html = MC.htmlPanel(a, b, { modo: 'intercambio', pasaA: { sale: 'RESERVAS (casilla 26)', entra: 'BANCA (casilla 15)' } });
+  assert.ok(html.includes('PASA A RESERVAS (casilla 26)'));
+  assert.ok(html.includes('PASA A BANCA (casilla 15)'));
+  assert.ok(html.includes('mc-cmp-neutral'));
+  assert.ok(!/>SALE</.test(html) && !/>ENTRA</.test(html));
 });

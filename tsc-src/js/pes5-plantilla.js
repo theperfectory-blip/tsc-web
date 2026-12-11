@@ -464,8 +464,115 @@
       .map(x => x.p);
   }
 
+  /* FORM-LOTE: en un lote (los pedidos de UN equipo que la Tool aplica de una vez), solo vale la
+     formacion mas reciente. Los demas pedidos `tipo:'formacion'` del lote quedan reemplazados: no se
+     aplican ni cuentan como error. «Mas reciente» = `creadoEn` mayor (igual criterio que
+     formacionPendienteMasReciente: sin fecha es el mas nuevo). Empate de fecha: gana el ultimo en
+     llegar a la lista (el orden de pedidosEnOrdenDeCreacion es estable). Los pedidos que no son de
+     formacion no entran en el resultado.
+     Devuelve { vigente: pedido|null, reemplazados: [pedido, ...] } (mismos objetos que recibe). */
+  function formacionesDelLote(pedidos, msDe) {
+    const ms = typeof msDe === 'function' ? msDe : (p => msDeFecha(p.creadoEn));
+    const tiempo = p => { const m = ms(p); return m == null ? Number.MAX_SAFE_INTEGER : m; };
+    const formas = (pedidos || []).filter(p => p && p.tipo === 'formacion');
+    if (!formas.length) return { vigente: null, reemplazados: [] };
+    const ordenados = formas.map((p, i) => ({ p: p, i: i, t: tiempo(p) }))
+      .sort((a, b) => a.t === b.t ? a.i - b.i : a.t - b.t)
+      .map(x => x.p);
+    const vigente = ordenados[ordenados.length - 1];
+    return { vigente: vigente, reemplazados: ordenados.slice(0, -1) };
+  }
+
+  /* FORM-LOTE: lineas del pedido de formacion: cambios de quien juega y de puntos, contra la base dada
+     (aqui la PUBLICADA). Misma salida que tenia mejoras-page (_lineasFormacion). */
+  function lineasDeFormacion(base, nueva, nombreBase, nombreNueva, nombreDe) {
+    const txt = typeof nombreDe === 'function' ? nombreDe : (id => String(id));
+    const lineas = cambiosDeAlineacion(base.map(s => s.id), nueva.map(s => s.id), txt)
+      .map(t => ({ label: 'Cambio de alineación', from: '', to: t }));
+    const puntos = base.some((s, i) => { const n = nueva[i]; return !n || s.x !== n.x || s.y !== n.y || s.pos !== n.pos; });
+    if (puntos || !lineas.length) {
+      const igual = nombreNueva === nombreBase;
+      lineas.push({ label: 'Formación', from: igual ? '' : nombreBase, to: igual && puntos ? nombreNueva + ' (puntos movidos)' : nombreNueva });
+    }
+    return lineas;
+  }
+
+  /* FORM-LOTE: el pedido de formacion que reemplaza a las pendientes del equipo describe el cambio TOTAL
+     contra la formacion PUBLICADA (no contra la pendiente). Sus bancaSwaps son los del pendiente mas reciente
+     (en orden, porque la Tool los aplica sobre el save tal como queda) seguidos de los pares nuevos.
+     o = { publicada: [{id,x,y,pos}], nueva: [{id,x,y,pos}], nombreBase, nombreNueva,
+           nombreDe(id), registroDe(id), paresNuevos: [[idA, idB]], pendiente: formacion pendiente o null }
+     Devuelve { lines, bancaSwaps }. Sin pendiente, bancaSwaps es solo lo nuevo (como antes). */
+  function armarPedidoFormacion(o) {
+    const pub = o.publicada || [], nueva = o.nueva || [];
+    const nombreDe = typeof o.nombreDe === 'function' ? o.nombreDe : (id => String(id));
+    const registroDe = typeof o.registroDe === 'function' ? o.registroDe : (id => id);
+    const paresNuevos = o.paresNuevos || [];
+    const swPend = o.pendiente && Array.isArray(o.pendiente.bancaSwaps) ? o.pendiente.bancaSwaps : [];
+    const paresPend = [];
+    for (let k = 0; k + 1 < swPend.length; k += 2) paresPend.push(['r' + swPend[k], 'r' + swPend[k + 1]]);
+    const titularesCambian = pub.some((s, i) => !nueva[i] || s.id !== nueva[i].id || s.x !== nueva[i].x || s.y !== nueva[i].y || s.pos !== nueva[i].pos);
+    const lines = titularesCambian ? lineasDeFormacion(pub, nueva, o.nombreBase, o.nombreNueva, nombreDe) : [];
+    paresPend.concat(paresNuevos).forEach(([a, b]) => lines.push({ label: 'Banca', from: '', to: nombreDe(a) + ' ↔ ' + nombreDe(b) }));
+    const bancaSwaps = swPend.slice(0, paresPend.length * 2)
+      .concat(paresNuevos.reduce((acc, [a, b]) => acc.concat([registroDe(a), registroDe(b)]), []));
+    return { lines: lines, bancaSwaps: bancaSwaps };
+  }
+
+  /* SIGLAS-1: un solo vocabulario para la lista y la cancha. Las siglas de CASILLA (PT, CT, DI, DD, CIZ, CDR,
+     CCD, CC, MP, EI, ED, SD, DC) son las del juego y las que se guardan en la formacion. La posicion PRINCIPAL del
+     jugador usa los codigos de PES (GK, CB, WB, SB, DMF, CMF, AMF, SMF, WG, SS, CF). Con el lado del jugador
+     (side: 'I' izq., 'D' der., 'A' o nada = no se sabe) cada principal se traduce a la casilla que le corresponde;
+     las de banda (WB, SB, SMF, WG) sin lado no se pueden traducir y quedan con la sigla generica del juego. */
+  const CASILLA_DE_PRINCIPAL = { GK: 'PT', CB: 'CT', CWP: 'CT', DMF: 'CCD', CMF: 'CC', AMF: 'MP', SS: 'SD', CF: 'DC' };
+  // DI/DD son el desglose de CA (carrilero, codigo SB); DLI/DLD el de LA (lateral, codigo WB).
+  const CASILLA_DE_BANDA = {
+    WB: { I: 'DLI', D: 'DLD' }, SB: { I: 'DI', D: 'DD' },
+    SMF: { I: 'CIZ', D: 'CDR' }, WG: { I: 'EI', D: 'ED' },
+  };
+  /* SIGLA-JUEGO: fuente unica de las siglas de posicion principal del juego (pantalla de posiciones de PES5, medida
+     en la 2.8, FV28). Los codigos de PES (GK, CB…) son los que se guardan; estas siglas son solo para mostrar. */
+  const SIGLA_JUEGO = {
+    GK: 'PT', CB: 'CT', CWP: 'LIB', SB: 'CA', WB: 'LA', DMF: 'CCD', CMF: 'CC',
+    AMF: 'MP', SMF: 'VOL', WG: 'EX', SS: 'SD', CF: 'DC',
+  };
+  /* Casillas que sirven a un jugador (lista vacia si su principal no esta en la tabla). Sin lado, una banda
+     sirve a las dos casillas de su banda. */
+  function casillasDeJugador(primaryPos, side) {
+    if (CASILLA_DE_PRINCIPAL[primaryPos]) return [CASILLA_DE_PRINCIPAL[primaryPos]];
+    const banda = CASILLA_DE_BANDA[primaryPos];
+    if (!banda) return [];
+    if (side === 'I' || side === 'D') return [banda[side]];
+    return [banda.I, banda.D];
+  }
+  /* Sigla que se muestra para la posicion principal. Las bandas con lado conocido muestran su desglose de casilla
+     (WB I/D = DLI/DLD, SB = DI/DD, SMF = CIZ/CDR, WG = EI/ED); el resto, la sigla del juego (SIGLA_JUEGO). */
+  function siglaDeJugador(primaryPos, side) {
+    const banda = CASILLA_DE_BANDA[primaryPos];
+    if (banda && (side === 'I' || side === 'D')) return banda[side];
+    return SIGLA_JUEGO[primaryPos] || primaryPos || '';
+  }
+  /* ¿La casilla (sigla de casilla) es equivalente a la posicion principal del jugador? Si lo es, no se
+     muestra el gris de «posicion principal» en la lista. Cuentan la principal y las posiciones SECUNDARIAS
+     marcadas en el jugador (positions[k] === true, la misma regla del editor: una secundaria la puede jugar). */
+  function esCasillaEquivalente(casilla, primaryPos, side, positions) {
+    if (casillasDeJugador(primaryPos, side).indexOf(casilla) >= 0) return true;
+    if (!positions) return false;
+    return Object.keys(positions).some(k => positions[k] === true && k !== primaryPos
+      && casillasDeJugador(k, side).indexOf(casilla) >= 0);
+  }
+
   return {
     publicadoConAplicados: publicadoConAplicados,
+    formacionesDelLote: formacionesDelLote,
+    casillasDeJugador: casillasDeJugador,
+    siglaDeJugador: siglaDeJugador,
+    esCasillaEquivalente: esCasillaEquivalente,
+    CASILLA_DE_PRINCIPAL: CASILLA_DE_PRINCIPAL,
+    SIGLA_JUEGO: SIGLA_JUEGO,
+    CASILLA_DE_BANDA: CASILLA_DE_BANDA,
+    armarPedidoFormacion: armarPedidoFormacion,
+    lineasDeFormacion: lineasDeFormacion,
     jugadorReglasDeEditor: jugadorReglasDeEditor,
     pedidosEnOrdenDeCreacion: pedidosEnOrdenDeCreacion,
     rosterTrasTitulares: rosterTrasTitulares,

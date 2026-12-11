@@ -192,3 +192,7 @@
    Rojo y verde quedan solo para la comparacion (sale / entra). */
 .mc-ficha{--mc-down:#F2C94C;--mc-up:#F2C94C;}
 :root[data-theme="light"] .mc-ficha{--mc-down:#8A6D12;--mc-up:#8A6D12;}
+
+/* modo «intercambio» (dos titulares que cambian de lugar): ni rojo ni verde. Las barras, los
+   números, las etiquetas y la diferencia van en dorado; el mayor de cada fila sigue resaltado. */
+.mc-cmp-neutral{--mc-up:var(--gold,#C9A84C);--mc-down:var(--gold,#C9A84C);--mc-eq:var(--gold,#C9A84C);}

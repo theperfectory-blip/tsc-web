@@ -159,6 +159,17 @@
 
 /* accesos: Formacion y Pedidos */
 .ep-root .ep-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+/* FORM-LOTE: aviso de formacion sin enviar, debajo de los accesos (Formacion / Pedidos) */
+.ep-root .ep-form-pend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;
+  margin-top:10px;padding:8px 12px;background:var(--card2);border:1px solid var(--gold-b);border-radius:var(--r);}
+.ep-root .ep-form-pend[hidden]{display:none;}
+/* pie del modal de formacion: boton verde «Hacer cambio» (mismo verde que el panel de comparacion) */
+.ep-root .ep-btn.ep-btn-verde{background:var(--green,#25A864);border-color:transparent;color:#06120B;}
+.ep-root .ep-btn.ep-btn-verde:hover{filter:brightness(1.08);}
+.ep-root .ep-btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none;}
+.ep-root .ep-form-pend-txt{display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-size:13px;}
+.ep-root .ep-form-pend-txt .icn{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ep-root .ep-form-pend .ep-btn .icn{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
 .ep-root .ep-acc{position:relative;min-height:64px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--brd2);
   color:var(--txt);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;min-width:0;}
 .ep-root .ep-acc:hover{border-color:var(--gold-b);}
@@ -511,9 +522,14 @@
 .ep-root .ep-pitch-arc.right{left:87%;clip-path:inset(0 50% 0 0);}
 .ep-root .ep-pitch-pos{position:absolute;border:1px solid rgba(255,255,255,0.45);border-radius:2px;
   box-shadow:inset 0 0 0 1px rgba(0,0,0,0.15);}
-.ep-root .ep-pitch-dot{position:absolute;width:3.4%;aspect-ratio:1/1;border-radius:50%;background:#2f9fd0;
-  border:1px solid rgba(255,255,255,0.85);transform:translate(-50%,-50%);cursor:pointer;
-  box-shadow:0 1px 3px rgba(0,0,0,0.5);}
+/* FORM-LOTE: puntos el doble de grandes que antes (3,4% -> 6,8% del ancho de la cancha). */
+.ep-root .ep-pitch-dot{position:absolute;width:6.8%;aspect-ratio:1/1;border-radius:50%;background:#2f9fd0;
+  border:2px solid rgba(255,255,255,0.85);transform:translate(-50%,-50%);cursor:pointer;
+  box-shadow:0 1px 3px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-family:'Bebas Neue',sans-serif;font-size:clamp(11px,1.9vw,16px);line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,0.6);pointer-events:auto;}
+.ep-root .ep-pitch-dot .ep-pitch-num{pointer-events:none;}
+.ep-root .ep-pitch-dot.gk .ep-pitch-num{color:#101a13;text-shadow:none;}
 .ep-root .ep-pitch-dot:hover{background:#4fc3f7;}
 .ep-root .ep-pitch-dot.me{background:#f07b28;border:2px solid #fff;z-index:2;
   box-shadow:0 0 0 4px rgba(240,123,40,0.3), 0 1px 3px rgba(0,0,0,0.5);}
@@ -523,16 +539,22 @@
 /* Arrastre (2.0-2): la cancha no hace scroll ni zoom con el dedo ni selecciona texto */
 .ep-root .ep-pitch-field{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 .ep-root .ep-pitch-selctl{display:flex;align-items:center;gap:8px;}
-.ep-root .ep-pitch-tag{position:absolute;top:-26px;left:50%;transform:translateX(-50%);white-space:nowrap;
+.ep-root .ep-pitch-tag{position:absolute;top:-34px;left:50%;transform:translateX(-50%);white-space:nowrap;
   background:rgba(10,14,20,0.92);border:1px solid var(--gold-b);color:var(--gold);font-family:'Bebas Neue';
   font-size:13px;letter-spacing:0.5px;padding:2px 8px;border-radius:4px;}
 .ep-root .ep-pitch-info{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;
   padding:8px 12px;background:var(--card2);border:1px solid var(--brd);border-radius:var(--r);}
-.ep-root .ep-pitch-info-name{font-family:'Bebas Neue';font-size:16px;color:var(--txt);display:flex;align-items:center;gap:8px;}
+.ep-root .ep-pitch-info-name{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap;}
+.ep-root .ep-pitch-nm{font-family:'Bebas Neue';font-size:20px;letter-spacing:0.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.ep-root .ep-pitch-dorsal{flex:none;font-size:13px;color:var(--txt3);}
+/* flechas minimas, sin caja: solo el chevron */
+.ep-root .ep-pgbtn.ep-pgmini{width:26px;height:36px;flex:none;background:none;border:none;border-radius:0;color:var(--txt3);}
+.ep-root .ep-pgbtn.ep-pgmini svg{width:18px;height:18px;}
+.ep-root .ep-pgbtn.ep-pgmini:hover,.ep-root .ep-pgbtn.ep-pgmini:focus-visible{color:var(--gold);}
 .ep-root .ep-pitch-info-zone{font-family:'Barlow Condensed';font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--txt3);}
 .ep-root .ep-pitch-posrow{display:flex;align-items:center;gap:6px;}
-.ep-root .ep-pitch-possel{background:var(--card2);border:1px solid var(--gold-b);color:var(--gold);
-  font-family:'Bebas Neue';font-size:14px;letter-spacing:0.5px;padding:3px 8px;border-radius:4px;cursor:pointer;}
+.ep-root .ep-pitch-possel{flex:none;background:var(--card2);border:1px solid var(--gold-b);color:var(--gold);
+  font-family:'Bebas Neue';font-size:15px;letter-spacing:0.5px;padding:0 10px;min-height:32px;border-radius:999px;cursor:pointer;max-width:110px;}
 .ep-root .ep-pitch-possel:disabled{opacity:0.6;cursor:default;}
 .ep-root .ep-pitch-info-btn{flex:none;width:44px;height:44px;margin:-6px -10px -6px auto;display:grid;place-items:center;
   padding:0;background:none;border:none;color:var(--txt3);cursor:pointer;border-radius:50%;
@@ -616,10 +638,8 @@
 
 /* ---- telefono (< 860 px): modales a pantalla completa, hoja desde abajo ---- */
 @media (max-width:859.98px){
-.ep-root .ep-pitch-info{flex-wrap:wrap;}
-.ep-root .ep-pitch-info-name{flex:1 0 100%;}
-.ep-root .ep-pitch-posrow{flex:1 1 auto;justify-content:flex-start;}
-.ep-root .ep-pitch-selctl{flex:0 0 auto;}
+.ep-root .ep-pitch-info{flex-wrap:nowrap;gap:6px;padding:6px 8px;}
+.ep-root .ep-pitch-info-name{flex:1 1 0;}
 .ep-root .ep-overlay{padding:0;align-items:stretch;}
 /* FORM4: la ayuda es una tarjeta chica centrada, no una pantalla completa */
 .ep-root .ep-overlay.ep-help-velo{padding:16px;align-items:center;}
@@ -805,3 +825,16 @@ html.ep-lock body{overflow:hidden;}
 .ep-root .ep-pend-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;}
 .ep-root .ep-pend-fila .ep-res-line{flex:1;min-width:0;}
 .ep-root .ep-pend-fila .ep-pend-ver{flex:none;margin:0;}
+
+/* TIT-LISTA: seccion «Titulares» desplegable y sus filas (casilla 1-11, dorsal, nombre, sigla de la casilla). */
+.ep-root .ep-form-grp-tog{padding:0;}
+.ep-root .ep-form-tog{width:100%;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 2px;background:none;border:none;color:var(--txt3);font-family:'Barlow Condensed';font-weight:700;
+  font-size:11.5px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;touch-action:manipulation;}
+.ep-root .ep-form-tog:hover,.ep-root .ep-form-tog:focus-visible{color:var(--gold);outline:none;}
+.ep-root .ep-form-chev{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
+.ep-root .ep-form-chev:not(.abierto){transform:rotate(-90deg);}
+.ep-root .ep-form-titulares{grid-column:1 / -1;display:flex;flex-direction:column;gap:4px;}
+.ep-root .ep-form-bench .ep-form-subbtn.es-titular{grid-template-columns:20px 44px minmax(0,1fr) auto auto;}
+.ep-root .ep-form-casilla{font-family:'Barlow Condensed';font-weight:700;font-size:11px;color:var(--txt3);text-align:center;}
+.ep-root .ep-form-prin{font-family:'Barlow Condensed';font-weight:600;font-size:11px;color:var(--txt3);padding:0 2px;}

@@ -3,7 +3,8 @@
 
    Dos vistas, las dos EN LÍNEA (sin position:fixed, sin hoja, sin
    panel lateral y sin velo): la página simplemente se alarga.
-     htmlPanel(sale, entra)  comparación SALE / ENTRA en dos mitades
+     htmlPanel(sale, entra, opts)  comparación en dos mitades: SALE / ENTRA en rojo y verde por defecto;
+     con opts.modo = 'intercambio' y opts.pasaA = { sale, entra } dice PASA A <posición>, en dorado
                              (izquierda = sale, roja; derecha = entra,
                              verde), con todos los datos del editor.
      htmlFicha(jugador, { rol })  ficha de un solo jugador, con las MISMAS
@@ -291,6 +292,12 @@ function _posiciones(jugador){
 const SVG_ESTRELLA = '<svg class="mc-pos-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
   + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
   + '<path d="m12 3 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.2l5.9-.9Z"/></svg>';
+/* SIGLA-JUEGO: la sigla de posicion que se ve (CT, CA, LA, VOL…) sale de PES5_PLANTILLA.SIGLA_JUEGO
+   (fuente unica, en mejoras.html carga antes que este archivo). Sin esa tabla se muestra el codigo de PES. */
+function _sigla(codigo){
+  const tabla = (typeof window !== 'undefined' && window.PES5_PLANTILLA && window.PES5_PLANTILLA.SIGLA_JUEGO) || null;
+  return (tabla && tabla[codigo]) || codigo || '—';
+}
 function _chipsPosiciones(jugador){
   const pos = _posiciones(jugador);
   if (!pos.length) return '<li class="mc-none">—</li>';
@@ -298,7 +305,7 @@ function _chipsPosiciones(jugador){
     const principal = jugador && jugador.primaryPos === p.k;
     return '<li class="mc-pos mc-pos-' + p.linea + (principal ? ' mc-pos-main' : '') + '"'
       + ' title="' + escAttr(p.l + (principal ? ' · Principal' : '')) + '">'
-      + escHtml(p.k) + (principal ? SVG_ESTRELLA : '')
+      + escHtml(_sigla(p.k)) + (principal ? SVG_ESTRELLA : '')
       + '</li>';
   }).join('');
 }
@@ -373,21 +380,6 @@ function _dosMitades(titulo, out, entra, op){
     + '</section>';
 }
 
-/* Botón con handler por NOMBRE de función global: data-onclick="nombre()".
-   Se valida el nombre (js/events.js solo resuelve window[nombre]); si no es
-   un identificador válido, el botón queda sin handler en vez de romper.
-   Con «deshabilitado» el botón se apaga (p. ej. «Hacer el cambio» en pausa). */
-function _boton(texto, nombre, clase, deshabilitado){
-  const n = nombre == null ? '' : String(nombre).trim();
-  // La llamada se arma en dos pasos, y el atributo se pega en su forma compacta
-  // ('+llamada+'): audit-wiring (sección 1b) lo lee como handler armado en runtime,
-  // no como código escrito dentro del HTML.
-  const llamada = /^[A-Za-z_$][\w$]*$/.test(n) ? n + '()' : '';
-  const attr = llamada ? ' data-onclick="'+llamada+'"' : '';
-  const dis = deshabilitado ? ' disabled aria-disabled="true"' : '';
-  return '<button type="button" class="mc-btn' + (clase || '') + '"' + attr + dis + '>' + escHtml(texto) + '</button>';
-}
-
 /* ---------- ficha de un solo jugador ---------- */
 
 /* Encabezado de la ficha: nombre, posición principal, dorsal y etiqueta, más el
@@ -396,7 +388,7 @@ function _boton(texto, nombre, clase, deshabilitado){
 function _fichaHead(p){
   const prin = POSICIONES.find(x => x.k === p.primaryPos) || null;
   const linea = prin ? prin.linea : 'mid';
-  const cod = prin ? prin.k : (p.primaryPos || '—');
+  const cod = _sigla(prin ? prin.k : p.primaryPos);
   const dorsal = p.dorsal == null || p.dorsal === '' ? ''
     : '<span class="mc-fdorsal">#' + escHtml(p.dorsal) + '</span>';
   return '<header class="mc-fhead">'
@@ -450,13 +442,18 @@ function htmlFicha(jugador, opciones){
 
 /* ---------- comparación ---------- */
 
-/* HTML de la comparación. opciones = { onVolver:'fnGlobal', onConfirmar:'fnGlobal',
-   bloqueado:true } — los handlers son NOMBRES de funciones globales (data-onclick,
-   nunca onclick). En la tarjeta, todo lo del que sale va a la izquierda (rojo) y
+/* HTML de la comparación. Sin botones: «Elegir otro» y «Hacer cambio» van en el pie del modal
+   de formación (mejoras-page.js). opciones se acepta por compatibilidad y no se usa. En la tarjeta, todo lo del que sale va a la izquierda (rojo) y
    todo lo del que entra a la derecha (verde), también las posiciones y habilidades
    de abajo. */
 function htmlPanel(sale, entra, opciones){
   const op = opciones || {};
+  /* modo «intercambio» (dos titulares que cambian de lugar): sin rojo ni verde, todo en dorado, y cada
+     lado dice a qué posición pasa: opciones.pasaA = { sale: sigla del lugar del otro, entra: idem }.
+     Sin ese modo (por defecto) el panel es el de siempre: SALE en rojo y ENTRA en verde. */
+  const intercambio = op.modo === 'intercambio';
+  const rotSale = intercambio && op.pasaA && op.pasaA.sale ? 'PASA A ' + op.pasaA.sale : 'SALE';
+  const rotEntra = intercambio && op.pasaA && op.pasaA.entra ? 'PASA A ' + op.pasaA.entra : 'ENTRA';
   if (!sale || !entra){
     const uno = sale || entra;
     return htmlFicha(uno, Object.assign({}, op, { rol: sale ? 'sale' : 'entra' }));
@@ -490,15 +487,15 @@ function htmlPanel(sale, entra, opciones){
       + '</div>';
   });
 
-  return '<section class="mc-panel mc-cmp" role="region" aria-label="Comparar antes de cambiar">'
+  return '<section class="mc-panel mc-cmp' + (intercambio ? ' mc-cmp-neutral' : '') + '" role="region" aria-label="Comparar antes de cambiar">'
     + '<header class="mc-head">'
-      + _lado(sale, 'out', 'SALE')
+      + _lado(sale, 'out', rotSale)
       + '<div class="mc-swap" aria-hidden="true">'
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         + '<path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/>'
         + '</svg>'
       + '</div>'
-      + _lado(entra, 'in', 'ENTRA')
+      + _lado(entra, 'in', rotEntra)
     + '</header>'
     + '<div class="mc-deltaline">' + htmlDelta(sale, entra) + '</div>'
     + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')
@@ -510,10 +507,6 @@ function htmlPanel(sale, entra, opciones){
         ? _dosMitades('Habilidades', habSale, habEntra, { etiquetas:true })
         : '')
     + _dosMitades('Posiciones', _chipsPosiciones(sale), _chipsPosiciones(entra), { etiquetas:true })
-    + '<div class="mc-actions">'
-      + _boton('Elegir otro', op.onVolver, '', false)
-      + _boton('Hacer el cambio', op.onConfirmar, ' mc-btn-go', !!op.bloqueado)
-    + '</div>'
     + '</section>';
 }
 
