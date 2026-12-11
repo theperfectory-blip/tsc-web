@@ -525,8 +525,9 @@
      (side: 'I' izq., 'D' der., 'A' o nada = no se sabe) cada principal se traduce a la casilla que le corresponde;
      las de banda (WB, SB, SMF, WG) sin lado no se pueden traducir y quedan con la sigla generica del juego. */
   const CASILLA_DE_PRINCIPAL = { GK: 'PT', CB: 'CT', CWP: 'CT', DMF: 'CCD', CMF: 'CC', AMF: 'MP', SS: 'SD', CF: 'DC' };
+  // DI/DD son el desglose de CA (carrilero, codigo SB); DLI/DLD el de LA (lateral, codigo WB).
   const CASILLA_DE_BANDA = {
-    WB: { I: 'DI', D: 'DD' }, SB: { I: 'DI', D: 'DD' },
+    WB: { I: 'DLI', D: 'DLD' }, SB: { I: 'DI', D: 'DD' },
     SMF: { I: 'CIZ', D: 'CDR' }, WG: { I: 'EI', D: 'ED' },
   };
   const SIGLA_GENERICA = { WB: 'LAT', SB: 'CAR', SMF: 'VOL', WG: 'EX' };
@@ -546,9 +547,13 @@
     return SIGLA_GENERICA[primaryPos] || primaryPos || '';
   }
   /* ¿La casilla (sigla de casilla) es equivalente a la posicion principal del jugador? Si lo es, no se
-     muestra el gris de «posicion principal» en la lista. */
-  function esCasillaEquivalente(casilla, primaryPos, side) {
-    return casillasDeJugador(primaryPos, side).indexOf(casilla) >= 0;
+     muestra el gris de «posicion principal» en la lista. Cuentan la principal y las posiciones SECUNDARIAS
+     marcadas en el jugador (positions[k] === true, la misma regla del editor: una secundaria la puede jugar). */
+  function esCasillaEquivalente(casilla, primaryPos, side, positions) {
+    if (casillasDeJugador(primaryPos, side).indexOf(casilla) >= 0) return true;
+    if (!positions) return false;
+    return Object.keys(positions).some(k => positions[k] === true && k !== primaryPos
+      && casillasDeJugador(k, side).indexOf(casilla) >= 0);
   }
 
   return {

@@ -176,16 +176,17 @@ Tabla de equivalencias (`PES5_PLANTILLA.casillasDeJugador`, `siglaDeJugador`, `e
 | AMF | MP | MP | MP |
 | SS | SD | SD | SD |
 | CF | DC | DC | DC |
-| WB (lateral) | DI / DD | DI / DD | LAT (genérica) |
-| SB (carrilero) | DI / DD | DI / DD | CAR (genérica) |
+| WB (lateral, LA) | DLI / DLD | DLI / DLD | LAT (genérica) |
+| SB (carrilero, CA) | DI / DD | DI / DD | CAR (genérica) |
 | SMF (volante) | CIZ / CDR | CIZ / CDR | VOL (genérica) |
 | WG (extremo) | EI / ED | EI / ED | EX (genérica) |
 
 Decisiones:
-- Carrilero (SB) lo tomé como lateral de defensa (DI/DD). Es la lectura menos segura de la tabla, y conviene confirmarla con Jimbo.
+- Corrección de Jimbo: DI/DD es el desglose de CA (carrilero, SB); DLI/DLD es el de LA (lateral, WB). WB y SB ya no comparten casillas.
+- Una posición SECUNDARIA marcada en el jugador (`positions[k] === true`, la misma regla del editor) también habilita sus casillas. Sin marcar, no.
 - Un jugador de banda sin lado conocido se considera equivalente a las dos casillas de su banda. Así no hay avisos falsos.
 - Sin lado, la sigla es la genérica del juego (VOL, CAR, EX, LAT). Las mismas siglas genéricas nunca aparecen en la cancha ni en el chip de casilla.
-- El gris de «posición principal» en la lista de titulares aparece SOLO si la casilla no es equivalente. Keegan DC en SD sí se marca. Chiqui (CDR, VOL), Chino (CIZ, VOL) y Haru (CCD, MCD) no.
+- El gris de «posición principal» en la lista de titulares aparece SOLO si la casilla no es equivalente. Keegan DC en SD sí se marca. Un WB en DI/DD o un SB en DLI/DLD sí se marca. Chiqui (CDR, VOL), Chino (CIZ, VOL) y Haru (CCD, MCD) no.
 
 Qué cambió (`tsc-src/js/mejoras-page.js`):
 - `_formFilaTitular`: el gris usa `siglaDeJugador` y se oculta si `esCasillaEquivalente`.
@@ -195,6 +196,6 @@ Qué cambió (`tsc-src/js/mejoras-page.js`):
 
 Pendiente (sin cambiar, mismo vocabulario viejo): `CODIGO_POS` sigue en la tarjeta grande de la posición (`ep-posbig`, ~l.1735) y en la página «Posiciones» del editor (~l.4985). Son etiquetas de la posición principal y no de la formación.
 
-Tests: `tools/test-siglas-casilla.js` (7 casos: principales sin lado, bandas con y sin lado, equivalencias del caso de Jimbo, jugador fuera de casilla, principal desconocida, cobertura de la tabla).
+Tests: `tools/test-siglas-casilla.js` (10 casos: principales sin lado, bandas con y sin lado, WB/SB separados DLI/DLD vs DI/DD, secundarias, equivalencias del caso de Jimbo, jugador fuera de casilla, principal desconocida, cobertura de la tabla).
 
 Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

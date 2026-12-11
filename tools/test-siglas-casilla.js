@@ -1,6 +1,7 @@
 'use strict';
 /* SIGLAS-1: tabla de equivalencias entre la posicion principal del jugador (codigos de PES) y las siglas de
    casilla del juego. Es la misma funcion para la lista de titulares, la banca y el gris de «posicion principal».
+   DI/DD = desglose de CA (carrilero, codigo SB). DLI/DLD = desglose de LA (lateral, codigo WB).
    Correr: node tools/test-siglas-casilla.js */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -17,13 +18,15 @@ test('principales sin lado: una sola casilla posible', () => {
   assert.equal(P.siglaDeJugador('CF', 'I'), 'DC');
 });
 
-test('bandas con lado: la casilla de su banda (SMF=VOL, WG=EX, WB/SB=lateral/carrilero)', () => {
+test('bandas con lado: WB = lateral (DLI/DLD), SB = carrilero (DI/DD), SMF = CIZ/CDR, WG = EI/ED', () => {
+  assert.equal(P.siglaDeJugador('WB', 'I'), 'DLI');
+  assert.equal(P.siglaDeJugador('WB', 'D'), 'DLD');
+  assert.equal(P.siglaDeJugador('SB', 'I'), 'DI');
+  assert.equal(P.siglaDeJugador('SB', 'D'), 'DD');
   assert.equal(P.siglaDeJugador('SMF', 'I'), 'CIZ');
   assert.equal(P.siglaDeJugador('SMF', 'D'), 'CDR');
   assert.equal(P.siglaDeJugador('WG', 'I'), 'EI');
   assert.equal(P.siglaDeJugador('WG', 'D'), 'ED');
-  assert.equal(P.siglaDeJugador('WB', 'I'), 'DI');
-  assert.equal(P.siglaDeJugador('SB', 'D'), 'DD');
 });
 
 test('bandas sin lado (A o nada): sigla generica del juego, sin inventar lado', () => {
@@ -34,13 +37,34 @@ test('bandas sin lado (A o nada): sigla generica del juego, sin inventar lado', 
   assert.equal(P.siglaDeJugador('SB', null), 'CAR');
 });
 
-test('equivalencia: el caso de Jimbo no da falso aviso (CIZ/CDR de VOL, CCD de MCD)', () => {
+test('casillas de cada banda sin lado: WB = DLI/DLD, SB = DI/DD', () => {
+  assert.deepEqual(P.casillasDeJugador('WB', null), ['DLI', 'DLD']);
+  assert.deepEqual(P.casillasDeJugador('SB', null), ['DI', 'DD']);
+});
+
+test('equivalencia: el caso de Jimbo no da falso aviso (CIZ/CDR de VOL, CCD de MCD, EI/ED de EX)', () => {
   assert.equal(P.esCasillaEquivalente('CIZ', 'SMF', null), true);   // Chino Rios sin lado
   assert.equal(P.esCasillaEquivalente('CDR', 'SMF', 'D'), true);    // Chiqui Tapia, lado derecho
   assert.equal(P.esCasillaEquivalente('CCD', 'DMF', null), true);   // $Harureadytoon
-  assert.equal(P.esCasillaEquivalente('DI', 'WB', 'I'), true);
   assert.equal(P.esCasillaEquivalente('EI', 'WG', null), true);
   assert.equal(P.esCasillaEquivalente('ED', 'WG', null), true);
+});
+
+test('equivalencia: WB y SB son posiciones distintas (DLI/DLD no es DI/DD)', () => {
+  assert.equal(P.esCasillaEquivalente('DLI', 'WB', 'I'), true);     // lateral en su casilla
+  assert.equal(P.esCasillaEquivalente('DI', 'WB', 'I'), false);     // lateral en casilla de carrilero: gris
+  assert.equal(P.esCasillaEquivalente('DI', 'SB', 'I'), true);      // carrilero en su casilla
+  assert.equal(P.esCasillaEquivalente('DLI', 'SB', 'I'), false);    // carrilero en casilla de lateral: gris
+  assert.equal(P.esCasillaEquivalente('DLD', 'WB', null), true);
+  assert.equal(P.esCasillaEquivalente('DI', 'WB', null), false);
+});
+
+test('equivalencia: una posicion SECUNDARIA marcada habilita sus casillas; sin marcar, no', () => {
+  assert.equal(P.esCasillaEquivalente('DI', 'WB', 'I', { SB: true }), true);   // lateral con carrilero como secundaria
+  assert.equal(P.esCasillaEquivalente('DI', 'WB', 'I', { SB: false }), false);
+  assert.equal(P.esCasillaEquivalente('DI', 'WB', 'I', {}), false);
+  assert.equal(P.esCasillaEquivalente('DLI', 'WB', 'I', { SB: true }), true); // la principal sigue valiendo
+  assert.equal(P.esCasillaEquivalente('CC', 'CMF', 'D', { AMF: true }), true);
 });
 
 test('equivalencia: un jugador fuera de su casilla SI se marca (Keegan DC en SD)', () => {

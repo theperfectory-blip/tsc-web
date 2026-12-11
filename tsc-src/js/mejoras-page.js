@@ -3758,7 +3758,7 @@ function _formFilaTitular(i, armadoId){
   const codCasilla = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
   // SIGLAS-1: la principal se muestra con el vocabulario de casilla; solo si no es equivalente a la casilla
   const codPrin = PES5_PLANTILLA.siglaDeJugador(p.primaryPos, p.side);
-  const prinDif = codPrin && !PES5_PLANTILLA.esCasillaEquivalente(codCasilla, p.primaryPos, p.side)
+  const prinDif = codPrin && !PES5_PLANTILLA.esCasillaEquivalente(codCasilla, p.primaryPos, p.side, p.positions)
     ? `<span class="ep-form-prin">${escHtml(codPrin)}</span>` : '';
   const dorsal = p.dorsal && p.dorsal !== '?' ? '#' + p.dorsal : '';
   const sel = FORM.armado && !FORM.banca && i === FORM.sel;
