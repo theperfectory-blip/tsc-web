@@ -315,3 +315,13 @@ Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `aud
   - 375 px: suscriptor ($SergioJaude, $Yunifantino) y no suscriptor (Paul Sheaffer): cabecera 64 px, nombre 38 px y etiqueta 20 px en los tres.
   - Escritorio: no suscriptores (Paul Sheaffer, Michael Saylor, Kurosawa) y suscriptor ($Yunifantino): cabecera 64 px y etiqueta 20 px en todos.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Cabecera de Mejoras: BETA y el save en una sola fila
+
+- `tsc-src/mejoras.html`: se quitó la tarjeta con el texto de BETA. La etiqueta BETA queda a la izquierda y el botón del save (`#mej-save-pub`) a la derecha, en una fila (`.mej-topbar`). El texto de la explicación pasó al `title` y al `aria-label` de la etiqueta (la etiqueta tiene `tabindex="0"` para verlo también con teclado).
+- El comportamiento del save no cambió: sigue oculto sin sesión; con sesión muestra el botón «Save del dd/mm» o «Aún no hay save publicado». Su lógica está en `save-publicado.js`, que no se tocó.
+- Verificado en el sandbox con `getBoundingClientRect`:
+  - 375 px: la fila mide 30 px de alto, BETA en 10–68 px, el texto de estado en 230–365 px, sin desborde horizontal.
+  - Escritorio (1024 px): fila de 36 px, BETA en 14–82 px, el estado en 875–1010 px, en la misma fila.
+  - El sandbox no tiene un save publicado, así que el botón «Save del dd/mm» no se vio con datos reales. Solo cambió su contenedor.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
