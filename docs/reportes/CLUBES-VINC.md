@@ -60,3 +60,23 @@ Feature aprobada por Jimbo (diseño en el artefacto VyGBBdkyb1RS9W1QJvf72j). Wor
 - Tests: `tools/test-clubes-vinc.js` (9 casos), incluido el caso de la entrada vieja «preside».
 - Checks: `tools/test-clubes-vinc.js` sin fallos; `build-web` OK, `smoke-parity` PARIDAD OK, `csp --check` OK, `audit-wiring` con 0 rotos. El resto de la suite no se volvió a correr tras este ajuste.
 - No se verificó en el sandbox después de este ajuste.
+
+## Rediseño: columna «Clubes» en Admin › Usuarios
+
+- Se reemplazaron las columnas «Club vinculado» (select) y «Otros clubes» por una sola columna «Clubes». El resto de la tabla no cambió. La cabecera explica que la estrella marca el club que preside hoy.
+- El club activo (`users.teamId`) es un chip con borde y fondo dorados, estrella rellena dorada (aria «Club activo»), nombre y × para quitarlo.
+- Los expresidentes (`clubesVinculados`) son chips grises con estrella vacía a la izquierda (title y aria «Marcar como club activo»), nombre, la marca «ex» y ×.
+- Estrella vacía: ese club pasa a `teamId` y el activo anterior entra como expresidente. Usa la ruta de escritura de siempre (`_uaApplyTeam`, un batch), ahora con la lista de expresidentes en el mismo batch. Si otra cuenta ya tiene ese club, se mantiene la confirmación «¿Mover el club a esta cuenta?». Se mantiene el criterio de email verificado (o uno mismo): si no se cumple, toast y nada se escribe.
+- × en el activo: equivale a «sin club» (`teamId` null). Los expresidentes se mantienen. × en un expresidente: lo saca de `clubesVinculados`.
+- «+»: botón redondo de borde punteado. Se abre en línea en la misma fila: select «Elegir club…» (sin los clubes que ya tiene), check dorado para confirmar y × para cancelar. Sin club activo, el club agregado pasa a activo; con uno, entra como expresidente. Sin botones GUARDAR/CANCELAR grandes.
+- Sin clubes: texto gris «Sin club» y el «+».
+- Lógica nueva en `tsc-src/js/clubes-vinc.js`: `marcarActivo(lista, nuevoId, activoAnterior)` y `alAgregar(lista, teamId, activo)`, con sus validaciones (máximo de 5, sin repetidos, sin el activo). `tools/test-clubes-vinc.js` pasa 16 casos.
+- Verificado en el sandbox como admin, sobre la propia fila del admin (que sí puede asignarse), con los flujos reales:
+  - agregar sin activo: el club queda activo;
+  - marcar un expresidente como activo: el activo anterior pasa a expresidente;
+  - quitar el activo: queda sin club, y los expresidentes se mantienen;
+  - quitar un expresidente: sale de la lista.
+  - La fila del presidente (email sin verificar) no permite marcar activo: el cambio queda bloqueado y la base no cambia.
+  - La tabla muestra la columna «Clubes» con el chip dorado, los expresidentes y el «+».
+- Dato de prueba: la fila del admin en el sandbox quedó con el expresidente 72, como estaba.
+- Checks: `tools/test-clubes-vinc.js` sin fallos; `build-web` OK, `smoke-parity` PARIDAD OK, `csp --check` OK, `audit-wiring` con 0 rotos e IDs 3 (`MS-2.3-cableado.md` restaurado).

@@ -83,3 +83,51 @@ test('etiquetas: chips del admin «Ex»; perfil «Expresidente» y píldora «EX
   assert.equal(CV.pillRelacion(undefined), '');
   assert.deepEqual(CV.RELACION, 'ex');
 });
+
+test('marcarActivo: el club nuevo sale de los ex y el activo anterior entra como ex', () => {
+  const lista = [{ teamId: 20, relacion: 'ex' }, { teamId: 21, relacion: 'ex' }];
+  const r = CV.marcarActivo(lista, 20, 61);
+  assert.equal(r.ok, true);
+  assert.equal(r.teamId, 20);
+  assert.deepEqual(r.clubesVinculados, [{ teamId: 21, relacion: 'ex' }, { teamId: 61, relacion: 'ex' }]);
+});
+
+test('marcarActivo: sin activo anterior no agrega nada; si el nuevo no estaba en la lista, tampoco sale de ella', () => {
+  const r = CV.marcarActivo([{ teamId: 21, relacion: 'ex' }], 30, null);
+  assert.equal(r.teamId, 30);
+  assert.deepEqual(r.clubesVinculados, [{ teamId: 21, relacion: 'ex' }]);
+});
+
+test('marcarActivo: con la lista llena no puede dejar entrar al activo anterior', () => {
+  const llena = [1, 2, 3, 4, 5].map(id => ({ teamId: id, relacion: 'ex' }));
+  const r = CV.marcarActivo(llena, 9, 61);
+  assert.equal(r.ok, false);
+  assert.match(r.motivo, /Solo se pueden vincular 5/);
+  // si el nuevo ya estaba en la lista, al salir queda lugar para el activo anterior
+  const r2 = CV.marcarActivo(llena, 5, 61);
+  assert.equal(r2.ok, true);
+  assert.equal(r2.clubesVinculados.length, 5);
+});
+
+test('marcarActivo: sin id no hace nada', () => {
+  assert.equal(CV.marcarActivo([], null, 61).ok, false);
+});
+
+test('alAgregar: sin club activo, el agregado pasa a ser el activo', () => {
+  const r = CV.alAgregar([{ teamId: 20, relacion: 'ex' }], 20, null);
+  assert.equal(r.ok, true);
+  assert.equal(r.teamId, 20);
+  assert.deepEqual(r.clubesVinculados, []);
+});
+
+test('alAgregar: con club activo, el agregado entra como expresidente', () => {
+  const r = CV.alAgregar([], 20, 61);
+  assert.equal(r.ok, true);
+  assert.equal(r.teamId, null);
+  assert.deepEqual(r.clubesVinculados, [{ teamId: 20, relacion: 'ex' }]);
+});
+
+test('alAgregar: no deja agregar el activo, ni repetidos', () => {
+  assert.equal(CV.alAgregar([], 61, 61).ok, false);
+  assert.equal(CV.alAgregar([{ teamId: 20, relacion: 'ex' }], 20, 61).ok, false);
+});

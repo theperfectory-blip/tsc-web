@@ -63,6 +63,34 @@
     return normalizar(lista).filter(x => x.teamId !== id);
   }
 
+  /* Marcar un club como ACTIVO (la estrella). El club nuevo sale de la lista de expresidentes y el activo
+     anterior, si había, entra como expresidente. Devuelve { ok, teamId, clubesVinculados, motivo }. */
+  function marcarActivo(lista, nuevoId, activoAnterior) {
+    const id = Number(nuevoId);
+    if (!esTeamId(id)) return { ok: false, teamId: null, clubesVinculados: normalizar(lista), motivo: 'Elige un club.' };
+    const ant = (activoAnterior == null || activoAnterior === '') ? null : Number(activoAnterior);
+    let out = normalizar(lista).filter(x => x.teamId !== id);
+    if (ant != null && ant !== id && !out.some(x => x.teamId === ant)) {
+      if (out.length >= MAX_VINCULADOS) {
+        return { ok: false, teamId: null, clubesVinculados: normalizar(lista), motivo: 'Solo se pueden vincular ' + MAX_VINCULADOS + ' clubes.' };
+      }
+      out = out.concat([{ teamId: ant, relacion: RELACION }]);
+    }
+    return { ok: true, teamId: id, clubesVinculados: out, motivo: null };
+  }
+
+  /* Agregar un club desde «+». Sin club activo, el club pasa a ser el activo (sale de la lista). Con activo,
+     entra como expresidente. Devuelve { ok, teamId (activo nuevo o null), clubesVinculados, motivo }. */
+  function alAgregar(lista, teamId, activo) {
+    const id = Number(teamId);
+    if (activo == null || activo === '') {
+      if (!esTeamId(id)) return { ok: false, teamId: null, clubesVinculados: normalizar(lista), motivo: 'Elige un club.' };
+      return { ok: true, teamId: id, clubesVinculados: normalizar(lista).filter(x => x.teamId !== id), motivo: null };
+    }
+    const r = agregar(lista, id, Number(activo));
+    return { ok: r.ok, teamId: null, clubesVinculados: r.lista, motivo: r.motivo };
+  }
+
   /* El club está vinculado (true/false). */
   function estaVinculado(lista, teamId) {
     const id = Number(teamId);
@@ -77,7 +105,7 @@
 
   return {
     MAX_VINCULADOS, RELACION, ETIQUETA_CORTA, ETIQUETA, PILL,
-    normalizar, agregar, quitar, estaVinculado,
+    normalizar, agregar, quitar, estaVinculado, marcarActivo, alAgregar,
     etiquetaCorta, etiquetaRelacion, pillRelacion,
   };
 });
