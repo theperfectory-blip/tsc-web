@@ -5032,20 +5032,28 @@ function renderRows(){
         return numericRowHTML(s.l, s.d, v, p.sec[s.k], 8, ()=>'var(--tier-n)',
           `adjustSec('${s.k}',-1)`, `adjustSec('${s.k}',1)`, false, afford, cost);
       }
-      // injury C/B/A
+      // injury C/B/A: MISMA estructura que numericRowHTML (fila, valor en .ep-rnum, botones en .ep-rstep),
+      // para que la fila no se corra ni los botones salten al cambiar C→B→A.
       const v = d.sec.inj;
       const idx = INJURY_ORDER.indexOf(v);
       const baseIdx = INJURY_ORDER.indexOf(p.sec.inj);
       const afford = idx>=2 || canAfford(RULES.injuryCost);
       const cost = idx>baseIdx ? (idx-baseIdx)*RULES.injuryCost : 0;
-      return `<div class="ep-row ${APP.hint===s.d?'sel':''}" data-onclick="setHint('${jsq(s.d)}')">
-        <div class="ep-rlabel">${escHtml(s.l)}</div>
-        ${cost>0?`<div class="ep-rcost-row">+${cost.toLocaleString('es-CL')}</div>`:''}
-        <div class="ep-rval" style="color:var(--tier-n);">${v}</div>
-        <div class="ep-rbar"></div>
+      const cambiada = v !== p.sec.inj;
+      const tono = cambiada ? 'var(--gold)' : 'var(--tier-n)';
+      const pct = Math.round((idx+1)/INJURY_ORDER.length*100);
+      const costBadge = cost>0 ? `<span class="ep-rcost-row">+${cost.toLocaleString('es-CL')}</span>` : '';
+      const viejo = cambiada ? `<span class="ep-rold">${escHtml(p.sec.inj)}</span>` : '';
+      const sel = APP.hint===s.d;
+      return `<div class="ep-row ${sel?'sel':''} ${cambiada?'chg':''}" data-onclick="setHint('${jsq(s.d)}')">
+        <div class="ep-rmain">
+          <div class="ep-rhead"><span class="ep-rlabel">${escHtml(s.l)}</span>${costBadge}</div>
+          <div class="ep-rbar"><i style="width:${pct}%;background:${tono};"></i></div>
+        </div>
+        <div class="ep-rnum">${viejo}<span class="ep-rval" style="color:${tono};">${escHtml(v)}</span></div>
         <div class="ep-rstep">
-          <button ${v==='C'?'disabled':''} data-onclick="event.stopPropagation();adjustInjury(-1)">&minus;</button>
-          <button ${v==='A'||!afford?'disabled':''} data-onclick="event.stopPropagation();adjustInjury(1)">+</button>
+          <button ${(ADMIN_EMBED ? v==='C' : idx<=baseIdx)?'disabled':''} aria-label="Bajar ${escAttr(s.l)}" data-onclick="event.stopPropagation();adjustInjury(-1)">&minus;</button>
+          <button ${v==='A'||!afford?'disabled':''} aria-label="Subir ${escAttr(s.l)}" data-onclick="event.stopPropagation();adjustInjury(1)">+</button>
         </div>
       </div>`;
     }).join('');

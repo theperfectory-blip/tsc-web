@@ -321,7 +321,7 @@
 .ep-root .ep-rcost{font-size:12px;color:var(--gold);min-width:40px;text-align:right;flex:none;}
 .ep-root .ep-rbar{height:5px;border-radius:3px;background:var(--card3);overflow:hidden;}
 .ep-root .ep-rbar i{display:block;height:100%;border-radius:3px;}
-.ep-root .ep-rnum{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;min-width:52px;}
+.ep-root .ep-rnum{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;width:84px;flex:none;font-variant-numeric:tabular-nums;}
 .ep-root .ep-rold{font-family:'Bebas Neue';font-size:16px;color:var(--txt3);text-decoration:line-through;}
 .ep-root .ep-rval{font-family:'Bebas Neue';font-size:24px;line-height:1;min-width:26px;text-align:right;}
 .ep-root .ep-rstep{display:flex;gap:6px;flex:none;}

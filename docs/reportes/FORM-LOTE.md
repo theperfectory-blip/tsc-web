@@ -290,3 +290,19 @@ Verificación:
 - El parpadeo del punto se verificó solo en CSS (clase `sel-blink` → animación `ep-sel-blink` 1 s steps). No pude abrir el modal de formación en el sandbox: el equipo mostró «Formación no disponible» (sin formación publicada en el emulador en esta sesión). Hay que repetir la prueba de selección a 375 px cuando el sandbox tenga formación publicada.
 
 Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Fila de «Res. lesión»: mismos botones y anchos que las demás filas
+
+Causa: la fila de lesiones (`renderRows`, página 2) tenía otra estructura. Valor, barra y botones iban directo dentro de la fila, sin `.ep-rmain` / `.ep-rnum` / `.ep-rstep` como las demás. Al cambiar C→B→A, el valor (una letra) cambiaba el flujo de la fila y los botones se corrían hacia el centro.
+
+Arreglo:
+- `tsc-src/js/mejoras-page.js`: la fila de lesiones usa la misma estructura que `numericRowHTML` (encabezado con nombre y costo, barra, valor en `.ep-rnum`, botones en `.ep-rstep`, con `aria-label`).
+- El botón «−» queda deshabilitado al llegar al nivel original del jugador (como el resto de filas). En la Tool (admin) sigue bajando hasta C.
+- `tsc-src/css/mejoras-editor.css`: `.ep-rnum` tiene ancho fijo de 84 px (antes `min-width` 52 px) y cifras tabulares. El valor no empuja los botones aunque cambie de C a A, ni aunque aparezca el valor viejo tachado.
+
+Verificado en el sandbox (`getBoundingClientRect` de los botones):
+- 375 px: lesiones y una fila numérica dan los mismos botones (254–298 / 304–348). Lesiones B→A→B: los botones quedan en 254–298 / 304–348 en los tres estados. El valor queda en 218–244.
+- Escritorio: lesiones B→A→B: botones en 901–941 / 947–987 en los tres estados.
+- Pie dominante y banda son botones de selección (sin +/−) y no cambian de ancho al tocarlos. Altura y edad no son editables en el editor, así que no hay fila para revisar.
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
