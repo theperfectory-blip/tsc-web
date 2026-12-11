@@ -3461,7 +3461,7 @@ function formacionTocarTitular(i){
   }
   // 2) ya estaba marcado este mismo titular: el toque lo desmarca
   if (FORM.armado && FORM.sel === i){
-    FORM.armado = false; FORM.motivo = null;
+    FORM.armado = false; FORM.motivo = null; FORM.verId = null;   // tocar de nuevo al mismo jugador: deselecciona del todo
     renderFormationModal();
     return false;
   }
@@ -3691,18 +3691,46 @@ document.addEventListener('keydown', function(e){
   e.stopPropagation();
   mejCmpVolver();
 }, true);
-/* TOQUE-FUERA (1): con un jugador seleccionado, tocar cualquier parte del modal que no sea un punto de
-   la cancha (ese lo maneja _formPointerDown), una fila de la banca, un control o la ayuda, deselecciona.
-   No hace nada con la comparacion abierta (ahi estan «Elegir otro» y «Hacer cambio»). */
+/* TOQUE-FUERA: deselecciona solo con un TOQUE (no un gesto de scroll ni un arrastre) sobre:
+   - el fondo vacio del modal (el velo, el contenedor o el cuerpo, sin listas ni ficha dentro), o
+   - el cesped de la cancha lejos de todo punto.
+   El toque se decide al SOLTAR: si el dedo o el raton se movio mas de FORM_TOQUE_MOVIDO px, o el
+   navegador cancelo el gesto (pointercancel: scroll tactil), no deselecciona. Dentro de la ficha,
+   la tarjeta, la barra o las listas, nunca. Con la comparacion abierta, tampoco (ahi estan sus botones). */
+const FORM_TOQUE_MOVIDO = 8;   // px
+let FORM_TOQUE = null;         // gesto en curso: { id, x, y, fuera, movido }
+function _formEsFondoModal(t){
+  return !!(t && t.classList && (t.classList.contains('ep-overlay') || t.classList.contains('ep-modal') || t.classList.contains('ep-modal-body')));
+}
+function _formEsCespedVacio(x, y){
+  const campo = document.getElementById('ep-pitch-field');
+  const bajo = document.elementFromPoint(x, y);
+  if (!campo || !bajo || !campo.contains(bajo) || bajo.closest('.ep-pitch-dot')) return false;
+  return FORM.draft.every(slot => {
+    const c = _centroPunto(campo, slot);
+    return Math.hypot(c.x - x, c.y - y) > FORM_RADIO_TOQUE;
+  });
+}
 document.addEventListener('pointerdown', function(e){
-  if (e.button !== 0 || FORM_CMP || !(FORM.armado || FORM.banca || FORM.verId)) return;
-  if (_formAyudaAbierta()) return;
+  if (e.button !== 0) return;
   const wrap = document.getElementById('ep-pitch-wrap');
-  if (!wrap || !wrap.innerHTML || !e.target || !wrap.contains(e.target)) return;
-  const t = e.target;
-  if (t.closest && t.closest('#ep-pitch-field, .ep-form-subbtn, .ep-form-tog, .ep-pitch-possel, .ep-pgbtn, .ep-pitch-info-btn, .ep-btn, .ep-modal-close, .ep-form-help, input, select, textarea, a')) return;
+  const dentro = !!(wrap && wrap.innerHTML && e.target && wrap.contains(e.target));
+  const fuera = dentro && (_formEsFondoModal(e.target) || _formEsCespedVacio(e.clientX, e.clientY));
+  FORM_TOQUE = { id: e.pointerId, x: e.clientX, y: e.clientY, fuera: fuera, movido: false };
+}, true);
+document.addEventListener('pointermove', function(e){
+  const t = FORM_TOQUE;
+  if (!t || e.pointerId !== t.id) return;
+  if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > FORM_TOQUE_MOVIDO) t.movido = true;
+}, true);
+document.addEventListener('pointercancel', function(){ FORM_TOQUE = null; }, true);
+document.addEventListener('pointerup', function(e){
+  const t = FORM_TOQUE;
+  FORM_TOQUE = null;
+  if (!t || e.pointerId !== t.id || t.movido || !t.fuera) return;
+  if (FORM_CMP || _formAyudaAbierta() || !(FORM.armado || FORM.banca || FORM.verId)) return;
   formacionCancelarArmado();
-});
+}, true);
 /* Enter con la comparacion abierta = «Hacer cambio» (Esc = «Elegir otro»). No se toma si el foco
    esta en un campo de texto o en la lista de posiciones. */
 document.addEventListener('keydown', function(e){
@@ -3848,11 +3876,7 @@ function _formPointerDown(e){
     const d = Math.hypot(c.x - e.clientX, c.y - e.clientY);
     if (d < mejorDist){ mejorDist = d; mejor = i; }
   });
-  if (mejor < 0 || mejorDist > FORM_RADIO_TOQUE){
-    // TOQUE-FUERA: el cesped vacio deselecciona (no hay arrastre sin un punto cerca)
-    if (FORM.armado || FORM.banca || FORM.verId) formacionCancelarArmado();
-    return;
-  }
+  if (mejor < 0 || mejorDist > FORM_RADIO_TOQUE) return; // toque lejos de los puntos: lo decide el gesto (ver TOQUE-FUERA)
   // FORM-2: el toque decide (seleccionar, intercambiar o entrar). Si cambio la formacion, no hay arrastre.
   if (formacionTocarTitular(mejor)) return;
   // INTEG: si ese toque abrio el panel de comparacion, el gesto termina aca (no hay arrastre).

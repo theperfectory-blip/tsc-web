@@ -237,3 +237,25 @@ Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `aud
 - `tools/test-mejoras-cambio.js`: el entorno de prueba carga `pes5-plantilla.js` y expone la tabla. Se ajustaron 3 casos que esperaban códigos de PES. Se agrega un caso que revisa las 12 posiciones en español. Total 27/27.
 - `formacion-vivo` (2.8) usa el mismo componente (`MEJORAS_CAMBIO.htmlFicha`, `formacion-vivo.js` l.2142): al unir, verá las siglas nuevas sin cambios. No se tocó la 2.8. Anotado para la unión: en la 2.8 `PPRINCIPAL_SIGLA` (l.2266) coincide con `SIGLA_JUEGO`; conviene reemplazarla por la de `pes5-plantilla.js`.
 - Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Scroll y toques sobre la ficha ya no deseleccionan
+
+Causa: el «tocar fuera» decidía al BAJAR el dedo (pointerdown) y no miraba si el gesto era un scroll. Un toque en la ficha, la tarjeta o la barra tras un scroll contaba como «fuera» y el jugador se deseleccionaba.
+
+Arreglo (`tsc-src/js/mejoras-page.js`):
+- La decisión se toma al SOLTAR (pointerup). Un gesto con más de 8 px de movimiento, o cancelado por el navegador (pointercancel, que es lo que pasa al empezar un scroll táctil), nunca deselecciona.
+- Solo cuentan como «fuera» el fondo vacío del modal (overlay, contenedor o cuerpo, sin listas ni ficha dentro) y el césped de la cancha lejos de todo punto. La ficha, la tarjeta, la barra, las listas y los controles nunca deseleccionan.
+- Tocar de nuevo al mismo jugador (punto o fila) deselecciona del todo: también quita la ficha (`verId`).
+- Mouse y touch usan los mismos eventos de puntero, así que no hay click sintético que contar.
+
+Verificado en el sandbox con eventos táctiles simulados (copia del worktree en otro puerto):
+- Tocar un punto: selecciona.
+- Scroll de 40 px sobre la ficha: sigue seleccionado.
+- Toque sin mover dentro de la ficha: sigue seleccionado.
+- Toque en la barra «elige quién entra» y arrastre en la tarjeta: siguen seleccionados.
+- Tocar de nuevo el mismo punto: deselecciona (la ficha se cierra).
+- Tocar el fondo del modal o el césped vacío: deselecciona.
+
+No hay test de node para este gesto (la lógica está en el DOM del modal). Se verificó en el sandbox.
+
+Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
