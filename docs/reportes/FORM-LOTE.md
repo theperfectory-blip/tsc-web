@@ -230,3 +230,10 @@ Pendiente / para cuando se una la 2.8 a dev:
 - `POSITION_MAP` (nombres de posición en el save) sigue con sus paréntesis antiguos (MCD, MC, SD, DC): cambiarlos rompería la lectura del save, así que se dejan.
 
 Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Ficha de estadísticas: posiciones en siglas del juego
+
+- `tsc-src/js/mejoras-cambio.js`: los chips de POSICIONES (ficha y comparación) y la sigla del encabezado usan `_sigla()`, que lee `window.PES5_PLANTILLA.SIGLA_JUEGO`. Ejemplo: CB muestra «CT», SB «CA», WB «LA», SMF «VOL», CF «DC». Sin esa tabla cargada se muestra el código de PES (fallback). En `mejoras.html` `pes5-plantilla.js` carga antes que este archivo.
+- `tools/test-mejoras-cambio.js`: el entorno de prueba carga `pes5-plantilla.js` y expone la tabla. Se ajustaron 3 casos que esperaban códigos de PES. Se agrega un caso que revisa las 12 posiciones en español. Total 27/27.
+- `formacion-vivo` (2.8) usa el mismo componente (`MEJORAS_CAMBIO.htmlFicha`, `formacion-vivo.js` l.2142): al unir, verá las siglas nuevas sin cambios. No se tocó la 2.8. Anotado para la unión: en la 2.8 `PPRINCIPAL_SIGLA` (l.2266) coincide con `SIGLA_JUEGO`; conviene reemplazarla por la de `pes5-plantilla.js`.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

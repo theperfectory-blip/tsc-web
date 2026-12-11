@@ -15,7 +15,9 @@ const fuente = fs.readFileSync(path.join(SRC, 'mejoras-cambio.js'), 'utf8');
 const sanitize = fs.readFileSync(path.join(SRC, 'sanitize.js'), 'utf8');
 
 const ctx = vm.createContext({ window: {} });
-vm.runInContext(sanitize + '\n' + fuente, ctx, { filename: 'mejoras-cambio+viz.js' });
+// SIGLA-JUEGO: en el navegador pes5-plantilla.js carga antes que este archivo (mejoras.html)
+const plantilla = fs.readFileSync(path.join(SRC, 'pes5-plantilla.js'), 'utf8');
+vm.runInContext(sanitize + '\n' + plantilla + '\nwindow.PES5_PLANTILLA = PES5_PLANTILLA;\n' + fuente, ctx, { filename: 'mejoras-cambio+viz.js' });
 const MC = ctx.window.MEJORAS_CAMBIO;
 
 const CLAVES_STATS = ['atk', 'def', 'equ', 'res', 'vm', 'ace', 'rsp', 'agi', 'pcd', 'vcd',
@@ -149,10 +151,10 @@ test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha
   const html = panel(jugador({ positions: { CB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true }, primaryPos: 'CF' }), OP);
   const { izq, der } = mitades(html, 'Posiciones');
-  assert.ok(izq.includes('>CB<'), 'la posición del que sale debe quedar a la izquierda');
-  assert.ok(!izq.includes('>CF<'), 'la posición del que entra no debe quedar a la izquierda');
-  assert.ok(der.includes('>CF<'), 'la posición del que entra debe quedar a la derecha');
-  assert.ok(!der.includes('>CB<'), 'la posición del que sale no debe quedar a la derecha');
+  assert.ok(izq.includes('>CT<'), 'la posición del que sale debe quedar a la izquierda (CT = central)');
+  assert.ok(!izq.includes('>DC<'), 'la posición del que entra no debe quedar a la izquierda');
+  assert.ok(der.includes('>DC<'), 'la posición del que entra debe quedar a la derecha (DC = delantero centro)');
+  assert.ok(!der.includes('>CT<'), 'la posición del que sale no debe quedar a la derecha');
   assert.ok(html.includes('mc-pos mc-pos-def'));
   assert.ok(html.includes('mc-pos mc-pos-att'));
 });
@@ -160,8 +162,8 @@ test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha
 test('htmlPanel: marca la posición principal en cada mitad', () => {
   const html = panel(jugador({ positions: { CB: true, SB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true, SS: true }, primaryPos: 'CF' }), OP);
-  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CB'));
-  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">CF'));
+  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CT'));
+  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">DC'));
 });
 
 test('htmlPanel: altura, edad y pie del que sale a la izquierda y del que entra a la derecha', () => {
@@ -252,7 +254,7 @@ test('htmlFicha: color según el rol (titular rojo, suplente o reserva verde)', 
 test('htmlFicha: encabezado con nombre, posición y dorsal', () => {
   const f = ficha(jugador({ name: 'Uno', dorsal: '9', primaryPos: 'CB' }), { rol: 'sale' });
   assert.ok(f.includes('<span class="mc-fname">Uno</span>'));
-  assert.ok(f.includes('<span class="mc-fpos mc-pos-def">CB</span>'));
+  assert.ok(f.includes('<span class="mc-fpos mc-pos-def">CT</span>'));
   assert.ok(f.includes('<span class="mc-fdorsal">#9</span>'));
 });
 
@@ -312,4 +314,19 @@ test('htmlPanel por defecto: SALE / ENTRA como antes, sin modo neutro', () => {
 test('htmlPanel modo intercambio sin pasaA: cae a SALE / ENTRA', () => {
   const html = MC.htmlPanel(jugador({}), jugador({}), { modo: 'intercambio' });
   assert.ok(html.includes('>SALE<') && html.includes('>ENTRA<'));
+});
+
+test('SIGLA-JUEGO: las posiciones de la ficha salen en español (CT, CA, LA, VOL…), no en código de PES', () => {
+  const central = jugador({ primaryPos: 'CB', positions: { CB: true, SB: true, WB: true, SMF: true } });
+  const html = ficha(central, {});
+  assert.ok(html.includes('>CT'), 'central: CB se muestra como CT');
+  assert.ok(!/>CB\b/.test(html), 'no queda CB en los chips');
+  assert.ok(html.includes('>CA'), 'carrilero: SB se muestra como CA');
+  assert.ok(html.includes('>LA'), 'lateral: WB se muestra como LA');
+  assert.ok(html.includes('>VOL'), 'volante: SMF se muestra como VOL');
+  const todos = ['CF', 'SS', 'WG', 'AMF', 'SMF', 'CMF', 'WB', 'DMF', 'SB', 'CB', 'CWP', 'GK'];
+  const esp = { CF:'DC', SS:'SD', WG:'EX', AMF:'MP', SMF:'VOL', CMF:'CC', WB:'LA', DMF:'CCD', SB:'CA', CB:'CT', CWP:'LIB', GK:'PT' };
+  const marcados = {}; todos.forEach(k => { marcados[k] = true; });
+  const cabe = panel(jugador({ primaryPos: 'GK', positions: marcados }), jugador({ positions: marcados }), OP);
+  for (const k of todos) assert.ok(cabe.includes('>' + esp[k] + '<') || cabe.includes('>' + esp[k] + ' '), k + ' se ve como ' + esp[k]);
 });

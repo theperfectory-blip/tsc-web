@@ -292,6 +292,12 @@ function _posiciones(jugador){
 const SVG_ESTRELLA = '<svg class="mc-pos-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor"'
   + ' stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
   + '<path d="m12 3 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.2l5.9-.9Z"/></svg>';
+/* SIGLA-JUEGO: la sigla de posicion que se ve (CT, CA, LA, VOL…) sale de PES5_PLANTILLA.SIGLA_JUEGO
+   (fuente unica, en mejoras.html carga antes que este archivo). Sin esa tabla se muestra el codigo de PES. */
+function _sigla(codigo){
+  const tabla = (typeof window !== 'undefined' && window.PES5_PLANTILLA && window.PES5_PLANTILLA.SIGLA_JUEGO) || null;
+  return (tabla && tabla[codigo]) || codigo || '—';
+}
 function _chipsPosiciones(jugador){
   const pos = _posiciones(jugador);
   if (!pos.length) return '<li class="mc-none">—</li>';
@@ -299,7 +305,7 @@ function _chipsPosiciones(jugador){
     const principal = jugador && jugador.primaryPos === p.k;
     return '<li class="mc-pos mc-pos-' + p.linea + (principal ? ' mc-pos-main' : '') + '"'
       + ' title="' + escAttr(p.l + (principal ? ' · Principal' : '')) + '">'
-      + escHtml(p.k) + (principal ? SVG_ESTRELLA : '')
+      + escHtml(_sigla(p.k)) + (principal ? SVG_ESTRELLA : '')
       + '</li>';
   }).join('');
 }
@@ -382,7 +388,7 @@ function _dosMitades(titulo, out, entra, op){
 function _fichaHead(p){
   const prin = POSICIONES.find(x => x.k === p.primaryPos) || null;
   const linea = prin ? prin.linea : 'mid';
-  const cod = prin ? prin.k : (p.primaryPos || '—');
+  const cod = _sigla(prin ? prin.k : p.primaryPos);
   const dorsal = p.dorsal == null || p.dorsal === '' ? ''
     : '<span class="mc-fdorsal">#' + escHtml(p.dorsal) + '</span>';
   return '<header class="mc-fhead">'
