@@ -174,3 +174,10 @@ test('armarPedidoFormacion: no muta las entradas', () => {
   armar({ nueva: nueva, pendiente: pendiente, paresNuevos: [['r3', 'r4']] });
   assert.equal(JSON.stringify([publicadaLote, nueva, pendiente]), antes);
 });
+
+/* CMP-BANCA: un intercambio dentro de la banca (suplente↔reserva) entra en bancaSwaps igual que el resto de pares. */
+test('armarPedidoFormacion: un par banca↔reserva va en bancaSwaps y en las lineas «Banca»', () => {
+  const r = armar({ nueva: publicadaLote.slice(), paresNuevos: [['r12', 'r30']] });
+  assert.deepEqual(r.bancaSwaps, [12, 30]);
+  assert.equal(r.lines.filter(l => l.label === 'Banca').length, 1);
+});

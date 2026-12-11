@@ -330,3 +330,13 @@ test('SIGLA-JUEGO: las posiciones de la ficha salen en español (CT, CA, LA, VOL
   const cabe = panel(jugador({ primaryPos: 'GK', positions: marcados }), jugador({ positions: marcados }), OP);
   for (const k of todos) assert.ok(cabe.includes('>' + esp[k] + '<') || cabe.includes('>' + esp[k] + ' '), k + ' se ve como ' + esp[k]);
 });
+
+test('htmlPanel modo intercambio en la banca: «PASA A BANCA (casilla N)» / «PASA A RESERVAS (casilla N)», neutro', () => {
+  const a = jugador({ name: 'Suplente' });
+  const b = jugador({ name: 'Reserva' });
+  const html = MC.htmlPanel(a, b, { modo: 'intercambio', pasaA: { sale: 'RESERVAS (casilla 26)', entra: 'BANCA (casilla 15)' } });
+  assert.ok(html.includes('PASA A RESERVAS (casilla 26)'));
+  assert.ok(html.includes('PASA A BANCA (casilla 15)'));
+  assert.ok(html.includes('mc-cmp-neutral'));
+  assert.ok(!/>SALE</.test(html) && !/>ENTRA</.test(html));
+});

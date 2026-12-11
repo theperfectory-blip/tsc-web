@@ -3488,6 +3488,13 @@ function formacionTocarBanca(el){
   if (i >= 0){ formacionTocarTitular(i); return; }
   // CMP2: con la comparación abierta, tocar otro jugador de la banca o reservas
   // cambia solo el que ENTRA (el que SALE sigue siendo el del 11), sin cerrarla.
+  if (FORM_CMP && FORM_CMP.banca){
+    // comparacion banca↔banca abierta: otro jugador de la banca cambia solo el que se compara
+    if (id === FORM_CMP.banca[0]) return;
+    FORM_CMP.banca = [FORM_CMP.banca[0], id]; FORM_CMP.entra = id;
+    renderFormationModal();
+    return;
+  }
   if (FORM_CMP){
     if (!_formLegalEntrada(id, FORM_CMP.slot)){ _formMensajeIlegal(id); return; }
     _formCmpAbrir(id, FORM_CMP.slot);
@@ -3497,7 +3504,12 @@ function formacionTocarBanca(el){
   // MEJUI-4: tocar de nuevo al marcado anula la seleccion (igual que «Cancelar»)
   if (FORM.banca === id){ formacionCancelarArmado(); return; }
   // ORD-3: con un suplente o reserva armado, otro suplente o reserva lo intercambia de lugar en la banca
-  if (FORM.banca && FORM.banca !== id){ _formSwapBanca(FORM.banca, id); renderFormationModal(); return; }
+  // CMP-BANCA: el intercambio se compara cara a cara (mismo panel, mismo pie) y se aplica solo al confirmar
+  if (FORM.banca && FORM.banca !== id){
+    if (!_formCmpAbrirBanca(FORM.banca, id)) _formSwapBanca(FORM.banca, id);
+    renderFormationModal();
+    return;
+  }
   // ya hay un titular armado: el suplente entra en su lugar, si la combinacion es valida
   if (FORM.armado && !FORM.banca){
     if (_formLegalEntrada(id, FORM.sel)){
@@ -3567,6 +3579,22 @@ function _formCmpAbrir(entra, slot){
 }
 /* Comparacion de un intercambio entre dos titulares (dentro de la cancha): sale = el de «a», entra = el de «b».
    Al confirmar se intercambian los dos lugares (mejCmpConfirmar). Mismas reglas que _formPuedeIntercambiar. */
+/* Destino de un jugador de la banca o reservas, para el rotulo «PASA A …»: su casilla y su grupo.
+   Banca = los 12 primeros suplentes (casillas 12..23); el resto son reservas. */
+function _destinoEnBanca(id){
+  const k = FORM.bancaOrden.indexOf(id);
+  const casilla = 11 + k + 1;
+  return (k < 12 ? 'BANCA' : 'RESERVAS') + ' (casilla ' + casilla + ')';
+}
+/* Comparacion de un intercambio dentro de la banca y reservas (suplente↔suplente, reserva↔reserva,
+   suplente↔reserva). No cambia a nadie del 11: modo neutro. Al confirmar, _formSwapBanca. */
+function _formCmpAbrirBanca(a, b){
+  if (!_formCmpDisponible() || a === b || FORM.bancaOrden.indexOf(a) < 0 || FORM.bancaOrden.indexOf(b) < 0) return false;
+  const prev = FORM_CMP ? FORM_CMP.prev
+    : { sel: FORM.sel, armado: FORM.armado, banca: FORM.banca, verId: FORM.verId };
+  FORM_CMP = { slot: null, entra: b, prev, intercambio: null, banca: [a, b] };
+  return true;
+}
 function _formCmpAbrirIntercambio(a, b){
   if (!_formCmpDisponible() || !FORM.draft[a] || !FORM.draft[b] || !_formPuedeIntercambiar(a, b)) return false;
   if (!PLAYER_BY_ID[FORM.draft[a].id] || !PLAYER_BY_ID[FORM.draft[b].id]) return false;
@@ -3592,7 +3620,21 @@ function _formRenderFicha(){
   const p = FORM.verId ? PLAYER_BY_ID[FORM.verId] : null;
   let html = '';
   let esCmp = false;
-  if (FORM_CMP && _formCmpDisponible() && FORM.draft[FORM_CMP.slot]){
+  if (FORM_CMP && FORM_CMP.banca && _formCmpDisponible()){
+    const [ia, ib] = FORM_CMP.banca;
+    const a = PLAYER_BY_ID[ia], b = PLAYER_BY_ID[ib];
+    if (a && b){
+      // ninguno entra al 11 ni sale: modo neutro, con el destino de cada uno («PASA A BANCA (casilla N)»)
+      html = window.MEJORAS_CAMBIO.htmlPanel(a, b, {
+        modo: 'intercambio',
+        pasaA: { sale: _destinoEnBanca(ib), entra: _destinoEnBanca(ia) },
+        onVolver: 'mejCmpVolver',
+        onConfirmar: 'mejCmpConfirmar',
+        bloqueado: _pausaSinAviso(),
+      });
+      esCmp = true;
+    }
+  } else if (FORM_CMP && _formCmpDisponible() && FORM.draft[FORM_CMP.slot]){
     const sale = PLAYER_BY_ID[FORM.draft[FORM_CMP.slot].id];
     const entra = PLAYER_BY_ID[FORM_CMP.entra];
     if (sale && entra){
@@ -3666,9 +3708,16 @@ function mejCmpVolver(){
 function mejCmpConfirmar(){
   if (_bloqueadoPorPausa()) return;
   if (!FORM_CMP) return;
-  const slot = FORM_CMP.slot, entra = FORM_CMP.entra, otro = FORM_CMP.intercambio;
+  const slot = FORM_CMP.slot, entra = FORM_CMP.entra, otro = FORM_CMP.intercambio, par = FORM_CMP.banca;
   FORM_CMP = null; FORM_CMP_HTML = '';
   _formCmpVisto = false;
+  if (par){
+    // intercambio dentro de la banca: lo registra _formSwapBanca (bancaPares → bancaSwaps en el pedido)
+    _formSwapBanca(par[0], par[1]);
+    renderFormationModal();
+    document.querySelectorAll('#ep-pitch-wrap .ep-modal, #ep-pitch-wrap .ep-modal-body').forEach(el => { el.scrollTop = 0; });
+    return;
+  }
   if (!FORM.draft[slot]){ renderFormationModal(); return; }
   if (otro != null){
     // intercambio entre dos titulares: solo al confirmar

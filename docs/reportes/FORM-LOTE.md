@@ -259,3 +259,15 @@ Verificado en el sandbox con eventos táctiles simulados (copia del worktree en 
 No hay test de node para este gesto (la lógica está en el DOM del modal). Se verificó en el sandbox.
 
 Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Comparación cara a cara también dentro de la banca y reservas
+
+- `tsc-src/js/mejoras-page.js`:
+  - Un intercambio dentro de la banca (suplente↔suplente, reserva↔reserva, suplente↔reserva) abre la misma comparación con el pie «Elegir otro» / «Hacer cambio». Antes se aplicaba al tocar el segundo jugador. Nada se aplica sin «Hacer cambio».
+  - `_formCmpAbrirBanca(a, b)` guarda `FORM_CMP.banca = [a, b]`. Tocar otro jugador de la banca mientras está abierta cambia solo el que se compara. «Elegir otro» deja marcado al primero.
+  - Modo neutral dorado, porque ninguno entra al 11 ni sale. Rótulos con el destino: «PASA A BANCA (casilla N)» o «PASA A RESERVAS (casilla N)» (`_destinoEnBanca`, casilla = 12 + posición en la banca, según el grupo de la posición de destino).
+  - Titular↔suplente y titular↔reserva no cambian: siguen con SALE/ENTRA rojo y verde, y la misma regla del arquero.
+  - Al confirmar, `_formSwapBanca` reordena la banca y registra el par en `bancaPares`. Ese par viaja como `bancaSwaps` del pedido, igual que antes, y la Tool lo aplica con `ordenarBancaSwaps` (cualquier par dentro de la banca es válido).
+- Tests: `tools/test-mejoras-cambio.js` (rótulos «PASA A BANCA / RESERVAS (casilla N)») y `tools/test-form-lote.js` (par banca↔reserva en `bancaSwaps` y líneas «Banca»).
+- Verificado en el sandbox: suplente↔reserva abre la comparación neutra con los dos rótulos; «Hacer cambio» reordena la lista y el pie vuelve a «Restablecer / Enviar pedido».
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
