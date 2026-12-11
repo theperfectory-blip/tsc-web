@@ -53,6 +53,10 @@ const MEJ_MARKUP = `
         <button class="ep-acc formation" data-onclick="openFormationModal()"><span class="ep-acc-t">Formación</span><span class="ep-acc-s" id="ep-form-sub">Gratis</span></button>
         <button class="ep-acc" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="badge" id="ep-hist-badge">0</span></button>
       </div>
+      <div class="ep-form-pend" id="ep-form-pend" hidden>
+        <span class="ep-form-pend-txt"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Formación sin enviar</span>
+        <button class="ep-btn primary" data-onclick="enviarFormacionBorrador()"><svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Enviar formación</button>
+      </div>
 
       <div class="ep-cart-panel" id="ep-cart-panel" hidden></div>
 
@@ -230,6 +234,7 @@ async function renderAuthUI(){
     catch(e){ console.warn('[mejoras] no se pudieron leer los perfiles fijados', e); PERFILES_FIJADOS = null; }
     // CARRO1: recuperar los borradores en espera guardados en este navegador.
     _carritoCargar();
+    _formBorrCargar();   // FORM-LOTE: borrador de la formacion sin enviar (se valida al usarlo)
     APP.playerId = PLAYER_BY_ID[APP.playerId] ? APP.playerId : PLAYERS[0].id;
     loadDraft();
   }
@@ -586,20 +591,6 @@ function formacionPorDefecto(){
    actual (Luis pudo republicar o cambiar el club vinculado). */
 /* FORM-4: alineacion y formacion. Una sola lectura para la cancha, la lista y la ficha:
    1) el borrador (modal abierto), 2) el pedido de formacion pendiente, 3) la publicada, 4) la local. */
-/* Lineas del pedido: un "Cambio de alineacion" por cada cambio de quien juega, y "Formacion" solo si
-   se movieron los puntos o la posicion de un lugar (4-3-3, etc.). */
-function _lineasFormacion(base, nueva, nombreNueva){
-  const nombreDe = id => (PLAYER_BY_ID[id] && PLAYER_BY_ID[id].name) || '—';
-  const lineas = PES5_PLANTILLA.cambiosDeAlineacion(base.map(s => s.id), nueva.map(s => s.id), nombreDe)
-    .map(t => ({ label: 'Cambio de alineación', from: '', to: t }));
-  const puntos = base.some((s, i) => { const n = nueva[i]; return !n || s.x !== n.x || s.y !== n.y || s.pos !== n.pos; });
-  const nombreBase = _nombreFormacionDraft(base);
-  if (puntos || !lineas.length){
-    const igual = nombreNueva === nombreBase;
-    lineas.push({ label: 'Formación', from: igual ? '' : nombreBase, to: igual && puntos ? nombreNueva + ' (puntos movidos)' : nombreNueva });
-  }
-  return lineas;
-}
 /* El pedido de formacion pendiente (el ultimo que aun no aplico Luis), como alineacion. */
 const _tiempoPedido = p => { const m = PES5_PLANTILLA.msDeFecha(p.creadoEn); return m == null ? Number.MAX_SAFE_INTEGER : m; };
 function _formacionPendiente(){
@@ -2940,19 +2931,27 @@ async function commitChanges(){
 }
 
 let _toastTimer=null;
+let _toastOcultarTimer = null;
 function showMiniToast(msg){
   let el = document.getElementById('ep-mini-toast');
   if(!el){
     el = document.createElement('div');
     el.id='ep-mini-toast';
+    // pointer-events:none: el aviso no tapa botones (antes, ya fundido, cubria el pie del modal en el celular)
     el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card3);'+
-      'border:1px solid var(--gold-b);color:var(--txt);padding:9px 18px;border-radius:999px;font-size:13px;z-index:970;';
+      'border:1px solid var(--gold-b);color:var(--txt);padding:9px 18px;border-radius:999px;font-size:13px;z-index:970;pointer-events:none;';
     document.body.appendChild(el);
   }
   el.textContent = msg;
+  el.style.visibility='visible';
   el.style.opacity='1';
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(()=>{ el.style.transition='opacity .4s'; el.style.opacity='0'; }, 1600);
+  clearTimeout(_toastOcultarTimer);
+  // al terminar el fundido queda oculto (visibility) y deja de existir para el puntero
+  _toastTimer = setTimeout(()=>{
+    el.style.transition='opacity .4s'; el.style.opacity='0';
+    _toastOcultarTimer = setTimeout(()=>{ el.style.visibility='hidden'; }, 420);
+  }, 1600);
 }
 
 /* ================= historial (registro para notificar al admin) ================= */
@@ -3216,6 +3215,7 @@ const FORM = { draft:null, sel:0, motivo:null };
 let FORM_DRAG = null; // arrastre en curso de un punto de la cancha (slice 2.0-2)
 let FORM_FLASH = null; // MEJUI-4: jugador que acaba de cambiar (animacion corta de un solo render)
 let FORM_BASE = null;     // FORM-4: alineacion con la que se abrio el modal (base del pedido)
+let FORM_BANCA_BASE = null; // FORM-LOTE: banca con la que se abrio el modal (para saber si el borrador cambio)
 let FORM_ABIERTO = false; // FORM-4: el modal de formacion esta abierto (manda el borrador)
 // ORD-4: los intercambios de banca del borrador van en FORM.bancaPares (pares de ids, en el orden en que se hicieron).
 let _formRaf = 0;     // frame pendiente del render durante el arrastre
@@ -3283,6 +3283,17 @@ function openFormationModal(){
   // hasta que toque un jugador del 11 o de la banca/reservas (CMP3).
   FORM.armado = false; FORM.banca = null; FORM.verId = null;
   FORM.bancaOrden = _rosterVigente().slice(11); FORM.bancaPares = [];
+  FORM_BANCA_BASE = _clonarDraft(FORM.bancaOrden);
+  // FORM-LOTE: si quedo un borrador sin enviar de esta misma formacion, se sigue desde ahi
+  const borr = _formBorrVigente();
+  if (borr){
+    FORM.draft = _clonarDraft(borr.draft);
+    FORM.bancaOrden = _clonarDraft(borr.bancaOrden);
+    FORM.bancaPares = _clonarDraft(borr.bancaPares);
+    FORM_BASE = _clonarDraft(borr.base);
+    FORM_BANCA_BASE = _clonarDraft(borr.bancaBase);
+    showMiniToast('Seguiste con la formación sin enviar.');
+  }
   _pitchSyncOrientation();
   _montarModalCancha();
 }
@@ -3335,18 +3346,12 @@ function _montarModalCancha(){
         </div>
         <div class="ep-form-lista" id="ep-form-lista">
           <div class="ep-pitch-info">
+            <button class="ep-pgbtn ep-pgmini" data-onclick="cycleFormationPlayer(-1)" title="Jugador anterior" aria-label="Jugador anterior">
+              <svg class="icn" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
             <div class="ep-pitch-info-name" id="ep-form-name"></div>
-            <div class="ep-pitch-posrow">
-              <span class="ep-pitch-info-zone">Posición</span>
-              <select id="ep-form-pos" class="ep-pitch-possel" data-onchange="setFormationPos(this.value)"></select>
-            </div>
-            <div class="ep-pitch-selctl">
-              <button class="ep-pgbtn" data-onclick="cycleFormationPlayer(-1)" title="Jugador anterior" aria-label="Jugador anterior">
-                <svg class="icn" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
-              <span class="ep-pitch-info-zone" id="ep-form-zone"></span>
-              <button class="ep-pgbtn" data-onclick="cycleFormationPlayer(1)" title="Jugador siguiente" aria-label="Jugador siguiente">
-                <svg class="icn" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
-            </div>
+            <select id="ep-form-pos" class="ep-pitch-possel" aria-label="Posición del jugador" data-onchange="setFormationPos(this.value)"></select>
+            <button class="ep-pgbtn ep-pgmini" data-onclick="cycleFormationPlayer(1)" title="Jugador siguiente" aria-label="Jugador siguiente">
+              <svg class="icn" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
           </div>
           <div class="ep-form-bench" id="ep-form-bench" role="group" aria-label="Banca y reservas"></div>
           <div class="ep-form-stats" id="ep-form-stats" hidden></div>
@@ -3357,7 +3362,7 @@ function _montarModalCancha(){
         <button class="ep-btn" data-onclick="resetFormationDraft()">Restablecer</button>
         <button class="ep-btn" data-onclick="closeFormationModal()">Cancelar</button>
         <button class="ep-btn primary" data-onclick="confirmFormation()">
-          <svg class="icn" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Confirmar</button>
+          <svg class="icn" viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>Enviar formación</button>
       </div>
     </div>
     <div class="ep-form-help" id="ep-form-help"></div>
@@ -3367,6 +3372,7 @@ function _montarModalCancha(){
   _formObservarAlto();
 }
 function closeFormationModal(){
+  if (FORM_ABIERTO) _formBorrActualizar();   // FORM-LOTE: lo que no se envio queda como borrador
   FORM_ABIERTO = false;
   FORM.bancaOrden = null;
   FORM_CMP = null; FORM_CMP_HTML = '';   // INTEG: la comparacion se va con el modal
@@ -3376,6 +3382,7 @@ function closeFormationModal(){
   FORM_DRAG = null;
   _formDejarDeObservar();
   document.getElementById('ep-pitch-wrap').innerHTML='';
+  renderFormBorrador();
 }
 
 /* Arrastre sobre la cancha (slice 2.0-2): solo con dedo o lapiz; con mouse el
@@ -3804,8 +3811,11 @@ function renderFormationModal(){
     const isSel = i===FORM.sel;
     const label = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
     const arrastrando = FORM_DRAG && FORM_DRAG.activo && FORM_DRAG.idx === i && !isKeeperSlot(slot);
+    // FORM-LOTE: el dorsal va dentro del punto (el punto es el doble de grande que antes)
+    const num = pl.dorsal && pl.dorsal !== '?' ? escHtml(String(pl.dorsal)) : '';
     return `<div class="ep-pitch-dot ${isSel?'me':''} ${isKeeperSlot(slot)?'gk':''} ${arrastrando?'dragging':''} ${FORM_FLASH===slot.id?'flash':''}"
       style="left:${xPct}%;top:${yPct}%;" title="${escHtml(pl.name)}">
+      ${num ? `<span class="ep-pitch-num">${num}</span>` : ''}
       ${isSel?`<span class="ep-pitch-tag">${label}</span>`:''}
     </div>`;
   }).join('');
@@ -3854,12 +3864,9 @@ function renderFormationModal(){
   const pl = PLAYER_BY_ID[slot.id];
   const label = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
   const keeper = isKeeperSlot(slot);
+  // Una sola linea: nombre y dorsal. La posicion va en el control de posicion (sin rotulos).
   document.getElementById('ep-form-name').innerHTML =
-    `${escHtml(pl.name)} ${pl.dorsal && pl.dorsal !== '?' ? `<span style="color:var(--txt3);font-size:12px;">#${escHtml(pl.dorsal)}</span>` : ''}
-     <span class="ep-subs-badge">${label}</span>`;
-  document.getElementById('ep-form-zone').textContent = keeper
-    ? 'Arquero (posición fija)'
-    : PITCH_ZONE_BY_KEY[pitchThird(slot.x)].label;
+    `<span class="ep-pitch-nm">${escHtml(pl.name)}</span>${pl.dorsal && pl.dorsal !== '?' ? `<span class="ep-pitch-dorsal">#${escHtml(pl.dorsal)}</span>` : ''}`;
   // FORM4: la columna y la fila son una etiqueta chica que se ve solo mientras se
   // mueve o se ajusta el punto (arrastre, cruz o flechas del teclado). No ocupa lugar.
   _formPintarCoords(slot);
@@ -3882,18 +3889,9 @@ function renderFormationModal(){
 const FORM_CAMPO_MAX = 520;      // px: la cancha no crece mas que esto
 const FORM_CAMPO_MIN = 230;      // la cancha no baja de aca; si el modal es mas bajo, el modal se desplaza
 
-/* Orientacion: una sola fuente (la media query). Al cambiar con el modal abierto se
-   cancela un arrastre en curso y se redibuja con el mismo borrador. */
-const _PITCH_MQ = (typeof window !== 'undefined' && window.matchMedia) ? window.matchMedia('(max-width: 859.98px)') : null;
-function _pitchSyncOrientation(){ PITCH_VERTICAL = !!(_PITCH_MQ && _PITCH_MQ.matches); return PITCH_VERTICAL; }
-function _pitchOrientacionCambio(){
-  _pitchSyncOrientation();
-  const wrap = document.getElementById('ep-pitch-wrap');
-  if (!wrap || !wrap.innerHTML) return;
-  FORM_DRAG = null;
-  _montarModalCancha();
-}
-if (_PITCH_MQ && _PITCH_MQ.addEventListener) _PITCH_MQ.addEventListener('change', _pitchOrientacionCambio);
+/* Orientacion: horizontal en TODOS los anchos (tambien el celular, FORM-LOTE). La vertical
+   (PITCH_VERTICAL) queda apagada: no se vuelve a activar por media query. */
+function _pitchSyncOrientation(){ PITCH_VERTICAL = false; return PITCH_VERTICAL; }
 
 let FORM_RO = null;
 function _formObservarAlto(){
@@ -4194,6 +4192,108 @@ function _nombreFormacionDraft(draft){
   }
   return `${cuenta.def}-${cuenta.mid}-${cuenta.att}`;
 }
+/* ================= FORM-LOTE: borrador de la formación (sin enviar) =================
+   El presidente cambia la formación todo lo que quiera y manda UN solo pedido. Al cerrar el
+   modal sin enviar, el borrador queda en memoria y en localStorage (clave por uid y equipo,
+   como el carrito). Se descarta si cambió la formación publicada o la pendiente (firma). */
+const FORM_BORR_PREFIJO = 'tsc_ep_formborr_';
+let FORM_BORRADOR = null; // { v, firma, base, bancaBase, draft, bancaOrden, bancaPares }
+
+function _formBorrClave(){
+  if (!AUTH || !AUTH.user || AUTH.teamId == null) return null;
+  return FORM_BORR_PREFIJO + AUTH.user.uid + '_' + AUTH.teamId;
+}
+/* Firma de lo que el borrador toma como base: la formacion publicada y la pendiente (si hay).
+   Solo cuentan los puntos (slots), no el id del pedido: asi un pedido recien enviado y el
+   mismo ya releido del servidor dan la misma firma. */
+function _firmaFormBase(){
+  const pend = PES5_PLANTILLA.formacionPendienteMasReciente(APP.pendientes);
+  return PES5_PLANTILLA.canonicoJSON({
+    pub: FORMACION_PUBLICADA ? { nombre: FORMACION_PUBLICADA.nombre || null, slots: FORMACION_PUBLICADA.slots || null } : null,
+    pend: pend ? { slots: pend.formacion.slots } : null,
+  });
+}
+/* Lo que cambia la formacion: los 11 (id, lugar y posicion) y la banca (orden y pares). */
+function _formSnapshot(draft, bancaOrden, bancaPares){
+  return PES5_PLANTILLA.canonicoJSON({
+    t: (draft || []).map(s => s ? [s.id, s.x, s.y, s.pos || null] : null),
+    b: bancaOrden || [],
+    p: bancaPares || [],
+  });
+}
+/* ¿El borrador abierto cambio algo respecto de la base con la que se abrio el modal? */
+function _formHayCambios(){
+  if (!FORM.draft || !FORM_BASE) return false;
+  return _formSnapshot(FORM.draft, FORM.bancaOrden, FORM.bancaPares)
+    !== _formSnapshot(FORM_BASE, FORM_BANCA_BASE, []);
+}
+/* Al cerrar con el modal abierto: guarda el borrador, o lo quita si quedo igual a la base. */
+function _formBorrActualizar(){
+  if (!FORM.draft || !FORM_BASE) return;
+  if (_formHayCambios()){
+    FORM_BORRADOR = {
+      v: 1, firma: _firmaFormBase(),
+      base: _clonarDraft(FORM_BASE), bancaBase: _clonarDraft(FORM_BANCA_BASE || []),
+      draft: _clonarDraft(FORM.draft), bancaOrden: _clonarDraft(FORM.bancaOrden || []),
+      bancaPares: _clonarDraft(FORM.bancaPares || []),
+    };
+  } else {
+    FORM_BORRADOR = null;
+  }
+  _formBorrPersistir();
+}
+function _formBorrPersistir(){
+  const clave = _formBorrClave();
+  if (!clave) return;
+  try {
+    if (FORM_BORRADOR) localStorage.setItem(clave, JSON.stringify(FORM_BORRADOR));
+    else localStorage.removeItem(clave);
+  } catch(e){ /* sin localStorage: el borrador sigue en memoria */ }
+}
+/* Recupera el borrador guardado (al arrancar la pagina). Su vigencia se mira al usarlo. */
+function _formBorrCargar(){
+  FORM_BORRADOR = null;
+  const clave = _formBorrClave();
+  if (!clave) return;
+  let raw = null;
+  try { raw = localStorage.getItem(clave); } catch(e){ raw = null; }
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (d && d.v === 1 && d.firma && Array.isArray(d.draft) && Array.isArray(d.base)) FORM_BORRADOR = d;
+  } catch(e){ /* dato corrupto: se ignora */ }
+}
+/* El borrador vigente, o null. Si la formacion publicada o la pendiente cambiaron por debajo, se descarta.
+   Sin formacion publicada cargada todavia no se puede comparar: no se descarta nada. */
+function _formBorrVigente(){
+  if (!FORM_BORRADOR || !_formacionPublicadaUsable()) return null;
+  if (FORM_BORRADOR.firma === _firmaFormBase()) return FORM_BORRADOR;
+  FORM_BORRADOR = null;
+  _formBorrPersistir();
+  showMiniToast('Se descartó la formación sin enviar: cambió la formación de tu equipo.');
+  return null;
+}
+/* Afuera del modal: «Formación sin enviar» con el boton para mandarla. */
+function renderFormBorrador(){
+  const hay = !ADMIN_EMBED && !FORM_ABIERTO && !!_formBorrVigente();
+  const sub = document.getElementById('ep-form-sub');
+  if (sub) sub.textContent = hay ? 'Sin enviar' : 'Gratis';
+  const aviso = document.getElementById('ep-form-pend');
+  if (aviso) aviso.hidden = !hay;
+}
+/* Envia la formacion sin enviar desde fuera del modal. */
+async function enviarFormacionBorrador(){
+  if (_bloqueadoPorPausa()) return;
+  const b = _formBorrVigente();
+  if (!b){ renderFormBorrador(); return; }
+  FORM.draft = _clonarDraft(b.draft);
+  FORM.bancaOrden = _clonarDraft(b.bancaOrden);
+  FORM.bancaPares = _clonarDraft(b.bancaPares);
+  FORM_BASE = _clonarDraft(b.base);
+  FORM_BANCA_BASE = _clonarDraft(b.bancaBase);
+  await confirmFormation();
+}
+
 /* Opcion B: el presidente manda la formacion como pedido y la Tool la
    escribe en el save. No cuesta YunaCoins. */
 async function confirmFormation(){
@@ -4214,15 +4314,38 @@ async function confirmFormation(){
     lat: i === 0 ? null : Math.max(6, Math.min(99, Math.round(6 + (s.y - 1) * 93 / 46))),
     posNombre: s.pos || null,
   }));
-  // ORD-4: sin cambio de titulares no sale la linea «Formacion»; la banca viaja como pares (bancaSwaps) y sus lineas
-  const base = FORM_BASE || FORMATION;
-  const titularesCambian = base.some((s, i) => !FORMATION[i] || s.id !== FORMATION[i].id || s.x !== FORMATION[i].x || s.y !== FORMATION[i].y || s.pos !== FORMATION[i].pos);
-  const lineasBanca = FORM.bancaPares.map(([a, b]) => ({ label: 'Banca', from: '', to: `${PLAYER_BY_ID[a].name} ↔ ${PLAYER_BY_ID[b].name}` }));
-  const lineasPedido = [...(titularesCambian ? _lineasFormacion(base, FORMATION, nombre) : []), ...lineasBanca];
-  const bancaSwaps = FORM.bancaPares.flatMap(([a, b]) => [PES5_PLANTILLA.registroDeId(a), PES5_PLANTILLA.registroDeId(b)]);
-  const extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
+  // FORM-LOTE: las lineas y los bancaSwaps se arman despues de releer lo pendiente (ver abajo)
+  let lineasPedido = [], bancaSwaps = [], extraBanca = {};
+  const fs = firebase.firestore();
   try {
-    await firebase.firestore().collection('pedidos_pes5').add({
+    // FORM-LOTE: se relee lo pendiente (ids reales) y la formacion nueva reemplaza a las pendientes
+    // anteriores del equipo: se cancelan en el mismo batch, como los pedidos de mejora que se reemplazan.
+    await _refrescarPendientes();
+    const viejas = (APP.pendientes || []).filter(x => x && x.tipo === 'formacion' && x.estado === 'pendiente'
+      && x._id && String(x._id).indexOf('local-') !== 0);
+    // FORM-LOTE: el pedido describe el cambio total contra la PUBLICADA y lleva los bancaSwaps del pendiente
+    // mas reciente (si lo hay) seguidos de los pares nuevos.
+    const armado = PES5_PLANTILLA.armarPedidoFormacion({
+      publicada: formacionDesdePublicada(FORMACION_PUBLICADA),
+      nueva: FORMATION,
+      nombreBase: _nombreFormacionDraft(formacionDesdePublicada(FORMACION_PUBLICADA)),
+      nombreNueva: nombre,
+      nombreDe: id => (PLAYER_BY_ID[id] && PLAYER_BY_ID[id].name) || '—',
+      registroDe: id => PES5_PLANTILLA.registroDeId(id),
+      paresNuevos: FORM.bancaPares || [],
+      pendiente: PES5_PLANTILLA.formacionPendienteMasReciente(APP.pendientes),
+    });
+    lineasPedido = armado.lines;
+    bancaSwaps = armado.bancaSwaps;
+    extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
+    const nuevoRef = fs.collection('pedidos_pes5').doc();
+    const batch = fs.batch();
+    viejas.forEach(x => {
+      batch.update(fs.collection('pedidos_pes5').doc(x._id), {
+        estado: 'cancelado', canceladoEn: new Date().toISOString(),
+      });
+    });
+    batch.set(nuevoRef, {
       uid: AUTH.user.uid,
       teamId: String(AUTH.teamId),
       teamName: EQUIPO_TSC?.name || null,
@@ -4237,12 +4360,17 @@ async function confirmFormation(){
       creadoEn: firebase.firestore.FieldValue.serverTimestamp(),
       ...extraBanca,
     });
+    await batch.commit();
     FORMATION_NAME = nombre;
+    // lo enviado ya no es borrador: se quita antes de cerrar el modal (si no, se guardaria de nuevo)
+    FORM_BORRADOR = null; _formBorrPersistir();
+    FORM_ABIERTO = false;
     // presentacion: la formacion recien enviada ya cuenta como pendiente (aviso y globito)
-    APP.pendientes.push({ _id: 'local-' + Date.now(), tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...extraBanca });
+    APP.pendientes = (APP.pendientes || []).filter(x => viejas.indexOf(x) < 0);
+    APP.pendientes.push({ _id: nuevoRef.id, tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...extraBanca });
     renderPending();
     closeFormationModal();
-    showMiniToast('Formación enviada. La Tool la aplica al save.');
+    showMiniToast(viejas.length ? 'Formación enviada. Reemplaza a la anterior sin aplicar; la Tool aplica solo esta.' : 'Formación enviada. La Tool la aplica al save.');
   } catch(e) {
     console.warn('[editor] pedido de formacion', e);
     await _avisarErrorPedido(e, 'No se pudo enviar la formación: ');
@@ -4744,6 +4872,7 @@ function renderAll(){
   renderRows();
   renderCart();
   renderPending();
+  renderFormBorrador();
   _pintarHint(APP.hint);
 }
 /* Cabecera: nombre del equipo e iniciales (presentacion). En modo admin lo pisa renderAdminBar. */
@@ -5215,6 +5344,7 @@ window.closeFormationHelp = closeFormationHelp;
 window.closeIfBackdrop = closeIfBackdrop;
 window.commitChanges = commitChanges;
 window.confirmFormation = confirmFormation;
+window.enviarFormacionBorrador = enviarFormacionBorrador;
 window.confirmarSolicitarEmparejar = confirmarSolicitarEmparejar;
 window.cycleFormationPlayer = cycleFormationPlayer;
 window.discardChanges = discardChanges;

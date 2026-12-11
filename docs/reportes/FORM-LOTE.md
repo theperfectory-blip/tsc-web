@@ -1,0 +1,73 @@
+# FORM-LOTE · formación: una sola por lote, borrador y cancha más usable
+
+Rama `dev` (worktree `emparejar-80`). Sin commit ni push: lo hace el coordinador.
+
+## Qué cambió, archivo por archivo
+
+- `tsc-src/js/pes5-plantilla.js`: nueva función pura `formacionesDelLote(pedidos)` que devuelve `{ vigente, reemplazados }`. Solo mira pedidos `tipo:'formacion'`; el más nuevo por `creadoEn` vale, los demás son reemplazados. Exportada.
+- `tsc-src/js/pes5-tool.js` (aprobación por lote): por equipo se llama a `formacionesDelLote`; los reemplazados salen del lote antes de validar. Al final se cierran en Firestore con `estado:'cancelado'`, `canceladoEn` y `motivo:'reemplazado por un pedido de formación más nuevo'`. No entran en `rechazados` ni cuentan como error. Se usa el mismo estado `cancelado` que ya usa el presidente (no hay estado nuevo).
+- `tsc-src/js/mejoras-page.js`:
+  - Envío (`confirmFormation`): antes de crear el pedido se relee lo pendiente (`_refrescarPendientes`) y, en un solo batch, se cancelan las formaciones pendientes anteriores del equipo y se crea la nueva (mismo patrón que el carrito de mejoras).
+  - Borrador: `FORM_BORRADOR` en memoria y en `localStorage` con clave `tsc_ep_formborr_<uid>_<equipo>`. Se guarda al cerrar el modal sin enviar (`closeFormationModal`), se restaura al abrirlo (`openFormationModal`) y se descarta si cambió la formación publicada o la pendiente (firma en `_firmaFormBase`, que compara solo los puntos).
+  - Afuera del modal: bloque `#ep-form-pend` con «Formación sin enviar» y botón «Enviar formación» (`enviarFormacionBorrador`). El texto de Formación pasa a «Sin enviar».
+  - Dentro del modal, el botón principal dice «Enviar formación»; «Restablecer» sigue.
+  - Cancha: `_pitchSyncOrientation` fuerza `PITCH_VERTICAL = false` en todos los anchos y se quitó el listener de media query. Los puntos muestran el dorsal dentro (`.ep-pitch-num`).
+- `tsc-src/css/mejoras-editor.css`: puntos el doble (`width` 3,4 % → 6,8 %), texto del dorsal, etiqueta de jugador más arriba (-34 px), estilos de `#ep-form-pend`.
+- `tools/test-form-lote.js` (nuevo): 10 casos: varios pedidos del mismo equipo, un solo pedido, sin formaciones con mejoras, mejoras que no se tocan, equipos distintos, empate de fecha, Timestamp de Firestore, sin fecha, no muta la entrada, `msDe` propio.
+
+## Decisiones
+
+- Empate de fecha: gana el último en llegar a la lista (orden estable de `pedidosEnOrdenDeCreacion`).
+- Sin fecha (pedido local recién creado) cuenta como el más nuevo, igual que `formacionPendienteMasReciente`.
+- La firma del borrador no incluye el id del pedido: así un pedido recién enviado y el mismo releído del servidor dan la misma firma.
+- Con el modal abierto no se guarda nada si el borrador quedó igual a la base.
+- `PITCH_VERTICAL` y el CSS `.ep-pitch-field.vertical` quedan sin uso (no se borraron).
+
+## Reglas de Firestore
+
+No se tocaron. Se revisó `firebase/firestore.rules` (`pedidos_pes5`, líneas 251-318):
+- El presidente puede crear formaciones (`tipo:'formacion'`).
+- Puede cancelar su propio pedido pendiente, tocando solo `estado` y `canceladoEn`. El batch de envío cumple eso.
+- La Tool (admin) puede escribir `motivo` en la cancelación de reemplazados.
+
+## Checks
+
+- `node tools/test-*.js` (salvo `test-jugador-completo`): todos en exit 0. `test-form-lote.js`: 10/10.
+- `node scripts/audit-wiring.mjs`: rotos 0.
+- `node scripts/build-web.mjs`: OK.
+- `node scripts/smoke-parity.mjs`: PARIDAD OK.
+- `node scripts/csp.mjs --check`: OK.
+- `docs/reportes/MS-2.3-cableado.md` cambió con el audit y se restauró (`git checkout --`).
+- No se probó en navegador (sandbox a cargo del coordinador).
+
+## Pendientes y dudas
+
+- En el historial del presidente (`mejoras-page.js`, filtro PED1) los pedidos cancelados no se listan. Las formaciones reemplazadas quedan invisibles para él, como cualquier cancelado. Si se quiere verlas, hace falta un cambio de vista.
+- Un envío sin cambios sigue mandando un pedido (igual que antes).
+- Probar en sandbox: (1) el botón de la barra de Formación con borrador, (2) el envío desde afuera del modal, (3) la cancha horizontal a 375 px, con los dorsales legibles y el arrastre con el dedo.
+
+## Arreglo extra: toast que tapaba el pie del modal
+
+- `tsc-src/js/mejoras-page.js`, `showMiniToast`: el `#ep-mini-toast` ahora lleva `pointer-events:none` en el `cssText`. Ya fundido seguía recibiendo clics (z-index 970, centro abajo) y tapaba «Cancelar» / «Enviar formación» en el celular.
+- Al terminar el fundido (1600 ms + 400 ms) queda `visibility:hidden`. Un aviso nuevo lo vuelve a `visible` y cancela el temporizador de ocultar (`_toastOcultarTimer`).
+- Otros toasts con el mismo patrón: ninguno. El único `opacity='0'` del editor es este; `showToast` del editor delega en `showMiniToast`, y `pes5-tool.js` usa el `showToast` global.
+- Checks tras el arreglo: `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Huecos en el pedido de formación que reemplaza a pendientes
+
+- `tsc-src/js/pes5-plantilla.js`: nuevas funciones puras.
+  - `armarPedidoFormacion({ publicada, nueva, nombreBase, nombreNueva, nombreDe, registroDe, paresNuevos, pendiente })` devuelve `{ lines, bancaSwaps }`.
+  - `lineasDeFormacion(base, nueva, nombreBase, nombreNueva, nombreDe)` es la lógica de líneas que antes vivía en `_lineasFormacion` de mejoras (esa función se quitó de `mejoras-page.js`).
+- (1) Líneas y decisión `titularesCambian`: se calculan contra la formación PUBLICADA (`formacionDesdePublicada(FORMACION_PUBLICADA)`), no contra FORM_BASE. Así «Entra X por Y» describe el cambio total, incluido lo que traía el pendiente.
+- (2) `bancaSwaps`: el pedido nuevo lleva los bancaSwaps del pendiente más reciente (`formacionPendienteMasReciente`, en orden) seguidos de los pares nuevos. Sus líneas «Banca» salen igual, pendiente primero. Sin pendiente, solo los pares nuevos, como antes. No hay duplicados porque el borrador parte de pares vacíos.
+- Orden en `confirmFormation`: el armado se hace después de `_refrescarPendientes()`, para usar el pendiente real y sus ids.
+- `tools/test-form-lote.js`: 7 casos nuevos de `armarPedidoFormacion` (sin pendiente, cambio contra la publicada, pendiente + cambio nuevo, bancaSwaps en orden, sin duplicar, herencia de bancaSwaps, no muta). Total 17/17.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.
+
+## Tarjeta del jugador seleccionado en una línea
+
+- `tsc-src/js/mejoras-page.js`, `_montarModalCancha` y `renderFormationModal`: la tarjeta bajo la cancha queda en una sola fila: flecha anterior, nombre con dorsal, posición y flecha siguiente. Se quitaron el chip «PT» duplicado, la etiqueta «Posición», la fila aparte y el texto «Arquero (posición fija)» (`#ep-form-zone`, ya no existe).
+- El control de posición sigue siendo el `<select id="ep-form-pos">` con `setFormationPos`, con estilo de chip y sin rótulo visible. Para el arquero queda deshabilitado (se ve atenuado). Los handlers de posición, recorrido de jugadores y teclado no cambiaron.
+- `tsc-src/css/mejoras-editor.css`: nombre en 20 px con elipsis; dorsal chico; flechas `ep-pgmini` sin caja (solo chevron SVG Lucide, 18 px); chip de posición de 32 px de alto. En el móvil la fila no envuelve (`flex-wrap:nowrap`).
+- El ancho de 375 px se revisó por cuenta (≈ 327 px útiles: 26 + nombre + chip de hasta 110 px + 26 + gaps); no se probó en navegador. Queda para el sandbox.
+- Checks: tests `tools/test-*.js` (salvo `test-jugador-completo`) sin fallos; `audit-wiring` rotos 0 (`MS-2.3-cableado.md` restaurado); `build-web` OK; `smoke-parity` PARIDAD OK; `csp --check` OK.

@@ -3078,6 +3078,15 @@ async function aplicarPedidosSeleccionados(){
   // el orden dependia de la lista. Asi «lo ya aplicado por el lote» es lo que el presidente ya
   // habia mandado antes, no lo que vino primero en la seleccion.
   Object.keys(porEquipo).forEach(t => { porEquipo[t] = PES5_PLANTILLA.pedidosEnOrdenDeCreacion(porEquipo[t]); });
+  // FORM-LOTE: de las formaciones del lote de cada equipo vale solo la mas reciente. Las demas se
+  // cierran como canceladas (motivo en `formacionesReemplazadas`): no se aplican ni cuentan como error.
+  const formacionesReemplazadas = [];
+  Object.keys(porEquipo).forEach(t => {
+    const { reemplazados } = PES5_PLANTILLA.formacionesDelLote(porEquipo[t]);
+    if (!reemplazados.length) return;
+    formacionesReemplazadas.push(...reemplazados);
+    porEquipo[t] = porEquipo[t].filter(p => !reemplazados.includes(p));
+  });
   // PED2: cambios que este lote ya escribio en la copia, por jugador (registro).
   const cambiosDelLote = {};
   // PES5-TOPE-1: tope de atributos de la temporada actual (null = sin tope)
@@ -3342,6 +3351,17 @@ async function aplicarPedidosSeleccionados(){
         });
       } catch (e) { log(`ERROR marcando pedido ${a.pedido._id}: ${e.message || e}`, 'err'); }
     }
+  }
+  // FORM-LOTE: las formaciones reemplazadas por una mas nueva del mismo equipo se cancelan (mismo estado
+  // que usa el presidente al reemplazar un pedido), sin contar como rechazo.
+  for (const f of formacionesReemplazadas){
+    try {
+      await firebase.firestore().collection('pedidos_pes5').doc(f._id).update({
+        estado: 'cancelado', canceladoEn: new Date().toISOString(),
+        motivo: 'reemplazado por un pedido de formación más nuevo',
+      });
+      log(`${f.teamName || f.teamId}: formación ${f.formacion && f.formacion.nombre || ''} reemplazada por una más nueva (no se aplica)`);
+    } catch (e) { log(`ERROR cancelando formación reemplazada ${f._id}: ${e.message || e}`, 'err'); }
   }
   for (const r of rechazados){
     try {

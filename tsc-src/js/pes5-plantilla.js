@@ -464,8 +464,66 @@
       .map(x => x.p);
   }
 
+  /* FORM-LOTE: en un lote (los pedidos de UN equipo que la Tool aplica de una vez), solo vale la
+     formacion mas reciente. Los demas pedidos `tipo:'formacion'` del lote quedan reemplazados: no se
+     aplican ni cuentan como error. «Mas reciente» = `creadoEn` mayor (igual criterio que
+     formacionPendienteMasReciente: sin fecha es el mas nuevo). Empate de fecha: gana el ultimo en
+     llegar a la lista (el orden de pedidosEnOrdenDeCreacion es estable). Los pedidos que no son de
+     formacion no entran en el resultado.
+     Devuelve { vigente: pedido|null, reemplazados: [pedido, ...] } (mismos objetos que recibe). */
+  function formacionesDelLote(pedidos, msDe) {
+    const ms = typeof msDe === 'function' ? msDe : (p => msDeFecha(p.creadoEn));
+    const tiempo = p => { const m = ms(p); return m == null ? Number.MAX_SAFE_INTEGER : m; };
+    const formas = (pedidos || []).filter(p => p && p.tipo === 'formacion');
+    if (!formas.length) return { vigente: null, reemplazados: [] };
+    const ordenados = formas.map((p, i) => ({ p: p, i: i, t: tiempo(p) }))
+      .sort((a, b) => a.t === b.t ? a.i - b.i : a.t - b.t)
+      .map(x => x.p);
+    const vigente = ordenados[ordenados.length - 1];
+    return { vigente: vigente, reemplazados: ordenados.slice(0, -1) };
+  }
+
+  /* FORM-LOTE: lineas del pedido de formacion: cambios de quien juega y de puntos, contra la base dada
+     (aqui la PUBLICADA). Misma salida que tenia mejoras-page (_lineasFormacion). */
+  function lineasDeFormacion(base, nueva, nombreBase, nombreNueva, nombreDe) {
+    const txt = typeof nombreDe === 'function' ? nombreDe : (id => String(id));
+    const lineas = cambiosDeAlineacion(base.map(s => s.id), nueva.map(s => s.id), txt)
+      .map(t => ({ label: 'Cambio de alineación', from: '', to: t }));
+    const puntos = base.some((s, i) => { const n = nueva[i]; return !n || s.x !== n.x || s.y !== n.y || s.pos !== n.pos; });
+    if (puntos || !lineas.length) {
+      const igual = nombreNueva === nombreBase;
+      lineas.push({ label: 'Formación', from: igual ? '' : nombreBase, to: igual && puntos ? nombreNueva + ' (puntos movidos)' : nombreNueva });
+    }
+    return lineas;
+  }
+
+  /* FORM-LOTE: el pedido de formacion que reemplaza a las pendientes del equipo describe el cambio TOTAL
+     contra la formacion PUBLICADA (no contra la pendiente). Sus bancaSwaps son los del pendiente mas reciente
+     (en orden, porque la Tool los aplica sobre el save tal como queda) seguidos de los pares nuevos.
+     o = { publicada: [{id,x,y,pos}], nueva: [{id,x,y,pos}], nombreBase, nombreNueva,
+           nombreDe(id), registroDe(id), paresNuevos: [[idA, idB]], pendiente: formacion pendiente o null }
+     Devuelve { lines, bancaSwaps }. Sin pendiente, bancaSwaps es solo lo nuevo (como antes). */
+  function armarPedidoFormacion(o) {
+    const pub = o.publicada || [], nueva = o.nueva || [];
+    const nombreDe = typeof o.nombreDe === 'function' ? o.nombreDe : (id => String(id));
+    const registroDe = typeof o.registroDe === 'function' ? o.registroDe : (id => id);
+    const paresNuevos = o.paresNuevos || [];
+    const swPend = o.pendiente && Array.isArray(o.pendiente.bancaSwaps) ? o.pendiente.bancaSwaps : [];
+    const paresPend = [];
+    for (let k = 0; k + 1 < swPend.length; k += 2) paresPend.push(['r' + swPend[k], 'r' + swPend[k + 1]]);
+    const titularesCambian = pub.some((s, i) => !nueva[i] || s.id !== nueva[i].id || s.x !== nueva[i].x || s.y !== nueva[i].y || s.pos !== nueva[i].pos);
+    const lines = titularesCambian ? lineasDeFormacion(pub, nueva, o.nombreBase, o.nombreNueva, nombreDe) : [];
+    paresPend.concat(paresNuevos).forEach(([a, b]) => lines.push({ label: 'Banca', from: '', to: nombreDe(a) + ' ↔ ' + nombreDe(b) }));
+    const bancaSwaps = swPend.slice(0, paresPend.length * 2)
+      .concat(paresNuevos.reduce((acc, [a, b]) => acc.concat([registroDe(a), registroDe(b)]), []));
+    return { lines: lines, bancaSwaps: bancaSwaps };
+  }
+
   return {
     publicadoConAplicados: publicadoConAplicados,
+    formacionesDelLote: formacionesDelLote,
+    armarPedidoFormacion: armarPedidoFormacion,
+    lineasDeFormacion: lineasDeFormacion,
     jugadorReglasDeEditor: jugadorReglasDeEditor,
     pedidosEnOrdenDeCreacion: pedidosEnOrdenDeCreacion,
     rosterTrasTitulares: rosterTrasTitulares,
