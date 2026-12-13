@@ -187,7 +187,8 @@ class Puente(object):
         with self._cerrojo:
             try:
                 with self._abrir() as mem:
-                    return {"ok": True, "juego": True, "estado": vivo.estado(mem)}
+                    return {"ok": True, "juego": True, "estado": vivo.estado(mem),
+                            "huella": vivo.huella(mem)}
             except (LookupError, RuntimeError):
                 return {"ok": True, "juego": False}
 
@@ -202,7 +203,8 @@ class Puente(object):
                     if st["partidoCargado"]:
                         equipos = [equipo_contrato(vivo.leer_equipo(mem, nombre, self._maximos))
                                    for nombre in lados if vivo.registro_cargado(mem, nombre)]
-                    return {"ok": True, "juego": True, "estado": st, "equipos": equipos}
+                    return {"ok": True, "juego": True, "estado": st, "equipos": equipos,
+                            "huella": vivo.huella(mem)}
             except (LookupError, RuntimeError):
                 return {"ok": True, "juego": False}
 

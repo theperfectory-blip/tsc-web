@@ -40,6 +40,7 @@ const CODIGO = [
   bloque(vivo, 'function estadoBotonAhora(', '/* FV24D: con la fuente'),
   bloque(vivo, 'const BOTON = {', '/* FV31: consulta para Mejoras'),
   bloque(vivo, 'function claveEstado(){', 'async function consultar(forzar, soloEstado){'),
+  bloque(vivo, 'function comprobarHuella(', 'function avisoCambioHTML('),   // FV38: consultar la llama
   bloque(vivo, 'async function consultar(forzar, soloEstado){', 'async function leer(forzar){'),
 ].join('\n');
 

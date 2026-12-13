@@ -67,6 +67,7 @@ import os
 import struct
 import sys
 import time
+import zlib
 
 PROCESO_POR_DEFECTO = "PES5.exe"
 
@@ -462,6 +463,33 @@ def registro_cargado(mem, lado):
 def partido_cargado(mem):
     """True si al menos un lado tiene un partido cargado."""
     return any(registro_cargado(mem, lado) for lado in ("local", "visitante"))
+
+
+# FV38: huella de lo que la web muestra de cada lado. Cambia si cambia algo en
+# el registro (ajustes incluidos), el espejo de posiciones, las flechas de la
+# copia de pantalla o el estado por jugador. Solo lectura.
+HUELLA_REGIONES = ((0, 628), (REL_POSICION_PANTALLA, 11),
+                   (REL_FLECHAS_PANTALLA, LARGO_FLECHAS), (-1678, 32))
+
+
+def huella(mem):
+    """FV38: ``{local, visitante}`` con CRC32 hex de cada lado, o None sin partido.
+
+    Un lado sin registro cargado queda en None. Misma memoria, misma huella.
+    """
+    if not partido_cargado(mem):
+        return None
+    salida = {}
+    for lado in ("local", "visitante"):
+        if not registro_cargado(mem, lado):
+            salida[lado] = None
+            continue
+        rec = rec_de(lado)
+        crc = 0
+        for relativo, largo in HUELLA_REGIONES:
+            crc = zlib.crc32(mem.leer(rec + relativo, largo), crc)
+        salida[lado] = "%08x" % (crc & 0xFFFFFFFF)
+    return salida
 
 
 def estado(mem):

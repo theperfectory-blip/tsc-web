@@ -1673,3 +1673,49 @@ class TestVariante(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestHuella(Base):
+    """FV38: huella de lo que muestra la web (solo lectura, sin escribir)."""
+
+    def test_misma_memoria_misma_huella(self):
+        a = vivo.huella(self.memoria(alineacion=1))
+        b = vivo.huella(self.memoria(alineacion=1))
+        self.assertEqual(a, b)
+        self.assertRegex(a["local"], r"^[0-9a-f]{8}$")
+
+    def test_sin_partido_es_none(self):
+        self.assertIsNone(vivo.huella(vivo.MemoriaFalsa()))
+
+    def test_lado_sin_registro_queda_en_none(self):
+        self.assertIsNone(vivo.huella(self.memoria())["visitante"])
+
+    def test_cambia_con_un_ajuste(self):
+        mem = self.memoria()
+        antes = vivo.huella(mem)
+        rec = vivo.REC["local"]
+        campo = vivo.campo_de("nivelAtaqueDefensa", "principal")
+        valor = mem.leer(rec + campo["offset"], 1)[0]
+        mem.sembrar(rec + campo["offset"], bytes([(valor + 1) & 0xFF]))
+        self.assertNotEqual(vivo.huella(mem)["local"], antes["local"])
+
+    def test_cambia_con_el_espejo_de_posiciones(self):
+        mem = self.memoria()
+        antes = vivo.huella(mem)["local"]
+        rec = vivo.REC["local"]
+        valor = mem.leer(rec + vivo.REL_POSICION_PANTALLA + 3, 1)[0]
+        mem.sembrar(rec + vivo.REL_POSICION_PANTALLA + 3, bytes([(valor + 1) & 0xFF]))
+        self.assertNotEqual(vivo.huella(mem)["local"], antes)
+
+    def test_cambio_del_visitante_no_mueve_la_del_local(self):
+        mem = self.memoria()
+        self.sembrar_equipo(mem, "visitante")
+        antes = vivo.huella(mem)
+        rec = vivo.REC["visitante"]
+        campo = vivo.campo_de("nivelAtaqueDefensa", "principal")
+        valor = mem.leer(rec + campo["offset"], 1)[0]
+        mem.sembrar(rec + campo["offset"], bytes([(valor + 1) & 0xFF]))
+        despues = vivo.huella(mem)
+        self.assertEqual(despues["local"], antes["local"])
+        self.assertNotEqual(despues["visitante"], antes["visitante"])
+

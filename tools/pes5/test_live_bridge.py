@@ -121,6 +121,17 @@ class TestPuente(base.Base):
 
     # -- GET /estado
 
+    def test_estado_y_leer_traen_la_huella(self):
+        _estado, _c, datos = self.pedir("/estado")
+        self.assertRegex(datos["huella"]["local"], r"^[0-9a-f]{8}$")
+        _estado, _c, leido = self.pedir("/leer?lado=ambos")
+        self.assertEqual(leido["huella"], datos["huella"])
+
+    def test_sin_partido_la_huella_es_null(self):
+        self.reiniciar(vivo.MemoriaFalsa())
+        _estado, _c, datos = self.pedir("/estado")
+        self.assertIsNone(datos["huella"])
+
     def test_estado(self):
         estado, _cabeceras, datos = self.pedir("/estado")
         self.assertEqual(estado, 200)

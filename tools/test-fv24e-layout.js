@@ -168,7 +168,8 @@ const lineaError = ctxEstado.estado();
 assert.match(lineaError, /fv-dot off/, 'FV24E · sin conexión el punto queda apagado');
 assert.match(lineaError, /puente apagado/, 'FV24E · el error sigue a la vista');
 
-assert.match(js, /\+ \(esDefecto\(\) \? '' : estadoLineaHTML\(\)\)/, 'FV24E · el panel usa la línea compacta');
+// FV38: el aviso de cambio va antes de la línea compacta (vacío si no hay aviso).
+assert.match(js, /\+ \(esDefecto\(\) \? '' : avisoCambioHTML\(\) \+ estadoLineaHTML\(\)\)/, 'FV24E · el panel usa la línea compacta');
 assert.doesNotMatch(js, /conexionHTML\(\)|estadoHTML\(\)/, 'FV24E · se retiraron las dos tarjetas altas');
 assert.match(css, /\.fv-root \.fv-estado-linea\{[^}]*min-height:30px/, 'FV24E · la línea mide ~30 px');
 assert.match(css, /\.fv-root \.fv-estado-det\{[^}]*white-space:nowrap/, 'FV24E · los indicadores no parten la línea');

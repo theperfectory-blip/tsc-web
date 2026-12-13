@@ -425,6 +425,7 @@ const ICONO = {
   sinPartido: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
   cargando: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>',
   alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  recargar: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
   swap: '<svg class="icn" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/></svg>',
 };
 
@@ -480,6 +481,9 @@ const D = {
   arrastrado: false,
   autoPausa: false,
   releerPendiente: false,
+  huellaLectura: null,      // FV38: huella (/estado) de la lectura que muestra el panel
+  avisoCambio: false,       // FV38: el juego cambió y el panel no relee solo
+  relecturaPropia: false,   // FV38: relectura que pedimos nosotros (no avisa)
   canchaFirma: null,        // FV24C: posiciones de los puntos en el último pintado
   estadoCrudo: null,        // FV25: cuerpo de /estado de la última lectura (lo publica el admin)
   lecturaCruda: null,       // FV25: cuerpo de /leer?lado=ambos de la última lectura
@@ -624,6 +628,7 @@ function olvidarEquipos(){
   D.nombrePropio = '';
   D.lectura = null;
   D.lecturaCruda = null; D.firmasPublicadas = null;
+  D.huellaLectura = null; D.avisoCambio = false;   // FV38
 }
 function puedeEscribir(){
   if (esDefecto()) return true;
@@ -2708,7 +2713,7 @@ function pedidoHTML(){
       + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>') + aviso
       + '<footer><button type="button" class="ep-btn" data-onclick="fvPedidoCerrar()">Cerrar</button>'
       + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada()) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></footer></section></div>'
+      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></footer></section></div>'
     : '';
   const barra = '<div class="fv-queuebar' + (esDefecto() ? ' fv-queue-solo' : '') + '">'
     + cambiosPitchHTML()
@@ -2716,7 +2721,7 @@ function pedidoHTML(){
     + ' aria-label="Pedido: ' + total + ' ' + (total === 1 ? 'cambio' : 'cambios') + '">'
     + 'Pedido · <b>' + total + '</b> <span class="fv-queue-cambios">' + (total === 1 ? 'cambio' : 'cambios') + '</span></button>'
     + '<button type="button" class="ep-btn fv-queue-reset" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary fv-queue-send" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada()) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>'
+    + '<button type="button" class="ep-btn primary fv-queue-send" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>'
     + estadoLinea
     + '</div>';
   // La cola va debajo de la cancha en PC. En el teléfono queda una sola línea
@@ -2731,7 +2736,7 @@ function pedidoHTML(){
     + (total ? '<button type="button" class="fv-x fv-pedido-ampliar" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '">Ampliar</button>' : '')
     + '</div>'
     + '<div class="fv-acts fv-pedido-acciones"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada()) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
     + (total
       ? '<div class="fv-pedido-lista">' + pendientes + enviados + '</div>'
       : '<p class="fv-hint">Toca un punto para abrir la configuración individual del jugador o elige un jugador del plantel y añade el cambio.</p>')
@@ -2843,7 +2848,7 @@ function panelHTML(){
         : '');
     cuerpo = '<div class="fv-body">'
       + panel
-      + (esDefecto() ? '' : estadoLineaHTML())
+      + (esDefecto() ? '' : avisoCambioHTML() + estadoLineaHTML())
       + (editable || bloqueado ? '' : avisoEquipoHTML())
       + (esDefecto() ? '' : pedidosAdminHTML())
       + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
@@ -3302,14 +3307,52 @@ async function fvCancelarPedido(){
   }
   pintar();
 }
+/* FV38: compara la huella de /estado (o la publicada) con la de la lectura
+   que muestra el panel. Solo avisa: no relee. No avisa por relecturas propias
+   ni mientras se aplica un pedido propio. */
+function comprobarHuella(huella){
+  if (!huella || !D.huellaLectura || D.aplicando || D.relecturaPropia) return;
+  if (D.pedido && D.pedido.estado === 'enviado') return;
+  const cambio = ['local', 'visitante'].some(function(lado){
+    return !!huella[lado] && !!D.huellaLectura[lado] && huella[lado] !== D.huellaLectura[lado];
+  });
+  if (cambio && !D.avisoCambio){ D.avisoCambio = true; if (D.abierto) pintar(); }
+}
+/* FV38: banner rojo ancho sobre la línea de estado. No bloquea la cancha. */
+function avisoCambioHTML(){
+  if (!D.avisoCambio) return '';
+  return '<div class="fv-aviso-cambio" role="alert">'
+    + '<span class="fv-aviso-cambio-txt">' + ICONO.recargar + '<span>Luis cambió la formación en el juego</span></span>'
+    + '<button type="button" class="fv-aviso-cambio-btn" data-onclick="fvRecargarCambio()">' + ICONO.recargar + 'Recargar</button>'
+    + '</div>';
+}
+/* FV38: «Recargar» descarta los cambios pendientes no enviados (D.order; los
+   que ya salieron no) y relee el juego. Si la relectura falla, el aviso sigue. */
+async function fvRecargarCambio(){
+  if (!D.avisoCambio) return;
+  D.order = [];
+  D.msg = null;
+  D.relecturaPropia = true;
+  try {
+    await leer(true);
+    D.avisoCambio = false;
+    msg('Formación recargada desde el juego.');
+  } catch(e){
+    msg('No se pudo recargar: ' + ((e && e.message) || pistaReconectar()) + '.', true);
+  } finally {
+    D.relecturaPropia = false;
+  }
+  pintar();
+}
 /* FV37: al terminar un pedido (aplicado, rechazado, vencido, con error o
    cancelado) el panel relee el juego: la firma del próximo pedido sale de esa
    lectura. leer(true) no quita los cambios pendientes (D.order / D.sent). Si la
    relectura falla, queda marcada para el sondeo (D.releerPendiente). */
 function releerTrasPedido(){
+  D.relecturaPropia = true;   // FV38: nuestra relectura no dispara el aviso
   return leer(true).then(function(){
     if (D.abierto) pintar();
-  }).catch(function(){ D.releerPendiente = true; });
+  }).catch(function(){ D.releerPendiente = true; }).then(function(){ D.relecturaPropia = false; });
 }
 /* FV37: el puente rechaza con «La alineación cambió» cuando la firma del pedido
    ya no es la del juego. */
@@ -3468,6 +3511,11 @@ async function enviarDefecto(){
 async function enviar(){
   if (esDefecto()){ await enviarDefecto(); return; }
   if (D.aplicando) return;
+  if (D.avisoCambio){   // FV38: hay que recargar antes de enviar
+    msg('Luis cambió la formación en el juego: pulsa Recargar antes de enviar.', true);
+    pintar();
+    return;
+  }
   if (bloqueadoPorPedido()){
     msg('Esperando a Luis: la cola está bloqueada. Solo puedes cancelar el pedido.', true);
     pintar();
@@ -3516,6 +3564,7 @@ async function enviar(){
 async function aplicar(items){
   // FV25: POST /aplicar es del admin (el puente solo lo alcanza el PC del juego).
   if (!esAdmin()) return;
+  if (D.avisoCambio) return;   // FV38: con el aviso no se aplica nada
   if (D.aplicando || !items.length) return;
   if (!puedeEditar()) return;
   const ops = opsDe(itemsUnicos(items));
@@ -3531,7 +3580,8 @@ async function aplicar(items){
       if (Array.isArray(r.salieron)) D.salidos = r.salieron.map(function(v){ return num(v); }).filter(function(v){ return v != null; });
       msg('Aplicado en el juego. Luis ve los cambios en su pantalla.');
       D.aplicando = false;
-      try { await leer(true); } catch(e){ /* si falla la relectura, el mensaje de aplicado se mantiene */ }
+      D.relecturaPropia = true;   // FV38
+      try { await leer(true); } catch(e){ /* si falla la relectura, el mensaje de aplicado se mantiene */ } finally { D.relecturaPropia = false; }
       return;
     }
     const errores = (r && Array.isArray(r.errores)) ? r.errores : [];
@@ -3964,7 +4014,7 @@ function aplicarCondicionesDefecto(){
   m.fat = fat;
   return true;
 }
-function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0); }
+function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0) + '|' + (D.avisoCambio ? 1 : 0); }
 async function consultar(forzar, soloEstado){
   if (esDefecto()) return consultarBoton(!!forzar);
   if (_consultando) return;
@@ -4013,6 +4063,7 @@ async function consultar(forzar, soloEstado){
         D.error = null;
         if (firma !== D.firma) releer = true;
         if (D.releerPendiente) releer = true;   // FV37: una relectura aplazada se atiende al vaciar la cola
+        comprobarHuella(r.huella);               // FV38: solo avisa, no relee
         if (!teniaEquipos) releer = true;   // falta la alineación: se reintenta solo
         if (!abiertaAntes && !!estado.alineacionAbierta){
           releer = true;
@@ -4084,6 +4135,8 @@ async function leer(forzar){
   // FV25: la lectura cruda la publica el admin; el presidente arma el pedido
   // con las firmas que venían en la misma publicación que esta lectura.
   D.lecturaCruda = r;
+  D.huellaLectura = r.huella || null;   // FV38: el panel ya muestra esta lectura
+  D.avisoCambio = false;
   D.firmasPublicadas = usaLecturaPublicada() ? Object.assign({}, REMOTO.firmas) : null;
   asignarLados();
   D.releerPendiente = false;
@@ -5171,6 +5224,7 @@ window.fvPunto = fvPunto;
 window.fvFila = fvFila;
 window.fvSelPos = fvSelPos;
 window.fvIntercambiar = fvIntercambiar;
+window.fvRecargarCambio = fvRecargarCambio;
 window.fvIntercambioCancelar = fvIntercambioCancelar;
 window.fvCopiar = fvCopiar;
 window.fvCopiarCancelar = fvCopiarCancelar;

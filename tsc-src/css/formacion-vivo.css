@@ -793,3 +793,17 @@
   .fv-root .fv-tabla-wrap{touch-action:pan-x pan-y;}
   .fv-root .fv-card-cancha .ep-pitch-field{touch-action:none;}
 }
+
+/* ---------- FV38: aviso «Luis cambió la formación en el juego» ---------- */
+.fv-root .fv-aviso-cambio{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  background:#b3261e;color:#fff;border-radius:10px;padding:10px 14px;margin:0 0 8px;font-weight:700;font-size:14px;}
+.fv-root .fv-aviso-cambio-txt{display:inline-flex;align-items:center;gap:8px;min-width:0;}
+.fv-root .fv-aviso-cambio-txt .icn,
+.fv-root .fv-aviso-cambio-btn .icn{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-aviso-cambio-btn{min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:#fff;color:#b3261e;
+  font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+@media (max-width:520px){
+  .fv-root .fv-aviso-cambio{flex-direction:column;align-items:stretch;}
+  .fv-root .fv-aviso-cambio-btn{width:100%;}
+}
