@@ -286,12 +286,15 @@ async function _refrescarGastoTemporadaEquipo(team, forzar){
 // BONO-5: bono que le queda a UN jugador del plantel abierto (su cuota de la temporada menos
 // lo que ya consumió de su bono en el libro `coins`). 0 si no tiene «$». Si el cache es de
 // otro equipo, se usa el libro vacío (bono completo) en vez de mezclar equipos.
+// BONO-PEND: tambien cuenta los pedidos PENDIENTES de mejora de ese jugador (su fromSub reserva bono). Los
+// pedidos del lote que se esta aplicando no entran aca: el reparto del lote los descuenta aparte (pendientesFuera).
 function _bonoRestanteJugadorTool(registro, esSuscriptor, teamId){
   if (!esSuscriptor || registro == null) return 0;
   const cachePropio = teamId == null || String(GASTO_TEMPORADA_CACHE.teamId) === String(teamId);
   const cuota = (_reglasEquipo(teamId != null ? teamId : GASTO_TEMPORADA_CACHE.teamId) || YC_RULES).budgetSubscribers;
-  return YUNACOINS_RULES.bonoRestanteJugador(
-    cachePropio ? (GASTO_TEMPORADA_CACHE.transacciones || []) : [], [], registro, cuota, true);
+  const pedidosDelEquipo = (PEDIDOS_PENDIENTES || []).filter(x => x && (teamId == null || String(x.teamId) === String(teamId)));
+  return YUNACOINS_RULES.bonoRestanteConPedidos(
+    cachePropio ? (GASTO_TEMPORADA_CACHE.transacciones || []) : [], pedidosDelEquipo, registro, cuota, true);
 }
 
 // Equipo TSC (si existe) al que pertenece el club actualmente abierto en la
@@ -1065,7 +1068,7 @@ function renderPlantillaBody(){
       <tr class="pt-row-jugador${JUGADOR_SELECCIONADO===j.id?' selected':''}" data-jugador="${j.id}" data-onclick="ptAbrirEditorJugador(${j.id})">
         <td>${slot+1}</td>
         <td>${escHtml(j.nombre)}${badge}<span data-marca-editado>${marcaCambio}</span></td>
-        <td>${escHtml(j.posicionRegistrada||'—')}</td>
+        <td title="${escHtml(j.posicionRegistrada||'')}">${escHtml(PES5_PLANTILLA.SIGLA_JUEGO[j.primaryPos] || j.posicionRegistrada || '—')}</td>
         ${celda('altura', _valorActual(j, 'simple', 'altura'), j.altura)}
         ${celda('edad', _valorActual(j, 'simple', 'edad'), j.edad)}
         <td class="pt-stat-cell${pieV !== j.pieDominante ? ' pt-cell-changed' : ''}" data-campo="pieDominante">${pieV==='izq'?'Izq.':'Der.'}</td>
@@ -3222,6 +3225,15 @@ async function aplicarPedidosSeleccionados(){
   // el orden dependia de la lista. Asi «lo ya aplicado por el lote» es lo que el presidente ya
   // habia mandado antes, no lo que vino primero en la seleccion.
   Object.keys(porEquipo).forEach(t => { porEquipo[t] = PES5_PLANTILLA.pedidosEnOrdenDeCreacion(porEquipo[t]); });
+  // FORM-LOTE: de las formaciones del lote de cada equipo vale solo la mas reciente. Las demas se
+  // cierran como canceladas (motivo en `formacionesReemplazadas`): no se aplican ni cuentan como error.
+  const formacionesReemplazadas = [];
+  Object.keys(porEquipo).forEach(t => {
+    const { reemplazados } = PES5_PLANTILLA.formacionesDelLote(porEquipo[t]);
+    if (!reemplazados.length) return;
+    formacionesReemplazadas.push(...reemplazados);
+    porEquipo[t] = porEquipo[t].filter(p => !reemplazados.includes(p));
+  });
   // PED2: cambios que este lote ya escribio en la copia, por jugador (registro).
   const cambiosDelLote = {};
   // PES5-TOPE-1: tope de atributos de la temporada actual (null = sin tope)
@@ -3491,6 +3503,17 @@ async function aplicarPedidosSeleccionados(){
         });
       } catch (e) { log(`ERROR marcando pedido ${a.pedido._id}: ${e.message || e}`, 'err'); }
     }
+  }
+  // FORM-LOTE: las formaciones reemplazadas por una mas nueva del mismo equipo se cancelan (mismo estado
+  // que usa el presidente al reemplazar un pedido), sin contar como rechazo.
+  for (const f of formacionesReemplazadas){
+    try {
+      await firebase.firestore().collection('pedidos_pes5').doc(f._id).update({
+        estado: 'cancelado', canceladoEn: new Date().toISOString(),
+        motivo: 'reemplazado por un pedido de formación más nuevo',
+      });
+      log(`${f.teamName || f.teamId}: formación ${f.formacion && f.formacion.nombre || ''} reemplazada por una más nueva (no se aplica)`);
+    } catch (e) { log(`ERROR cancelando formación reemplazada ${f._id}: ${e.message || e}`, 'err'); }
   }
   for (const r of rechazados){
     try {

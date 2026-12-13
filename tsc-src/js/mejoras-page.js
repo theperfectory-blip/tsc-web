@@ -46,17 +46,13 @@ const MEJ_MARKUP = `
           </div>
           <div class="ep-cap-desg" id="ep-cap-desg" hidden></div>
         </div>
-        <div class="ep-disp" id="ep-disp" hidden>Puedes gastar hasta <b id="ep-disp-val">0</b> YC: te limita el tope de la temporada</div>
       </section>
 
       <div class="ep-access">
         <button class="ep-acc formation" id="ep-estrategia-btn" data-onclick="abrirEstrategia()"><span class="ep-acc-t">Estrategia</span><span class="ep-acc-s" id="ep-form-sub">Gratis</span></button>
-        <button class="ep-acc" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="badge" id="ep-hist-badge">0</span></button>
+        <button class="ep-acc" id="ep-pedidos-card" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="ep-acc-dot" id="ep-pedidos-dot" hidden title="Hay cambios sin enviar"></span><span class="badge" id="ep-hist-badge">0</span></button>
       </div>
 
-      <div class="ep-cart-panel" id="ep-cart-panel" hidden></div>
-
-      <div class="ep-pend" id="ep-pend" hidden></div>
 
       <div class="ep-roster-hd"><input id="ep-search" type="search" placeholder="Buscar jugador" aria-label="Buscar jugador" data-oninput="renderRoster()"></div>
 
@@ -230,6 +226,7 @@ async function renderAuthUI(){
     catch(e){ console.warn('[mejoras] no se pudieron leer los perfiles fijados', e); PERFILES_FIJADOS = null; }
     // CARRO1: recuperar los borradores en espera guardados en este navegador.
     _carritoCargar();
+    _formBorrCargar();   // FORM-LOTE: borrador de la formacion sin enviar (se valida al usarlo)
     APP.playerId = PLAYER_BY_ID[APP.playerId] ? APP.playerId : PLAYERS[0].id;
     loadDraft();
   }
@@ -831,20 +828,6 @@ function formacionPorDefecto(){
    actual (Luis pudo republicar o cambiar el club vinculado). */
 /* FORM-4: alineacion y formacion. Una sola lectura para la cancha, la lista y la ficha:
    1) el borrador (modal abierto), 2) el pedido de formacion pendiente, 3) la publicada, 4) la local. */
-/* Lineas del pedido: un "Cambio de alineacion" por cada cambio de quien juega, y "Formacion" solo si
-   se movieron los puntos o la posicion de un lugar (4-3-3, etc.). */
-function _lineasFormacion(base, nueva, nombreNueva){
-  const nombreDe = id => (PLAYER_BY_ID[id] && PLAYER_BY_ID[id].name) || '—';
-  const lineas = PES5_PLANTILLA.cambiosDeAlineacion(base.map(s => s.id), nueva.map(s => s.id), nombreDe)
-    .map(t => ({ label: 'Cambio de alineación', from: '', to: t }));
-  const puntos = base.some((s, i) => { const n = nueva[i]; return !n || s.x !== n.x || s.y !== n.y || s.pos !== n.pos; });
-  const nombreBase = _nombreFormacionDraft(base);
-  if (puntos || !lineas.length){
-    const igual = nombreNueva === nombreBase;
-    lineas.push({ label: 'Formación', from: igual ? '' : nombreBase, to: igual && puntos ? nombreNueva + ' (puntos movidos)' : nombreNueva });
-  }
-  return lineas;
-}
 /* El pedido de formacion pendiente (el ultimo que aun no aplico Luis), como alineacion. */
 const _tiempoPedido = p => { const m = PES5_PLANTILLA.msDeFecha(p.creadoEn); return m == null ? Number.MAX_SAFE_INTEGER : m; };
 function _formacionPendiente(){
@@ -1003,12 +986,16 @@ function _nSuscriptoresPlantel(){
    reembolsos (`fromSub` negativo) lo devuelven. No se resta su pedido pendiente: el
    borrador ya incluye esos cambios y el pedido nuevo lo reemplaza.
    En modo admin la Tool pasa el bono restante del jugador en `m.bonoJugador`. */
-function bonoRestanteDeJugador(p){
+/* BONO-PEND: bono que le queda al jugador. Cuenta lo que ya gasto (libro coins) Y sus pedidos pendientes de
+   mejora (APP.pendientes), que tambien consumen su bono. opts.reemplazado: en un carrito o en el envio de
+   ese jugador, su pedido nuevo reemplaza al pendiente (al enviar se cancela), asi que el pendiente no cuenta. */
+function bonoRestanteDeJugador(p, opts){
   if (!p || !p.subscriber) return 0;
   if (ADMIN_EMBED) return Math.max(0, Number(APP.bonoJugador) || 0);
   const registro = registroPres(p);
   if (registro == null) return Math.max(0, Number(RULES.budgetSubscribers) || 0);
-  return YUNACOINS_RULES.bonoRestanteJugador(APP.coinTx || [], [], registro, RULES.budgetSubscribers, true);
+  return YUNACOINS_RULES.bonoRestanteConPedidos(APP.coinTx || [], APP.pendientes || [], registro,
+    RULES.budgetSubscribers, true, opts);
 }
 async function recalcularPresupuestoReal(){
   const wallet = EQUIPO_TSC ? (EQUIPO_TSC.yunacoin || 0) : 0;
@@ -1392,7 +1379,7 @@ function pendingCostSinReservar(){
    DEL JUGADOR (su cuota menos lo que ya gastó de su bono esta temporada). El pedido
    pendiente que se reemplaza no cambia ese cálculo: el borrador ya incluye sus cambios. */
 function repartoDelPedidoNuevo(p, cost){
-  return YUNACOINS_RULES.distribuirCosto(cost, bonoRestanteDeJugador(p), !!(p && p.subscriber));
+  return YUNACOINS_RULES.distribuirCosto(cost, bonoRestanteDeJugador(p, { reemplazado: true }), !!(p && p.subscriber));
 }
 /* Cambios del borrador respecto de lo PUBLICADO: es lo que lleva el pedido nuevo. */
 function cambiosDelBorrador(p, d){
@@ -1495,14 +1482,23 @@ function _carritoExcede(){
    `bonoRestanteDeJugador`. Lo que los pedidos reemplazados ya reservaban vuelve a estar libre. */
 function _carritoFalta(){
   if (!_carritoActivo()) return 0;
-  const neto = _carritoNeto();
-  if (!(neto > 0)) return 0;
   const entradas = _carritoEntradas();
   if (!entradas.length) return 0;
-  const rep = _repartoCarrito(entradas);
-  const faltaGeneral = rep.totalGeneral - (APP.budget.general || 0) - rep.liberadoGeneral;
-  const faltaSaldo = neto - (APP.saldo || 0);
-  return Math.max(0, faltaGeneral, faltaSaldo);
+  const h = YUNACOINS_RULES.holguraCarrito({
+    saldo: APP.saldo || 0,
+    general: APP.budget.general || 0,
+    liberadoGeneral: _repartoCarrito(entradas).liberadoGeneral,
+    cobra: !(EQUIPO_TSC && EQUIPO_TSC.cobra === false),
+    entradas: entradas.map(e => ({
+      costo: e.costo,
+      reservado: costoReservadoJugador(e.p),
+      bono: bonoRestanteDeJugador(e.p, { reemplazado: true }),
+      esSuscriptor: !!(e.p && e.p.subscriber),
+    })),
+  });
+  // Falta = cuánto se pasa en saldo o en general (el que sea mayor). Sin corte por neto <= 0:
+  // un exceso de general puede aparecer aunque el neto del carrito no sea positivo.
+  return Math.max(0, -h.saldoLibre, -h.generalLibre);
 }
 /* Guarda el borrador abierto en el carrito (si cambio respecto de su base) y persiste. */
 function guardarDraftActual(){
@@ -1627,19 +1623,70 @@ function remainingForPlayer(p){
   const techo = Math.max(0, APP.budget.general || 0) + bonoRestanteDeJugador(p);
   return cobra ? Math.min(Math.max(0, APP.saldo || 0), techo) : techo;
 }
-/* saldo disponible EN VIVO — ya descuenta lo acumulado en TODO el carrito (BONO-3: cada
-   jugador consume su propio tope, el bono solo si tiene «$»), sin contar dos veces los
-   pedidos pendientes que ya venian reservados */
-function remainingBalance(){ return remainingForPlayer(currentPlayer()) - (ADMIN_EMBED ? pendingCostSinReservar() : _carritoNeto()); }
+/* BONO-5 · carrito: cuánto MÁS puede sumar el jugador abierto. Cada entrada del carrito
+   reparte su costo primero con SU bono («$») y después con el general compartido. El margen
+   del jugador abierto es min(saldo libre, su bono no usado + general libre): el bono de los
+   OTROS suscriptores no se descuenta del general (solo lo que sacan del general). Los pedidos
+   pendientes que el carrito reemplaza se liberan (liberadoGeneral y reservado), sin contarse
+   dos veces. Lógica pura en YUNACOINS_RULES.margenJugadorCarrito. */
+function margenCarritoJugador(p){
+  if (!p) return 0;
+  const entradas = _carritoEntradas();
+  const propia = entradas.find(e => e.p.id === p.id) || null;
+  const otros = entradas.filter(e => !propia || e.p.id !== p.id);
+  const fila = e => ({
+    costo: e.costo,
+    reservado: costoReservadoJugador(e.p),
+    bono: bonoRestanteDeJugador(e.p, { reemplazado: true }),
+    esSuscriptor: !!(e.p && e.p.subscriber),
+  });
+  // Sin entrada en el carrito el jugador abierto no reserva nada (igual que _carritoNeto).
+  const propio = propia ? fila(propia) : { costo: 0, reservado: 0, bono: bonoRestanteDeJugador(p), esSuscriptor: !!p.subscriber };
+  return YUNACOINS_RULES.margenJugadorCarrito({
+    saldo: APP.saldo || 0,
+    general: APP.budget.general || 0,
+    liberadoGeneral: _repartoCarrito(entradas).liberadoGeneral,
+    cobra: !(EQUIPO_TSC && EQUIPO_TSC.cobra === false),
+    propio: propio,
+    otros: otros.map(fila),
+  });
+}
+/* BONO-5 · envío de UN jugador (commitChanges): su pedido nuevo reemplaza al pendiente, así que
+   entra con costo = costo nuevo (costoNuevo, contra lo publicado) y reservado = lo que el pendiente
+   ya reserva. El resto del carrito queda como está (sus pendientes siguen reservados y sus cobros
+   salen de su bono y del general). Se valida con la misma holgura del carrito: el saldo y el general
+   compartidos cuentan lo que los OTROS sacan; el bono de los otros no entra al general de este. */
+function _cabeEnvioJugador(p, costoNuevo){
+  if (!p) return false;
+  const otros = _carritoEntradas().filter(e => e.p.id !== p.id);
+  const entries = otros.concat([{ p: p, costo: costoNuevo }]);
+  return YUNACOINS_RULES.cabeCarrito({
+    saldo: APP.saldo || 0,
+    general: APP.budget.general || 0,
+    liberadoGeneral: _repartoCarrito(entries).liberadoGeneral,
+    cobra: !(EQUIPO_TSC && EQUIPO_TSC.cobra === false),
+    entradas: entries.map(e => ({
+      costo: e.costo,
+      reservado: costoReservadoJugador(e.p),
+      bono: bonoRestanteDeJugador(e.p, { reemplazado: true }),
+      esSuscriptor: !!(e.p && e.p.subscriber),
+    })),
+  });
+}
+/* saldo disponible EN VIVO para el jugador abierto (BONO-3/BONO-5). En modo admin se mantiene
+   el cálculo anterior: la Tool no tiene carrito, solo el pedido en curso. */
+function remainingBalance(){
+  if (ADMIN_EMBED) return remainingForPlayer(currentPlayer()) - pendingCostSinReservar();
+  return margenCarritoJugador(currentPlayer());
+}
 function canAfford(nextCost){ return nextCost <= remainingBalance(); }
 
 /* ================= render: roster (agrupado por posicion, estilo PES5) ================= */
 
 /* Presentacion: linea de cada posicion (color de la fila) y codigo corto de la posicion. */
 const LINEA_POS = {GK:'gk', CB:'def', CWP:'def', SB:'def', WB:'def', CMF:'mid', DMF:'mid', AMF:'mid', SMF:'mid', CF:'att', SS:'att', WG:'att'};
-/* FV28: siglas que se MUESTRAN (las del juego). Solo presentación: los datos
-   del editor siguen guardándose con la clave interna (GK, CB, SB…). */
-const CODIGO_POS = {GK:'PT', CB:'CT', CWP:'LIB', SB:'CA', WB:'LA', DMF:'CCD', CMF:'CC', AMF:'MP', SMF:'VOL', WG:'EX', SS:'SD', CF:'DC'};
+// SIGLA-JUEGO: la tabla de siglas de posicion vive en pes5-plantilla.js (fuente unica, misma que la 2.8)
+const CODIGO_POS = PES5_PLANTILLA.SIGLA_JUEGO;
 function sectionKeyOfSlot(slot){ const s = slot ?? 999; return s < 11 ? 'titular' : s < 23 ? 'suplente' : 'reserva'; }
 function renderRoster(){
   const q = (document.getElementById('ep-search').value||'').toLowerCase();
@@ -1664,7 +1711,8 @@ function renderRoster(){
   function item(p){
     const pos = p.primaryPos || 'CB';
     const sp = titularSpot(p.id); // en el 11: la etiqueta es el lugar de la cancha
-    const codigo = sp ? (sp.pos || CODIGO_POS[pos] || pos) : (CODIGO_POS[pos] || pos);
+    // SIGLAS-1: mismo vocabulario de casilla que la cancha (lado del jugador si se sabe)
+    const codigo = sp ? (sp.pos || PES5_PLANTILLA.siglaDeJugador(pos, p.side)) : PES5_PLANTILLA.siglaDeJugador(pos, p.side);
     const linea = sp ? (PITCH_POS_LINEA[sp.pos] || LINEA_POS[pos] || 'mid') : (LINEA_POS[pos] || 'mid');
     const pendiente = (APP.pendientes||[]).some(x => x.playerId === p.id && x.estado === 'pendiente');
     const enCarro = carro[p.id];
@@ -1924,13 +1972,19 @@ function renderCard(){
   const linea = LINEA_POS[posRegistrada] || 'mid';
   const banda = d.side !== undefined ? (SIDE_LABEL[d.side] || '—') : '—';
   const pie = FOOT_LABEL[d.favfoot] || p.foot;
+  // La etiqueta (SUSCRIPTOR, o REAL en fichajes reales) va en la linea de abajo, donde antes estaba el nombre
+  // del equipo (que ya se ve arriba). La linea tiene altura fija: sin etiqueta queda vacia y no salta la cabecera.
+  const etiqueta = p.heightFixed ? '<span class="ep-real-badge">REAL</span>'
+    : (p.subscriber ? '<span class="ep-subs-badge">SUSCRIPTOR</span>' : '');
   document.getElementById('ep-card').innerHTML = `
     <div class="ep-ficha">
       <div class="ep-ficha-top">
         <div class="ep-posbig ep-line-${linea}">${escHtml(CODIGO_POS[posRegistrada] || posRegistrada)}</div>
         <div class="ep-ficha-txt">
-          <div class="ep-name">${escHtml(p.name)}${p.heightFixed?' <span class="ep-real-badge">REAL</span>':p.subscriber?' <span class="ep-subs-badge">SUSCRIPTOR</span>':''}</div>
-          <div class="ep-tag">${p.dorsal && p.dorsal !== '?' ? '#' + escHtml(p.dorsal) + ' · ' : ''}${escHtml(posLabel)} · ${escHtml(p.country)}</div>
+          <div class="ep-name">${escHtml(p.name)}</div>
+          <div class="ep-tag">
+            <div class="ep-tag-chips"><span class="ep-tag-dorsal">${p.dorsal && p.dorsal !== '?' ? '#' + escHtml(p.dorsal) : ''}</span>${(window.MEJORAS_CAMBIO && window.MEJORAS_CAMBIO.htmlChipsPosicionesPrincipal) ? window.MEJORAS_CAMBIO.htmlChipsPosicionesPrincipal(p) : ''}</div>${etiqueta}
+          </div>
         </div>
       </div>
       <div class="ep-casillas">
@@ -1958,30 +2012,55 @@ function renderPager(){
 }
 /* HIST1: tarjeta de resumen del panel lateral, una sola linea y un boton. El detalle
    (y la cancelacion) vive en la ventana del historial, que se abre en Pendientes. */
+/* PEDIDOS-1: todo lo de pedidos vive en la tarjeta «Pedidos» (y en su vista). La tarjeta muestra la cuenta,
+   el total en revisión y un punto si hay cambios sin enviar (carrito o formacion). Ya no hay bloque grande. */
 function renderPending(){
   const pend = (APP.pendientes||[]).filter(x => x.estado === 'pendiente');
+  const bloqueo = !ADMIN_EMBED && !!APP.bloqueoPorAplicado;
   const sub = document.getElementById('ep-pedidos-sub');
-  if (sub) sub.textContent = pend.length ? pend.length + ' en revisión' : 'Sin pendientes';
+  if (sub){
+    const total = pend.reduce((s, x) => s + Number(x.totalCost || 0), 0);
+    sub.textContent = pend.length
+      ? pend.length + ' en revisión · ' + Number(total).toLocaleString('es-CL') + ' YC'
+      : (bloqueo ? 'Esperando publicación' : 'Sin pendientes');
+  }
   // globito: la misma cuenta que el texto (mejoras y formaciones pendientes)
   const globo = document.getElementById('ep-hist-badge');
   if (globo) globo.textContent = pend.length;
-  const box = document.getElementById('ep-pend');
-  if (!box) return;
-  const bloqueo = !ADMIN_EMBED && !!APP.bloqueoPorAplicado;
-  if (ADMIN_EMBED || (!pend.length && !bloqueo)){ box.hidden = true; box.innerHTML = ''; return; }
-
-  const total = pend.reduce((s, x) => s + Number(x.totalCost || 0), 0);
-  const linea = pend.length
-    ? pend.length + (pend.length === 1 ? ' pedido en revisión' : ' pedidos en revisión')
-      + ' · ' + Number(total).toLocaleString('es-CL') + ' YC'
-    : '';
-  box.hidden = false;
-  box.innerHTML = `
-    <div class="ep-pend-hd">
-      <span class="ep-pend-lbl">${pend.length ? 'En revisión' : 'Esperando publicación'}</span>
-    </div>
-    ${linea ? `<div class="ep-pend-fila"><span class="ep-res-line">${linea}</span><button type="button" class="ep-pend-ver" data-onclick="openAuditModal('pendiente')">Ver</button></div>` : ''}
-    ${bloqueo ? '<div class="ep-pend-bloq">Luis aplicó cambios que todavía no publicó.</div>' : ''}`;
+  const punto = document.getElementById('ep-pedidos-dot');
+  if (punto) punto.hidden = !!ADMIN_EMBED || !_hayCambiosSinEnviar();
+}
+/* ¿Hay algo sin enviar? Carrito con cambios de jugadores o formacion en borrador. */
+function _hayCambiosSinEnviar(){
+  if (ADMIN_EMBED) return false;
+  return _carritoEntradas().length > 0 || !!_formBorradorVigenteSinToast();
+}
+function _formBorradorVigenteSinToast(){
+  return FORM_BORRADOR && FORM_BORRADOR.firma === _firmaFormBase() ? FORM_BORRADOR : null;
+}
+/* Desde la vista de pedidos, «Enviar pedido» cierra la vista y abre la revision del carrito (la de siempre: se
+   confirma ahi con su detalle). Asi no se envia nada sin verlo. */
+function _revisarCarritoDesdePedidos(){
+  closeAuditModal();
+  openReviewAll();
+}
+/* Dentro de la vista de pedidos: aviso de bloqueo, lo que queda sin enviar y su boton «Enviar pedido». */
+function _accionesPedidosHTML(){
+  if (ADMIN_EMBED) return '';
+  const partes = [];
+  if (APP.bloqueoPorAplicado) partes.push('<div class="ep-pend-bloq">Luis aplicó cambios que todavía no publicó.</div>');
+  const entradas = _carritoEntradas();
+  if (entradas.length){
+    const total = entradas.reduce((s, e) => s + Number(e.costo || 0), 0);
+    const linea = entradas.length === 1
+      ? escHtml(entradas[0].p.name) + ' · ' + _pluralCambios(pendingChangeLinesDe(entradas[0].p, entradas[0].d).length) + ' · ' + _fmtYC(total) + ' YC'
+      : entradas.length + ' jugadores · ' + _fmtYC(total) + ' YC';
+    partes.push(`<div class="ep-hist-accion"><span class="ep-hist-accion-txt">Cambios sin enviar · ${linea}</span><div class="ep-carro-act"><button type="button" class="ep-btn" data-onclick="descartarCarrito()">Descartar</button><button type="button" class="ep-btn primary" data-onclick="_revisarCarritoDesdePedidos()"${_carritoExcede() ? ' disabled' : ''}>Enviar pedido</button></div></div>`);
+  }
+  if (_formBorradorVigenteSinToast()){
+    partes.push(`<div class="ep-hist-accion"><span class="ep-hist-accion-txt">Formación sin enviar</span><button type="button" class="ep-btn primary" data-onclick="enviarFormacionBorrador()">Enviar pedido</button></div>`);
+  }
+  return partes.length ? `<div class="ep-hist-acciones">${partes.join('')}</div>` : '';
 }
 function gotoPage(delta){
   const next = APP.page + delta;
@@ -1995,12 +2074,43 @@ function gotoPage(delta){
     'Toca una posición para ver qué significa.'][APP.page-1];
   renderAll();
 }
+/* MARQ: texto que no cabe en su ancho se desplaza solo (ida completa y vuelta a empezar, con pausa al
+   inicio). La distancia y la duracion se calculan aca al renderizar y al cambiar el ancho; la animacion es
+   solo CSS. Con prefers-reduced-motion el CSS hace que el texto pase a varias lineas. */
+function _marqueeAjustar(){
+  document.querySelectorAll('.ep-marq').forEach(m => {
+    const inn = m.querySelector('.ep-marq-in');
+    if (!inn) return;
+    const dist = Math.max(0, inn.scrollWidth - m.clientWidth);
+    if (dist > 2){
+      m.classList.add('on');
+      m.style.setProperty('--marq-dist', (dist + 16) + 'px');
+      m.style.setProperty('--marq-dur', Math.max(7, (dist + 16) / 36 + 4).toFixed(1) + 's');
+    } else {
+      m.classList.remove('on');
+      m.style.removeProperty('--marq-dist');
+      m.style.removeProperty('--marq-dur');
+    }
+  });
+}
+function _marqueeEnvolver(texto, clase){
+  const m = document.createElement('span');
+  m.className = 'ep-marq' + (clase ? ' ' + clase : '');
+  const inn = document.createElement('span');
+  inn.className = 'ep-marq-in';
+  inn.textContent = texto || '';
+  m.appendChild(inn);
+  return m;
+}
+window.addEventListener('resize', () => requestAnimationFrame(_marqueeAjustar));
 function _pintarHint(text){
   const el = document.getElementById('ep-hint');
   if (!el) return;
   el.title = text || '';
   el.classList.remove('accion');
-  el.textContent = text || '';
+  el.textContent = '';
+  if (text) el.appendChild(_marqueeEnvolver(text));
+  requestAnimationFrame(_marqueeAjustar);
   // MEJUI2: con una posición secundaria abierta, la línea de descripción ofrece
   // «Hacer principal» (forma discreta de cambiar la posición natural). La principal
   // no lleva botón: no se puede quitar.
@@ -2008,7 +2118,7 @@ function _pintarHint(text){
   if (!pos || !APP.draft || !APP.draft.positions[pos.k] || pos.k === APP.draft.primaryPos) return;
   const txt = document.createElement('span');
   txt.className = 'ep-hint-txt';
-  txt.textContent = text || '';
+  txt.appendChild(_marqueeEnvolver(text || ''));
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'ep-hint-btn';
@@ -2017,6 +2127,7 @@ function _pintarHint(text){
   el.textContent = '';
   el.append(txt, btn);
   el.classList.add('accion');
+  requestAnimationFrame(_marqueeAjustar);
 }
 function setHint(text){
   APP.posSel = null;
@@ -2133,10 +2244,14 @@ function _bonoDatosBarra(usadoPropio, repCarrito){
   const p = currentPlayer();
   const cuota = Math.max(0, Number(RULES.budgetSubscribers) || 0);
   if (p && p.subscriber){
+    // antes: lo que queda contando sus pedidos pendientes. Si el carrito trae un pedido nuevo de este
+    // jugador, ese pedido reemplaza al pendiente: lo que queda es el bono libre sin el pendiente.
     const antes = bonoRestanteDeJugador(p);
+    const enCarrito = !!(repCarrito && (repCarrito.filas || []).some(f => f.p && f.p.id === p.id));
+    const base = enCarrito ? bonoRestanteDeJugador(p, { reemplazado: true }) : antes;
     return {
       esSub: true, total: cuota, antes: antes,
-      queda: Math.max(0, antes - (usadoPropio || 0)),
+      queda: Math.max(0, base - (usadoPropio || 0)),
       etiqueta: 'Bono de ' + p.name,
     };
   }
@@ -2156,7 +2271,9 @@ function _bonoDatosBarra(usadoPropio, repCarrito){
     const b = bonoRestanteDeJugador(x);
     antes += b;
     const f = filas.find(y => y.p.id === x.id);
-    queda += Math.max(0, b - (f ? f.fromSub : 0));
+    // con pedido nuevo en el carrito, el pendiente que reemplaza ya no cuenta (ver arriba)
+    const base = f ? bonoRestanteDeJugador(x, { reemplazado: true }) : b;
+    queda += Math.max(0, base - (f ? f.fromSub : 0));
   });
   return {
     esSub: false, total: total, antes: antes, queda: queda,
@@ -2217,8 +2334,7 @@ function _topeEquipoDatos(){
    «Presupuesto de la temporada» se quito de ahi). Muestra: tu saldo, la barra
    del tope con su desglose chico, «Gastado: N» dentro del desglose, «Esta
    edición: −N YC» debajo del saldo y, SOLO cuando el tope limita (queda del
-   tope < saldo), la linea «Puedes gastar hasta X». Si limita el saldo no se
-   repite el mismo numero. */
+   tope < saldo) ya no hay linea extra: las dos barras dicen lo mismo. */
 function renderHero(){
   // CARRO1: el saldo baja con TODO el carrito (cada borrador con el costo de su jugador);
   // lo que los pedidos pendientes ya reservaban no se cuenta dos veces.
@@ -2229,12 +2345,6 @@ function renderHero(){
   // lo que queda de cada tope ya descuenta lo gastado y lo reservado; la
   // edicion en curso todavia no esta aplicada, asi que se resta aparte.
   const saldoBruto = Math.max(0, APP.saldo || 0);
-  // BONO-5: «Queda del tope» muestra el tope del EQUIPO (base + bono + extra) para el
-  // general; «Puedes gastar hasta» usa el techo del jugador abierto (general + SU bono si
-  // tiene «$»). Un jugador sin «$» no puede usar ningún bono.
-  const jugadorAbierto = currentPlayer();
-  const esSub = !!(jugadorAbierto && jugadorAbierto.subscriber);
-  const topeJugador = r.restanteGeneral + (esSub ? bonoRestanteDeJugador(jugadorAbierto) : 0);
   const saldo = Math.max(0, saldoBruto - cost);
   animarNumero(document.getElementById('ep-balance-total'), null, saldo);
   // BONO4: dos barras debajo de «Tu saldo». Con un jugador con «$» abierto la barra del
@@ -2291,14 +2401,6 @@ function renderHero(){
       ? (pendiente ? '· reemplaza tu pedido pendiente' : '· reemplaza tus pedidos pendientes')
       : '';
   }
-  // «Disponible ahora» solo si el tope es el que limita; si limita el saldo, el
-  // numero ya esta en «Tu saldo» y no se repite. BONO-3: el techo es el del
-  // jugador abierto (un jugador sin «$» no puede usar el bono).
-  const disponible = Math.max(0, Math.min(saldoBruto, topeJugador) - cost);
-  const disp = document.getElementById('ep-disp');
-  if (disp) disp.hidden = !(topeJugador < saldoBruto);
-  const dv = document.getElementById('ep-disp-val');
-  if (dv) animarNumero(dv, null, disponible);
 }
 /* ================= Slice 2.1-A: aviso de presupuesto (solo Tool PES5) =================
    SALDO1: en el editor del PRESIDENTE este panel ya no se pinta (su bloque compacto
@@ -2490,7 +2592,6 @@ function renderCart(){
     : '';
   renderHero();
   renderAviso();
-  renderCarritoPanel();
   const applyBtn = document.getElementById('ep-apply');
   // En la Tool no hay carrito (entradas siempre vacío): cuenta el borrador abierto o el pendiente previo.
   const sinNada = ADMIN_EMBED
@@ -2578,30 +2679,6 @@ function toggleRevisionTodo(){
 }
 /* El estado del botón también sigue a los clics en cada fila. */
 document.addEventListener('toggle', function(){ _revSyncToggle(); }, true);
-function renderCarritoPanel(){
-  const box = document.getElementById('ep-cart-panel');
-  if (!box) return;
-  const entradas = ADMIN_EMBED ? [] : _carritoEntradas();
-  if (!entradas.length){ box.hidden = true; box.innerHTML = ''; return; }
-  const total = _carritoCosto();
-  const excede = _carritoExcede();
-  const nCambios = entradas.reduce((s, e) => s + pendingChangeLinesDe(e.p, e.d).length, 0);
-  // HIST1: una sola linea. Con un jugador se lo nombra; con varios, la cuenta y el total.
-  const linea = entradas.length === 1
-    ? escHtml(entradas[0].p.name) + ' · ' + _pluralCambios(nCambios) + ' · ' + _fmtYC(total) + ' YC'
-    : entradas.length + ' jugadores · ' + _fmtYC(total) + ' YC';
-  box.hidden = false;
-  box.innerHTML = `
-    <div class="ep-pend-hd">
-      <span class="ep-pend-lbl">Cambios en espera</span>
-    </div>
-    <div class="ep-res-line">${linea}</div>
-    ${excede ? '<div class="ep-carro-warn">El carrito supera lo disponible.</div>' : ''}
-    <div class="ep-carro-act">
-      <button type="button" class="ep-btn" data-onclick="descartarCarrito()">Descartar</button>
-      <button type="button" class="ep-btn primary" data-onclick="openReviewAll()"${excede ? ' disabled' : ''}>Revisar todo</button>
-    </div>`;
-}
 
 function discardChanges(){
   // CARRO1: descarta solo el jugador abierto; el resto del carrito queda.
@@ -2748,7 +2825,7 @@ function _repartoCarrito(entradas){
   const liberadoGeneral = entradas.reduce((s, e) => s + pendientesMejoraDeJugador(e.p).reduce((a, x) => a + Number(x.fromGeneral || 0), 0), 0);
   const liberadoSub = entradas.reduce((s, e) => s + pendientesMejoraDeJugador(e.p).reduce((a, x) => a + Number(x.fromSub || 0), 0), 0);
   const filas = entradas.map(e => {
-    const r = YUNACOINS_RULES.distribuirCosto(e.costo, bonoRestanteDeJugador(e.p), !!(e.p && e.p.subscriber));
+    const r = YUNACOINS_RULES.distribuirCosto(e.costo, bonoRestanteDeJugador(e.p, { reemplazado: true }), !!(e.p && e.p.subscriber));
     return Object.assign({}, e, { fromGeneral: r.fromGeneral, fromSub: r.fromSub });
   });
   return {
@@ -2793,7 +2870,7 @@ function openReviewAll(){
   const saldoDespues = Math.max(0, saldoAntes - neto);
   const d = _topeEquipoDatos();
   // BONO-5: cada jugador del carrito suma su propio bono restante al general del equipo.
-  const topeAntes = Math.max(0, d.r.restanteGeneral + entradas.reduce((s, e) => s + bonoRestanteDeJugador(e.p), 0));
+  const topeAntes = Math.max(0, d.r.restanteGeneral + entradas.reduce((s, e) => s + bonoRestanteDeJugador(e.p, { reemplazado: true }), 0));
   const topeDespues = Math.max(0, topeAntes - neto);
   const totalCambios = entradas.reduce((s, e) => s + pendingChangeLinesDe(e.p, e.d).length, 0);
   const grupos = entradas.map(e => _filaRevisionHTML(e)).join('');
@@ -3015,10 +3092,9 @@ async function commitChanges(){
     showMiniToast('Se actualizó tu pedido pendiente de ' + p.name + ': vuelve a abrirlo para sumar esos cambios.');
     return;
   }
-  // PED1: el pedido pendiente del jugador ya reserva su costo; el nuevo lo reemplaza (no suma dos veces).
-  const reservado = costoReservadoJugador(p);
-  const costoSinReservar = Math.max(0, cost - reservado);
-  if (costoSinReservar > remainingForPlayer(p)){ closeApplyConfirm(); return; }
+  // PED1 + BONO-5: el pedido nuevo reemplaza al pendiente (no suma dos veces) y se valida con
+  // la holgura del carrito: saldo y general de los demas jugadores descontados, bono propio aparte.
+  if (!_cabeEnvioJugador(p, cost)){ closeApplyConfirm(); return; }
   if (pendientesEmparejarDeJugador(p).length){
     closeApplyConfirm();
     showMiniToast('Este jugador tiene un pedido de emparejar pendiente: espera a que Luis lo aplique o cancélalo en Pedidos antes de mandar mejoras.');
@@ -3127,19 +3203,27 @@ async function commitChanges(){
 }
 
 let _toastTimer=null;
+let _toastOcultarTimer = null;
 function showMiniToast(msg){
   let el = document.getElementById('ep-mini-toast');
   if(!el){
     el = document.createElement('div');
     el.id='ep-mini-toast';
+    // pointer-events:none: el aviso no tapa botones (antes, ya fundido, cubria el pie del modal en el celular)
     el.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--card3);'+
-      'border:1px solid var(--gold-b);color:var(--txt);padding:9px 18px;border-radius:999px;font-size:13px;z-index:970;';
+      'border:1px solid var(--gold-b);color:var(--txt);padding:9px 18px;border-radius:999px;font-size:13px;z-index:970;pointer-events:none;';
     document.body.appendChild(el);
   }
   el.textContent = msg;
+  el.style.visibility='visible';
   el.style.opacity='1';
   clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(()=>{ el.style.transition='opacity .4s'; el.style.opacity='0'; }, 1600);
+  clearTimeout(_toastOcultarTimer);
+  // al terminar el fundido queda oculto (visibility) y deja de existir para el puntero
+  _toastTimer = setTimeout(()=>{
+    el.style.transition='opacity .4s'; el.style.opacity='0';
+    _toastOcultarTimer = setTimeout(()=>{ el.style.visibility='hidden'; }, 420);
+  }, 1600);
 }
 
 /* ================= historial (registro para notificar al admin) ================= */
@@ -3321,6 +3405,7 @@ function _renderAuditModal(){
         <button class="ep-modal-close" data-onclick="closeAuditModal()" aria-label="Cerrar">&times;</button>
       </div>
       <div class="ep-modal-body">
+        ${_accionesPedidosHTML()}
         <div class="ep-hist-tabs" role="tablist" aria-label="Estado de los pedidos">
           ${AUDIT_TABS.map(([k, l]) => `<button type="button" role="tab" class="ep-hist-tab" aria-selected="${k === tab ? 'true' : 'false'}" data-onclick="setAuditTab('${k}')">${l}<b>${cuenta[k]}</b></button>`).join('')}
         </div>
@@ -3402,6 +3487,17 @@ function clearAuditLog(){
 const FORM = { draft:null, sel:0, motivo:null, bancaOrden:null, bancaPares:[] };
 let FORM_BASE = null;     // 11 con el que se abrio el componente (base del pedido)
 let FORM_ABIERTO = false; // el componente de formacion esta abierto (manda el borrador)
+let FORM_DRAG = null; // arrastre en curso de un punto de la cancha (slice 2.0-2)
+let FORM_FLASH = null; // MEJUI-4: jugador que acaba de cambiar (animacion corta de un solo render)
+let FORM_BANCA_BASE = null; // FORM-LOTE: banca con la que se abrio el modal (para saber si el borrador cambio)
+// ORD-4: los intercambios de banca del borrador van en FORM.bancaPares (pares de ids, en el orden en que se hicieron).
+let _formRaf = 0;     // frame pendiente del render durante el arrastre
+let FORM_COORDS_HASTA = 0; // FORM4: hasta cuando se ve «Columna/Fila» despues de mover un punto
+let FORM_COORDS_T = 0;     // temporizador que lo esconde
+// INTEG: cambio titular↔banca/reserva pendiente de confirmar en el panel de comparacion.
+let FORM_CMP = null;  // { slot, entra, prev:{sel,armado,banca,verId} } con el panel abierto
+let FORM_CMP_HTML = ''; // ultimo HTML pintado del panel: no se rehace en cada render
+
 const FORM_SIN_DATOS_MSG = 'La formación de tu equipo no está disponible todavía. Avísale a Luis.';
 /* FORMFIX: aviso persistente cuando la plantilla publicada no trae formacion.
    No se abre la cancha y no se puede mandar un pedido de formacion/alineacion. */
@@ -3879,6 +3975,106 @@ function formacionPedidoDesdeDraft(draft){
     };
   });
 }
+/* ================= FORM-LOTE: borrador de la formación (sin enviar) =================
+   El presidente cambia la formación todo lo que quiera y manda UN solo pedido. Al cerrar el
+   modal sin enviar, el borrador queda en memoria y en localStorage (clave por uid y equipo,
+   como el carrito). Se descarta si cambió la formación publicada o la pendiente (firma). */
+const FORM_BORR_PREFIJO = 'tsc_ep_formborr_';
+let FORM_BORRADOR = null; // { v, firma, base, bancaBase, draft, bancaOrden, bancaPares }
+
+function _formBorrClave(){
+  if (!AUTH || !AUTH.user || AUTH.teamId == null) return null;
+  return FORM_BORR_PREFIJO + AUTH.user.uid + '_' + AUTH.teamId;
+}
+/* Firma de lo que el borrador toma como base: la formacion publicada y la pendiente (si hay).
+   Solo cuentan los puntos (slots), no el id del pedido: asi un pedido recien enviado y el
+   mismo ya releido del servidor dan la misma firma. */
+function _firmaFormBase(){
+  const pend = PES5_PLANTILLA.formacionPendienteMasReciente(APP.pendientes);
+  return PES5_PLANTILLA.canonicoJSON({
+    pub: FORMACION_PUBLICADA ? { nombre: FORMACION_PUBLICADA.nombre || null, slots: FORMACION_PUBLICADA.slots || null } : null,
+    pend: pend ? { slots: pend.formacion.slots } : null,
+  });
+}
+/* Lo que cambia la formacion: los 11 (id, lugar y posicion) y la banca (orden y pares). */
+function _formSnapshot(draft, bancaOrden, bancaPares){
+  return PES5_PLANTILLA.canonicoJSON({
+    t: (draft || []).map(s => s ? [s.id, s.x, s.y, s.pos || null] : null),
+    b: bancaOrden || [],
+    p: bancaPares || [],
+  });
+}
+/* ¿El borrador abierto cambio algo respecto de la base con la que se abrio el modal? */
+function _formHayCambios(){
+  if (!FORM.draft || !FORM_BASE) return false;
+  return _formSnapshot(FORM.draft, FORM.bancaOrden, FORM.bancaPares)
+    !== _formSnapshot(FORM_BASE, FORM_BANCA_BASE, []);
+}
+/* Al cerrar con el modal abierto: guarda el borrador, o lo quita si quedo igual a la base. */
+function _formBorrActualizar(){
+  if (!FORM.draft || !FORM_BASE) return;
+  if (_formHayCambios()){
+    FORM_BORRADOR = {
+      v: 1, firma: _firmaFormBase(),
+      base: _clonarDraft(FORM_BASE), bancaBase: _clonarDraft(FORM_BANCA_BASE || []),
+      draft: _clonarDraft(FORM.draft), bancaOrden: _clonarDraft(FORM.bancaOrden || []),
+      bancaPares: _clonarDraft(FORM.bancaPares || []),
+    };
+  } else {
+    FORM_BORRADOR = null;
+  }
+  _formBorrPersistir();
+}
+function _formBorrPersistir(){
+  const clave = _formBorrClave();
+  if (!clave) return;
+  try {
+    if (FORM_BORRADOR) localStorage.setItem(clave, JSON.stringify(FORM_BORRADOR));
+    else localStorage.removeItem(clave);
+  } catch(e){ /* sin localStorage: el borrador sigue en memoria */ }
+}
+/* Recupera el borrador guardado (al arrancar la pagina). Su vigencia se mira al usarlo. */
+function _formBorrCargar(){
+  FORM_BORRADOR = null;
+  const clave = _formBorrClave();
+  if (!clave) return;
+  let raw = null;
+  try { raw = localStorage.getItem(clave); } catch(e){ raw = null; }
+  if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (d && d.v === 1 && d.firma && Array.isArray(d.draft) && Array.isArray(d.base)) FORM_BORRADOR = d;
+  } catch(e){ /* dato corrupto: se ignora */ }
+}
+/* El borrador vigente, o null. Si la formacion publicada o la pendiente cambiaron por debajo, se descarta.
+   Sin formacion publicada cargada todavia no se puede comparar: no se descarta nada. */
+function _formBorrVigente(){
+  if (!FORM_BORRADOR || !_formacionPublicadaUsable()) return null;
+  if (FORM_BORRADOR.firma === _firmaFormBase()) return FORM_BORRADOR;
+  FORM_BORRADOR = null;
+  _formBorrPersistir();
+  showMiniToast('Se descartaron los cambios sin enviar: cambió la formación de tu equipo.');
+  return null;
+}
+/* Afuera del modal: «Formación sin enviar» con el boton para mandarla. */
+function renderFormBorrador(){
+  const hay = !ADMIN_EMBED && !FORM_ABIERTO && !!_formBorrVigente();
+  const sub = document.getElementById('ep-form-sub');
+  if (sub) sub.textContent = hay ? 'Sin enviar' : 'Gratis';
+}
+/* Envia la formacion sin enviar desde fuera del modal. */
+async function enviarFormacionBorrador(){
+  if (_bloqueadoPorPausa()) return;
+  const b = _formBorrVigente();
+  if (!b){ renderFormBorrador(); return; }
+  FORM.draft = _clonarDraft(b.draft);
+  FORM.bancaOrden = _clonarDraft(b.bancaOrden);
+  FORM.bancaPares = _clonarDraft(b.bancaPares);
+  FORM_BASE = _clonarDraft(b.base);
+  FORM_BANCA_BASE = _clonarDraft(b.bancaBase);
+  await confirmFormation();
+}
+
 /* Opcion B: el presidente manda la formacion como pedido y la Tool la
    escribe en el save. No cuesta YunaCoins. */
 async function confirmFormation(tactica){
@@ -3894,8 +4090,8 @@ async function confirmFormation(tactica){
   const base = FORM_BASE || FORMATION;
   const titularesCambian = base.some((s, i) => !FORMATION[i] || s.id !== FORMATION[i].id || s.x !== FORMATION[i].x || s.y !== FORMATION[i].y || s.pos !== FORMATION[i].pos);
   const lineasBanca = FORM.bancaPares.map(([a, b]) => ({ label: 'Banca', from: '', to: `${PLAYER_BY_ID[a].name} ↔ ${PLAYER_BY_ID[b].name}` }));
-  const lineasPedido = [...(titularesCambian ? _lineasFormacion(base, FORMATION, nombre) : []), ...lineasBanca];
-  const bancaSwaps = FORM.bancaPares.flatMap(([a, b]) => [PES5_PLANTILLA.registroDeId(a), PES5_PLANTILLA.registroDeId(b)]);
+  let lineasPedido = [...(titularesCambian ? PES5_PLANTILLA.lineasDeFormacion(base, FORMATION, _nombreFormacionDraft(base), nombre, id => (PLAYER_BY_ID[id] && PLAYER_BY_ID[id].name) || '—') : []), ...lineasBanca];
+  let bancaSwaps = FORM.bancaPares.flatMap(([a, b]) => [PES5_PLANTILLA.registroDeId(a), PES5_PLANTILLA.registroDeId(b)]);
   tactica = tactica || armarTacticaPedido(FORMACION_PUBLICADA, FORM_TACTICA);
   const tacticaLineas = armarLineasTacticaPedido(tactica, FORMACION_PUBLICADA, FORM_TACTICA, FORMATION);
   lineasPedido.push(...tacticaLineas);
@@ -3903,9 +4099,39 @@ async function confirmFormation(tactica){
     showMiniToast('No hay cambios para enviar.');
     return { ok: false, error: 'No hay cambios para enviar.' };
   }
-  const extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
+  let extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
+  const fs = firebase.firestore();   // FV39 (merge): lo usa el lote de pedidos de abajo
   try {
-    await firebase.firestore().collection('pedidos_pes5').add({
+    // FORM-LOTE: se relee lo pendiente (ids reales) y la formacion nueva reemplaza a las pendientes
+    // anteriores del equipo: se cancelan en el mismo batch, como los pedidos de mejora que se reemplazan.
+    await _refrescarPendientes();
+    const viejas = (APP.pendientes || []).filter(x => x && x.tipo === 'formacion' && x.estado === 'pendiente'
+      && x._id && String(x._id).indexOf('local-') !== 0);
+    // FORM-LOTE: el pedido describe el cambio total contra la PUBLICADA y lleva los bancaSwaps del pendiente
+    // mas reciente (si lo hay) seguidos de los pares nuevos.
+    const armado = PES5_PLANTILLA.armarPedidoFormacion({
+      publicada: formacionDesdePublicada(FORMACION_PUBLICADA),
+      nueva: FORMATION,
+      nombreBase: _nombreFormacionDraft(formacionDesdePublicada(FORMACION_PUBLICADA)),
+      nombreNueva: nombre,
+      nombreDe: id => (PLAYER_BY_ID[id] && PLAYER_BY_ID[id].name) || '—',
+      registroDe: id => PES5_PLANTILLA.registroDeId(id),
+      paresNuevos: FORM.bancaPares || [],
+      pendiente: PES5_PLANTILLA.formacionPendienteMasReciente(APP.pendientes),
+    });
+    // Las líneas de la formación (armado) y las de táctica de la 2.8, sin repetir las que ya traiga armado.
+    const yaTraen = new Set(armado.lines.map(l => JSON.stringify(l)));
+    lineasPedido = [...armado.lines, ...tacticaLineas.filter(l => !yaTraen.has(JSON.stringify(l)))];
+    bancaSwaps = armado.bancaSwaps;
+    extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
+    const nuevoRef = fs.collection('pedidos_pes5').doc();
+    const batch = fs.batch();
+    viejas.forEach(x => {
+      batch.update(fs.collection('pedidos_pes5').doc(x._id), {
+        estado: 'cancelado', canceladoEn: new Date().toISOString(),
+      });
+    });
+    batch.set(nuevoRef, {
       uid: AUTH.user.uid,
       teamId: String(AUTH.teamId),
       teamName: EQUIPO_TSC?.name || null,
@@ -3921,11 +4147,16 @@ async function confirmFormation(tactica){
       creadoEn: firebase.firestore.FieldValue.serverTimestamp(),
       ...extraBanca,
     });
+    await batch.commit();
     FORMATION_NAME = nombre;
+    // lo enviado ya no es borrador: se quita antes de cerrar el modal (si no, se guardaria de nuevo)
+    FORM_BORRADOR = null; _formBorrPersistir();
+    FORM_ABIERTO = false;
     // presentacion: la formacion recien enviada ya cuenta como pendiente (aviso y globito)
-    APP.pendientes.push({ _id: 'local-' + Date.now(), tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...(tactica ? { tactica } : {}), ...extraBanca });
+    APP.pendientes = (APP.pendientes || []).filter(x => viejas.indexOf(x) < 0);
+    APP.pendientes.push({ _id: nuevoRef.id, tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...(tactica ? { tactica } : {}), ...extraBanca });
     renderPending();
-    showMiniToast('Formación enviada. La Tool la aplica al save.');
+    showMiniToast(viejas.length ? 'Pedido enviado. Reemplaza al anterior sin aplicar; la Tool aplica solo este.' : 'Formación enviada. La Tool la aplica al save.');
     return { ok: true, nombre, slots, lineas: lineasPedido };
   } catch(e) {
     console.warn('[editor] pedido de formacion', e);
@@ -4328,20 +4559,28 @@ function renderRows(){
         return numericRowHTML(s.l, s.d, v, p.sec[s.k], 8, ()=>'var(--tier-n)',
           `adjustSec('${s.k}',-1)`, `adjustSec('${s.k}',1)`, false, afford, cost);
       }
-      // injury C/B/A
+      // injury C/B/A: MISMA estructura que numericRowHTML (fila, valor en .ep-rnum, botones en .ep-rstep),
+      // para que la fila no se corra ni los botones salten al cambiar C→B→A.
       const v = d.sec.inj;
       const idx = INJURY_ORDER.indexOf(v);
       const baseIdx = INJURY_ORDER.indexOf(p.sec.inj);
       const afford = idx>=2 || canAfford(RULES.injuryCost);
       const cost = idx>baseIdx ? (idx-baseIdx)*RULES.injuryCost : 0;
-      return `<div class="ep-row ${APP.hint===s.d?'sel':''}" data-onclick="setHint('${jsq(s.d)}')">
-        <div class="ep-rlabel">${escHtml(s.l)}</div>
-        ${cost>0?`<div class="ep-rcost-row">+${cost.toLocaleString('es-CL')}</div>`:''}
-        <div class="ep-rval" style="color:var(--tier-n);">${v}</div>
-        <div class="ep-rbar"></div>
+      const cambiada = v !== p.sec.inj;
+      const tono = cambiada ? 'var(--gold)' : 'var(--tier-n)';
+      const pct = Math.round((idx+1)/INJURY_ORDER.length*100);
+      const costBadge = cost>0 ? `<span class="ep-rcost-row">+${cost.toLocaleString('es-CL')}</span>` : '';
+      const viejo = cambiada ? `<span class="ep-rold">${escHtml(p.sec.inj)}</span>` : '';
+      const sel = APP.hint===s.d;
+      return `<div class="ep-row ${sel?'sel':''} ${cambiada?'chg':''}" data-onclick="setHint('${jsq(s.d)}')">
+        <div class="ep-rmain">
+          <div class="ep-rhead"><span class="ep-rlabel">${escHtml(s.l)}</span>${costBadge}</div>
+          <div class="ep-rbar"><i style="width:${pct}%;background:${tono};"></i></div>
+        </div>
+        <div class="ep-rnum">${viejo}<span class="ep-rval" style="color:${tono};">${escHtml(v)}</span></div>
         <div class="ep-rstep">
-          <button ${v==='C'?'disabled':''} data-onclick="event.stopPropagation();adjustInjury(-1)">&minus;</button>
-          <button ${v==='A'||!afford?'disabled':''} data-onclick="event.stopPropagation();adjustInjury(1)">+</button>
+          <button ${(ADMIN_EMBED ? v==='C' : idx<=baseIdx)?'disabled':''} aria-label="Bajar ${escAttr(s.l)}" data-onclick="event.stopPropagation();adjustInjury(-1)">&minus;</button>
+          <button ${v==='A'||!afford?'disabled':''} aria-label="Subir ${escAttr(s.l)}" data-onclick="event.stopPropagation();adjustInjury(1)">+</button>
         </div>
       </div>`;
     }).join('');
@@ -4416,6 +4655,7 @@ function renderAll(){
   renderRows();
   renderCart();
   renderPending();
+  renderFormBorrador();
   _pintarHint(APP.hint);
 }
 /* Cabecera: nombre del equipo e iniciales (presentacion). En modo admin lo pisa renderAdminBar. */
@@ -4978,6 +5218,7 @@ window.gotoPage = gotoPage;
 window.openApplyConfirm = openApplyConfirm;
 window.openReviewAll = openReviewAll;
 window.commitCarrito = commitCarrito;
+window._revisarCarritoDesdePedidos = _revisarCarritoDesdePedidos;
 window.toggleRevisionTodo = toggleRevisionTodo;
 window.setAuditTab = setAuditTab;
 window.descartarCarrito = descartarCarrito;

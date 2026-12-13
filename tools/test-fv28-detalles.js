@@ -85,6 +85,8 @@ function bloque(texto, desde, hasta){
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(leer('sanitize.js') + '\n', ctx, { filename: 'sanitize.js' });
+  // Como en mejoras.html: la tabla de siglas (SIGLA_JUEGO) carga antes que mejoras-cambio.js.
+  vm.runInContext(leer('pes5-plantilla.js') + '\n', ctx, { filename: 'pes5-plantilla.js' });
   vm.runInContext(mejorasCambio, ctx, { filename: 'mejoras-cambio.js' });
   const MC = ctx.MEJORAS_CAMBIO;
   assert.ok(MC && typeof MC.htmlFicha === 'function', 'mejoras-cambio.js expone htmlFicha');
@@ -111,6 +113,8 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
   ctx.window = ctx;
   vm.createContext(ctx);
   vm.runInContext(leer('sanitize.js') + '\n', ctx, { filename: 'sanitize.js' });
+  // Como en mejoras.html: la tabla de siglas (SIGLA_JUEGO) carga antes que mejoras-cambio.js.
+  vm.runInContext(leer('pes5-plantilla.js') + '\n', ctx, { filename: 'pes5-plantilla.js' });
   vm.runInContext(mejorasCambio, ctx, { filename: 'mejoras-cambio.js' });
   const MC = ctx.MEJORAS_CAMBIO;
   for (const [k, juego] of Object.entries(SIGLAS_JUEGO)){
@@ -140,20 +144,15 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
   assert.equal(Object.values(tabla).indexOf('LAT'), -1, 'sin LAT');
 }
 {
-  // El editor de Mejoras (CODIGO_POS) muestra las mismas siglas.
-  const m = mejorasPage.match(/const CODIGO_POS = (\{[^}]*\});/);
-  assert.ok(m, 'se encuentra CODIGO_POS');
-  const tabla = vm.runInNewContext('(' + m[1] + ')');
+  // SIGLA-JUEGO (merge dev): el editor de Mejoras y la ficha salen de la misma tabla, PES5_PLANTILLA.SIGLA_JUEGO.
+  assert.ok(/const CODIGO_POS = PES5_PLANTILLA\.SIGLA_JUEGO;/.test(mejorasPage), 'CODIGO_POS usa la tabla única');
+  assert.ok(/window\.PES5_PLANTILLA\.SIGLA_JUEGO/.test(mejorasCambio), 'la ficha usa la tabla única');
+  const ctxP = { console, Math, Number, String, Object, Array, JSON, Map, Set };
+  ctxP.window = ctxP; vm.createContext(ctxP);
+  vm.runInContext(leer('pes5-plantilla.js') + '\n', ctxP, { filename: 'pes5-plantilla.js' });
+  const tabla = ctxP.window.PES5_PLANTILLA.SIGLA_JUEGO;
   for (const [k, juego] of Object.entries(SIGLAS_JUEGO)){
-    assert.equal(tabla[k], juego, 'CODIGO_POS ' + k + ' → ' + juego);
-  }
-}
-{
-  // Una sola fuente de la traducción en mejoras-cambio.js: la tabla POSICIONES.
-  const m = mejorasCambio.match(/const POSICIONES = \[([\s\S]*?)\];/);
-  assert.ok(m, 'se encuentra POSICIONES');
-  for (const [k, juego] of Object.entries(SIGLAS_JUEGO)){
-    assert.ok(new RegExp("k:'" + k + "',\\s*j:'" + juego + "'").test(m[1]), 'POSICIONES ' + k + ' → ' + juego);
+    assert.equal(tabla[k], juego, 'SIGLA_JUEGO ' + k + ' → ' + juego);
   }
 }
 
