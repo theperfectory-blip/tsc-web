@@ -416,11 +416,12 @@
 .fv-root .fv-swapbar span{flex:1 1 180px;min-width:0;}
 
 /* ---------- FV24B: intercambiar (solo dos titulares) ---------- */
-.fv-root .fv-intercambio{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;
-  border-radius:10px;background:var(--card3);border:1px solid var(--gold);color:var(--txt);
-  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.02em;}
-.fv-root .fv-intercambio span{flex:1 1 200px;min-width:0;}
-.fv-root .fv-intercambio .ep-btn{flex:none;}
+/* FV39: la X chica junto al chip «Intercambiar» cancela el modo (sin tarjeta). */
+.fv-root .fv-capas .fv-swap-x{display:inline-flex;align-items:center;justify-content:center;flex:none;
+  min-height:28px;width:28px;padding:0;margin-left:-2px;border-radius:999px;border:1px solid var(--gold);
+  background:var(--card3);color:var(--gold);cursor:pointer;}
+.fv-root .fv-capas .fv-swap-x svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-menu-libre{justify-content:center;align-items:center;text-align:center;}
 .fv-root .fv-panelcol-libre{justify-content:flex-start;}
 .fv-root .fv-ind-ficha{margin-top:4px;padding-top:8px;border-top:1px solid var(--brd);}

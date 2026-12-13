@@ -99,7 +99,7 @@ function bloque(texto, desde, hasta){
   const at = (t) => html.indexOf(t);
   assert.ok(at('Posiciones') >= 0, 'la ficha tiene el bloque de posiciones');
   assert.ok(at('Posiciones') < at('mc-ayuda'), 'FV28 · las posiciones van antes de la ayuda');
-  assert.ok(at('Posiciones') < at('Principales'), 'FV28 · las posiciones van antes de las estadísticas');
+  assert.ok(at('Posiciones') < at('Estadísticas'), 'FV28 · las posiciones van antes de las estadísticas');
   assert.ok(at('Habilidades') > 0, 'el jugador de prueba tiene habilidades');
   assert.ok(at('Posiciones') < at('Habilidades'), 'FV28 · las posiciones van antes de las habilidades');
   assert.ok(at('mc-fhead') < at('Posiciones'), 'FV28 · justo debajo del encabezado');

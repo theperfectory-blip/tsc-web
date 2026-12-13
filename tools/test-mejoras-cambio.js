@@ -249,7 +249,8 @@ test('htmlPanel: no es una hoja ni un panel flotante (sin velo ni dialog)', () =
 test('htmlFicha: las mismas piezas que la comparación, con un jugador a todo el ancho', () => {
   const f = ficha(jugador({ name: 'Uno', base: 75, stats: { atk: 90 },
     sec: { inj: 'B', cons: 6, cond: 5, wff: 3, wfa: 2 } }));
-  for (const titulo of ['Principales', 'Secundarios', 'Datos', 'Posiciones']) {
+  // FV39: una sola lista de estadísticas (sin Principales / Secundarios).
+  for (const titulo of ['Estadísticas', 'Datos', 'Posiciones']) {
     assert.ok(f.includes('>' + titulo + '<'), 'falta la sección ' + titulo);
   }
   assert.ok(f.includes('Ataque'));
@@ -266,7 +267,7 @@ test('htmlFicha: las mismas piezas que la comparación, con un jugador a todo el
   assert.ok(f.includes('mc-val mc-val-out'));
   // una sola barra por fila (no dos mitades) y de izquierda a derecha
   assert.strictEqual((f.match(/mc-bar /g) || []).length, 26 + 5);
-  assert.ok(f.includes('<span class="mc-lbl">Ataque</span><span class="mc-bar mc-bar-out"'));
+  assert.ok(f.includes('<span class="mc-lbl" title="Ataque"><span class="mc-n-full">Ataque</span><span class="mc-n-abbr">Ataque</span></span><span class="mc-bar mc-bar-out"'));
   assert.ok(f.includes('width:90.9%'), 'la barra de Ataque (90/99) debe medir 90,9 %');
   assert.ok(!f.includes('mc-actions'), 'sin acciones: no hay cambio que confirmar');
   assert.ok(!f.includes('mc-halves'), 'la ficha no se parte en dos mitades');

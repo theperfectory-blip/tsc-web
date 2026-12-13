@@ -1681,6 +1681,10 @@ function capasHTML(){
     }).join('')
     + '<button type="button" class="fv-capa-swap" data-onclick="fvIntercambiar()" aria-pressed="' + enModoIntercambio() + '"'
     + (puede ? '' : ' disabled') + '>Intercambiar</button>'
+    + (enModoIntercambio()
+      ? '<button type="button" class="fv-swap-x" data-onclick="fvIntercambioCancelar()" aria-label="Cancelar intercambio" title="Cancelar intercambio">'
+        + '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>'
+      : '')
     + '</div>';
 }
 function esquemaTexto(m){
@@ -1825,8 +1829,10 @@ function elegirDestinoIntercambio(casilla){
   if (!modo || !m) return;
   if (!(casilla >= 0 && casilla <= 10)) return;
   if (casilla === modo.casilla){ salirIntercambio(); return; }
+  // FV39: tocar otro titular es la confirmación: no hay tarjeta de comparación.
   D.cmp = { tipo: 'intercambio', a: modo.casilla, b: casilla };
   D.ver = null;
+  confirmarIntercambio();
 }
 function confirmarIntercambio(){
   const c = D.cmp;
@@ -2636,16 +2642,7 @@ function avisoEquipoHTML(){
     + '<div class="fv-aviso-t"><h3>' + esc(titulo) + '</h3><p class="fv-txt">' + esc(txt) + '</p></div>'
     + '</section>';
 }
-function intercambioAvisoHTML(){
-  const modo = D.modoIntercambio, m = D.mio;
-  if (!modo || !m) return '';
-  const idx = m.orden[modo.casilla];
-  const nombre = nombreConDorsal(m, idx);
-  return '<div class="fv-intercambio" role="status" aria-live="assertive" aria-atomic="true">'
-    + '<span>Toca con quién intercambiar a ' + esc(nombre) + '</span>'
-    + '<button type="button" class="ep-btn" data-onclick="fvIntercambioCancelar()">Cancelar</button>'
-    + '</div>';
-}
+/* FV39: sin tarjeta de aviso: el chip «Intercambiar» (con su X) es el estado. */
 /* FV24B: cambios de banca restantes, siempre a la vista junto a la cancha.
    Solo en vivo: la formación por defecto no juega un partido. */
 function totalCambiosDe(m){
@@ -2672,7 +2669,6 @@ function canchaCardHTML(editable){
   const vertical = esVertical();
   const ed = editable !== false;
   return '<section class="fv-card fv-card-cancha">'
-    + intercambioAvisoHTML()
     + '<div class="fv-crest">' + ICONO.shield + '<span>' + esc(nombreDeEquipo(m)) + ' · Alineación</span>'
     + '<span class="fv-lineup">' + esc(esquemaTexto(m)) + '</span>'
     + '</div>'
@@ -4328,6 +4324,19 @@ function enganchar(){
   _oyentes = true;
   document.addEventListener('pointerup', function(e){
     if (e.pointerType === 'touch' && D.auto && D.auto.resalta != null) fvAutoResaltar(null);
+  });
+  /* FV39: en modo intercambio, cualquier clic que no sea otro punto de titular
+     (cancha vacía, resto del panel o de la pantalla) cancela el modo. El punto del
+     mismo jugador y otro punto los maneja fvPunto; el chip y su X, sus propios
+     handlers. Se mira la ruta del evento: el re-render puede sacar el nodo del DOM. */
+  document.addEventListener('click', function(e){
+    if (!D.abierto || !enModoIntercambio()) return;
+    const ruta = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+    const enRuta = function(pred){ return ruta.some(function(el){ return el && el.nodeType === 1 && pred(el); }); };
+    if (enRuta(function(el){ return el.matches && el.matches('#fv-pitch-dots .ep-pitch-dot[data-slot]'); })) return;
+    if (enRuta(function(el){ return el.classList && (el.classList.contains('fv-swap-x') || el.classList.contains('fv-capa-swap')); })) return;
+    salirIntercambio();
+    pintar();
   });
   document.addEventListener('keydown', function(e){
     if (!D.abierto) return;

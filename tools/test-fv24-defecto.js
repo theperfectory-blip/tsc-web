@@ -139,8 +139,8 @@ assert.doesNotMatch(vivo, /\['individual', 'Config\. individual'\]/, 'FV24B · n
 /* FV24B: «Intercambiar» con aviso, aria-live y confirmación entre titulares. */
 assert.match(vivo, /function fvIntercambiar\(\)/, 'FV24B · el botón Intercambiar está en el panel');
 assert.match(vivo, /data-onclick="fvIntercambiar\(\)"/, 'FV24B · el panel del jugador pinta el botón');
-assert.match(vivo, /Toca con quién intercambiar a /, 'FV24B · aviso fijo arriba de la cancha');
-assert.match(vivo, /role="status" aria-live="assertive"/, 'FV24B · el aviso se anuncia');
+assert.doesNotMatch(vivo, /Toca con quién intercambiar a /, 'FV39 · sin la tarjeta de aviso del intercambio');
+assert.match(vivo, /aria-label="Cancelar intercambio"/, 'FV39 · la X del modo intercambio tiene nombre accesible');
 assert.match(vivo, /function enfocarPrimerDestino\(\)/, 'FV24B · el foco va al primer destino');
 assert.match(vivo, /casilla >= 0 && casilla <= 10/, 'FV24B · el intercambio solo acepta titulares');
 assert.match(vivo, /op: 'intercambiar', casillaA: a, casillaB: b/, 'FV24B · el intercambio usa la op de la cola');

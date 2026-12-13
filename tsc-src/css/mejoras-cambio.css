@@ -176,6 +176,18 @@
 .mc-ficha .mc-row-data .mc-spacer{height:6px;border-radius:999px;
   background:var(--mc-track);opacity:.55;}
 
+/* FV39: nombre completo de la estadística si la lista de la ficha tiene ancho para
+   él (consulta de contenedor, 480 px); si no, la abreviatura. El título de la
+   etiqueta siempre dice el nombre completo. */
+.mc-stats-ficha{container-type:inline-size;}
+.mc-n-full{display:none;}
+.mc-n-abbr{display:inline;}
+@container (min-width: 480px){
+  .mc-n-full{display:inline;}
+  .mc-n-abbr{display:none;}
+  .mc-ficha .mc-row{grid-template-columns:minmax(150px,38%) minmax(0,1fr) 62px;}
+}
+
 /* Color del rol, igual que en la comparación: el titular del 11 (el que
    saldría) va en rojo y el suplente o reserva (el que entraría) en verde. */
 .mc-ficha-sale .mc-fname,

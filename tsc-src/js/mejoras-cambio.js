@@ -42,43 +42,43 @@ window.MEJORAS_CAMBIO = (function(){
 
 /* Atributos principales, en el orden del editor. */
 const PRINCIPALES = [
-  { k:'atk', l:'Ataque',              src:'stats' },
-  { k:'def', l:'Defensa',             src:'stats' },
-  { k:'equ', l:'Equilibrio',          src:'stats' },
-  { k:'res', l:'Resistencia',         src:'stats' },
-  { k:'vm',  l:'Vel. máxima',         src:'stats' },
-  { k:'ace', l:'Aceleración',         src:'stats' },
-  { k:'rsp', l:'Respuesta',           src:'stats' },
-  { k:'agi', l:'Agilidad',            src:'stats' },
-  { k:'pcd', l:'Prec. conducción',    src:'stats' },
-  { k:'vcd', l:'Vel. conducción',     src:'stats' },
-  { k:'ppc', l:'Prec. p.c.',          src:'stats' },
-  { k:'vpc', l:'Vel. p.c.',           src:'stats' },
-  { k:'ppl', l:'Prec. p.l.',          src:'stats' },
-  { k:'vpl', l:'Vel. p.l.',           src:'stats' },
-  { k:'pre', l:'Precisión',           src:'stats' },
-  { k:'pot', l:'Potencia',            src:'stats' },
-  { k:'ted', l:'Tec. disp',           src:'stats' },
-  { k:'psf', l:'Prec. saq. fta.',     src:'stats' },
-  { k:'efe', l:'Efecto',              src:'stats' },
-  { k:'cab', l:'Cabezazo',            src:'stats' },
-  { k:'sal', l:'Salto',               src:'stats' },
-  { k:'tec', l:'Técnica',             src:'stats' },
-  { k:'agr', l:'Agresividad',         src:'stats' },
+  { k:'atk', n:'Ataque', l:'Ataque',              src:'stats' },
+  { k:'def', n:'Defensa', l:'Defensa',             src:'stats' },
+  { k:'equ', n:'Equilibrio', l:'Equilibrio',          src:'stats' },
+  { k:'res', n:'Resistencia', l:'Resistencia',         src:'stats' },
+  { k:'vm', n:'Velocidad máxima', l:'Vel. máxima',         src:'stats' },
+  { k:'ace', n:'Aceleración', l:'Aceleración',         src:'stats' },
+  { k:'rsp', n:'Respuesta', l:'Respuesta',           src:'stats' },
+  { k:'agi', n:'Agilidad', l:'Agilidad',            src:'stats' },
+  { k:'pcd', n:'Precisión conducción', l:'Prec. conducción',    src:'stats' },
+  { k:'vcd', n:'Velocidad conducción', l:'Vel. conducción',     src:'stats' },
+  { k:'ppc', n:'Precisión pase corto', l:'Prec. p.c.',          src:'stats' },
+  { k:'vpc', n:'Velocidad pase corto', l:'Vel. p.c.',           src:'stats' },
+  { k:'ppl', n:'Precisión pase largo', l:'Prec. p.l.',          src:'stats' },
+  { k:'vpl', n:'Velocidad pase largo', l:'Vel. p.l.',           src:'stats' },
+  { k:'pre', n:'Precisión', l:'Precisión',           src:'stats' },
+  { k:'pot', n:'Potencia', l:'Potencia',            src:'stats' },
+  { k:'ted', n:'Técnica de disparo', l:'Tec. disp',           src:'stats' },
+  { k:'psf', n:'Precisión saque de falta', l:'Prec. saq. fta.',     src:'stats' },
+  { k:'efe', n:'Efecto', l:'Efecto',              src:'stats' },
+  { k:'cab', n:'Cabezazo', l:'Cabezazo',            src:'stats' },
+  { k:'sal', n:'Salto', l:'Salto',               src:'stats' },
+  { k:'tec', n:'Técnica', l:'Técnica',             src:'stats' },
+  { k:'agr', n:'Agresividad', l:'Agresividad',         src:'stats' },
 ];
 
 /* Secundarios del editor (SEC_NEW): los tres de escala 99 y los cuatro
    parámetros 1–8 (regularidad, estabilidad y pie malo), más la resistencia
    a lesiones (letra A/B/C). «max» fija la escala de la barra y del resaltado. */
 const SECUNDARIOS = [
-  { k:'ment', l:'Mentalidad',              src:'sec', max:99   },
-  { k:'cons', l:'Regularidad en el juego', src:'sec', max:8    },
-  { k:'gk',   l:'Cualidades de portero',   src:'sec', max:99   },
-  { k:'teq',  l:'Trabajo en equipo',       src:'sec', max:99   },
-  { k:'cond', l:'Estabilidad',             src:'sec', max:8    },
-  { k:'wff',  l:'Frec. pie malo',          src:'sec', max:8    },
-  { k:'wfa',  l:'Prec. pie malo',          src:'sec', max:8    },
-  { k:'inj',  l:'Res. lesión',             src:'sec', max:'inj' },
+  { k:'ment', n:'Mentalidad', l:'Mentalidad',              src:'sec', max:99   },
+  { k:'cons', n:'Regularidad en el juego', l:'Regularidad en el juego', src:'sec', max:8    },
+  { k:'gk', n:'Cualidades de portero', l:'Cualidades de portero',   src:'sec', max:99   },
+  { k:'teq', n:'Trabajo en equipo', l:'Trabajo en equipo',       src:'sec', max:99   },
+  { k:'cond', n:'Estabilidad', l:'Estabilidad',             src:'sec', max:8    },
+  { k:'wff', n:'Frecuencia pie malo', l:'Frec. pie malo',          src:'sec', max:8    },
+  { k:'wfa', n:'Precisión pie malo', l:'Prec. pie malo',          src:'sec', max:8    },
+  { k:'inj', n:'Resistencia a lesiones', l:'Res. lesión',             src:'sec', max:'inj' },
 ];
 
 /* Atributos que entran en el promedio: los 23 principales + ment/gk/teq.
@@ -268,6 +268,16 @@ function _filas(atrs, sale, entra){
   return atrs.map(atr => _fila(atr, sale, entra)).join('');
 }
 
+/* FV39: la etiqueta lleva el nombre completo y la abreviatura. La hoja de estilos
+   muestra el completo cuando la lista tiene ancho para él (consulta de contenedor)
+   y si no, la abreviatura; el título siempre dice el nombre completo. */
+function _etiquetaEstadistica(atr){
+  const completo = atr.n || atr.l;
+  return '<span class="mc-lbl" title="' + escAttr(completo) + '">'
+    + '<span class="mc-n-full">' + escHtml(completo) + '</span>'
+    + '<span class="mc-n-abbr">' + escHtml(atr.l) + '</span>'
+    + '</span>';
+}
 /* Fila de la ficha de un solo jugador: etiqueta, barra a todo el ancho y valor a
    la derecha. Usa las mismas clases que la comparación (mc-row, mc-bar, mc-val);
    el lado ('out' | 'in') decide el color. */
@@ -275,7 +285,7 @@ function _filaUnica(atr, jugador, lado){
   const max = atr.max == null ? 99 : atr.max;
   const clase = atr.max == null || atr.max === 99 ? 'mc-row' : 'mc-row mc-row-sm';
   return '<div class="' + clase + '">'
-    + '<span class="mc-lbl">' + escHtml(atr.l) + '</span>'
+    + _etiquetaEstadistica(atr)
     + _barra(lado, _pct(_valor(jugador, atr), max))
     + '<span class="mc-val mc-val-' + lado + '">' + escHtml(_txt(_valor(jugador, atr))) + '</span>'
     + '</div>';
@@ -490,8 +500,8 @@ function htmlFicha(jugador, opciones){
   const lado = op.rol === 'entra' ? 'in' : 'out';
   const rol = lado === 'in' ? 'entra' : 'sale';
 
-  const principales = PRINCIPALES.map(a => _filaUnica(a, p, lado)).join('');
-  const secundarios = SECUNDARIOS.map(a => _filaUnica(a, p, lado)).join('');
+  /* FV39: una sola lista de estadísticas (sin Principales / Secundarios). */
+  const estadisticas = PRINCIPALES.concat(SECUNDARIOS).map(a => _filaUnica(a, p, lado)).join('');
   const hab = _chipsHabilidades(p);
   const pos = _chipsPosiciones(p);
   const datos = _datos(p);
@@ -503,8 +513,7 @@ function htmlFicha(jugador, opciones){
     + _fichaHead(p)
     + _grupo('Posiciones', '<ul class="mc-list">' + pos + '</ul>', 'mc-grp-listas')
     + (ayuda ? '<div class="mc-ayuda">' + escHtml(ayuda) + '</div>' : '')
-    + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')
-    + _grupo('Secundarios', '<div class="mc-stats">' + secundarios + '</div>')
+    + _grupo('Estadísticas', '<div class="mc-stats mc-stats-ficha">' + estadisticas + '</div>')
     + (datos.length
         ? _grupo('Datos', '<div class="mc-stats">'
           + datos.map(d => _filaDato(d.l, d.v)).join('') + '</div>')

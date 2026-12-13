@@ -266,13 +266,11 @@ function equipoDeLeer(archivo, lado){
   // No ofrece suplentes ni reservas: solo casillas 0..10.
   sandbox.elegirDestinoIntercambio(15);
   assert.equal(D.cmp, null, 'FV24B · un suplente no es destino del intercambio');
+  // FV39: tocar el segundo titular confirma el intercambio (sin tarjeta de comparación).
   sandbox.elegirDestinoIntercambio(4);
-  assert.equal(D.cmp && D.cmp.tipo, 'intercambio', 'FV24B · el segundo titular abre la confirmación');
-  assert.equal(D.cmp && D.cmp.a, 1, 'FV24B · la confirmación conserva el origen');
-  assert.equal(D.cmp && D.cmp.b, 4, 'FV24B · la confirmación conserva el destino');
+  assert.equal(D.cmp, null, 'FV39 · no queda comparación abierta');
 
-  // Confirmar genera el mismo cambio de cola que el intercambio de FV22.
-  sandbox.confirmarIntercambio();
+  // El intercambio genera el mismo cambio de cola que el de FV22.
   assert.equal(D.mio.orden[1], antesOrden[4], 'FV24B · el jugador del segundo punto va a la primera casilla');
   assert.equal(D.mio.orden[4], antesOrden[1], 'FV24B · el jugador del primer punto va a la segunda casilla');
   assert.equal(D.order.length, 1, 'FV24B · el intercambio es un solo cambio en la cola');
@@ -292,7 +290,6 @@ function equipoDeLeer(archivo, lado){
   // Cancelar sale sin cambios y vuelve al panel del jugador.
   D.order.length = 0; D.cmp = null; D.modoIntercambio = null; D.menu = null; D.indSlot = null;
   sandbox.entrarIntercambio(2);
-  sandbox.elegirDestinoIntercambio(6);
   sandbox.salirIntercambio();
   assert.equal(D.modoIntercambio, null, 'FV24B · Cancelar sale del modo intercambio');
   assert.equal(D.cmp, null, 'FV24B · Cancelar no deja confirmación abierta');
@@ -327,7 +324,6 @@ function equipoDeLeer(archivo, lado){
   const ordenGk = D.mio.orden.slice();
   sandbox.entrarIntercambio(0);
   sandbox.elegirDestinoIntercambio(5);
-  sandbox.confirmarIntercambio();
   assert.deepEqual(D.mio.orden, ordenGk, 'FV22 · no cambia al arquero por un jugador de campo con el partido empezado');
   assert.ok(D.msg && /arquero/i.test(D.msg.t), 'FV22 · avisa que al arquero solo lo reemplaza otro portero');
   assert.equal(D.order.length, 0, 'FV22 · el intento bloqueado no entra a la cola');
@@ -460,7 +456,7 @@ function equipoDeLeer(archivo, lado){
   assert.match(vivo, /sinCambios \? ' title="Sin cambios disponibles"/, 'FV24B · la banca se deshabilita sin cambios');
   assert.match(vivo, /cambiosPitchHTML\(\)/, 'FV24B · la cola pinta el contador');
   assert.match(css, /\.fv-root \.fv-cambios\.sin\{[^}]*var\(--fv-live\)/, 'FV24B · «Sin cambios disponibles» se ve en rojo');
-  assert.match(vivo, /aria-live="assertive"/, 'FV24B · el aviso del modo intercambio se anuncia');
+  assert.match(vivo, /aria-label="Cancelar intercambio"/, 'FV39 · la X del modo intercambio tiene nombre accesible');
 
   console.log('OK FV22 · Config. rápida con variante cercana · intercambio en la cancha · plantel/cola/ficha');
 
