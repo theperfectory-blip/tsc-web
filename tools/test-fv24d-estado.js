@@ -120,6 +120,7 @@ const ctxCancha = {
 };
 vm.createContext(ctxCancha);
 vm.runInContext(extraer('function puntosCanchaHTML(', 'function canchaHTML(')
+  + extraer('function casillasTapadasPorPrevia(', 'function autoLineaHTML(')   // FV36
   + '\nthis.puntos=puntosCanchaHTML;', ctxCancha);
 assert.match(ctxCancha.puntos(vivo, {}), /fv-dotcond c0/, 'FV24D · en vivo la cancha muestra la flecha');
 assert.match(ctxCancha.puntos(defecto, {}), /fv-dotcond c0/, 'FV24D · en defecto la cancha también la muestra');

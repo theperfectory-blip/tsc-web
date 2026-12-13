@@ -259,7 +259,8 @@ function equipoDeLeer(archivo, lado){
   assert.equal(D.modoIntercambio && D.modoIntercambio.casilla, 1, 'FV24B · el modo intercambio recuerda al jugador de origen');
   assert.equal(D.menu, null, 'FV24B · el panel se cierra al entrar a intercambiar');
   assert.equal(D.indSlot, null, 'FV24B · no queda configuración abierta');
-  assert.equal(D.sel, null, 'FV24B · la cancha queda libre (sin punto elegido)');
+  // FV36: el jugador de origen sigue marcado en la cancha mientras se busca el otro.
+  assert.equal(D.sel, 1, 'FV36 · el jugador de origen sigue marcado en la cancha');
   assert.equal(D.ver, null, 'FV24B · sin ficha encima de la cancha');
 
   // No ofrece suplentes ni reservas: solo casillas 0..10.

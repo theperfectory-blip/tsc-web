@@ -241,6 +241,7 @@
   color:var(--txt2);cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
   letter-spacing:.05em;text-transform:uppercase;}
 .fv-root .fv-capas button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold,#0C0F14);}
+.fv-root .fv-capas button:disabled{opacity:.45;cursor:not-allowed;}
 .fv-root .fv-possel-fijo{display:inline-flex;align-items:center;min-height:28px;opacity:.85;}
 .fv-root .fv-mini .ep-pitch-dot{width:3.2%;cursor:default;pointer-events:none;}
 .fv-root .ep-pitch-dot.ro{cursor:default;pointer-events:none;}
@@ -422,7 +423,6 @@
 .fv-root .fv-intercambio .ep-btn{flex:none;}
 .fv-root .fv-menu-libre{justify-content:center;align-items:center;text-align:center;}
 .fv-root .fv-panelcol-libre{justify-content:flex-start;}
-.fv-root .fv-ind-acts{display:flex;gap:8px;flex-wrap:wrap;}
 .fv-root .fv-ind-ficha{margin-top:4px;padding-top:8px;border-top:1px solid var(--brd);}
 
 /* ---------- FV24B: cambios restantes junto a la cancha ---------- */
@@ -472,6 +472,15 @@
 .fv-root .fv-ciclo output{min-width:96px;text-align:center;font-weight:700;color:var(--gold-ink);}
 .fv-root .fv-sel{background:var(--card2);color:var(--txt);border:1px solid var(--brd2);border-radius:8px;
   font:inherit;font-size:12.5px;padding:6px;max-width:180px;}
+/* FV36: «Marca a» como lista propia (botón que despliega los rivales). */
+.fv-root .fv-rival{display:grid;gap:6px;min-width:0;max-width:100%;}
+.fv-root .fv-rival-btn{text-align:left;cursor:pointer;min-height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival-lista{list-style:none;margin:0;padding:4px;display:grid;gap:2px;max-height:220px;overflow:auto;
+  border:1px solid var(--brd2);border-radius:8px;background:var(--card2);}
+.fv-root .fv-rival-op{display:block;width:100%;min-height:44px;text-align:left;padding:6px 8px;border-radius:6px;border:0;
+  background:transparent;color:var(--txt);font:inherit;font-size:12.5px;cursor:pointer;}
+.fv-root .fv-rival-op:hover,.fv-root .fv-rival-op:focus-visible{background:var(--card3);}
+.fv-root .fv-rival-op[aria-selected="true"]{color:var(--gold-ink);font-weight:700;}
 .fv-root .fv-compass{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:5px;
   justify-content:center;}
 .fv-root .fv-compass button{border-radius:8px;border:1px solid var(--brd);background:var(--card3);color:var(--txt3);
@@ -755,6 +764,8 @@
 .fv-root .fv-auto-item.is-hl{background:rgba(255,212,90,.12);border-radius:8px;}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-hl{box-shadow:0 0 0 3px rgba(255,212,90,.45);}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-dim{opacity:.35;}
+/* FV36: el punto real queda oculto bajo la ficha amarilla de la vista previa. */
+.fv-root .ep-pitch-dot.fv-tapado{visibility:hidden;}
 
 /* FV33: celular. El cuerpo del modal es el único que se desplaza: la cabecera
    queda fija y las columnas toman su alto natural. Antes el cuerpo tenía

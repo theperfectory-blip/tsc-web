@@ -172,7 +172,8 @@ const F = vm.runInContext('({ presetTexto, aplicarVariante, fvEsqVariante, fvInd
   const html = F.capaInteriorHTML(D.mio, v);
   const pos3 = 'left:' + D.mio.slots[3].x + '%;top:' + D.mio.slots[3].y + '%';
   const pos4 = 'left:' + D.mio.slots[4].x + '%;top:' + D.mio.slots[4].y + '%';
-  assert.ok(html.indexOf(pos3) < 0, 'la sigla real de la casilla con vista previa queda oculta');
+  // FV36: la vista previa de marcaje ya no dibuja sigla; la real se queda («solo el valor real»).
+  assert.ok(html.indexOf(pos3) >= 0, 'FV36 · la sigla real sigue visible con vista previa de marcaje');
   assert.ok(html.indexOf(pos4) >= 0, 'las demás casillas siguen mostrando su sigla');
   D.prev = null;
   assert.ok(F.capaInteriorHTML(D.mio, v).indexOf(pos3) >= 0, 'sin vista previa la sigla vuelve');

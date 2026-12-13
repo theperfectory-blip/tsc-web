@@ -445,7 +445,20 @@ lote entero (sin escribir ningún byte) si:
   posiciones (`mover`, `campo` y `variante`), salvo la marca del líbero.
   Mientras hay líbero el juego deja LIB (códigos 4 y 5) en el espejo de su
   casilla aunque el bloque principal tenga CT: esa marca la pone él y no se
-  pisa con el código de CT.
+  pisa con el código de CT (solo con sistema Líbero; FV37).
+- **Regla del espejo con sistema Líbero (FV37, medida en el juego, Malvinas
+  local).** Después de escribir `sistemaDefensivo` o `libero` del bloque
+  principal, o de un lote que toca el orden, el puente recalcula
+  `rec+945+c` para las casillas 1–10:
+  - Con sistema `1` (Líbero): la casilla del líbero queda en `4`; las demás
+    con marca 4/5 vuelven al código del bloque principal (`rec+133+c`).
+  - Con sistema distinto de `1`: toda casilla con 4/5 vuelve al código del
+    bloque principal.
+  - El bloque principal y c3 (`rec+4139..`) no se tocan por esta regla.
+  Casos medidos: normal→líbero (sistema 0→1, espejo[2] 1→4); cambio de líbero
+  2→1 (espejo[1] 7→4, espejo[2] 4→1); líbero→normal (sistema 1→0, espejo[2]
+  4→1). La marca siempre fue 4, nunca 5. Tests: `TestEspejoLibero` en
+  `tools/pes5/test_pes5_vivo.py`.
 
 ## CLI `live-agent.py`
 
@@ -717,7 +730,9 @@ python -m unittest tools/pes5/test_pes5_vivo.py -v
     del líbero**: `mover`, `campo` y `variante` actualizan `rec+945..955` (y
     `c3+39..49` si el bloque mostrado es el principal), pero si el espejo de esa
     casilla tiene LIB (códigos 4 y 5, lo que el juego marca al confirmar el
-    líbero) no se pisa con el código de CT: la marca se conserva.
+    líbero) no se pisa con el código de CT: la marca se conserva. FV37: solo
+    con sistema Líbero; sin él la marca 4/5 vuelve al código del bloque
+    (regla del espejo en la sección de ajustes / CLI).
 14. **`0x39564DA` vale 2 en algunos submenús** (selector de líbero): la pantalla
     está abierta con `!= 0`, no solo con `1`. `estado()` ya lo trataba así; queda
     documentado.

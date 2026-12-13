@@ -112,6 +112,8 @@ REL_POSICION_SELECCION = 4139  # c3 + 39
 # casilla del líbero aunque el bloque principal deje CT. Esa marca la pone él:
 # al escribir una posición no se pisa con el código de CT (FV10).
 CODIGOS_LIBERO_ESPEJO = (4, 5)
+# FV37: con sistema Líbero el juego deja 4 en el espejo del líbero (nunca 5).
+CODIGO_LIBERO_ESPEJO = 4
 
 # Indicadores de estado (direcciones absolutas, 1 byte cada uno).
 IND_ALINEACION = 0x39564DA   # 1 = pantalla de alineación abierta
@@ -908,6 +910,11 @@ def _escribir_flechas_copias(vista, rec, desplazamiento, valor):
         vista.escribir(rec + REL_FLECHAS_SELECCION + desplazamiento, valor)
 
 
+def _sistema_libero_activo(vista, rec):
+    campo = campo_de("sistemaDefensivo", "principal")
+    return vista.leer(rec + campo["offset"], 1)[0] == SISTEMA_LIBERO
+
+
 def _escribir_posicion_copias(vista, rec, desplazamiento, valor):
     """Escribe un código de posición en el espejo de la pantalla (FV10).
 
@@ -923,13 +930,40 @@ def _escribir_posicion_copias(vista, rec, desplazamiento, valor):
     o LIB en el bloque principal (ver ``_comprobar_coherencia``).
     """
     nuevo = valor[0] if isinstance(valor, (bytes, bytearray)) else int(valor)
-    marca_libero = vista.leer(
+    # FV37: la protección solo vale con sistema Líbero; sin él, la marca 4/5 es
+    # sobra y se reescribe con el código del bloque (ver _sincronizar_espejo_libero).
+    marca_libero = _sistema_libero_activo(vista, rec) and vista.leer(
         rec + REL_POSICION_PANTALLA + desplazamiento, 1)[0] in CODIGOS_LIBERO_ESPEJO
     if marca_libero and nuevo not in CODIGOS_LIBERO_ESPEJO:
         return
     vista.escribir(rec + REL_POSICION_PANTALLA + desplazamiento, valor)
     if vista.leer(rec + REL_BLOQUE_SELECCION, 1)[0] == 0:
         vista.escribir(rec + REL_POSICION_SELECCION + desplazamiento, valor)
+
+
+def _sincronizar_espejo_libero(vista, rec):
+    """FV37: el espejo de la pantalla con el sistema Líbero (medido en el juego).
+
+    Con sistema Líbero el juego marca LIB (código 4) en el espejo de la casilla
+    del líbero; las demás casillas con marca 4/5 vuelven al código del bloque
+    principal (``rec+133+c``). Sin sistema Líbero no queda ninguna marca 4/5: toda
+    casilla con 4/5 vuelve al código del bloque. El bloque principal y c3 no se
+    tocan. Solo escribe donde el espejo cambia.
+    """
+    sistema = _sistema_libero_activo(vista, rec)
+    libero = vista.leer(rec + campo_de("libero", "principal")["offset"], 1)[0]
+    pos = campo_de("posicion", "principal")
+    for casilla in CASILLAS_LIBERO:
+        espejo = rec + REL_POSICION_PANTALLA + casilla
+        actual = vista.leer(espejo, 1)[0]
+        if sistema and casilla == libero:
+            nuevo = CODIGO_LIBERO_ESPEJO
+        elif actual in CODIGOS_LIBERO_ESPEJO:
+            nuevo = vista.leer(rec + pos["offset"] + casilla, 1)[0]
+        else:
+            continue
+        if nuevo != actual:
+            vista.escribir(espejo, bytes([nuevo]))
 
 
 def _campo(vista, rec, op, campos_escritos=None):
@@ -1407,6 +1441,11 @@ def validar(mem, lado, ops, salieron=None):
             errores.append("operación %d: %s" % (numero, e))
 
     salidos |= nuevos_salidos
+    # FV37: sistemaDefensivo/libero del bloque principal o un lote que toca el orden.
+    toca_libero = any(b == "principal" and n in ("sistemaDefensivo", "libero")
+                      for b, n in campos_escritos)
+    if not errores and (toca_orden or toca_libero):
+        _sincronizar_espejo_libero(vista, rec)
     if not errores:
         errores.extend(_comprobar_coherencia(vista, rec, campos_escritos, toca_orden))
     if errores:

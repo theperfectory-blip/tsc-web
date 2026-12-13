@@ -156,17 +156,19 @@ const ESQ_IDX = catalogo.esquemas.indexOf(ESQ);
   // Vista previa desde el menú: el atributo del botón de la variante la dispara.
   ctx.previewDe({ dataset: { fvprev: 'variante|' + ESQ_IDX + '|' + ESQ.variantes.indexOf(VARIANTE_A1) } });
   assert.equal(ctx.D.prev.tipo, 'variante', 'la vista previa es de variante');
-  assert.equal(ctx.D.prev.puntos.length, 3, 'la vista previa lleva los tres que se mueven');
+  // FV36: la vista previa lleva los 11 titulares (los que no se mueven, en su sitio).
+  assert.equal(ctx.D.prev.puntos.length, 11, 'FV36 · la vista previa lleva los 11 titulares');
+  assert.deepEqual(Array.from(ctx.D.prev.puntos, (p) => p.casilla), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'FV36 · una ficha por casilla');
   assert.equal(JSON.stringify(m.slots), antesModelo, 'la vista previa no cambia la alineación');
   assert.equal(JSON.stringify(ctx.D.order), antesOrden, 'la vista previa no toca la cola');
   assert.equal(llamadas.filter((l) => l[0] === 'pedir').length, 0, 'la vista previa no llama a pedir (nada escrito)');
 
-  // Se dibujan fantasmas naranjas solo en esos tres, con su dorsal.
+  // FV36: una ficha amarilla por titular (los 11), con su dorsal.
   const html = ctx.previewCapaHTML(m, false);
   // FV28: la clase es la de ficha de Config. rápida (fv-prev-prof fv-prev-ficha).
-  assert.equal((html.match(/fv-prev-ficha/g) || []).length, 3, 'tres marcadores de ficha, no más');
+  assert.equal((html.match(/fv-prev-ficha/g) || []).length, 11, 'FV36 · once marcadores de ficha');
   assert.ok(html.indexOf('>13<') >= 0 && html.indexOf('>17<') >= 0 && html.indexOf('>19<') >= 0, 'cada fantasma lleva su dorsal');
-  assert.ok(html.indexOf('>12<') < 0, 'el que no se mueve no tiene fantasma');
+  assert.ok(html.indexOf('>12<') >= 0, 'FV36 · el que no se mueve también lleva su ficha (en su sitio)');
 
   // Sin vista previa no hay nada dibujado.
   ctx.D.prev = null;

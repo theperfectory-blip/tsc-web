@@ -461,6 +461,7 @@ const D = {
   menu: null, indSlot: null, menuNivel: null,
   prev: null,               // vista previa de una opción sobre la cancha
   modoIntercambio: null,    // FV24B: { casilla } mientras se elige el otro titular
+  rivalAbierta: false,      // FV36: la lista «Marca a» del jugador está desplegada
   copias: [],               // FV24B: bloques A/B que se copiarán al confirmar (defecto)
   copia: null,              // FV24B: copia esperando confirmación ('a' | 'b')
   pedidoAbierto: false,
@@ -488,6 +489,16 @@ let _timer = 0;
 let _consultando = false;
 let _oyentes = false;
 let _arrastre = null;
+/* FV36: tras arrastrar un jugador, el clic que llega después no abre su ficha.
+   La marca vence sola: un clic fuera de la ventana no se suprime. */
+const MS_CLIC_TRAS_ARRASTRE = 500;
+let _clicPendiente = 0;
+function clicTrasArrastreSuprimido(ahora){
+  if (!_clicPendiente) return false;
+  const dentro = ahora <= _clicPendiente;
+  _clicPendiente = 0;
+  return dentro;
+}
 let _pedidoFocus = null;
 let _propios = null;       // promesa de carga del plantel propio (FV21)
 let _propiosTeam = null;   // teamId con el que se cargaron los registros propios
@@ -1465,22 +1476,25 @@ function puntosCanchaHTML(m, o){
     }).join('');
   }
   if (o.mini) return '';
+  // FV36: el punto real de una casilla tapada por la vista previa no se dibuja.
+  const tapadas = casillasTapadasPorPrevia();
   return m.slots.map(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const idx = m.orden[i];
     const yo = D.sel === i;
+    const tapado = tapadas.indexOf(i) >= 0;
     const nombre = nombreDe(m, idx);
     const etiqueta = nombre + ', ' + s.pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
     const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%', m.sem ? m.sem[idx] : null) : '';
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
     }
     const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : ''].filter(Boolean).join(' ');
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', tapado ? 'fv-tapado' : ''].filter(Boolean).join(' ');
     const tag = yo ? '<span class="ep-pitch-tag l-' + (SIGLA_LINEA[s.pos] || 'mid') + '">' + esc(s.pos) + '</span>' : '';
-    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + tag + '</button>' + cond;
+    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + tag + '</button>' + (tapado ? '' : cond);
   }).join('');
 }
 function canchaHTML(m, opciones){
@@ -1541,7 +1555,7 @@ function moverOverlay(casilla, x, y){
 function capaOcultaPorPrevia(i, capa){
   const p = D.prev;
   if (!p) return false;
-  if (p.tipo === 'mark') return capa === 'marcaje' && p.casilla === i;
+  // FV36: la vista previa de marcaje ya no dibuja sigla: no oculta la real.
   if (p.tipo === 'flecha') return capa === 'ataque' && p.casilla === i;
   if (p.tipo === 'rival') return capa === 'marcaje' && p.casilla === i;
   if (p.tipo === 'rapida' && p.plan){
@@ -1609,9 +1623,6 @@ function previewCapaHTML(m, v){
     const r = PES5_PLANTILLA.vectorFlechaCancha(p.dir, v);
     const c = punto(m.slots[p.casilla]);
     if (r) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
-  } else if (p.tipo === 'mark' && m.slots[p.casilla]){
-    const c = punto(m.slots[p.casilla]);
-    h += '<span class="fv-ov fv-sig m' + Math.max(0, Math.min(3, p.valor)) + ' fv-prev-op" style="left:' + c.x + '%;top:' + c.y + '%">' + SIGLA_MARCAJE[Math.max(0, Math.min(3, p.valor))] + '</span>';
   } else if (p.tipo === 'rival' && m.slots[p.casilla] && D.rival && D.rival.slots[p.rival]){
     const c = punto(m.slots[p.casilla]);
     const rs = D.rival.slots[p.rival];
@@ -1657,10 +1668,15 @@ function refrescarCancha(){
 }
 const CAPAS = [['pos', 'Posición'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['marcaje', 'Marcaje']];
 function capasHTML(){
+  // FV36: «Intercambiar» es el 5.º chip; no es una capa, así que va aparte.
+  const puede = D.sel != null || enModoIntercambio();
   return '<div class="fv-capas" role="group" aria-label="Qué dibujar en la cancha (por defecto, el estado)">'
     + CAPAS.map(function(c){
       return '<button type="button" data-onclick="fvCapa(this)" data-c="' + c[0] + '" aria-pressed="' + (D.capa === c[0]) + '">' + c[1] + '</button>';
-    }).join('') + '</div>';
+    }).join('')
+    + '<button type="button" class="fv-capa-swap" data-onclick="fvIntercambiar()" aria-pressed="' + enModoIntercambio() + '"'
+    + (puede ? '' : ' disabled') + '>Intercambiar</button>'
+    + '</div>';
 }
 function esquemaTexto(m){
   const cuenta = { def: 0, mid: 0, att: 0 };
@@ -1736,6 +1752,7 @@ function abrirIndividual(casilla){
   D.menu = 'individual';
   D.indSlot = casilla;
   D.menuNivel = null;
+  D.rivalAbierta = false;
   D.sel = casilla;
   D.ver = null;
   D.banca = null;
@@ -1785,9 +1802,12 @@ function entrarIntercambio(casilla){
   if (!m || !(casilla >= 0 && casilla <= 10)) return;
   D.modoIntercambio = { casilla: casilla };
   D.menu = null; D.indSlot = null; D.menuNivel = null;
-  D.sel = null; D.ver = null; D.banca = null; D.cmp = null; D.prev = null;
+  // FV36: el jugador elegido sigue marcado en la cancha mientras se busca el otro.
+  D.sel = casilla; D.ver = null; D.banca = null; D.cmp = null; D.prev = null;
   D.capa = 'estado';
 }
+/* FV36: sale del modo intercambio y vuelve a tener elegido al jugador de origen
+   (no abre el panel: el botón vive en la fila de modos de la cancha). */
 function salirIntercambio(){
   const modo = D.modoIntercambio;
   D.modoIntercambio = null;
@@ -1823,10 +1843,13 @@ function enfocarPrimerDestino(){
     if (c >= 0 && c <= 10 && c !== modo.casilla){ try { el.focus(); } catch(e){} return; }
   }
 }
+/* FV36: el botón «Intercambiar» de la fila de modos. Con un jugador elegido
+   entra al modo; pulsarlo otra vez (o tocar al mismo jugador) cancela. */
 function fvIntercambiar(){
-  if (!puedeEditar() || !D.mio || D.indSlot == null) return;
-  const casilla = D.indSlot;
-  entrarIntercambio(casilla);
+  if (!puedeEditar() || !D.mio) return;
+  if (enModoIntercambio()){ salirIntercambio(); pintar(); return; }
+  if (D.sel == null) return;
+  entrarIntercambio(D.sel);
   pintar();
   enfocarPrimerDestino();
 }
@@ -1987,6 +2010,21 @@ function movimientosVariante(m, variante){
   });
   return puntos;
 }
+/* FV36: los 11 titulares para la vista previa, cada uno con su dorsal en el
+   puesto que ocupa con la variante (los que no se mueven quedan en su sitio).
+   No escribe nada. */
+function fichasVariante(m, variante){
+  if (!m || !m.slots) return [];
+  const destinos = destinosVariante(variante);
+  const fichas = [];
+  for (let i = 0; i <= 10 && i < destinos.length; i++){
+    const d = destinos[i];
+    if (!m.slots[i]) continue;
+    const indice = m.orden && m.orden[i] != null ? m.orden[i] : null;
+    fichas.push({ casilla: i, x: d.x, y: d.y, dorsal: dorsalTexto(jugadorDe(m, indice)) });
+  }
+  return fichas;
+}
 function aplicarVariante(){
   const cur = varianteSel();
   const m = D.mio;
@@ -2102,6 +2140,30 @@ function estrategiaHTML(){
   }).join('');
   return '<div class="fv-sub">' + h + '</div>';
 }
+function rivalTexto(rival, i){
+  return nombreDe(rival, rival.orden[i]) + ' · ' + rival.slots[i].pos;
+}
+/* FV36: «Marca a» como lista propia. El <select> nativo no avisa qué opción
+   tiene el cursor; aquí cada rival es un botón con vista previa (campo
+   data-fvprev, como antes) y tocarlo lo elige. */
+function rivalesHTML(s){
+  const rival = D.rival;
+  const abierta = !!D.rivalAbierta;
+  const tiene = !!(rival && s.rival != null && rival.slots[s.rival] && rival.orden[s.rival] != null);
+  const actual = tiene ? rivalTexto(rival, s.rival) : 'Ninguno';
+  let lista = '';
+  if (abierta){
+    const items = ['<li role="none"><button type="button" role="option" class="fv-rival-op" aria-selected="' + (!tiene) + '" data-onclick="fvRivalElegir(this)" data-v="">Ninguno</button></li>'];
+    if (rival) rival.orden.slice(0, 11).forEach(function(idx, i){
+      items.push('<li role="none"><button type="button" role="option" class="fv-rival-op" aria-selected="' + (s.rival === i) + '"'
+        + ' data-fvprev="rival|' + D.indSlot + '|' + i + '" data-onclick="fvRivalElegir(this)" data-v="' + i + '">' + esc(rivalTexto(rival, i)) + '</button></li>');
+    });
+    lista = '<ul class="fv-rival-lista" role="listbox" aria-label="Marca a">' + items.join('') + '</ul>';
+  }
+  return '<div class="fv-linea fv-rival-linea"><span>Marca a</span><div class="fv-rival">'
+    + '<button type="button" class="fv-sel fv-rival-btn" aria-haspopup="listbox" aria-expanded="' + abierta + '" data-onclick="fvRivalLista()">' + esc(actual) + '</button>'
+    + lista + '</div></div>';
+}
 function individualHTML(){
   const m = D.mio;
   if (!m) return '';
@@ -2113,9 +2175,6 @@ function individualHTML(){
     h += '<p class="fv-hint">Elige un titular para ver sus flechas de ataque, su actitud defensiva y su marcaje.</p>';
   } else {
     const s = m.slots[D.indSlot];
-    // FV24B: el botón vive en todos los submenús del jugador.
-    h += '<div class="fv-ind-acts"><button type="button" class="ep-btn" data-onclick="fvIntercambiar()">' + ICONO.swap + 'Intercambiar</button></div>'
-      + '<p class="fv-hint">Solo cambia de sitio a dos titulares. Para que entre alguien de la banca usa el plantel.</p>';
     let compas = PES5_PLANTILLA.brujulaFlechasHTML(
       s.flechas || [], esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)), 'fvFlecha', esVertical()
     );
@@ -2127,13 +2186,8 @@ function individualHTML(){
       h += cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
     }
     if (!esDefecto() && D.indSlot !== 0 && (s.mark || 0) >= 2){
-      const rival = D.rival;
-      h += '<div class="fv-linea"><span>Marca a</span><select class="fv-sel" data-onchange="fvRival(this.value)">'
-        + '<option value="">Ninguno</option>'
-        + (rival ? rival.orden.slice(0, 11).map(function(idx, i){
-          return '<option value="' + i + '" data-fvprev="rival|' + D.indSlot + '|' + i + '"' + (s.rival === i ? ' selected' : '') + '>' + esc(nombreDe(rival, idx)) + ' · ' + esc(rival.slots[i].pos) + '</option>';
-        }).join('') : '')
-        + '</select></div><p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
+      h += rivalesHTML(s);
+      h += '<p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
     }
     /* FV24B: la ficha del jugador (estadísticas, datos, posiciones y
        habilidades) vive dentro de su configuración, no en un popover. */
@@ -2416,8 +2470,8 @@ function fichaHTML(){
     if (!p) return '';
     const c = casillaDe(m, D.ver);
     const rol = (c >= 0 && c <= 10) ? 'sale' : 'entra';
-    const ayuda = D.banca != null ? 'Toca un titular para que entre en su lugar.'
-      : (D.sel != null ? 'Toca otro jugador para cambiarlo con este.' : '');
+    // FV36: sin «Toca otro jugador…» en la ficha (solo se conserva la ayuda de banca).
+    const ayuda = D.banca != null ? 'Toca un titular para que entre en su lugar.' : '';
     if (MC && p.stats) contenido = '<div class="fv-ficha">' + lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
     else contenido = '<div class="fv-ficha fv-ficha-simple">' + lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + '<p class="fv-hint">' + esc(p.name) + '</p></div>';
   }
@@ -3197,8 +3251,13 @@ async function enviarPedido(items){
   const ses = sesionActual();
   if (!api){ msg('Los pedidos en vivo no están disponibles en esta página.', true); pintar(); return; }
   if (!ses.uid || !ses.teamId){ msg('Inicia sesión con tu cuenta de presidente para enviar el pedido.', true); pintar(); return; }
+  // FV37: si la lectura quedó aplazada, se relee antes de tomar la firma.
+  if (D.releerPendiente){
+    try { await leer(true); } catch(e){ msg('No se pudo releer el juego: ' + pistaReconectar() + '.', true); pintar(); return; }
+  }
   const lectura = (D.lectura && Array.isArray(D.lectura.equipos)) ? D.lectura : lecturaLocal();
   // FV25: la firma es la publicada junto con la lectura que el presidente vio.
+  // FV37: sale de la última lectura (leer() la guarda junto con los equipos).
   const publicada = D.firmasPublicadas ? D.firmasPublicadas[D.ladoMio] : null;
   const base = publicada || api.firmaBase(lectura, D.ladoMio);
   if (!base){ msg('No se pudo leer la alineación del juego: ' + pistaReconectar() + '.', true); pintar(); return; }
@@ -3236,11 +3295,26 @@ async function fvCancelarPedido(){
     await api.cancelar(D.pedido._id);
     D.pedido = null;
     pararTickPedido();
+    releerTrasPedido();   // FV37: el pedido cancelado deja la firma al día
     msg('Pedido cancelado. Puedes seguir armando cambios.');
   } catch(e){
     msg((e && e.message) || 'No se pudo cancelar el pedido.', true);
   }
   pintar();
+}
+/* FV37: al terminar un pedido (aplicado, rechazado, vencido, con error o
+   cancelado) el panel relee el juego: la firma del próximo pedido sale de esa
+   lectura. leer(true) no quita los cambios pendientes (D.order / D.sent). Si la
+   relectura falla, queda marcada para el sondeo (D.releerPendiente). */
+function releerTrasPedido(){
+  return leer(true).then(function(){
+    if (D.abierto) pintar();
+  }).catch(function(){ D.releerPendiente = true; });
+}
+/* FV37: el puente rechaza con «La alineación cambió» cuando la firma del pedido
+   ya no es la del juego. */
+function esCambioDeAlineacion(texto){
+  return /alineaci[oó]n cambi/i.test(String(texto || ''));
 }
 function aplicarPedidoPropio(p){
   const antes = D.pedido && D.pedido.estado;
@@ -3251,15 +3325,22 @@ function aplicarPedidoPropio(p){
   if (ahora === 'enviado' && antes !== 'enviado'){
     D.order = []; D.sent = []; D.salidos = []; D.aplicando = false;
     msg('Luis aprobó el pedido: aplicado en el juego.');
-    leer(true).then(function(){
-      if (D.abierto) pintar();
-    }).catch(function(){ /* la relectura queda para el sondeo */ });
+    releerTrasPedido();
   } else if (ahora === 'rechazado'){
     msg('Luis rechazó el pedido. Puedes armar otro.', true);
+    releerTrasPedido();
   } else if (ahora === 'vencido'){
     msg('El pedido venció sin aprobarse. Vuelve a enviarlo.', true);
+    releerTrasPedido();
   } else if (ahora === 'error'){
-    msg('Error: ' + (p.resultado || 'no se pudo aplicar') + '. Vuelve a armar el pedido.', true);
+    if (esCambioDeAlineacion(p.resultado)){
+      // FV37: se relee ya y los cambios pendientes siguen en la lista: basta con Enviar.
+      msg('La alineación cambió en el juego: la releí. Revisa tus cambios y pulsa Enviar otra vez.', true);
+      releerTrasPedido();
+    } else {
+      msg('Error: ' + (p.resultado || 'no se pudo aplicar') + '. Vuelve a armar el pedido.', true);
+      releerTrasPedido();
+    }
   }
   if (D.abierto) pintar();
 }
@@ -3931,6 +4012,7 @@ async function consultar(forzar, soloEstado){
         D.conexion = 'ok';
         D.error = null;
         if (firma !== D.firma) releer = true;
+        if (D.releerPendiente) releer = true;   // FV37: una relectura aplazada se atiende al vaciar la cola
         if (!teniaEquipos) releer = true;   // falta la alineación: se reintenta solo
         if (!abiertaAntes && !!estado.alineacionAbierta){
           releer = true;
@@ -4172,7 +4254,7 @@ function previewDe(el){
     // mueven. Mismo cálculo que aplica la variante (destinosVariante); no escribe.
     const esq = D.variantes && D.variantes.esquemas ? D.variantes.esquemas[Number(p[1])] : null;
     const v = esq && esq.variantes ? esq.variantes[Number(p[2])] : null;
-    D.prev = v && D.mio ? { tipo: 'variante', puntos: movimientosVariante(D.mio, v) } : null;
+    D.prev = v && D.mio ? { tipo: 'variante', puntos: fichasVariante(D.mio, v) } : null;
   } else if (p[0] === 'rapida'){
     const preset = PRESETS.find(function(x){ return x.id === p[1]; });
     // FV26: se dibuja la configuración completa (no solo las diferencias).
@@ -4277,11 +4359,16 @@ function enganchar(){
     if (!a.activo) return;
     D.arrastrado = true;              // el clic que sigue no vuelve a elegir
     setTimeout(function(){ D.arrastrado = false; }, 0);
+    _clicPendiente = Date.now() + MS_CLIC_TRAS_ARRASTRE;   // FV36: y no abre la ficha
     registrarMovimiento(a.casilla, a.antes);
     pintar();
   };
   document.addEventListener('pointerup', soltar);
   document.addEventListener('pointercancel', soltar);
+  // FV36: en fase de captura, para que el clic no llegue a los data-onclick.
+  document.addEventListener('click', function(e){
+    if (clicTrasArrastreSuprimido(Date.now())){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
   window.addEventListener('resize', function(){ if (D.abierto) pintar(); });
   // FV24: vista previa con el cursor o el foco sobre una opción.
   document.addEventListener('pointerover', function(e){
@@ -4670,6 +4757,14 @@ function autoCapaHTML(m, v){
   }
   return h ? '<div class="fv-prevcapa">' + h + '</div>' : '';
 }
+/* FV36: casillas cuyo punto real queda tapado por las fichas de la vista
+   previa de una variante (los 11). Las demás siguen con su punto. La vista
+   automática (FV30B) no entra: dibuja solo las casillas que cambian. */
+function casillasTapadasPorPrevia(){
+  const p = D.prev;
+  if (!p || p.tipo !== 'variante' || !p.puntos) return [];
+  return p.puntos.map(function(f){ return f.casilla; });
+}
 /* Texto de una línea del motivo: lo escapado, con **nombre** en negrita. */
 function autoLineaHTML(texto){
   return esc(texto).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
@@ -4864,6 +4959,7 @@ function fvIndSlot(valor){
   D.menu = 'individual';
   D.indSlot = casilla;
   D.menuNivel = null;
+  D.rivalAbierta = false;
   D.sel = casilla;
   D.ver = null;
   D.banca = null;
@@ -4918,6 +5014,22 @@ function fvIndAjuste(clave, delta){
   pedir(nombreDe(m, m.orden[D.indSlot]) + ': ' + etiqueta + ' ' + lista[nuevo],
     function(){ s[clave] = antes; s.rival = rivalAntes; }, ops,
     'ind:' + D.indSlot + ':' + clave, nuevo, antes);
+  pintar();
+}
+/* FV36: abre o cierra la lista «Marca a». */
+function fvRivalLista(){
+  if (!puedeEditar() || !D.mio || D.indSlot == null || D.indSlot === 0) return;
+  D.rivalAbierta = !D.rivalAbierta;
+  D.prev = null;
+  pintar();
+}
+/* FV36: elige un rival de la lista (tocar = elegir). La vista previa se quita
+   en fvRival; el valor '' es «Ninguno». */
+function fvRivalElegir(el){
+  const valor = el && el.dataset ? el.dataset.v : null;
+  if (valor == null) return;
+  D.rivalAbierta = false;
+  fvRival(valor);
   pintar();
 }
 function fvRival(valor){
@@ -5091,6 +5203,8 @@ window.fvEstrategia = fvEstrategia;
 window.fvIndSlot = fvIndSlot;
 window.fvFlecha = fvFlecha;
 window.fvRival = fvRival;
+window.fvRivalLista = fvRivalLista;
+window.fvRivalElegir = fvRivalElegir;
 window.fvLanzador = fvLanzador;
 window.fvPreset = fvPreset;
 window.fvLado = fvLado;

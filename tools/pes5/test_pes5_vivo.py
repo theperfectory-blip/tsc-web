@@ -1477,7 +1477,8 @@ class TestEspejoPantalla(Base):
     def test_espejo_conserva_la_marca_de_libero(self):
         # El juego marca LIB (4/5) en el espejo de la casilla del líbero aunque
         # el bloque principal deje CT: escribir la posición no pisa la marca.
-        mem = self.memoria()
+        # FV37: la protección de la marca solo vale con sistema Líbero.
+        mem = self.memoria(campos={"sistemaDefensivo": 1, "libero": 3})
         rec = vivo.REC["local"]
         mem.sembrar(rec + vivo.REL_POSICION_PANTALLA + 3, bytes([4]))
         mem.sembrar(rec + vivo.REL_POSICION_SELECCION + 3, bytes([4]))
@@ -1489,17 +1490,17 @@ class TestEspejoPantalla(Base):
         self.assertEqual(self.byte(mem, 4139 + 3), 4)
 
     def test_campo_posicion_conserva_la_marca_de_libero(self):
-        mem = self.memoria()
+        mem = self.memoria(campos={"sistemaDefensivo": 1, "libero": 5})
         rec = vivo.REC["local"]
-        mem.sembrar(rec + vivo.REL_POSICION_PANTALLA + 5, bytes([5]))
+        mem.sembrar(rec + vivo.REL_POSICION_PANTALLA + 5, bytes([4]))
         resultado = self.aplicar(mem, [
             {"op": "campo", "nombre": "posicion", "casilla": 5, "valor": 1}])
         self.assertTrue(resultado["ok"], resultado["errores"])
         self.assertEqual(self.byte(mem, 133 + 5), 1)
-        self.assertEqual(self.byte(mem, 945 + 5), 5)
+        self.assertEqual(self.byte(mem, 945 + 5), 4)
 
     def test_variante_conserva_la_marca_de_libero(self):
-        mem = self.memoria()
+        mem = self.memoria(campos={"sistemaDefensivo": 1, "libero": 4})
         rec = vivo.REC["local"]
         mem.sembrar(rec + vivo.REL_POSICION_PANTALLA + 4, bytes([4]))
         resultado = self.aplicar(mem, [
@@ -1531,6 +1532,75 @@ class TestEspejoPantalla(Base):
         self.assertTrue(resultado["ok"], resultado["errores"])
         self.assertEqual(self.byte(mem, 945 + 6), 15)
         self.assertEqual(self.byte(mem, 4139 + 6), antes_c3)
+
+
+class TestEspejoLibero(Base):
+    """FV37: el espejo de la pantalla con sistema Líbero, medido en el juego.
+
+    Casos medidos (Malvinas local, rec = 0x3956F5E): normal→líbero, cambio de
+    líbero y líbero→normal. El bloque principal (rec+133..143) y c3 no cambian.
+    """
+
+    CT = [0] + [1] * 10   # todas CT en el bloque principal
+
+    def preparar(self, campos, espejo):
+        mem = self.memoria(campos=dict(campos, posicion=campos.get("posicion", self.CT)))
+        rec = vivo.REC["local"]
+        for casilla, valor in enumerate(campos.get("posicion", self.CT)):
+            mem.sembrar(rec + vivo.REL_POSICION_PANTALLA + casilla, bytes([valor]))
+        for casilla, valor in espejo.items():
+            mem.sembrar(rec + vivo.REL_POSICION_PANTALLA + casilla, bytes([valor]))
+        return mem
+
+    def test_normal_a_libero_marca_lib_en_el_espejo_de_la_casilla(self):
+        # Medido: sistema 0→1 (rec+276); espejo[2] 1→4; el bloque y c3 no cambian.
+        mem = self.preparar({"sistemaDefensivo": 0, "libero": 2}, {})
+        antes_c3 = self.byte(mem, 4139 + 2)
+        resultado = self.aplicar(mem, [
+            {"op": "campo", "nombre": "sistemaDefensivo", "valor": 1}])
+        self.assertTrue(resultado["ok"], resultado["errores"])
+        self.assertEqual(self.byte(mem, 945 + 2), 4)
+        self.assertEqual(self.byte(mem, 133 + 2), 1)
+        for casilla in range(1, 11):
+            if casilla != 2:
+                self.assertEqual(self.byte(mem, 945 + casilla), self.byte(mem, 133 + casilla))
+        self.assertEqual(self.byte(mem, 4139 + 2), antes_c3)
+
+    def test_cambio_de_libero_mueve_la_marca(self):
+        # Medido: libero 2→1; espejo[1] 7→4 y espejo[2] 4→1 (vuelve al bloque).
+        mem = self.preparar({"posicion": [0, 7] + [1] * 9, "sistemaDefensivo": 1, "libero": 2},
+                            {2: 4})
+        resultado = self.aplicar(mem, [{"op": "campo", "nombre": "libero", "valor": 1}])
+        self.assertTrue(resultado["ok"], resultado["errores"])
+        self.assertEqual(self.byte(mem, 945 + 1), 4)
+        self.assertEqual(self.byte(mem, 945 + 2), 1)
+        self.assertEqual(self.byte(mem, 133 + 1), 7)
+
+    def test_libero_a_normal_quita_la_marca(self):
+        # Medido: sistema 1→0 (rec+276); espejo[2] 4→1 (vuelve al bloque).
+        mem = self.preparar({"sistemaDefensivo": 1, "libero": 2}, {2: 4})
+        resultado = self.aplicar(mem, [
+            {"op": "campo", "nombre": "sistemaDefensivo", "valor": 0}])
+        self.assertTrue(resultado["ok"], resultado["errores"])
+        self.assertEqual(self.byte(mem, 945 + 2), 1)
+        self.assertEqual(self.byte(mem, 133 + 2), 1)
+
+    def test_intercambiar_al_libero_con_sistema_libero(self):
+        # El líbero (casilla 2) se intercambia con la 5: la marca se queda en la
+        # casilla del líbero y la marca vieja de la 5 vuelve al bloque.
+        mem = self.preparar({"sistemaDefensivo": 1, "libero": 2}, {2: 4, 5: 4})
+        resultado = self.aplicar(mem, [{"op": "intercambiar", "casillaA": 2, "casillaB": 5}])
+        self.assertTrue(resultado["ok"], resultado["errores"])
+        self.assertEqual(self.byte(mem, 945 + 2), 4)
+        self.assertEqual(self.byte(mem, 945 + 5), self.byte(mem, 133 + 5))
+        self.assertEqual(self.byte(mem, 945 + 5), 1)
+
+    def test_sin_sistema_libero_no_queda_ninguna_marca(self):
+        mem = self.preparar({"sistemaDefensivo": 0, "libero": 0}, {3: 5})
+        resultado = self.aplicar(mem, [{"op": "intercambiar", "casillaA": 1, "casillaB": 6}])
+        self.assertTrue(resultado["ok"], resultado["errores"])
+        self.assertEqual(self.byte(mem, 945 + 3), self.byte(mem, 133 + 3))
+        self.assertEqual(self.byte(mem, 945 + 3), 1)
 
 
 # ------------------------------------------------------------------ variante
