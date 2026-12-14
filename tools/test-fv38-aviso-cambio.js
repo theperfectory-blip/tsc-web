@@ -28,6 +28,8 @@ const CODIGO = [
   bloque('function comprobarHuella(', 'function releerTrasPedido('),
   bloque('function releerTrasPedido(', 'function escucharPedidosPropios('),
   bloque('async function enviar(', 'async function aplicar('),
+  bloque('function huellasCoinciden(', 'let _lecturaPublicarEnVuelo'),   // FV40: lo usa fvRecargarCambio
+  vivo.split('\n').find((l) => l.startsWith('function usaLecturaPublicada(')),   // FV40
 ].join('\n');
 
 let llamadas = [];
@@ -38,6 +40,7 @@ let huellaTrasLeer = { local: 'z9', visitante: 'w1' };
 let comprobarDuranteLeer = null;
 
 const ctx = {
+  esAdmin: () => true,   // el panel de estos tests es el del admin (lee del puente)
   D: {
     order: [], sent: [], pedido: null, huellaLectura: null, avisoCambio: false,
     relecturaPropia: false, aplicando: false, abierto: true, releerPendiente: false,

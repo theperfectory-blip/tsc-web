@@ -42,6 +42,7 @@ const CODIGO = [
   bloque(vivo, 'function claveEstado(){', 'async function consultar(forzar, soloEstado){'),
   bloque(vivo, 'function comprobarHuella(', 'function avisoCambioHTML('),   // FV38: consultar la llama
   bloque(vivo, 'async function consultar(forzar, soloEstado){', 'async function leer(forzar){'),
+  bloque(vivo, '/* FV40: dos huellas coinciden', '/* FV38: compara la huella de /estado'),   // FV40: consultar la llama para el admin
 ].join('\n');
 
 /* Estado del puente con el juego en el menú principal tras salir de un partido. */

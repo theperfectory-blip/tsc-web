@@ -487,6 +487,8 @@ const D = {
   canchaFirma: null,        // FV24C: posiciones de los puntos en el último pintado
   estadoCrudo: null,        // FV25: cuerpo de /estado de la última lectura (lo publica el admin)
   lecturaCruda: null,       // FV25: cuerpo de /leer?lado=ambos de la última lectura
+  lecturaPublicar: null,    // FV40: lectura que publica el admin (sigue al juego, no al panel)
+  esperandoPublicacion: false, // FV40: el presidente espera la alineación nueva de Luis
   firmasPublicadas: null,   // FV25: firmas publicadas junto con esa lectura (el pedido las usa)
 };
 let _timer = 0;
@@ -629,6 +631,7 @@ function olvidarEquipos(){
   D.lectura = null;
   D.lecturaCruda = null; D.firmasPublicadas = null;
   D.huellaLectura = null; D.avisoCambio = false;   // FV38
+  D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
 }
 function puedeEscribir(){
   if (esDefecto()) return true;
@@ -3303,6 +3306,31 @@ async function fvCancelarPedido(){
   }
   pintar();
 }
+/* FV40: dos huellas coinciden si ningún lado con dato difiere. Sin huella no hay con qué comparar. */
+function huellasCoinciden(a, b){
+  if (!a || !b) return true;
+  return ['local', 'visitante'].every(function(lado){ return !a[lado] || !b[lado] || a[lado] === b[lado]; });
+}
+let _lecturaPublicarEnVuelo = false;
+/* FV40: el admin pide /leer cuando la huella de /estado no coincide con la de la
+   lectura que publica. Solo cambia D.lecturaPublicar: el panel del admin (equipos,
+   huellaLectura, pedidos) no se toca. Como mucho una petición en vuelo. */
+function pedirLecturaPublicar(huella){
+  if (_lecturaPublicarEnVuelo || !huella) return Promise.resolve(false);
+  const actual = D.lecturaPublicar || D.lecturaCruda;
+  if (actual && huellasCoinciden(huella, actual.huella)) return Promise.resolve(false);
+  _lecturaPublicarEnVuelo = true;
+  return pedirJson('/leer?lado=ambos').then(function(r){
+    if (r && r.ok !== false) D.lecturaPublicar = r;
+    return true;
+  }, function(){
+    return false;   // se reintenta en el próximo sondeo
+  }).then(function(ok){
+    _lecturaPublicarEnVuelo = false;
+    if (ok) publicarVivo();
+    return ok;
+  });
+}
 /* FV38: compara la huella de /estado (o la publicada) con la de la lectura
    que muestra el panel. Solo avisa: no relee. No avisa por relecturas propias
    ni mientras se aplica un pedido propio. */
@@ -3318,7 +3346,7 @@ function comprobarHuella(huella){
 function avisoCambioHTML(){
   if (!D.avisoCambio) return '';
   return '<div class="fv-aviso-cambio" role="alert">'
-    + '<span class="fv-aviso-cambio-txt">' + ICONO.recargar + '<span>Luis cambió la formación en el juego</span></span>'
+    + '<span class="fv-aviso-cambio-txt">' + ICONO.recargar + '<span>' + (D.esperandoPublicacion ? 'Esperando la alineación nueva de Luis…' : 'Luis cambió la formación en el juego') + '</span></span>'
     + '<button type="button" class="fv-aviso-cambio-btn" data-onclick="fvRecargarCambio()">' + ICONO.recargar + 'Recargar</button>'
     + '</div>';
 }
@@ -3331,8 +3359,16 @@ async function fvRecargarCambio(){
   D.relecturaPropia = true;
   try {
     await leer(true);
-    D.avisoCambio = false;
-    msg('Formación recargada desde el juego.');
+    if (usaLecturaPublicada() && !huellasCoinciden(D.huellaLectura, D.estadoCrudo && D.estadoCrudo.huella)){
+      // FV40: la publicación de Luis todavía no trae la lectura nueva: se espera sin decir «recargada».
+      D.esperandoPublicacion = true;
+      D.avisoCambio = true;
+      D.releerPendiente = true;
+    } else {
+      D.esperandoPublicacion = false;
+      D.avisoCambio = false;
+      msg('Formación recargada desde el juego.');
+    }
   } catch(e){
     msg('No se pudo recargar: ' + ((e && e.message) || pistaReconectar()) + '.', true);
   } finally {
@@ -3837,8 +3873,8 @@ function publicarVivo(){
       uid: function(){ return sesionActual().uid; },
     });
   }
-  if (D.conexion === 'ok' && D.estadoCrudo && D.lecturaCruda){
-    PUBLICADOR.ver(D.estadoCrudo, D.lecturaCruda);
+  if (D.conexion === 'ok' && D.estadoCrudo && (D.lecturaPublicar || D.lecturaCruda)){
+    PUBLICADOR.ver(D.estadoCrudo, D.lecturaPublicar || D.lecturaCruda);   // FV40
   } else if ((D.conexion === 'sin-partido' || D.conexion === 'juego-cerrado') && D.estadoCrudo){
     PUBLICADOR.ver(D.estadoCrudo, null);
   }
@@ -4010,7 +4046,7 @@ function aplicarCondicionesDefecto(){
   m.fat = fat;
   return true;
 }
-function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0) + '|' + (D.avisoCambio ? 1 : 0); }
+function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0) + '|' + (D.avisoCambio ? 1 : 0) + '|' + (D.esperandoPublicacion ? 1 : 0); }
 async function consultar(forzar, soloEstado){
   if (esDefecto()) return consultarBoton(!!forzar);
   if (_consultando) return;
@@ -4058,8 +4094,9 @@ async function consultar(forzar, soloEstado){
         D.conexion = 'ok';
         D.error = null;
         if (firma !== D.firma) releer = true;
-        if (D.releerPendiente) releer = true;   // FV37: una relectura aplazada se atiende al vaciar la cola
+        if (D.releerPendiente && !D.esperandoPublicacion) releer = true;   // FV37: aplazada; FV40: el presidente espera la publicación
         comprobarHuella(r.huella);               // FV38: solo avisa, no relee
+        if (esAdmin() && !esDefecto()) pedirLecturaPublicar(r.huella);   // FV40
         if (!teniaEquipos) releer = true;   // falta la alineación: se reintenta solo
         if (!abiertaAntes && !!estado.alineacionAbierta){
           releer = true;
@@ -4088,6 +4125,14 @@ async function consultar(forzar, soloEstado){
       try { await leer(); releyo = true; } catch(e){ D.error = (e && e.message) || D.error; }
     } else {
       D.releerPendiente = true;
+    }
+  }
+  // FV40: el presidente espera la publicación nueva: el aviso se quita cuando la lectura coincide.
+  if (D.esperandoPublicacion && D.conexion === 'ok' && usaLecturaPublicada()){
+    if (huellasCoinciden(D.huellaLectura, D.estadoCrudo && D.estadoCrudo.huella)){
+      D.esperandoPublicacion = false; D.avisoCambio = false; D.releerPendiente = false;
+    } else {
+      D.avisoCambio = true;
     }
   }
   // No se repinta si el sondeo no trajo nada nuevo: así no se pierde el foco ni
@@ -4131,6 +4176,7 @@ async function leer(forzar){
   // FV25: la lectura cruda la publica el admin; el presidente arma el pedido
   // con las firmas que venían en la misma publicación que esta lectura.
   D.lecturaCruda = r;
+  D.lecturaPublicar = r;   // FV40: se publica la lectura nueva del juego
   D.huellaLectura = r.huella || null;   // FV38: el panel ya muestra esta lectura
   D.avisoCambio = false;
   D.firmasPublicadas = usaLecturaPublicada() ? Object.assign({}, REMOTO.firmas) : null;
@@ -4176,6 +4222,7 @@ function reiniciar(){
   D.pedidosListo = false;
   D.lectura = null;
   D.estadoCrudo = null; D.lecturaCruda = null; D.firmasPublicadas = null;
+  D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
   _propiosListo = false; _propiosTeam = null;
   D.nombresPropios = new Map(); D.nombresRival = new Map(); D.nombreRival = ''; D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set();
   D.modoAutoPrevio = null;
