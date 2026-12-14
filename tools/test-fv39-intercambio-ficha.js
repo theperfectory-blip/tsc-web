@@ -1,10 +1,10 @@
 /* FV39 (parte 1) — ficha del jugador y modo Intercambiar.
    1. Ficha: una sola lista de estadísticas (sin Principales / Secundarios), con
       el nombre completo y la abreviatura en cada etiqueta.
-   2. Intercambiar: sin tarjeta de aviso; la X chica junto al chip cancela; tocar
-      otro titular confirma el intercambio; tocar al mismo jugador cancela; un
-      suplente no es destino. La cancha vacía y el resto de la pantalla cancelan
-      (listener de clic en enganchar, comprobado en el código).
+   2. Intercambiar: sin tarjeta de aviso y sin X junto al chip; tocar el chip
+      con el modo activo cancela; tocar otro titular confirma el intercambio;
+      tocar al mismo jugador cancela; un suplente no es destino. La cancha vacía
+      y el resto de la pantalla cancelan (listener de clic en enganchar).
 
    node tools/test-fv39-intercambio-ficha.js
 */
@@ -40,6 +40,7 @@ const codigo = [
   bloque('function salirIntercambio('),
   bloque('function elegirDestinoIntercambio('),
   bloque('function confirmarIntercambio('),
+  bloque('function fvIntercambiar('),
 ].join('\n');
 
 const llamadas = { abrirIndividual: [], pedir: [], msg: [] };
@@ -56,9 +57,12 @@ const ctx = {
   pedir: (txt, undo, ops) => { llamadas.pedir.push({ txt, ops }); },
   msg: (t, w) => { llamadas.msg.push({ t, w }); },
   nombreConDorsal: (m, idx) => 'J' + idx,
+  puedeEditar: () => true,
+  pintar: () => {},
+  enfocarPrimerDestino: () => {},
 };
 vm.createContext(ctx);
-vm.runInContext(codigo + '\nthis.T = { capasHTML, entrarIntercambio, salirIntercambio, elegirDestinoIntercambio, confirmarIntercambio };',
+vm.runInContext(codigo + '\nthis.T = { capasHTML, entrarIntercambio, salirIntercambio, elegirDestinoIntercambio, confirmarIntercambio, fvIntercambiar };',
   ctx, { filename: 'formacion-vivo.js (bloques FV39)' });
 const T = ctx.T;
 
@@ -79,15 +83,17 @@ reiniciar();
 }
 reiniciar();
 {
-  // Con modo: la X chica junto al chip, con nombre accesible.
+  // Con modo: no hay X; el chip queda activo y tocarlo otra vez sale del modo.
   D.sel = 2;
   T.entrarIntercambio(2);
   const con = T.capasHTML();
-  assert.ok(chipX(con), 'con el modo activo aparece la X');
-  assert.match(chipX(con)[0], /aria-label="Cancelar intercambio"/, 'la X tiene nombre accesible');
-  assert.match(chipX(con)[0], /data-onclick="fvIntercambioCancelar\(\)"/, 'la X cancela');
+  assert.equal(chipX(con), null, 'con el modo activo no aparece ninguna X');
+  assert.equal((con.match(/<button/g) || []).length, 5, 'siguen siendo cuatro capas y el chip');
   assert.match(con, /class="fv-capa-swap"[^>]*aria-pressed="true"/, 'el chip queda activo');
-  assert.ok(con.indexOf('fv-capa-swap') < con.indexOf('fv-swap-x'), 'la X va después del chip');
+  assert.match(con, /class="fv-capa-swap"[^>]*>Intercambiar<\/button>/, 'el chip conserva su texto');
+  T.fvIntercambiar();
+  assert.equal(D.modoIntercambio, null, 'tocar el chip con el modo activo sale del modo');
+  assert.match(T.capasHTML(), /class="fv-capa-swap"[^>]*aria-pressed="false"/, 'el chip vuelve a apagarse');
 }
 reiniciar();
 {
@@ -174,9 +180,11 @@ reiniciar();
     'un clic fuera de otro punto cancela (listener de clic con la ruta del evento)');
   assert.match(vivo, /enRuta\(function\(el\)\{ return el\.matches && el\.matches\('#fv-pitch-dots \.ep-pitch-dot\[data-slot\]'\); \}\)\) return;/,
     'otro punto de titular queda fuera del cancelado (lo decide fvPunto)');
-  assert.match(vivo, /el\.classList\.contains\('fv-swap-x'\) \|\| el\.classList\.contains\('fv-capa-swap'\)/,
-    'el chip y su X tienen sus propios handlers');
-  assert.match(cssVivo, /\.fv-root \.fv-capas \.fv-swap-x\{/, 'la X tiene su estilo chico');
+  assert.ok(!vivo.includes('fv-swap-x'), 'sin referencia a la X en el JS');
+  assert.ok(!cssVivo.includes('fv-swap-x'), 'sin estilos de la X');
+  assert.match(vivo, /el\.classList\.contains\('fv-capa-swap'\)/,
+    'el chip de intercambiar tiene su propio handler');
+  assert.match(cssVivo, /\.fv-root \.fv-capas button\[aria-pressed="true"\]/, 'el chip conserva su estilo activo');
 }
 
 console.log('FV39 · test-fv39-intercambio-ficha: todo OK');

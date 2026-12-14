@@ -289,9 +289,6 @@
 .fv-root .fv-sig.l-def,.ep-root .fv-sig.l-def{color:#8DB6DA;}
 .fv-root .fv-sig.l-mid,.ep-root .fv-sig.l-mid{color:#A6E3A1;}
 .fv-root .fv-sig.l-att,.ep-root .fv-sig.l-att{color:#F5B17A;}
-.fv-root .ep-pitch-tag.l-def{color:var(--linea-def);}
-.fv-root .ep-pitch-tag.l-mid{color:var(--linea-mid);}
-.fv-root .ep-pitch-tag.l-att{color:var(--linea-att);}
 .fv-root .fv-mkline{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
 /* FV9: la línea de marcaje también es proporcional al punto del jugador. */
 .fv-root .fv-mkline line{stroke:var(--fv-line);stroke-width:calc(var(--fv-diam) * .34);stroke-linecap:round;vector-effect:non-scaling-stroke;}
@@ -422,12 +419,6 @@
 .fv-root .fv-swapbar span{flex:1 1 180px;min-width:0;}
 
 /* ---------- FV24B: intercambiar (solo dos titulares) ---------- */
-/* FV39: la X chica junto al chip «Intercambiar» cancela el modo (sin tarjeta). */
-.fv-root .fv-capas .fv-swap-x{display:inline-flex;align-items:center;justify-content:center;flex:none;
-  min-height:28px;width:28px;padding:0;margin-left:-2px;border-radius:999px;border:1px solid var(--gold);
-  background:var(--card3);color:var(--gold);cursor:pointer;}
-.fv-root .fv-capas .fv-swap-x svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2;
-  stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-menu-libre{justify-content:center;align-items:center;text-align:center;}
 .fv-root .fv-panelcol-libre{justify-content:flex-start;}
 .fv-root .fv-ind-ficha{margin-top:4px;padding-top:8px;border-top:1px solid var(--brd);}
@@ -467,6 +458,10 @@
 .fv-root .fv-mi.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-b);}
 .fv-root .fv-mi small{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;}
 .fv-root .fv-sub{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+/* FV44: cada sección de la Config. individual es zona de capa (data-fvcapa). */
+.fv-root .fv-seccion{display:flex;flex-direction:column;gap:8px;padding:6px 8px 8px;border:1px solid transparent;
+  border-radius:10px;cursor:pointer;}
+.fv-root .fv-seccion.is-capa{border-color:var(--gold);background:var(--gold-l);box-shadow:0 0 0 2px var(--gold-b);}
 .fv-root .fv-linea{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;
   padding:6px 10px;border-radius:10px;background:var(--card3);border:1px solid var(--brd);
   font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;color:var(--txt);}
@@ -504,6 +499,10 @@
    suben la especificidad para ganarle a los estilos de la tarjeta. */
 .fv-root .fv-bench .ep-form-subbtn.fv-fila.sel-vivo,
 .fv-root .ep-pitch-dot.sel-vivo{animation:fv-ind-blink 1s steps(1,end) infinite;}
+/* FV44B: la marca del elegido en la capa activa parpadea con la misma regla
+   que su punto; los demás jugadores no. */
+.fv-root .fv-ov.is-sel,
+.fv-root .fv-mkline line.is-sel{animation:fv-ind-blink 1s steps(1,end) infinite;}
 /* FV22: dorsal dentro del círculo de la cancha. Chico, centrado y legible en
    los colores del punto; el del arquero va oscuro sobre el amarillo. */
 .fv-root .ep-pitch-dot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
@@ -519,7 +518,6 @@
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;}
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel .ep-pitch-info-name{grid-column:1;grid-row:1;}
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel .ep-pitch-posrow{grid-column:2;grid-row:1;justify-content:flex-end;}
-.fv-root .fv-info-slot .ep-pitch-info.fv-info-sel > .ep-pitch-info-zone{grid-column:1 / -1;grid-row:2;}
 .fv-root .fv-info-vacio{margin:0;display:block;height:auto;min-height:0;color:var(--txt3);line-height:1.25;}
 .fv-root .fv-info-vacio.fv-info-aviso{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .fv-root .ep-pitch-info.fv-info-sel{background:var(--gold-l);border:1px solid var(--gold);border-left:4px solid var(--gold);
@@ -713,7 +711,6 @@
   .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(9px,2.7vw,12px);}
   .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
   .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;}
-  .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel>.ep-pitch-info-zone{display:none;}
   /* FV24C: con el panel del jugador abierto, su ficha de la cancha es
      redundante; se oculta para que el panel tenga alto para su scroll. */
   .fv-root .fv-work-menu .fv-info-slot{display:none;}
@@ -745,6 +742,11 @@
   .fv-root .fv-ind-focus{animation:none;outline:2px solid rgba(255,255,255,.9);outline-offset:3px;}
   .fv-root .fv-bench .ep-form-subbtn.fv-fila.sel-vivo,
   .fv-root .ep-pitch-dot.sel-vivo{animation:none;outline:3px solid var(--gold);outline-offset:2px;}
+  .fv-root .fv-ov.is-sel,
+  .fv-root .fv-mkline line.is-sel{animation:none;}
+  .fv-root .fv-ov.is-sel .fv-arr{stroke:var(--gold);}
+  .fv-root .fv-sig.is-sel{box-shadow:0 0 0 2px var(--gold);}
+  .fv-root .fv-mkline line.is-sel{stroke:var(--gold);}
   .fv-root .fv-dot.ok{animation:none;}
   .fv-root .fv-vacio-ic.gira svg,.fv-root .fv-reconectando svg{animation:none;}
 }

@@ -456,7 +456,8 @@ function equipoDeLeer(archivo, lado){
   assert.match(vivo, /sinCambios \? ' title="Sin cambios disponibles"/, 'FV24B · la banca se deshabilita sin cambios');
   assert.match(vivo, /cambiosPitchHTML\(\)/, 'FV24B · la cola pinta el contador');
   assert.match(css, /\.fv-root \.fv-cambios\.sin\{[^}]*var\(--fv-live\)/, 'FV24B · «Sin cambios disponibles» se ve en rojo');
-  assert.match(vivo, /aria-label="Cancelar intercambio"/, 'FV39 · la X del modo intercambio tiene nombre accesible');
+  assert.ok(!vivo.includes('fv-swap-x'), 'FV43 · sin X junto al chip de intercambio');
+  assert.match(vivo, /class="fv-capa-swap" data-onclick="fvIntercambiar\(\)"/, 'FV43 · el chip Intercambiar cancela con su propio handler');
 
   console.log('OK FV22 · Config. rápida con variante cercana · intercambio en la cancha · plantel/cola/ficha');
 

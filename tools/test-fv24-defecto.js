@@ -140,7 +140,8 @@ assert.doesNotMatch(vivo, /\['individual', 'Config\. individual'\]/, 'FV24B · n
 assert.match(vivo, /function fvIntercambiar\(\)/, 'FV24B · el botón Intercambiar está en el panel');
 assert.match(vivo, /data-onclick="fvIntercambiar\(\)"/, 'FV24B · el panel del jugador pinta el botón');
 assert.doesNotMatch(vivo, /Toca con quién intercambiar a /, 'FV39 · sin la tarjeta de aviso del intercambio');
-assert.match(vivo, /aria-label="Cancelar intercambio"/, 'FV39 · la X del modo intercambio tiene nombre accesible');
+assert.ok(!vivo.includes('fv-swap-x'), 'FV43 · sin X del modo intercambio');
+assert.match(vivo, /class="fv-capa-swap" data-onclick="fvIntercambiar\(\)"/, 'FV43 · el chip Intercambiar cancela con su propio handler');
 assert.match(vivo, /function enfocarPrimerDestino\(\)/, 'FV24B · el foco va al primer destino');
 assert.match(vivo, /casilla >= 0 && casilla <= 10/, 'FV24B · el intercambio solo acepta titulares');
 assert.match(vivo, /op: 'intercambiar', casillaA: a, casillaB: b/, 'FV24B · el intercambio usa la op de la cola');

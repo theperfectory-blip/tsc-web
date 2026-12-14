@@ -226,12 +226,12 @@ const F = vm.runInContext('({ presetTexto, aplicarVariante, fvEsqVariante, fvInd
   assert.equal(D.menu, 'individual', 'Individual: sigue en Config. individual');
   assert.equal(D.menuNivel, 'Actitud defensiva', 'Individual › Actitud: mismo submenú');
 
-  // Individual › Flechas.
+  // Individual › Actitud atacante.
   reiniciarD();
-  D.menu = 'individual'; D.menuNivel = 'Flechas';
+  D.menu = 'individual'; D.menuNivel = 'Actitud atacante';
   F.fvFlecha({ dataset: { dir: 'f1' } });
   assert.equal(D.menu, 'individual');
-  assert.equal(D.menuNivel, 'Flechas', 'Individual › Flechas: mismo submenú');
+  assert.equal(D.menuNivel, 'Actitud atacante', 'Individual › Actitud atacante: mismo submenú');
 
   // Individual › Rival.
   reiniciarD();

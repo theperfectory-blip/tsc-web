@@ -533,9 +533,6 @@
 /* Arrastre (2.0-2): la cancha no hace scroll ni zoom con el dedo ni selecciona texto */
 .ep-root .ep-pitch-field{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 .ep-root .ep-pitch-selctl{display:flex;align-items:center;gap:8px;}
-.ep-root .ep-pitch-tag{position:absolute;top:-34px;left:50%;transform:translateX(-50%);white-space:nowrap;
-  background:rgba(10,14,20,0.92);border:1px solid var(--gold-b);color:var(--gold);font-family:'Bebas Neue';
-  font-size:13px;letter-spacing:0.5px;padding:2px 8px;border-radius:4px;}
 .ep-root .ep-pitch-info{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;
   padding:8px 12px;background:var(--card2);border:1px solid var(--brd);border-radius:var(--r);}
 .ep-root .ep-pitch-info-name{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap;}

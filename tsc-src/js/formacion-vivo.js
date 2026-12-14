@@ -1504,8 +1504,7 @@ function puntosCanchaHTML(m, o){
     }
     const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
     const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', tapado ? 'fv-tapado' : ''].filter(Boolean).join(' ');
-    const tag = yo ? '<span class="ep-pitch-tag l-' + (SIGLA_LINEA[s.pos] || 'mid') + '">' + esc(s.pos) + '</span>' : '';
-    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + tag + '</button>' + (tapado ? '' : cond);
+    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + (tapado ? '' : cond);
   }).join('');
 }
 function canchaHTML(m, opciones){
@@ -1587,27 +1586,30 @@ function capaInteriorHTML(m, v){
   const c = D.capa;
   if (c === 'estado' || !u) return '';
   let h = '';
+  // FV44B: la marca del jugador elegido (D.sel) en la capa activa parpadea
+  // igual que su punto. Las fichas de la vista previa no llevan is-sel.
+  const sel = function(i){ return i === D.sel ? ' is-sel' : ''; };
   m.slots.forEach(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const pos = 'left:' + x + '%;top:' + y + '%';
     if (c === 'ataque' && !capaOcultaPorPrevia(i, 'ataque')) (s.flechas || []).forEach(function(f){
       const r = PES5_PLANTILLA.vectorFlechaCancha(f, v); if (!r) return;
-      h += '<span class="fv-ov" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], '#FFFFFF', 1.45) + '</span>';
+      h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], '#FFFFFF', 1.45) + '</span>';
     });
     if (c === 'defensa' && !capaOcultaPorPrevia(i, 'defensa')){
       // FV5: también el arquero tiene su flecha defensiva (Normal = celeste).
       // FV6: apunta al arco propio: izquierda en horizontal, abajo en vertical.
       // FV9: el largo (Alto/Normal/Bajo) va en diámetros del punto, igual que
       // la flecha de ataque; ya no se acorta en la cancha vertical.
-      h += '<span class="fv-ov" data-slot="' + i + '" style="' + pos + '">' + PES5_PLANTILLA.flechaDefensaHTML(s.act, v) + '</span>';
+      h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + PES5_PLANTILLA.flechaDefensaHTML(s.act, v) + '</span>';
     }
     if (c === 'pos'){
       const linea = SIGLA_LINEA[s.pos] || 'mid';
-      h += '<span class="fv-ov fv-sig l-' + linea + '" style="' + pos + '">' + esc(s.pos) + '</span>';
+      h += '<span class="fv-ov fv-sig l-' + linea + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + esc(s.pos) + '</span>';
     }
     if (c === 'marcaje' && i > 0 && !capaOcultaPorPrevia(i, 'marcaje')){
       const mk = Math.max(0, Math.min(3, s.mark));
-      h += '<span class="fv-ov fv-sig m' + mk + '" style="' + pos + '">' + SIGLA_MARCAJE[mk] + '</span>';
+      h += '<span class="fv-ov fv-sig m' + mk + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + SIGLA_MARCAJE[mk] + '</span>';
     }
   });
   if (c === 'marcaje' && D.rival){
@@ -1618,7 +1620,7 @@ function capaInteriorHTML(m, v){
       if (s.mark < 2 || s.rival == null || !R.slots[s.rival]) return;
       if (D.prev && D.prev.tipo === 'rival' && D.prev.casilla === i) return;   // FV34
       const r = espejo(s.rival);
-      svg += '<line x1="' + u.pctX(s.x, s.y, v) + '" y1="' + u.pctY(s.x, s.y, v) + '" x2="' + u.pctX(r.x, r.y, v) + '" y2="' + u.pctY(r.x, r.y, v) + '"/>';
+      svg += '<line data-slot="' + i + '"' + (i === D.sel ? ' class="is-sel"' : '') + ' x1="' + u.pctX(s.x, s.y, v) + '" y1="' + u.pctY(s.x, s.y, v) + '" x2="' + u.pctX(r.x, r.y, v) + '" y2="' + u.pctY(r.x, r.y, v) + '"/>';
     });
     h += '<svg class="fv-mkline" viewBox="0 0 100 100" preserveAspectRatio="none">' + svg + '</svg>';
     R.slots.forEach(function(s, i){
@@ -1698,10 +1700,6 @@ function capasHTML(){
     }).join('')
     + '<button type="button" class="fv-capa-swap" data-onclick="fvIntercambiar()" aria-pressed="' + enModoIntercambio() + '"'
     + (puede ? '' : ' disabled') + '>Intercambiar</button>'
-    + (enModoIntercambio()
-      ? '<button type="button" class="fv-swap-x" data-onclick="fvIntercambioCancelar()" aria-label="Cancelar intercambio" title="Cancelar intercambio">'
-        + '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>'
-      : '')
     + '</div>';
 }
 function esquemaTexto(m){
@@ -1728,7 +1726,6 @@ function posInfoHTML(){
     return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio fv-info-aviso">Toca un punto para configurar al jugador.</p></div>';
   }
   const i = D.sel, s = m.slots[i];
-  const zona = i === 0 ? 'Arquero (posición fija)' : (u ? ({ def: 'Defensa', mid: 'Mediocampo', att: 'Ataque' }[u.tercer(s.x)] || '') : '');
   const opciones = u ? u.opcionesPosicion(m.slots, i, i === 0) : [];
   const sel = i === 0
     ? '<span class="ep-pitch-possel fv-possel-fijo">PT</span>'
@@ -1743,7 +1740,6 @@ function posInfoHTML(){
     + (dorsal ? ' <span class="fv-info-dorsal">#' + esc(dorsal) + '</span>' : '')
     + ' <span class="fv-badge">' + esc(s.pos) + '</span></div>'
     + '<div class="ep-pitch-posrow"><span class="ep-pitch-info-zone">Posición</span>' + sel + '</div>'
-    + '<span class="ep-pitch-info-zone">' + esc(zona) + ' · col ' + s.prof + ' · fila ' + s.y + '</span>'
     + '</div></div>';
 }
 function moverACasilla(casilla, x, y){
@@ -2230,22 +2226,26 @@ function individualHTML(){
   }).join('');
   let h = '<div class="fv-linea"><span>Jugador</span><select class="fv-sel" data-onchange="fvIndSlot(this.value)"><option value="">Elegir…</option>' + opciones + '</select></div>';
   if (D.indSlot == null || !m.slots[D.indSlot]){
-    h += '<p class="fv-hint">Elige un titular para ver sus flechas de ataque, su actitud defensiva y su marcaje.</p>';
+    h += '<p class="fv-hint">Elige un titular para ver su actitud atacante, su actitud defensiva y su marcaje.</p>';
   } else {
     const s = m.slots[D.indSlot];
+    const seccion = function(capa){ return D.capa === capa ? ' is-capa' : ''; };
     let compas = PES5_PLANTILLA.brujulaFlechasHTML(
       s.flechas || [], esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)), 'fvFlecha', esVertical()
     );
     compas = compas.replace(/data-dir="([^"]+)"/g, 'data-dir="$1" data-fvprev="flecha|' + D.indSlot + '|$1"');
-    h += '<div class="ep-form-grp">Flechas de ataque (hasta 2)</div>' + compas
-      + '<p class="fv-hint">La cruz apunta en la misma dirección que las flechas dibujadas en la cancha.</p>';
-    h += cicloHTML('Actitud defensiva', ACTITUD, s.act || 0, 'ind', 'act');
+    h += '<div class="fv-seccion' + seccion('ataque') + '" data-fvcapa="ataque">'
+      + '<div class="ep-form-grp">Actitud atacante</div>' + compas + '</div>';
+    h += '<div class="fv-seccion' + seccion('defensa') + '" data-fvcapa="defensa">'
+      + cicloHTML('Actitud defensiva', ACTITUD, s.act || 0, 'ind', 'act') + '</div>';
     if (!esDefecto() && D.indSlot !== 0){
-      h += cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
-    }
-    if (!esDefecto() && D.indSlot !== 0 && (s.mark || 0) >= 2){
-      h += rivalesHTML(s);
-      h += '<p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
+      h += '<div class="fv-seccion' + seccion('marcaje') + '" data-fvcapa="marcaje">'
+        + cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
+      if ((s.mark || 0) >= 2){
+        h += rivalesHTML(s);
+        h += '<p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
+      }
+      h += '</div>';
     }
     /* FV24B: la ficha del jugador (estadísticas, datos, posiciones y
        habilidades) vive dentro de su configuración, no en un popover. */
@@ -4429,14 +4429,14 @@ function enganchar(){
   });
   /* FV39: en modo intercambio, cualquier clic que no sea otro punto de titular
      (cancha vacía, resto del panel o de la pantalla) cancela el modo. El punto del
-     mismo jugador y otro punto los maneja fvPunto; el chip y su X, sus propios
-     handlers. Se mira la ruta del evento: el re-render puede sacar el nodo del DOM. */
+     mismo jugador y otro punto los maneja fvPunto; el chip «Intercambiar», su
+     propio handler. Se mira la ruta del evento: el re-render puede sacar el nodo del DOM. */
   document.addEventListener('click', function(e){
     if (!D.abierto || !enModoIntercambio()) return;
     const ruta = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
     const enRuta = function(pred){ return ruta.some(function(el){ return el && el.nodeType === 1 && pred(el); }); };
     if (enRuta(function(el){ return el.matches && el.matches('#fv-pitch-dots .ep-pitch-dot[data-slot]'); })) return;
-    if (enRuta(function(el){ return el.classList && (el.classList.contains('fv-swap-x') || el.classList.contains('fv-capa-swap')); })) return;
+    if (enRuta(function(el){ return el.classList && el.classList.contains('fv-capa-swap'); })) return;
     salirIntercambio();
     pintar();
   });
@@ -4532,6 +4532,27 @@ function enganchar(){
   // FV36: en fase de captura, para que el clic no llegue a los data-onclick.
   document.addEventListener('click', function(e){
     if (clicTrasArrastreSuprimido(Date.now())){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  // FV44: cada sección de la Config. individual es también zona de capa.
+  // Un clic en cualquier punto de [data-fvcapa] cambia D.capa sin cortar la
+  // propagación, así el control de adentro (cruz, ciclo, Marca a) hace lo suyo.
+  // Solo se repinta acá si el clic fue en el fondo y la capa cambió.
+  document.addEventListener('click', function(e){
+    if (!D.abierto) return;
+    const ruta = typeof e.composedPath === 'function' ? e.composedPath() : [e.target];
+    const nodos = ruta.filter(function(el){ return el && el.nodeType === 1; });
+    const seccion = nodos.find(function(el){ return el.matches && el.matches('[data-fvcapa]'); });
+    if (!seccion) return;
+    const capa = seccion.getAttribute('data-fvcapa');
+    if (!capa || D.capa === capa) return;
+    D.capa = capa;
+    // Solo los controles de DENTRO de la sección hacen su propio repintado;
+    // los ancestros (el velo del modal tiene data-onclick) no cuentan.
+    const dentro = nodos.slice(0, nodos.indexOf(seccion));
+    const enControl = dentro.some(function(el){
+      return el.matches && el.matches('button,select,input,textarea,a,label,[data-onclick],[data-onchange],[data-oninput]');
+    });
+    if (!enControl) pintar();
   }, true);
   window.addEventListener('resize', function(){ if (D.abierto) pintar(); });
   // FV24: vista previa con el cursor o el foco sobre una opción.
@@ -5156,13 +5177,13 @@ function fvFlecha(el){
     s.flechas.push(dir);
   }
   D.capa = 'ataque';
-  D.menuNivel = 'Flechas';
+  D.menuNivel = 'Actitud atacante';
   D.prev = null;
   const ops = FLECHAS.map(function(f, j){
     return { op: 'campo', nombre: 'flechasAtaque', casilla: D.indSlot, indice: j, valor: s.flechas.indexOf(f) >= 0 ? 1 : 0 };
   });
   const nombres = s.flechas.map(function(f){ return FLECHA_TXT[f] || f; }).join(', ') || 'ninguna';
-  pedir(nombreDe(m, m.orden[D.indSlot]) + ': flechas ' + nombres,
+  pedir(nombreDe(m, m.orden[D.indSlot]) + ': actitud atacante ' + nombres,
     function(){ s.flechas = antes.slice(); }, ops,
     'flechas:' + D.indSlot, s.flechas.slice().sort(), antes.slice().sort());
   pintar();
