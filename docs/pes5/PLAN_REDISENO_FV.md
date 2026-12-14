@@ -73,6 +73,22 @@ ninguna función. Además, aprovechar lo que ya mejoramos en la Formación por d
 5. **Sin cambiar la lógica:** el rediseño solo cambia las funciones `*HTML` y el CSS. Pedidos, puente,
    firma y aplicar no se tocan; si un slice necesita tocarlos, se separa en su propia tarea.
 
+6. **Se conserva todo el comportamiento actual (pedido de Jimbo, 2026-12-14).** El rediseño es una piel
+   nueva: no se pierde nada de lo hecho en FV1–FV46. Lista mínima que cada slice revisa en el navegador:
+   - arrastre de puntos sin abrir ficha (FV41), animación de `capturarPuntos` → `pintar({antes})`;
+   - parpadeo del jugador elegido y de la marca de la capa activa (FV44), con `prefers-reduced-motion`;
+   - capas Posición/Ataque/Defensa/Marcaje/Intercambiar, el chip Intercambiar sale del modo (FV43);
+   - clic en cada sección de la Config. individual cambia la capa (FV44);
+   - fichas doradas en Alineación (siempre, sin parpadeo, FV42) y en Config. rápida con puntos atenuados (FV46);
+   - flechas de condición pegadas al punto también al arrastrar (FV42);
+   - lista del plantel: «i» con nombres completos, energía, lesión, dorsales;
+   - banner rojo de Recargar con huella (FV38/FV40), «Esperando la alineación nueva de Luis…»;
+   - sin Alineación A/B (FV46).
+   Los tests existentes no bajan aserciones salvo reemplazo declarado.
+7. **Celular:** el prototipo solo dibuja la vista de celular del menú (`Movil.dc.html`). Las demás pantallas
+   siguen la misma regla: debajo de 768 px la cancha va arriba a todo el ancho y el panel abajo, con los
+   mismos componentes (los mismos que hoy funcionan a 375 px). Cada slice se verifica a 375 px.
+
 ## Slices propuestos
 | Slice | Contenido | Depende de |
 |---|---|---|
