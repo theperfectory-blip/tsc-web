@@ -2646,6 +2646,16 @@ function _ptPedidoAplicable(p){
     ? !!(p.formacion && Array.isArray(p.formacion.slots) && p.pes5ClubIdx != null)
     : !!(p.cambios && p.registro != null);
 }
+/* FV46B: pedidos viejos con copias o bloques A/B de la web: se rechazan al
+   aplicar con un mensaje claro. */
+function _ptPedidoConAB(p){
+  if (!p || typeof p !== 'object') return false;
+  if (Object.prototype.hasOwnProperty.call(p, 'copias') && p.copias != null) return true;
+  const b = p.tactica && typeof p.tactica === 'object' ? p.tactica.bloques : null;
+  if (!b || typeof b !== 'object') return false;
+  return (Object.prototype.hasOwnProperty.call(b, 'a') && b.a != null)
+    || (Object.prototype.hasOwnProperty.call(b, 'b') && b.b != null);
+}
 function _ptCostoPedido(p){
   return _ptTipoPedido(p) === 'mejoras' ? Number(p.totalCost || 0) : 0;
 }
@@ -2729,10 +2739,11 @@ function _ptLineasDetalle(p){
         rosterActual = PES5_EDITOR.leerPlantillaEquipo(PLANO, p.pes5ClubIdx);
       }
     } catch (_){}
-    const labelsBloque = { principal: 'Principal', a: 'A', b: 'B' };
-    for (const [clave, b] of Object.entries(p.tactica.bloques || {})){
-      const bloque = labelsBloque[clave] || clave;
-      for (const s of b.slots || []){
+    // FV46B: solo se muestra el bloque principal; A/B se ignoran en la web.
+    const bloquePrincipal = p.tactica.bloques && p.tactica.bloques.principal;
+    if (bloquePrincipal && typeof bloquePrincipal === 'object'){
+      const bloque = 'Principal';
+      for (const s of bloquePrincipal.slots || []){
         const jugador = nombreSlot(s.slot);
         const campos = [];
         if (s.flechas) campos.push('flechas de ataque');
@@ -2741,11 +2752,11 @@ function _ptLineasDetalle(p){
         if (campos.length) push(`Bloque ${bloque}: ${campos.join(' y ')} de ${jugador}`, '', 'actualizado');
       }
       for (const campo of ['linea', 'presion', 'fueraJuego', 'contra', 'sistemaDef', 'liberoSlot', 'nivel']){
-        if (!Object.prototype.hasOwnProperty.call(b, campo)) continue;
+        if (!Object.prototype.hasOwnProperty.call(bloquePrincipal, campo)) continue;
         const label = PES5_PLANTILLA.etiquetaCampoTactica(campo);
-        const antes = tacticaActual && tacticaActual.bloques && tacticaActual.bloques[clave]
-          ? tacticaActual.bloques[clave][campo] : null;
-        push(label, antes == null ? '' : PES5_PLANTILLA.etiquetaValorTactica(campo, antes), PES5_PLANTILLA.etiquetaValorTactica(campo, b[campo]));
+        const antes = tacticaActual && tacticaActual.bloques && tacticaActual.bloques.principal
+          ? tacticaActual.bloques.principal[campo] : null;
+        push(label, antes == null ? '' : PES5_PLANTILLA.etiquetaValorTactica(campo, antes), PES5_PLANTILLA.etiquetaValorTactica(campo, bloquePrincipal[campo]));
       }
     }
     const estrategia = p.tactica.estrategia || {};
@@ -2753,7 +2764,7 @@ function _ptLineasDetalle(p){
       const antes = tacticaActual && tacticaActual.estrategia && tacticaActual.estrategia.botones
         ? tacticaActual.estrategia.botones[i] : null;
       if (antes != null && antes === v) return;
-      const nombres = PES5_PLANTILLA.NOMBRES_ESTRATEGIA;
+      const nombres = PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11);
       push(`Estrategia ${i + 1}`, antes == null ? '' : nombres[antes] || 'Código ' + antes, nombres[v] || 'Código ' + v);
     });
     if (estrategia.modo != null){
@@ -3256,6 +3267,7 @@ async function aplicarPedidosSeleccionados(){
     const usadoSubPorJugador = {};
     for (const p of porEquipo[teamId]){
       if (p.tipo === 'formacion'){
+        if (_ptPedidoConAB(p)){ rechazados.push({ pedido: p, motivo: 'el pedido trae bloques A/B o copias de una versión vieja; pide al presidente que envíe la formación de nuevo' }); continue; }
         if (!p.formacion || !Array.isArray(p.formacion.slots)){ rechazados.push({ pedido: p, motivo: 'sin datos de formación' }); continue; }
         if (team.pes5ClubIdx == null || team.pes5ClubIdx !== p.pes5ClubIdx){ rechazados.push({ pedido: p, motivo: 'el equipo cambió de club en el juego' }); continue; }
         const pub = publicadas[String(teamId)];

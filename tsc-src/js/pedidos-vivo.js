@@ -72,6 +72,17 @@ function invalido(motivo){
   return e;
 }
 
+/* FV46B: la web ya no usa los bloques A/B del juego. Un pedido viejo que los
+   traiga (o un copias) se rechaza con un mensaje claro. */
+function traeBloquesAB(p){
+  if (!p || typeof p !== 'object') return false;
+  if (Object.prototype.hasOwnProperty.call(p, 'copias') && p.copias != null) return true;
+  const b = p.tactica && typeof p.tactica === 'object' ? p.tactica.bloques : null;
+  if (!b || typeof b !== 'object') return false;
+  return (Object.prototype.hasOwnProperty.call(b, 'a') && b.a != null)
+    || (Object.prototype.hasOwnProperty.call(b, 'b') && b.b != null);
+}
+
 /* FNV-1a de 32 bits: estable entre navegador y Node, sin dependencias. */
 function fnv1a(textoHash){
   let h = 0x811c9dc5;
@@ -194,6 +205,7 @@ function firmaBase(lectura, lado){
    Lanza Error con `codigo = 'pedido_invalido'` si algo no cuadra. */
 function armar(p){
   p = p || {};
+  if (traeBloquesAB(p)) throw invalido('El pedido trae bloques A/B o copias de una versión vieja; la web ya no los acepta. Vuelve a enviar la formación.');
   const uid = texto(p.uid, MAX_UID);
   if (!uid) throw invalido('Falta el usuario del pedido.');
 
@@ -320,6 +332,7 @@ function ordenarPedidos(lista){
    equipo (un solo pedido pendiente por equipo). */
 async function enviar(doc){
   if (!doc || !doc.uid || !doc.teamId || !doc.lado || !doc.base) throw invalido('El pedido está incompleto.');
+  if (traeBloquesAB(doc)) throw invalido('El pedido trae bloques A/B o copias de una versión vieja; la web ya no los acepta. Vuelve a enviar la formación.');
   const fs = fsdb();
   const ref = fs.collection(COL).doc();
   const batch = fs.batch();

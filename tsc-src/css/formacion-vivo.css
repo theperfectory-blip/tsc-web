@@ -432,18 +432,6 @@
 .fv-root .fv-cambios.sin{color:var(--fv-live);border-color:currentColor;font-weight:700;}
 .fv-root .fv-cambios-linea{display:flex;flex-wrap:wrap;gap:6px;}
 
-/* ---------- FV24B: copiar alineación a A/B (solo fuente defecto) ---------- */
-.fv-root .fv-copiar{display:flex;flex-direction:column;gap:6px;padding-top:4px;
-  border-top:1px solid var(--brd);}
-.fv-root .fv-copiar .fv-acts{justify-content:flex-start;}
-.fv-root .fv-copias{display:flex;flex-wrap:wrap;gap:6px;}
-.fv-root .fv-copias .fv-chip{gap:4px;}
-.fv-root .fv-copias .fv-x{display:inline-grid;place-items:center;width:20px;height:20px;padding:0;
-  border:0;background:transparent;color:inherit;cursor:pointer;}
-.fv-root .fv-copias .fv-x svg{width:12px;height:12px;}
-.fv-root .fv-confirm{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;
-  background:var(--card3);border:1px solid var(--gold-b);}
-
 /* ---------- menú del juego ---------- */
 .fv-root .fv-menu-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none;}
 /* Los menús son cinco: dos filas (3 + 2), sin huecos. */
@@ -773,6 +761,12 @@
 .fv-root .fv-auto-item.is-hl{background:rgba(255,212,90,.12);border-radius:8px;}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-hl{box-shadow:0 0 0 3px rgba(255,212,90,.45);}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-dim{opacity:.35;}
+/* FV46A: en la vista previa de Config. rápida el punto real que cambia de
+   posición se atenúa; el que no cambia queda normal. */
+.fv-root .ep-pitch-dot.is-dim-prev{opacity:.35;}
+/* FV46C: «Alineación auto.» dentro del submenú Alineación. */
+.fv-root .fv-auto-seccion{padding-top:8px;border-top:1px solid var(--brd);}
+.fv-root .fv-auto-seccion .fv-auto-btn{width:100%;min-height:44px;}
 /* FV36: el punto real queda oculto bajo la ficha amarilla de la vista previa. */
 .fv-root .ep-pitch-dot.fv-tapado{visibility:hidden;}
 

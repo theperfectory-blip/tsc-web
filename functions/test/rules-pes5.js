@@ -175,18 +175,22 @@ async function main(){
   });
   await expect('FC2B · acepta pedido táctico máximo (3×11 slots y todos los campos)', 200,
     await op.create(`pedidos_pes5/${nuevoId('tactica-maxima')}`, formacion('pres5', 5, { tactica: {
-      bloques: { principal: bloqueTacticoMaximo(), a: bloqueTacticoMaximo(), b: bloqueTacticoMaximo() },
+      bloques: { principal: bloqueTacticoMaximo() },
       estrategia: { botones: [0, 4, 8, 12], modo: 1 },
       lanzadores: { cornerIzq: 42, cornerDer: 43, tlLargo: 44, tlCorto: 45, penal: 46, capitan: 101 },
     } }), AS.pres5));
   await expect('FC2 · aceptación de parcial mínimo de bloque', 200,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-min')}`, formacion('pres5', 5, { tactica: { bloques: { a: { nivel: 2 } } } }), AS.pres5));
+    await op.create(`pedidos_pes5/${nuevoId('tactica-min')}`, formacion('pres5', 5, { tactica: { bloques: { principal: { nivel: 2 } } } }), AS.pres5));
+  await expect('FV46B · rechaza bloque A del pedido', 403,
+    await op.create(`pedidos_pes5/${nuevoId('tactica-bloque-a')}`, formacion('pres5', 5, { tactica: { bloques: { a: { nivel: 2 } } } }), AS.pres5));
+  await expect('FV46B · rechaza bloque B del pedido', 403,
+    await op.create(`pedidos_pes5/${nuevoId('tactica-bloque-b')}`, formacion('pres5', 5, { tactica: { bloques: { b: { nivel: 2 } } } }), AS.pres5));
   await expect('FC2 · acepta estrategia de equipo y códigos de botones', 200,
     await op.create(`pedidos_pes5/${nuevoId('tactica-estrategia')}`, formacion('pres5', 5, { tactica: { estrategia: { botones: [0,1,2,12], modo: 1 } } }), AS.pres5));
   await expect('FC2 · acepta seis roles como registros de jugador', 200,
     await op.create(`pedidos_pes5/${nuevoId('tactica-lanzadores')}`, formacion('pres5', 5, { tactica: { lanzadores: { cornerIzq: 42, cornerDer: 43, tlLargo: 44, tlCorto: 45, penal: 46, capitan: 101 } } }), AS.pres5));
   await expect('FC2 · rechaza clave extra en el parcial táctico', 403,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-extra')}`, formacion('pres5', 5, { tactica: { bloques: { a: { presion: 1, hack: 1 } } } }), AS.pres5));
+    await op.create(`pedidos_pes5/${nuevoId('tactica-extra')}`, formacion('pres5', 5, { tactica: { bloques: { principal: { presion: 1, hack: 1 } } } }), AS.pres5));
   await expect('FC2 · rechaza valor de tipo incorrecto en el parcial táctico', 403,
     await op.create(`pedidos_pes5/${nuevoId('tactica-tipo')}`, formacion('pres5', 5, { tactica: { estrategia: { modo: 'manual' } } }), AS.pres5));
   await expect('FC2 · rechaza flechas de tamaño 9', 403,

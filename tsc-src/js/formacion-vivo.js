@@ -50,7 +50,7 @@ const FLECHA_TXT = PES5_PLANTILLA.TEXTO_FLECHA;
 const BRUJULA = PES5_PLANTILLA.BRUJULA_FLECHAS;
 const SIGLA_MARCAJE = ['MR', 'ZN', 'HN', 'HA'];
 
-const ESTRATEGIAS = PES5_PLANTILLA.NOMBRES_ESTRATEGIA;
+const ESTRATEGIAS = PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11);
 const NIVEL = ['Manual', 'Auto def.', 'Normal', 'Auto atq.'];
 const SISTEMA = ['Normal', 'Líbero', 'Defensa en línea'];
 const ABC = ['A', 'B', 'C'];
@@ -463,8 +463,6 @@ const D = {
   prev: null,               // vista previa de una opción sobre la cancha
   modoIntercambio: null,    // FV24B: { casilla } mientras se elige el otro titular
   rivalAbierta: false,      // FV36: la lista «Marca a» del jugador está desplegada
-  copias: [],               // FV24B: bloques A/B que se copiarán al confirmar (defecto)
-  copia: null,              // FV24B: copia esperando confirmación ('a' | 'b')
   pedidoAbierto: false,
   pedido: null,             // FV23B: pedido propio enviado (presidente)
   pedidosAdmin: [],         // FV23B: pedidos pendientes (admin)
@@ -625,7 +623,7 @@ function olvidarEquipos(){
   D.equipos = {}; D.mio = null; D.rival = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null; D.menu = null;
   D.esqSel = null; D.varSel = null; D.indSlot = null; D.menuNivel = null; D.prev = null;
-  D.modoIntercambio = null; D.copia = null;
+  D.modoIntercambio = null;
   D.nombresRival = new Map();
   D.nombrePropio = '';
   D.lectura = null;
@@ -1489,21 +1487,27 @@ function puntosCanchaHTML(m, o){
   if (o.mini) return '';
   // FV36: el punto real de una casilla tapada por la vista previa no se dibuja.
   const tapadas = casillasTapadasPorPrevia();
+  // FV46A: con Config. rápida en vista previa, el punto real de quien cambia de
+  // posición se atenúa; los que no cambian quedan normales.
+  const planRapido = D.prev && D.prev.tipo === 'rapida' && D.prev.plan ? D.prev.plan : null;
   return m.slots.map(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const idx = m.orden[i];
     const yo = D.sel === i;
     const tapado = tapadas.indexOf(i) >= 0;
+    const profRapida = planRapido && planRapido.profundidad ? planRapido.profundidad[i] : null;
+    const actualProf = s.prof != null ? Number(s.prof) : Number(s.x);
+    const cambiaRapida = profRapida != null && Math.abs(Number(profRapida) - actualProf) >= 0.5;
     const nombre = nombreDe(m, idx);
     const etiqueta = nombre + ', ' + s.pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
     const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%', m.sem ? m.sem[idx] : null, i) : '';
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + (cambiaRapida ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
     }
     const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', tapado ? 'fv-tapado' : ''].filter(Boolean).join(' ');
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', tapado ? 'fv-tapado' : '', cambiaRapida ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
     return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + (tapado ? '' : cond);
   }).join('');
 }
@@ -1639,6 +1643,15 @@ function previewCapaHTML(m, v){
   if (!u || !p || !m) return '';
   let h = '';
   const punto = function(s){ return { x: u.pctX(s.x, s.y, v), y: u.pctY(s.x, s.y, v) }; };
+  // FV46A: misma ficha que FV42 (Alineación): círculo del tamaño del punto con
+  // dorsal dentro y la flecha de condición de su jugador.
+  const ficha = function(pt, x, y){
+    const pos = 'left:' + x + '%;top:' + y + '%';
+    let out = '<span class="fv-prev-prof fv-prev-ficha" style="' + pos + '">'
+      + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
+    if (pt.cond != null && typeof condMini === 'function') out += condMini(pt.cond, pos, pt.sem);
+    return out;
+  };
   if (p.tipo === 'flecha' && m.slots[p.casilla]){
     const r = PES5_PLANTILLA.vectorFlechaCancha(p.dir, v);
     const c = punto(m.slots[p.casilla]);
@@ -1655,19 +1668,22 @@ function previewCapaHTML(m, v){
     // FV42: cada ficha lleva la flecha de estado de su jugador, con la misma
     // marca .fv-dotcond (color, giro y tamaño) que el punto real.
     (p.puntos || []).forEach(function(pt){
-      const x = u.pctX(pt.x, pt.y, v), y = u.pctY(pt.x, pt.y, v);
-      const pos = 'left:' + x + '%;top:' + y + '%';
-      h += '<span class="fv-prev-prof fv-prev-ficha" style="' + pos + '">'
-        + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
-      if (pt.cond != null && typeof condMini === 'function') h += condMini(pt.cond, pos, pt.sem);
+      h += ficha(pt, u.pctX(pt.x, pt.y, v), u.pctY(pt.x, pt.y, v));
     });
   } else if (p.tipo === 'rapida' && p.plan){
     m.slots.forEach(function(s, i){
       const c = punto(s);
       const prof = p.plan.profundidad[i];
-      if (prof != null){
-        const x = u.pctX(prof, s.y, v), y = u.pctY(prof, s.y, v);
-        h += '<span class="fv-prev-prof" style="left:' + x + '%;top:' + y + '%"></span>';
+      const actualProf = s.prof != null ? Number(s.prof) : Number(s.x);
+      if (prof != null && Math.abs(Number(prof) - actualProf) >= 0.5){
+        const idx = m.orden && m.orden[i] != null ? m.orden[i] : null;
+        const pt = {
+          casilla: i,
+          dorsal: dorsalTexto(jugadorDe(m, idx)),
+          cond: idx != null && m.cond ? m.cond[idx] : null,
+          sem: idx != null && m.sem ? m.sem[idx] : null,
+        };
+        h += ficha(pt, u.pctX(prof, s.y, v), u.pctY(prof, s.y, v));
       }
       const act = p.plan.actitud[i];
       if (act != null) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + PES5_PLANTILLA.flechaDefensaHTML(act, v) + '</span>';
@@ -1882,32 +1898,6 @@ function fvIntercambioCancelar(){
   salirIntercambio();
   pintar();
 }
-function fvCopiar(destino){
-  if (!esDefecto()) return;
-  if (destino !== 'a' && destino !== 'b') return;
-  D.copia = destino;
-  pintar();
-}
-function fvCopiarCancelar(){
-  D.copia = null;
-  pintar();
-}
-function fvCopiarQuitar(destino){
-  D.copias = (D.copias || []).filter(function(d){ return d !== destino; });
-  D.copia = null;
-  guardarBorradorDefecto();
-  pintar();
-}
-function fvCopiarConfirmar(){
-  const destino = D.copia;
-  if (!esDefecto() || (destino !== 'a' && destino !== 'b')) return;
-  if ((D.copias || []).indexOf(destino) < 0) D.copias = (D.copias || []).concat([destino]);
-  D.copia = null;
-  msg('Copia al bloque ' + destino.toUpperCase() + ': se aplicará al confirmar la formación.');
-  guardarBorradorDefecto();
-  pintar();
-}
-
 function tocarBanca(indice){
   const m = D.mio;
   if (!m || D.cmp) return;
@@ -2188,8 +2178,16 @@ function estrategiaHTML(){
   h += BOTONES_AUTO.map(function(etiqueta, offset){
     const i = offset + 1;
     const codigo = (m.cab.botones || [0, 0, 0, 0])[i] || 0;
+    // FV46B: los códigos 11 y 12 (bloques A/B del juego) no se ofrecen como
+    // opción; si el juego ya los traía, quedan visibles como valor actual de
+    // solo lectura.
+    const actualFuera = codigo >= ESTRATEGIAS.length;
+    const opciones = ESTRATEGIAS.map(function(s, j){ return '<option value="' + j + '"' + (codigo === j ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('')
+      + (actualFuera
+        ? '<option value="' + codigo + '" selected disabled>' + esc(PES5_PLANTILLA.NOMBRES_ESTRATEGIA[codigo] || ('Código ' + codigo)) + '</option>'
+        : '');
     return '<div class="fv-linea"><span>' + esc(etiqueta) + '</span><select class="fv-sel" data-onchange="fvEstrategia(this)" data-i="' + i + '" aria-label="Estrategia ' + escA(etiqueta) + '">'
-      + ESTRATEGIAS.map(function(s, j){ return '<option value="' + j + '"' + (codigo === j ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('')
+      + opciones
       + '</select></div>';
   }).join('');
   return '<div class="fv-sub">' + h + '</div>';
@@ -2310,7 +2308,7 @@ function rapidaHTML(){
       return '<button type="button" class="fv-mi" data-onclick="fvPreset(this)" data-p="' + escA(p.id) + '" data-fvprev="rapida|' + escA(p.id) + '"' + (RAPIDA_ERROR || !variante ? ' disabled' : '') + '>'
         + esc(p.nombre) + '<small>' + esc(plan ? presetTexto(plan) : presetTexto(p)) + '</small></button>';
     }).join('')
-    + '<p class="fv-hint">Solo se escriben los campos observados que expone el puente. Las Alineaciones A y B guardadas por el juego siguen sin copiarse desde la web.</p></div>';
+    + '<p class="fv-hint">Solo se escriben los campos observados que expone el puente.</p></div>';
 }
 function nombreConDorsal(m, indice){
   const jug = jugadorDe(m, indice);
@@ -2906,7 +2904,6 @@ function panelHTML(){
     // FV30D: «Alineación auto.» solo en la formación en vivo (usa el estado del
     // partido; la predeterminada no tiene flechas de estado).
     pie = editable ? '<div class="fv-foot">'
-      + (esDefecto() ? '' : '<button type="button" class="ep-btn fv-auto-btn" data-onclick="fvAutoAbrir()" aria-haspopup="dialog" title="Armar la alineación con reglas que se explican">Alineación auto.</button>')
       + '<span class="fv-foot-sp"></span>'
       + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || intercambiando) ? '' : ' disabled') + '>Cancelar</button>'
       + '</div>' : '';
@@ -2924,7 +2921,7 @@ function panelHTML(){
 function esquemaSubHTML(){
   const m = D.mio;
   const codigos = m && m.slots ? m.slots.slice(0, 11).map(function(s){ return Number(s.codigo); }) : [];
-  return PES5_PLANTILLA.selectorAlineacionHTML({
+  const selector = PES5_PLANTILLA.selectorAlineacionHTML({
     catalogo: D.variantes, codigos: codigos,
     siglas: (m && m.slots) ? m.slots.slice(0, 11).map(function(s){ return s.pos; }) : [],
     esqSel: D.esqSel,
@@ -2932,41 +2929,13 @@ function esquemaSubHTML(){
     acciones: { esquema: 'data-onclick="fvEsqEsquema(this)"', volver: 'data-onclick="fvEsqVolver()"', variante: 'data-onclick="fvEsqVariante(this)"' },
     // FV27: cada variante lleva su vista previa (cursor, foco o toque largo).
     prevVariante: function(esq, i){ return ' data-fvprev="variante|' + esq + '|' + i + '"'; },
-  }) + copiarBloquesHTML();
-}
-/* FV24B: recupera «Copiar alineación» de FV24: principal → bloque A o B, con
-   confirmación. Solo en la fuente defecto (el puente en vivo no copia bloques). */
-function copiarBloquesHTML(){
-  if (!esDefecto()) return '';
-  const api = apiDefecto();
-  if (!api || typeof api.datos !== 'function') return '';
-  let datos = null;
-  try { datos = api.datos(); } catch(e){ return ''; }
-  const bloques = datos && datos.tactica && datos.tactica.bloques;
-  if (!bloques) return '';
-  const destinos = ['a', 'b'].filter(function(d){ return !!bloques[d]; });
-  if (!destinos.length) return '';
-  const hechas = (D.copias || []).map(function(d){
-    const quitar = d === 'a'
-      ? 'data-onclick="fvCopiarQuitar(\'a\')"'
-      : 'data-onclick="fvCopiarQuitar(\'b\')"';
-    return '<span class="fv-chip ok">Bloque ' + d.toUpperCase() + ' al confirmar'
-      + '<button type="button" class="fv-x" ' + quitar + ' aria-label="Quitar copia al bloque ' + d.toUpperCase() + '">' + ICONO.cerrar + '</button></span>';
-  }).join('');
-  const confirmacion = D.copia
-    ? '<div class="fv-confirm" role="alertdialog" aria-label="Copiar alineación">'
-      + '<p class="fv-hint">Se reemplazará el bloque ' + D.copia.toUpperCase() + ' con la alineación principal.</p>'
-      + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCopiarCancelar()">Cancelar</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvCopiarConfirmar()">Copiar a ' + D.copia.toUpperCase() + '</button></div></div>'
-    : '';
-  return '<div class="fv-copiar"><div class="ep-form-grp">Copiar alineación</div>'
-    + '<p class="fv-hint">Copia la principal, con los cambios de la cola, al bloque que se envía en el pedido.</p>'
-    + '<div class="fv-acts">' + destinos.map(function(d){
-      const accion = d === 'a' ? 'data-onclick="fvCopiar(\'a\')"' : 'data-onclick="fvCopiar(\'b\')"';
-      return '<button type="button" class="ep-btn" ' + accion + '>Copiar a ' + d.toUpperCase() + '</button>';
-    }).join('') + '</div>'
-    + (hechas ? '<div class="fv-copias">' + hechas + '</div>' : '')
-    + confirmacion
+  });
+  // FV46C: «Alineación auto.» vive dentro del submenú Alineación, después de
+  // esquemas y variantes. Mismo botón y mismo handler que tenía en el pie.
+  return selector + '<div class="fv-sub fv-auto-seccion">'
+    + '<div class="ep-form-grp">Alineación auto.</div>'
+    + '<p class="fv-hint">Arma la alineación con reglas que se explican.</p>'
+    + '<button type="button" class="ep-btn fv-auto-btn" data-onclick="fvAutoAbrir()" aria-haspopup="dialog" title="Armar la alineación con reglas que se explican">Alineación auto.</button>'
     + '</div>';
 }
 function selectorFocoDe(el){
@@ -3145,7 +3114,6 @@ function salidaDefecto(){
     items: D.order.map(function(it){
       return { txt: it.txt, ops: (it.ops || []).map(function(o){ return Object.assign({}, o); }) };
     }),
-    copias: (D.copias || []).slice(),
   };
 }
 /* FV24B: guarda el borrador de táctica para no perderlo al recargar (defecto). */
@@ -4261,7 +4229,7 @@ function reiniciar(){
   D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
-  D.modoIntercambio = null; D.copias = []; D.copia = null;
+  D.modoIntercambio = null;
   D.pedido = null; D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
   D.lectura = null;
@@ -4327,7 +4295,7 @@ function cerrar(){
   D.host = null;
   D.equipos = {}; D.mio = null; D.rival = null; D.order = []; D.sent = []; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false;
-  D.modoIntercambio = null; D.copias = []; D.copia = null;
+  D.modoIntercambio = null;
   D.nombresSeq++; D.nombresPropios = new Map(); D.nombresRival = new Map();
   D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set(); D.modoAutoPrevio = null;
   _propiosListo = false; _propiosTeam = null;
@@ -4803,7 +4771,7 @@ function fvRestablecer(){
     const api = apiDefecto();
     if (api && typeof api.reiniciar === 'function') api.reiniciar();
     cargarModeloDefecto();
-    D.copias = []; D.copia = null; D.modoIntercambio = null;
+    D.modoIntercambio = null;
     D.msg = null;
     D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
     D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null;
@@ -5370,10 +5338,6 @@ window.fvSelPos = fvSelPos;
 window.fvIntercambiar = fvIntercambiar;
 window.fvRecargarCambio = fvRecargarCambio;
 window.fvIntercambioCancelar = fvIntercambioCancelar;
-window.fvCopiar = fvCopiar;
-window.fvCopiarCancelar = fvCopiarCancelar;
-window.fvCopiarConfirmar = fvCopiarConfirmar;
-window.fvCopiarQuitar = fvCopiarQuitar;
 window.fvCancelar = fvCancelar;
 window.fvFichaCerrar = fvFichaCerrar;
 window.fvCmpVolver = fvCmpVolver;

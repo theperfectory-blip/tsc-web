@@ -50,10 +50,9 @@ service cloud.firestore {
     }
     function tacticaValida(t) {
       return t is map && t.keys().hasOnly(['bloques', 'estrategia', 'lanzadores'])
-        && (!t.keys().hasAny(['bloques']) || (t.bloques is map && t.bloques.keys().hasOnly(['principal', 'a', 'b'])
-          && (!t.bloques.keys().hasAny(['principal']) || tacticaBloqueValido(t.bloques.principal))
-          && (!t.bloques.keys().hasAny(['a']) || tacticaBloqueValido(t.bloques.a))
-          && (!t.bloques.keys().hasAny(['b']) || tacticaBloqueValido(t.bloques.b))))
+        // FV46B: la web solo envía el bloque principal; A/B del save se ignoran.
+        && (!t.keys().hasAny(['bloques']) || (t.bloques is map && t.bloques.keys().hasOnly(['principal'])
+          && (!t.bloques.keys().hasAny(['principal']) || tacticaBloqueValido(t.bloques.principal))))
         && (!t.keys().hasAny(['estrategia']) || (t.estrategia is map && t.estrategia.keys().hasOnly(['botones', 'modo'])
           && (!t.estrategia.keys().hasAny(['botones']) || (t.estrategia.botones is list && t.estrategia.botones.size() == 4
             ))

@@ -21,16 +21,17 @@ const publicada = {
   jugadores: [{ id: 'r22', slot: 2 }, { id: 'r20', slot: 0 }, { id: 'r21', slot: 1 }, { id: 'r25', slot: 5 }],
 };
 const editada = JSON.parse(JSON.stringify(publicada.formacionCompleta));
-editada.bloques.a.slots[1].flechas[2] = 1;
+editada.bloques.principal.slots[1].flechas[2] = 1;
+editada.bloques.a.slots[1].flechas[3] = 1;
 editada.bloques.b.presion = 2;
 editada.estrategia.botones[3] = 12;
 editada.estrategia.modo = 1;
 editada.lanzadores.capitan = 2;
 const parcial = armar(publicada, editada);
 assert.equal(JSON.stringify(parcial), JSON.stringify({
-  bloques: { a: { slots: [{ slot: 1, flechas: [0,0,1,0,0,0,0,0] }] }, b: { presion: 2 } },
+  bloques: { principal: { slots: [{ slot: 1, flechas: [0,0,1,0,0,0,0,0] }] } },
   estrategia: { botones: [0,1,2,12], modo: 1 }, lanzadores: { capitan: 22 },
-}), 'solo envía diferencias y convierte el id estable del lanzador a registro');
+}), 'FV46B: solo envía diferencias del principal (ignora A/B) y convierte el lanzador a registro');
 assert.equal(armar(publicada, publicada.formacionCompleta), null, 'sin diferencias tácticas no se envía campo');
 assert.equal(publicada.formacionCompleta.lanzadores.capitan, 16, 'no muta la formación publicada');
 const borradorEditor = JSON.parse(JSON.stringify(publicada.formacionCompleta));
@@ -39,9 +40,9 @@ borradorEditor.bloques.a.linea = 2;
 borradorEditor.estrategia.modo = 1;
 borradorEditor.lanzadores.penal = 1;
 assert.deepEqual(JSON.parse(JSON.stringify(armar(publicada, borradorEditor))), {
-  bloques: { principal: { slots: [{ slot: 0, actitudDef: 2 }] }, a: { linea: 2 } },
+  bloques: { principal: { slots: [{ slot: 0, actitudDef: 2 }] } },
   lanzadores: { penal: 21 },
-}, 'FC4X: abrir el modal o cambiar solo modo no genera un pedido de estrategia');
+}, 'FV46B: abrir el modal o cambiar solo modo no genera un pedido de estrategia y A/B se ignora');
 const soloModo = JSON.parse(JSON.stringify(publicada.formacionCompleta));
 soloModo.estrategia.modo = 1;
 assert.equal(armar(publicada, soloModo), null, 'FC4X: el modo se fija solo cuando cambian Auto 1–3');
@@ -119,7 +120,7 @@ assert.equal(armar(publicada, tacticaSlot).lanzadores.cornerDer, 25,
 
 /* FV24B: borrador local de la táctica con migración índice → slot. */
 const inicioRecuperar = source.indexOf('function recuperarTacticaLocal(');
-const finRecuperar = source.indexOf('function copiarBloquesTactica(', inicioRecuperar);
+const finRecuperar = source.indexOf('const FLECHAS_TACTICA', inicioRecuperar);
 assert.ok(inicioRecuperar >= 0 && finRecuperar > inicioRecuperar, 'FV24B · se encuentra recuperarTacticaLocal');
 function recuperador(guardada){
   const ctx = {
@@ -141,21 +142,6 @@ assert.equal(delModalViejo.lanzadores.capitan, 3, 'FV24B: el borrador del modal 
 const sinGuardado = recuperador(null)(baseTactica);
 assert.deepEqual(JSON.parse(JSON.stringify(sinGuardado)), baseTactica, 'FV24B: sin borrador local parte de la publicada');
 assert.notEqual(sinGuardado, baseTactica, 'FV24B: la publicada no se muta');
-
-/* FV24B: copiar la principal a los bloques A y B sin mutar la entrada. */
-const inicioCopiar = source.indexOf('function copiarBloquesTactica(');
-const finCopiar = source.indexOf('\nconst FLECHAS_TACTICA', inicioCopiar);
-const copiarBloques = vm.runInNewContext(source.slice(inicioCopiar, finCopiar) + '; copiarBloquesTactica', { PES5_PLANTILLA });
-const antesBloqueA = JSON.stringify(baseOps.bloques.a);
-const copiada = copiarBloques(baseOps, ['a']);
-assert.deepEqual(JSON.parse(JSON.stringify(copiada.bloques.a)), JSON.parse(JSON.stringify(baseOps.bloques.principal)),
-  'FV24B: el bloque A recibe la alineación principal');
-assert.notEqual(copiada.bloques.a, baseOps.bloques.principal, 'FV24B: la copia no comparte referencias');
-assert.equal(JSON.stringify(baseOps.bloques.a), antesBloqueA, 'FV24B: la formación publicada no se modifica');
-const copiadaAB = copiarBloques(baseOps, ['a', 'b']);
-assert.deepEqual(JSON.parse(JSON.stringify(copiadaAB.bloques.b)), JSON.parse(JSON.stringify(copiadaAB.bloques.principal)),
-  'FV24B: el bloque B también recibe la principal');
-
 
 const mapa = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'pes5', 'pes5-map.json'), 'utf8'));
 const tablaFlechas = mapa.formacionPredeterminada.bloques.campos_relativos.flechasAtaque;

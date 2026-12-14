@@ -698,27 +698,21 @@ function recuperarTacticaLocal(base){
   guardada.formatoTactica = FORMATO_TACTICA;
   return guardada;
 }
-function copiarBloquesTactica(tactica, destinos){
-  let t = tactica;
-  (destinos || []).forEach((destino) => {
-    if (destino !== 'a' && destino !== 'b') return;
-    if (!t || !t.bloques || !t.bloques.principal || !t.bloques[destino]) return;
-    t = PES5_PLANTILLA.copiarBloque(t, 'principal', destino);
-  });
-  return t;
-}
 const FLECHAS_TACTICA = PES5_PLANTILLA.FLECHAS_ATAQUE;
-const ESTRATEGIAS_TACTICA = PES5_PLANTILLA.NOMBRES_ESTRATEGIA;
+// FV46B: los códigos 11 y 12 (bloques A/B) no se ofrecen; se decodifican con
+// NOMBRES_ESTRATEGIA cuando vienen del juego, pero no entran en las opciones.
+const ESTRATEGIAS_TACTICA = PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11);
 function armarTacticaPedido(publicada, editada) {
   const base = publicada && (publicada.formacionCompleta || publicada);
   if (!base || !editada) return null;
   const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const tactica = {};
+  // FV46B: solo se compara y envía el bloque principal; los bloques A/B del
+  // save se ignoran (no se tocan ni se borran del save).
   const bloques = {};
-  for (const nombre of ['principal', 'a', 'b']) {
-    const antes = base.bloques && base.bloques[nombre];
-    const despues = editada.bloques && editada.bloques[nombre];
-    if (!antes || !despues) continue;
+  const antes = base.bloques && base.bloques.principal;
+  const despues = editada.bloques && editada.bloques.principal;
+  if (antes && despues) {
     const parcial = {};
     const slotsAntes = new Map((antes.slots || []).map(slot => [slot.slot, slot]));
     const nuevosSlots = [];
@@ -743,7 +737,7 @@ function armarTacticaPedido(publicada, editada) {
         parcial[campo] = despues[campo];
       }
     }
-    if (Object.keys(parcial).length) bloques[nombre] = parcial;
+    if (Object.keys(parcial).length) bloques.principal = parcial;
   }
   if (Object.keys(bloques).length) tactica.bloques = bloques;
   if (base.estrategia && editada.estrategia) {
@@ -3685,6 +3679,9 @@ function openFormationModal(){
 function aplicarOpsTactica(base, payload){
   const t = JSON.parse(JSON.stringify(base || {}));
   if (!t.bloques || !t.bloques.principal) return t;
+  // FV46B: los bloques A/B que vengan del save se ignoran en la web: el
+  // borrador y el pedido trabajan solo con el principal.
+  Object.keys(t.bloques).forEach(nombre => { if (nombre !== 'principal') delete t.bloques[nombre]; });
   const bloque = t.bloques.principal;
   if (!t.estrategia) t.estrategia = { botones: [0, 0, 0, 0], modo: 0 };
   if (!Array.isArray(t.estrategia.botones)) t.estrategia.botones = [0, 0, 0, 0];
@@ -3761,9 +3758,10 @@ async function confirmarDefecto(payload){
   });
   if (payload.orden) FORM.bancaOrden = payload.orden.slice(11).map(idx => 'r' + payload.ids[idx]).filter(id => /^r\d+$/.test(id));
   const base = DEFECTO_TACTICA_BASE || FORM_TACTICA || FORMACION_PUBLICADA.formacionCompleta;
-  FORM_TACTICA = copiarBloquesTactica(aplicarOpsTactica(base, payload), payload.copias);
+  // FV46B: solo viaja el parcial del bloque principal; el campo viejo de copias se ignora.
+  FORM_TACTICA = aplicarOpsTactica(base, payload);
   guardarTacticaLocal(FORM_TACTICA);
-  return confirmFormation(FORM_TACTICA);
+  return confirmFormation(armarTacticaPedido(FORMACION_PUBLICADA, FORM_TACTICA));
 }
 
 function opcionesPosicion(slot){
@@ -3903,8 +3901,9 @@ function armarLineasTacticaPedido(tactica, publicada, editada, borrador) {
   if (!tactica) return [];
   const lineas = [];
   const valoresBloque = ['sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra'];
-  for (const [claveBloque, cambios] of Object.entries(tactica.bloques || {})) {
-    const nombreBloque = claveBloque === 'principal' ? 'Principal' : claveBloque.toUpperCase();
+  if (tactica.bloques && tactica.bloques.principal) {
+    const cambios = tactica.bloques.principal;
+    const nombreBloque = 'Principal';
     for (const campo of valoresBloque) {
       if (!Object.prototype.hasOwnProperty.call(cambios, campo)) continue;
       lineas.push({
@@ -3943,7 +3942,8 @@ function armarLineasTacticaPedido(tactica, publicada, editada, borrador) {
       });
     }
     if (Array.isArray(tactica.estrategia.botones)) {
-      const etiquetas = tactica.estrategia.botones.map(codigo => ESTRATEGIAS_TACTICA[codigo] || 'Sin estrategia');
+      const etiquetas = tactica.estrategia.botones.map(codigo =>
+        ESTRATEGIAS_TACTICA[codigo] || PES5_PLANTILLA.NOMBRES_ESTRATEGIA[codigo] || 'Sin estrategia');
       lineas.push({
         label: PES5_PLANTILLA.etiquetaCampoTactica('estrategiasBotones'),
         from: '', to: etiquetas.join(' · '),

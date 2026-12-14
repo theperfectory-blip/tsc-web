@@ -154,12 +154,10 @@ assert.match(fuente, /defecto:\s*\{\s*datos: datosDefecto,\s*confirmar: confirma
 assert.match(fuente, /function recuperarTacticaLocal\(base\)/, 'FV24B · se recupera la táctica local');
 assert.match(fuente, /function guardarTacticaLocal\(tactica\)/, 'FV24B · se guarda la táctica local');
 assert.match(fuente, /formatoTactica !== FORMATO_TACTICA/, 'FV24B · migra el borrador del formato viejo');
-assert.match(fuente, /PES5_PLANTILLA\.copiarBloque\(t, 'principal', destino\)/, 'FV24B · copiar A/B usa la función compartida');
-assert.match(vivo, /function copiarBloquesHTML\(\)/, 'FV24B · el componente pinta Copiar alineación');
-assert.match(vivo, /function esquemaSubHTML\(\)[\s\S]{0,900}copiarBloquesHTML\(\)/, 'FV24B · la copia se ofrece en el menú Alineación');
-assert.match(vivo, /data-onclick="fvCopiar\(\\'/, 'FV24B · los botones de copia son handlers con argumento literal');
-assert.match(css, /\.fv-root \.fv-copiar\{/, 'FV24B · la copia tiene su bloque en el panel');
-assert.match(css, /\.fv-root \.fv-confirm\{/, 'FV24B · la copia se confirma en el panel');
+// FV46B: sin copia a bloques A/B en la web.
+assert.doesNotMatch(fuente, /copiarBloquesTactica|payload\.copias/, 'FV46B · sin copiar bloques A/B en mejoras-page');
+assert.doesNotMatch(vivo, /copiarBloquesHTML|fvCopiar/, 'FV46B · sin copiar bloques A/B en formacion-vivo');
+assert.doesNotMatch(css, /\.fv-root \.fv-copiar|\.fv-root \.fv-copias/, 'FV46B · sin CSS de copiar alineación');
 
 
 /* Modelo «defecto»: los 11, la banca y los dorsales salen de la formación
@@ -208,7 +206,7 @@ const ctxConfirmar = {
   FORMACION_PUBLICADA: publicada,
   _formacionPublicadaUsable: () => true,
   aplicarOpsTactica: aplicarOps,
-  copiarBloquesTactica: (t, destinos) => (destinos || []).reduce((acc, d) => PES5_PLANTILLA.copiarBloque(acc, 'principal', d), t),
+  armarTacticaPedido: armar,
   guardarTacticaLocal: () => {},
   confirmFormation: async (t) => { ctxConfirmar.capturado = t; return { ok: true }; },
 };
@@ -220,8 +218,8 @@ confirmar(payload).then(function(r){
   assert.equal(ctxConfirmar.FORM.draft[6].x, 26, 'FV24 · Config. rápida actualiza la profundidad del borrador');
   assert.match(ctxConfirmar.FORM.bancaOrden[0], /^r\d+$/, 'FV24 · la banca se reconstruye con ids estables');
   assert.equal(ctxConfirmar.capturado.bloques.principal.slots.find(s => s.slot === 6).prof, 26, 'FV24 · la táctica llega con la profundidad nueva');
-  assert.equal(ctxConfirmar.capturado.lanzadores.capitan, 4, 'FV24 · el capitán llega como casilla de plantel');
-  /* FV24B: confirmar con copias reemplaza el bloque A con la principal ya editada. */
+  assert.equal(ctxConfirmar.capturado.lanzadores.capitan, 24, 'FV24 · el capitán llega como registro del pedido');
+  /* FV46B: payload.copias se ignora; el pedido solo lleva el bloque principal. */
   const ctxCopia = Object.assign({}, ctxConfirmar, {
     FORM: { draft: JSON.parse(JSON.stringify(draftBase)), bancaOrden: [], bancaPares: [] },
     captured: null,
@@ -229,12 +227,11 @@ confirmar(payload).then(function(r){
   });
   const confirmarCopia = vm.runInNewContext(fuente.slice(inicioConfirmar, finConfirmar) + '; confirmarDefecto', ctxCopia);
   return confirmarCopia(Object.assign({}, payload, { copias: ['a'] })).then(function(rc){
-    assert.equal(rc.ok, true, 'FV24B · confirmarDefecto acepta copias de bloque');
-    assert.equal(ctxCopia.capturado.bloques.a.slots.find(s => s.slot === 6).prof, 26,
-      'FV24B · el bloque A copia la principal con los cambios de la cola');
-    assert.deepEqual(JSON.parse(JSON.stringify(ctxCopia.capturado.bloques.a)),
-      JSON.parse(JSON.stringify(ctxCopia.capturado.bloques.principal)),
-      'FV24B · el bloque A queda idéntico a la principal');
+    assert.equal(rc.ok, true, 'FV46B · confirmarDefecto ignora payload.copias');
+    assert.equal(ctxCopia.capturado.bloques.a, undefined, 'FV46B · no viaja bloque A');
+    assert.equal(ctxCopia.capturado.bloques.b, undefined, 'FV46B · no viaja bloque B');
+    assert.equal(ctxCopia.capturado.bloques.principal.slots.find(s => s.slot === 6).prof, 26,
+      'FV46B · el bloque principal conserva el cambio de profundidad');
     console.log('OK FV24 · fuente defecto con pedido idéntico · pantalla fija · sin _fc3');
   });
 }).catch(function(e){ console.error(e); process.exit(1); });

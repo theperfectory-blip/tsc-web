@@ -175,9 +175,11 @@ assert.match(css, /\.fv-root \.fv-estado-linea\{[^}]*min-height:30px/, 'FV24E ·
 assert.match(css, /\.fv-root \.fv-estado-det\{[^}]*white-space:nowrap/, 'FV24E · los indicadores no parten la línea');
 assert.match(css, /\.fv-root \.fv-estado-linea \.fv-chip\{[^}]*margin-left:auto/, 'FV24E · el chip cierra la línea');
 
-/* ---------- 7. «Alineación auto.» chico en el pie ---------- */
-assert.match(js, /fv-auto-btn[^>]*data-onclick="fvAutoAbrir\(\)"[^>]*>Alineación auto\.<\/button>/, 'FV30 · el botón del pie abre la Alineación auto.');
-assert.ok(js.includes("(esDefecto() ? '' : '<button type=\"button\" class=\"ep-btn fv-auto-btn\""), 'FV30D · el botón no aparece en la formación predeterminada');
+/* ---------- 7. «Alineación auto.» dentro del submenú Alineación (FV46C) ---------- */
+assert.match(js, /function esquemaSubHTML\(\)[\s\S]{0,1800}fv-auto-btn[^>]*data-onclick="fvAutoAbrir\(\)"[^>]*>Alineación auto\.<\/button>/,
+  'FV46C · Alineación auto. vive dentro del submenú Alineación');
+assert.doesNotMatch(js.slice(js.indexOf('pie = editable ?'), js.indexOf('} else {', js.indexOf('pie = editable ?'))),
+  /fvAutoAbrir\(\)/, 'FV46C · Alineación auto. ya no está en el pie');
 assert.match(css, /\.fv-root \.fv-foot \.fv-soon-btn\{min-height:32px[^}]*font-size:11\.5px/, 'FV24E · el aviso del pie es chico');
 assert.match(css, /\.fv-root \.fv-rival\{display:flex;flex-direction:column;gap:8px;min-width:0;\}/,
   'FV24E · el contenido del rival se apila dentro del panel');

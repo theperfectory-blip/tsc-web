@@ -317,9 +317,9 @@ prueba('FV30D: en la formación en vivo «Alineación auto.» sí abre y calcula
   assert.equal(ctx.D.auto.fase, 'menu', 'abre el menú en vivo');
 });
 
-prueba('FV30D: el botón del pie solo existe fuera de la formación predeterminada y el panel se cierra en ella', () => {
-  const boton = "(esDefecto() ? '' : '<button type=\"button\" class=\"ep-btn fv-auto-btn\"";
-  assert.ok(vivo.includes(boton), 'el botón del pie va detrás de esDefecto()');
+prueba('FV46C: el botón de Alineación auto. está dentro del submenú Alineación y el panel se cierra en defecto', () => {
+  assert.match(vivo, /function esquemaSubHTML\(\)[\s\S]{0,1800}class="ep-btn fv-auto-btn" data-onclick="fvAutoAbrir\(\)"/,
+    'FV46C: el botón vive en el submenú Alineación');
   assert.ok(vivo.includes('if (esDefecto() && D.auto) D.auto = null;'), 'pintar cierra D.auto en defecto');
   const reglas = fs.readFileSync(path.join(JS, 'alineacion-auto.js'), 'utf8');
   assert.ok(reglas.includes('el estado es el del partido en vivo'), 'el texto de reglas aclara la fuente en vivo');
