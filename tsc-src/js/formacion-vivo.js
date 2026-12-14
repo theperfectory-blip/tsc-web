@@ -4445,7 +4445,7 @@ function enganchar(){
       if (Math.hypot(e.clientX - _arrastre.x0, e.clientY - _arrastre.y0) < 5) return;
       _arrastre.activo = true;
       D.sel = _arrastre.casilla;
-      D.ver = D.mio ? D.mio.orden[_arrastre.casilla] : null;
+      D.ver = null;
       _arrastre.punto.classList.add('me', 'dragging');
     }
     if (e.cancelable) e.preventDefault();
