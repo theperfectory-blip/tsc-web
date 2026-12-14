@@ -1372,11 +1372,14 @@ function etiquetaCondicion(c){
   const i = condicionDe(c);
   return i == null ? '' : TEXTO_COND[i];
 }
-function condMini(c, pos, semanas){
+function condMini(c, pos, semanas, casilla){
   const i = condicionDe(c);
   if (i == null) return '';
   const texto = textoCondicion(i, semanas);
-  return '<span class="fv-dotcond c' + i + '" style="' + pos + '" title="Estado: ' + escA(texto) + '">'
+  // FV42: la marca de estado sobre la cancha lleva la casilla para que el
+  // arrastre la pueda mover junto con el punto (data-fvcond).
+  const marca = casilla == null ? '' : ' data-fvcond="' + escA(casilla) + '"';
+  return '<span class="fv-dotcond c' + i + '"' + marca + ' style="' + pos + '" title="Estado: ' + escA(texto) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
 /* FV24D: flechas de estado. El puente las da por índice de plantel
@@ -1495,7 +1498,7 @@ function puntosCanchaHTML(m, o){
     const etiqueta = nombre + ', ' + s.pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
-    const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%', m.sem ? m.sem[idx] : null) : '';
+    const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%', m.sem ? m.sem[idx] : null, i) : '';
     if (o.soloLectura){
       return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
     }
@@ -1551,6 +1554,13 @@ function moverOverlay(casilla, x, y){
   host.querySelectorAll('.fv-capa .fv-ov[data-slot="' + casilla + '"]').forEach(function(ov){
     ov.style.left = x + '%';
     ov.style.top = y + '%';
+  });
+  // FV42: la flecha de estado (y la cruz de lesión, que usa el mismo
+  // .fv-dotcond) acompaña al punto durante el arrastre; la sigla y las demás
+  // marcas .fv-ov ya se mueven arriba.
+  host.querySelectorAll('.fv-dotcond[data-fvcond="' + casilla + '"]').forEach(function(marca){
+    marca.style.left = x + '%';
+    marca.style.top = y + '%';
   });
   ajustarFlechas(host);
 }
@@ -1639,11 +1649,15 @@ function previewCapaHTML(m, v){
       + '<span class="fv-rdot fv-prev-op" style="left:' + r.x + '%;top:' + r.y + '%"></span>';
   } else if (p.tipo === 'variante'){
     // FV28: la misma ficha que Config. rápida (.fv-prev-prof: círculo amarillo
-    // punteado) con el dorsal dentro. Solo los que se mueven; los demás siguen en su sitio.
+    // punteado) con el dorsal dentro. FV36: los 11 titulares.
+    // FV42: cada ficha lleva la flecha de estado de su jugador, con la misma
+    // marca .fv-dotcond (color, giro y tamaño) que el punto real.
     (p.puntos || []).forEach(function(pt){
       const x = u.pctX(pt.x, pt.y, v), y = u.pctY(pt.x, pt.y, v);
-      h += '<span class="fv-prev-prof fv-prev-ficha" style="left:' + x + '%;top:' + y + '%">'
+      const pos = 'left:' + x + '%;top:' + y + '%';
+      h += '<span class="fv-prev-prof fv-prev-ficha" style="' + pos + '">'
         + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
+      if (pt.cond != null && typeof condMini === 'function') h += condMini(pt.cond, pos, pt.sem);
     });
   } else if (p.tipo === 'rapida' && p.plan){
     m.slots.forEach(function(s, i){
@@ -2035,9 +2049,37 @@ function fichasVariante(m, variante){
     const d = destinos[i];
     if (!m.slots[i]) continue;
     const indice = m.orden && m.orden[i] != null ? m.orden[i] : null;
-    fichas.push({ casilla: i, x: d.x, y: d.y, dorsal: dorsalTexto(jugadorDe(m, indice)) });
+    fichas.push({
+      casilla: i, x: d.x, y: d.y, dorsal: dorsalTexto(jugadorDe(m, indice)),
+      cond: indice != null && m.cond ? m.cond[indice] : null,
+      sem: indice != null && m.sem ? m.sem[indice] : null,
+    });
   }
   return fichas;
+}
+/* FV42: los 11 titulares en las casillas de la formación vigente (sin variante
+   de por medio). Misma forma que fichasVariante para reutilizar la vista previa. */
+function fichasFormacion(m){
+  if (!m || !m.slots) return [];
+  const fichas = [];
+  for (let i = 0; i <= 10 && i < m.slots.length; i++){
+    const s = m.slots[i];
+    if (!s) continue;
+    const indice = m.orden && m.orden[i] != null ? m.orden[i] : null;
+    fichas.push({
+      casilla: i, x: s.x, y: s.y, dorsal: dorsalTexto(jugadorDe(m, indice)),
+      cond: indice != null && m.cond ? m.cond[indice] : null,
+      sem: indice != null && m.sem ? m.sem[indice] : null,
+    });
+  }
+  return fichas;
+}
+/* FV42: vista previa de la formación vigente con fichas (la que se ve en
+   Alineación cuando el cursor no está sobre una variante). */
+function previewFormacionVigente(m){
+  const modelo = m || D.mio;
+  if (!modelo || !modelo.slots) return null;
+  return { tipo: 'variante', puntos: fichasFormacion(modelo) };
 }
 function aplicarVariante(){
   const cur = varianteSel();
@@ -2070,7 +2112,9 @@ function aplicarVariante(){
   if (u && u.fijarBandasBase) u.fijarBandasBase(m.slots);
   // FV34: se queda en Alineación, en el mismo esquema y con la variante elegida.
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
-  D.prev = null;   // FV27: la vista previa del menú ya se aplicó: no queda dibujada
+  // FV42: en Alineación las fichas siguen a la vista, ya en las casillas nuevas;
+  // fuera de Alineación se limpia la vista previa como antes (FV27/FV34).
+  D.prev = D.menu === 'alineacion' ? previewFormacionVigente(m) : null;
   // La variante reescribe posiciones, flechas y actitud de los 11: las líneas
   // individuales de esos datos ya no representan la alineación que se ve.
   D.order = D.order.filter(function(it){
@@ -4361,7 +4405,18 @@ function previewDe(el){
   }
   refrescarCancha();
 }
-function limpiarPreview(){ if (!D.prev) return; D.prev = null; refrescarCancha(); }
+function limpiarPreview(){
+  // FV42: en Alineación limpiar la vista previa de una variante deja las fichas
+  // de la formación vigente, no los puntos normales.
+  if (D.menu === 'alineacion' && D.mio && D.mio.slots){
+    D.prev = previewFormacionVigente();
+    refrescarCancha();
+    return;
+  }
+  if (!D.prev) return;
+  D.prev = null;
+  refrescarCancha();
+}
 let _restaurandoFoco = false;
 function esFocoVisible(el){
   try { return !!(el && el.matches && el.matches(':focus-visible')); } catch(e){ return false; }
@@ -4522,6 +4577,9 @@ function enganchar(){
     const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
     if (!el) return;
     const dentro = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-fvprev]') : null;
+    // FV42: pasar de una variante a otra no limpia nada (sin parpadeo); si el
+    // cursor sale del todo, limpiarPreview deja las fichas de la formación vigente.
+    if (dentro && esVariantePrev(dentro)) return;
     if (!dentro) limpiarPreview();
   });
   // FV34: el foco solo abre la vista previa con teclado (:focus-visible). Un
@@ -4683,8 +4741,15 @@ function fvMenu(el){
   D.menuNivel = null; D.prev = null;
   D.esqSel = null; D.varSel = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
+  // FV42: Alineación abre siempre con las fichas de la formación vigente.
+  if (D.menu === 'alineacion' && D.mio) D.prev = previewFormacionVigente();
   pintar();
-  if (D.menu === 'alineacion') cargarVariantes().then(function(){ if (D.menu === 'alineacion') pintar(); });
+  if (D.menu === 'alineacion') cargarVariantes().then(function(){
+    if (D.menu === 'alineacion'){
+      if (!D.prev) D.prev = previewFormacionVigente();
+      pintar();
+    }
+  });
 }
 function fvVolver(){
   if (!puedeEditar() && D.menu !== 'rival') return;
@@ -4733,11 +4798,13 @@ function fvRestablecer(){
 function fvEsqEsquema(el){
   if (!el || !el.dataset || !puedeEditar()) return;
   D.esqSel = Number(el.dataset.i); D.varSel = null;
+  if (D.menu === 'alineacion' && D.mio) D.prev = previewFormacionVigente();
   pintar();
 }
 function fvEsqVolver(){
   if (!puedeEditar()) return;
   D.esqSel = null; D.varSel = null;
+  if (D.menu === 'alineacion' && D.mio) D.prev = previewFormacionVigente();
   pintar();
 }
 function fvEsqVariante(el){

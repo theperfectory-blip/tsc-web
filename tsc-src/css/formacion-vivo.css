@@ -86,7 +86,10 @@
 .fv-root .fv-queuewrap{flex:none;min-width:0;}
 .fv-root .fv-queuebar{display:none;}
 .fv-root .fv-prevcapa{position:absolute;inset:0;z-index:6;pointer-events:none;}
-.fv-root .fv-prev-prof{position:absolute;width:3.4%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
+/* FV42: misma regla de tamaño que .ep-pitch-dot (6.8 % del ancho de la cancha;
+   ídem en vertical). El número va fuera del flujo para que su alto no estire la
+   ficha y el círculo quede perfecto. */
+.fv-root .fv-prev-prof{position:absolute;width:6.8%;aspect-ratio:1/1;min-width:0;min-height:0;border-radius:50%;transform:translate(-50%,-50%);
   border:2px dashed #FFD45A;background:rgba(255,212,90,.18);box-shadow:0 0 0 2px rgba(0,0,0,.45);}
 .fv-root .fv-prev-op{filter:drop-shadow(0 0 4px rgba(255,212,90,.95));}
 /* FV28: aviso bloqueante sobre la formación por defecto (equipo jugando en vivo).
@@ -105,7 +108,8 @@
    rápida (.fv-prev-prof): círculo amarillo punteado con el dorsal dentro. El
    número es más grande que el de los puntos normales (dorsal de la cancha). */
 .fv-root .fv-prev-prof.fv-prev-ficha{display:grid;place-items:center;box-sizing:border-box;}
-.fv-root .fv-prev-prof.fv-prev-ficha .fv-prev-num{font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(10px,1.6vw,17px);
+.fv-root .fv-prev-prof.fv-prev-ficha .fv-prev-num{position:absolute;inset:0;display:grid;place-items:center;
+  font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(10px,1.6vw,17px);
   line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
 @media (max-width:859.98px){
   .fv-root .fv-prev-prof.fv-prev-ficha{width:5.8%;}
@@ -304,7 +308,9 @@
 /* estado (flechas de condición) del juego */
 .fv-root .fv-cond,.ep-root .fv-cond{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;flex:none;}
 .fv-root .fv-cond svg,.ep-root .fv-cond svg{width:16px;height:16px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
-.fv-root .fv-dotcond{position:absolute;transform:translate(35%,-120%);width:max(14px,calc(var(--fv-diam,12px) * 1.5));height:max(14px,calc(var(--fv-diam,12px) * 1.5));border-radius:3px;
+/* FV42: la flecha conserva su tamaño fijo (--fv-diam 12px) también sobre las
+   fichas de la vista previa, dentro de .fv-capa, para medir igual que en el punto. */
+.fv-root .fv-dotcond{--fv-diam:12px;position:absolute;transform:translate(35%,-120%);width:max(14px,calc(var(--fv-diam,12px) * 1.5));height:max(14px,calc(var(--fv-diam,12px) * 1.5));border-radius:3px;
   z-index:3;pointer-events:none;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond svg{width:70%;height:70%;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
 /* FV18: los colores de la flecha de estado en la cancha son los mismos que en la lista */

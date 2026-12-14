@@ -26,6 +26,15 @@ ninguna función. Además, aprovechar lo que ya mejoramos en la Formación por d
    11 y «Marca a»); arrastrar no abre la ficha; marcaje solo en vivo; cambios visibles en el juego al entrar
    y salir de Alineación; aviso rojo + Recargar cuando Luis cambia algo; barrita de energía y cruces de
    lesión (FV35).
+4. **Admin y presidente, espejo exacto (Jimbo, 2026-12-14):**
+   - La vista de Luis (pestaña «En vivo» de la Tool PES5, `montar`) y la del presidente (ventana de
+     Mejoras, `abrir`) tienen que verse **iguales**.
+   - Hoy difieren: ancho, nombres cortados, «Equipo local» en lugar del nombre del equipo y textos de
+     botones distintos. Además, `pes5-tool.css` pisa estilos.
+   - Las únicas diferencias permitidas son las de permisos (aprobar pedidos, panel de conexión del
+     puente). Cada slice se revisa en las dos vistas.
+
+**Ejecutor:** DeepSeek (OpenCode) en una subsesión, por pedido de Jimbo. Nada de Haiku para el rediseño.
 
 ## Inventario: cada pantalla y su destino
 | # | Pantalla / submenú (función actual en `formacion-vivo.js`) | Destino en el rediseño |

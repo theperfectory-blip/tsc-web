@@ -70,6 +70,8 @@ const CODIGO = [
   funcion('capaOcultaPorPrevia'),
   funcion('capaInteriorHTML'),
   funcion('presetTexto'),
+  funcion('fichasFormacion'),
+  funcion('previewFormacionVigente'),
   funcion('aplicarVariante'),
   funcion('fvEsqVariante'),
   funcion('sincronizarModoAuto'),
@@ -123,6 +125,8 @@ const ctx = {
   escA: (v) => String(v == null ? '' : v),
   num: (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; },
   nombreDe: () => 'Jugador',
+  jugadorDe: (m, indice) => (indice == null ? null : { dorsal: Number(indice) + 1 }),
+  dorsalTexto: (j) => (j && j.dorsal != null ? String(j.dorsal) : ''),
   esDefecto: () => false,
   puedeEditar: () => true,
   guardarBorradorDefecto: () => {},
@@ -152,12 +156,21 @@ const F = vm.runInContext('({ presetTexto, aplicarVariante, fvEsqVariante, fvInd
   assert.equal(D.prev, null, 'aplicar marcaje limpia D.prev');
   assert.equal(D.mio.slots[3].mark, 1, 'el marcaje sí se aplicó');
 
-  // (a) aplicar una variante limpia la vista previa.
+  // (a) FV42: aplicar una variante en Alineación deja las fichas vigentes en las
+  // casillas nuevas (no vuelve a los puntos); fuera de Alineación se limpia.
   reiniciarD();
   D.prev = { tipo: 'variante', puntos: [] };
   D.esqSel = 2; D.varSel = 1; D.menu = 'alineacion';
   F.fvEsqVariante({ dataset: { i: '1' } });
-  assert.equal(D.prev, null, 'aplicar una variante limpia D.prev');
+  assert.ok(D.prev && D.prev.tipo === 'variante', 'FV42 · aplicar una variante en Alineación deja la vista previa de fichas');
+  assert.equal(D.prev.puntos.length, 11, 'FV42 · las fichas vigentes son los 11 titulares');
+  assert.equal(D.prev.puntos[0].x, 50, 'FV42 · las fichas quedan en las casillas nuevas');
+  assert.equal(D.prev.puntos[10].y, 50, 'FV42 · también la última casilla en su destino');
+  reiniciarD();
+  D.prev = { tipo: 'variante', puntos: [] };
+  D.esqSel = 2; D.varSel = 1; D.menu = 'equipo';
+  F.fvEsqVariante({ dataset: { i: '1' } });
+  assert.equal(D.prev, null, 'fuera de Alineación aplicar una variante limpia D.prev');
 
   // (a) el foco de teclado solo abre la vista previa con :focus-visible.
   const conFoco = (foco) => ({ matches: (s) => s === ':focus-visible' && foco });
