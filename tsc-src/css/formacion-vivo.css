@@ -9,9 +9,111 @@
    único que se desplaza por dentro.
    ============================================================ */
 
+/* ============================================================
+   R0 · tokens del prototipo (oscuro y claro) y esqueleto base
+   ============================================================
+   Los tokens salen de sandbox/fvui/project/Pantalla.dc.html (objeto `t`).
+   El tema claro sigue el mecanismo de la app (:root[data-theme="light"]) y
+   además admite .fv-root[data-tema="claro"] para forzarlo en pruebas. */
+.fv-root{
+  --fv-fondo:#0E131B;
+  --fv-cab:#111824;
+  --fv-panel:#121A25;
+  --fv-caja:#161F2C;
+  --fv-borde:#243040;
+  --fv-texto:#E6EAF0;
+  --fv-apagado:#9AA6B8;
+  --fv-oro:#E2B54A;
+  --fv-oro-fondo:#211C10;
+  --fv-oro-borde:#6A5524;
+  --fv-oro-texto:#F3E3A8;
+  --fv-boton:#161E2B;
+  --fv-rojo:#FF8A80;
+  --fv-rojo-fondo:#3A1416;
+  --fv-rojo-borde:#7A2A2D;
+  --fv-verde:#4FD08E;
+  --fv-verde-fondo:#12261C;
+  --fv-verde-borde:#2C6B4A;
+  --fv-celeste:#8CC4F0;
+  /* alias camelCase del prototipo */
+  --fv-oroFondo:var(--fv-oro-fondo);
+  --fv-oroBorde:var(--fv-oro-borde);
+  --fv-oroTexto:var(--fv-oro-texto);
+  --fv-rojoFondo:var(--fv-rojo-fondo);
+  --fv-rojoBorde:var(--fv-rojo-borde);
+  --fv-verdeFondo:var(--fv-verde-fondo);
+  --fv-verdeBorde:var(--fv-verde-borde);
+  /* condición r / n / v / a / g */
+  --fv-cond-r:#E5484D;
+  --fv-cond-n:#E8912D;
+  --fv-cond-v:#2FA35A;
+  --fv-cond-a:#2F7FD1;
+  --fv-cond-g:#7C8696;
+  /* siglas por línea: fondo y texto */
+  --fv-sig-gk-fondo:#4A3F14; --fv-sig-gk-texto:#F3D36B;
+  --fv-sig-def-fondo:#1C3554; --fv-sig-def-texto:#8DB6DA;
+  --fv-sig-mid-fondo:#1B3F27; --fv-sig-mid-texto:#A6E3A1;
+  --fv-sig-att-fondo:#4A2618; --fv-sig-att-texto:#F5B17A;
+  box-sizing:border-box;
+  color:var(--fv-texto);
+  font-family:'Barlow',sans-serif;
+}
+:root[data-theme="light"] .fv-root,
+.fv-root[data-tema="claro"]{
+  --fv-fondo:#F3F5F8;
+  --fv-cab:#FFFFFF;
+  --fv-panel:#FFFFFF;
+  --fv-caja:#F5F7FA;
+  --fv-borde:#D8DEE6;
+  --fv-texto:#17202B;
+  --fv-apagado:#556173;
+  --fv-oro:#B8861B;
+  --fv-oro-fondo:#FBF3DF;
+  --fv-oro-borde:#D9B45A;
+  --fv-oro-texto:#7A5A0E;
+  --fv-boton:#FFFFFF;
+  --fv-rojo:#B42318;
+  --fv-rojo-fondo:#FDECEA;
+  --fv-rojo-borde:#F2B8B5;
+  --fv-verde:#17784A;
+  --fv-verde-fondo:#E8F7EF;
+  --fv-verde-borde:#9ED7B8;
+  --fv-celeste:#1E5E9C;
+  --fv-cond-r:#E5484D;
+  --fv-cond-n:#E8912D;
+  --fv-cond-v:#2FA35A;
+  --fv-cond-a:#2F7FD1;
+  --fv-cond-g:#7C8696;
+  --fv-sig-gk-fondo:#F6E7B0; --fv-sig-gk-texto:#6B5200;
+  --fv-sig-def-fondo:#D9E7F6; --fv-sig-def-texto:#1E4F86;
+  --fv-sig-mid-fondo:#DDF1DD; --fv-sig-mid-texto:#1F6B2E;
+  --fv-sig-att-fondo:#F8E0D2; --fv-sig-att-texto:#8A3B12;
+}
+.fv-root *,.fv-root *::before,.fv-root *::after{box-sizing:border-box;}
+
+/* Esqueleto: raíz (cabecera / cuerpo en dos columnas / pie). En R0 solo se
+   aplican los tokens y el ancho común; el contenido de cada pantalla no cambia. */
 .fv-root.fv-inline{display:block;}
-.fv-root.fv-inline .fv-modal-inline{max-width:none;max-height:none;border:none;border-radius:0;background:transparent;overflow:visible;}
-.fv-root.fv-inline .fv-body{overflow:visible;padding:12px 0 calc(12px + env(safe-area-inset-bottom));}
+.fv-root.fv-inline .fv-modal-inline{max-width:1180px;margin:0 auto;max-height:none;border:none;border-radius:0;background:transparent;overflow:visible;}
+.fv-root.fv-inline .fv-body{overflow:visible;}
+.fv-root .fv-modal{background:var(--fv-fondo);border-color:var(--fv-borde);color:var(--fv-texto);}
+.fv-root .fv-hd{background:var(--fv-cab);border-bottom-color:var(--fv-borde);}
+.fv-root .fv-body{background:var(--fv-fondo);}
+.fv-root .fv-foot{background:var(--fv-cab);border-top-color:var(--fv-borde);}
+
+/* Aislamiento dentro de la Tool PES5: #page-pes5-admin .icn tiene un ID y
+   pisaba los tamaños de los íconos de la Formación en la vista admin. */
+#page-pes5-admin .fv-root .icn{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+#page-pes5-admin .fv-root .fv-hd-t .icn{width:20px;height:20px;}
+#page-pes5-admin .fv-root .fv-cerrar .icn{width:20px;height:20px;}
+#page-pes5-admin .fv-root .fv-gear .icn{width:15px;height:15px;}
+#page-pes5-admin .fv-root .fv-h3-t .icn{width:17px;height:17px;}
+#page-pes5-admin .fv-root .fv-aviso-ic .icn{width:20px;height:20px;}
+#page-pes5-admin .fv-root .fv-crest .icn{width:16px;height:16px;}
+#page-pes5-admin .fv-root .fv-ficha-cerrar .icn{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-pedido-cerrar .icn{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-aviso-cambio-txt .icn,
+#page-pes5-admin .fv-root .fv-aviso-cambio-btn .icn{width:18px;height:18px;}
 
 /* ---------- botón «Estrategia» del editor de mejoras ---------- */
 .ep-root .ep-acc.live{border-color:rgba(198,67,63,.45);}
@@ -22,9 +124,9 @@
 /* ---------- ventana ---------- */
 .fv-root .fv-velo{padding:16px;}.fv-root .fv-modal{position:relative;display:flex;flex-direction:column;width:100%;max-width:1180px;
   height:min(92vh,960px);max-height:92vh;
-  background:var(--card);border:1px solid var(--brd2);border-radius:var(--rl);overflow:hidden;
+  background:var(--fv-fondo);border:1px solid var(--fv-borde);border-radius:var(--rl);overflow:hidden;color:var(--fv-texto);
   box-shadow:0 24px 70px rgba(0,0,0,.5);}
-.fv-root .fv-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--brd);}
+.fv-root .fv-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--fv-borde);background:var(--fv-cab);}
 .fv-root .fv-hd-t{display:flex;align-items:center;gap:8px;min-width:0;}
 .fv-root .fv-hd-t h2{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.05em;
   color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -39,7 +141,7 @@
 .fv-root .fv-body{flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:contain;padding:12px 16px;
   display:flex;flex-direction:column;gap:10px;}
 .fv-root .fv-foot{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
-  border-top:1px solid var(--brd);background:var(--card);}
+  border-top:1px solid var(--fv-borde);background:var(--fv-cab);}
 .fv-root .fv-foot-sp{flex:1 1 auto;}
 .fv-root .fv-foot .ep-btn{min-width:0;}
 /* FV24E: «Alineación auto.» es solo un aviso de lo que vendrá: chico y sin
@@ -809,4 +911,38 @@
 @media (max-width:520px){
   .fv-root .fv-aviso-cambio{flex-direction:column;align-items:stretch;}
   .fv-root .fv-aviso-cambio-btn{width:100%;}
+}
+
+/* ---------- R0 · esqueleto adaptable (corte 768 px) ----------
+   ≥ 768 px: cancha a la izquierda y panel a la derecha (dos columnas).
+   < 768 px: cancha arriba a todo el ancho y panel abajo (una columna).
+   El override 768–899.98 recupera las dos columnas que el bloque FV24 de
+   899.98 apilaba; el de 767.98 anula la excepción de 700–767 horizontal. */
+@media (min-width: 768px) and (max-width: 899.98px){
+  .fv-root .fv-work{grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr);}
+  .fv-root .fv-pitchcol{overflow-y:auto;overflow-x:hidden;padding-right:2px;}
+  .fv-root .fv-panelcol{min-height:0;}
+  .fv-root .fv-menu-card{flex:1 0 0;min-height:0;overflow:hidden;}
+  .fv-root .fv-panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;}
+}
+@media (max-width: 767.98px){
+  .fv-root .fv-work{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:start;}
+  .fv-root .fv-pitchcol,.fv-root .fv-panelcol{width:100%;min-width:0;}
+  .fv-root .fv-pitchcol{overflow:visible;}
+}
+/* R0: admin (inline dentro de la Tool) y presidente (overlay) con el mismo
+   ancho. En escritorio el ancho útil de la Tool con el sidebar de 200 px es
+   100vw - 268px (200 sidebar + 18×2 de #main + 16×2 de .pt-shell); ese es el
+   tope compartido, sin superar 1180 px. En ≤ 768 px el sidebar es cajón y el
+   contenido ya está centrado: el root inline ocupa el ancho del viewport. */
+@media (min-width: 769px){
+  .fv-root .fv-modal{max-width:min(1180px, calc(100vw - 268px));}
+  .fv-root.fv-inline .fv-modal{width:100%;max-width:min(1180px, calc(100vw - 268px));margin:0 auto;border:1px solid var(--fv-borde);border-radius:var(--rl);}
+}
+@media (min-width: 769px) and (max-width: 859.98px){
+  .fv-root .fv-modal{max-width:calc(100vw - 268px);}
+}
+@media (max-width: 768px){
+  .fv-root.fv-inline{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);}
+  .fv-root.fv-inline .fv-modal{width:100%;max-width:none;margin:0;}
 }
