@@ -116,9 +116,9 @@ prueba('el nivel solo mira las estadísticas de la casilla (con sus pesos)', () 
   // SD: atk 2, pcd 1, pre 1, agi 1, tec 1 → (2·90 + 4·70) / 6 = 76.67.
   assert.ok(Math.abs(AA.nivelEn(j, 'SD') - 460 / 6) < 1e-9);
 });
-prueba('estado: roja +6, naranja +3, verde 0, azul −3, gris −6; lesionado queda fuera', () => {
+prueba('estado: roja +7, naranja +4, verde 0, azul −5, gris −9; lesionado queda fuera', () => {
   const base = jugador('X', 'CB', 80);
-  assert.deepEqual([0, 1, 2, 3, 4].map((c) => AA.desglose(base, 'CT', c).estado), [6, 3, 0, -3, -6]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((c) => AA.desglose(base, 'CT', c).estado), [7, 4, 0, -5, -9]);
   assert.equal(AA.desglose(base, 'CT', 10).total, AA.NO_PUEDE);
 });
 prueba('banda: lado o pie de la banda +2; lado A 0; contrario −5; solo en casillas de banda', () => {
@@ -296,11 +296,11 @@ prueba('caso Frey (Prometeus): con el peso de portero el nivel sube, pero el est
   const frey = idx('Frey'), ismael = idx('Ismael David');
   assert.ok(Math.abs(AA.nivelEn(fx.jugadores[frey], 'PT') - 90.4) < 0.05, 'nivel Frey ' + AA.nivelEn(fx.jugadores[frey], 'PT'));
   assert.ok(Math.abs(AA.nivelEn(fx.jugadores[ismael], 'PT') - 87.9) < 0.05, 'nivel Ismael ' + AA.nivelEn(fx.jugadores[ismael], 'PT'));
-  // Estado: Ismael naranja (+3), Frey verde (0). Con esto Ismael queda en 90.9 y Frey en 90.4.
+  // Estado: Ismael naranja (+4), Frey verde (0). Con esto Ismael queda en 91.9 y Frey en 90.4.
   const tot = (i) => AA.puntaje(fx.jugadores[i], 'PT', p.antes.cond[i]);
   assert.ok(tot(ismael) > tot(frey), 'Ismael sigue por delante con el estado');
-  // Antes de FV30B, Frey iba +1.3 por delante (90.6 frente a 89.3). Con el peso de portero queda −0.5.
-  assert.ok(Math.abs((tot(frey) - tot(ismael)) - (-0.5)) < 0.05, 'diferencia Frey − Ismael: ' + (tot(frey) - tot(ismael)));
+  // Antes de FV30B, Frey iba +1.3 por delante (90.6 frente a 89.3). Con el peso de portero queda −1.5 (FV47).
+  assert.ok(Math.abs((tot(frey) - tot(ismael)) - (-1.5)) < 0.05, 'diferencia Frey − Ismael: ' + (tot(frey) - tot(ismael)));
   assert.ok(!(tot(ismael) - tot(frey) >= 2), 'no alcanza el mínimo de 2 puntos para un cambio (y el juego lo puso)');
 });
 

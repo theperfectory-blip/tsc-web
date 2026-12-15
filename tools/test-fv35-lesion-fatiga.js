@@ -157,7 +157,7 @@ assert.equal(AA.lesionado(4), false, 'FV35 · la gris no es lesión');
 assert.equal(AA.lesionado(7), false, 'FV35 · «vuelve de lesión» no es lesión');
 assert.equal(AA.lesionado(8), true, 'FV35 · la flecha 8 es lesión');
 assert.equal(AA.lesionado(11), true, 'FV35 · la flecha 11 es lesión');
-assert.equal(AA.estadoPuntos(7), -6, 'FV35 · «vuelve de lesión» puntúa como la gris');
+assert.equal(AA.estadoPuntos(7), -9, 'FV35/FV47 · «vuelve de lesión» puntúa como la gris');
 assert.equal(AA.estadoPuntos(11), 0, 'FV35 · el lesionado no llega a puntuar (nunca entra)');
 {
   const j = jugador('Vuelve', 'CB', 80);
@@ -185,12 +185,25 @@ assert.equal(AA.estadoPuntos(11), 0, 'FV35 · el lesionado no llega a puntuar (n
   const e = equipo({
     1: jugador('Cansado', 'CB', 80),
     11: jugador('Fresco', 'CB', 80),
-  }, { 1: 2, 11: 2 }, { 1: 61, 11: 81 });
+  }, { 1: 2, 11: 2 }, { 1: 60, 11: 100 });
   const r = armar(e);
   assert.equal(r.orden[1], 11, 'FV35 · con todo igual, entra el más fresco');
   const cambio = r.cambios.find((c) => c.ops.some((o) => o.tipo === 'cambio' && o.entra === 11));
   assert.ok(cambio, 'FV35 · hay un cambio del fresco');
-  assert.match(cambio.motivo, /más fresco \(81 % vs 61 %\)/, 'FV35 · el motivo menciona la frescura: ' + cambio.motivo);
+  assert.match(cambio.motivo, /más fresco \(100 % vs 60 %\)/, 'FV35 · el motivo menciona la frescura: ' + cambio.motivo);
+}
+
+/* FV47: entre dos suplentes iguales, el de flecha roja con 70 % de energía le
+   gana al de flecha verde con 100 %. */
+{
+  const e = equipo({
+    1: jugador('Titular flojo', 'CB', 60),
+    11: jugador('Rojo', 'CB', 80),
+    12: jugador('Verde', 'CB', 80),
+  }, { 11: 0, 12: 2 }, { 11: 70, 12: 100 });
+  const r = armar(e);
+  assert.equal(r.orden[1], 11, 'FV47 · el rojo con 70 % gana al verde con 100 %');
+  assert.ok(r.orden.slice(0, 11).indexOf(12) < 0, 'FV47 · el verde no entra con el rojo delante');
 }
 
 /* Sin dato de fatiga el término es 0. */
@@ -200,23 +213,24 @@ assert.equal(AA.estadoPuntos(11), 0, 'FV35 · el lesionado no llega a puntuar (n
   assert.equal(AA.desglose(j, 'CT', 2, undefined).fatiga, 0, 'FV35 · fatiga ausente = 0 puntos');
   assert.equal(AA.puntaje(j, 'CT', 2, null), AA.puntaje(j, 'CT', 2), 'FV35 · sin fatiga el puntaje no cambia');
   assert.equal(AA.fatigaPuntos(100), 0, 'FV35 · 100 % de frescura no resta');
-  assert.equal(AA.fatigaPuntos(60), -4, 'FV35 · 60 % resta 4 puntos');
-  assert.equal(AA.fatigaPuntos(81), -1.9, 'FV35 · 81 % resta 1.9 puntos');
+  assert.equal(AA.fatigaPuntos(60), -2, 'FV47 · 60 % resta 2 puntos');
+  assert.equal(AA.fatigaPuntos(81), -0.95, 'FV47 · 81 % resta 0.95 puntos');
+  assert.equal(AA.fatigaPuntos(30), -3.5, 'FV47 · 30 % resta 3.5 puntos');
 }
 
 /* La fatiga pesa en el desglose y en el puntaje. */
 {
   const j = jugador('X', 'CB', 80);
   const d = AA.desglose(j, 'CT', 2, 61);
-  assert.equal(d.fatiga, -3.9, 'FV35 · 61 % de frescura resta 3.9');
+  assert.equal(d.fatiga, -1.95, 'FV35/FV47 · 61 % de frescura resta 1.95');
   assert.ok(Math.abs(d.total - (AA.desglose(j, 'CT', 2).total + d.fatiga)) < 1e-9, 'FV35 · la fatiga entra en el total');
 }
 
 /* La regla nueva está en el texto de «¿Cómo decide?». */
 assert.ok(AA.REGLAS.some((r) => /vuelta de lesión cuenta como gris/.test(r)),
   'FV35 · las reglas explican la flecha de vuelta');
-assert.ok(AA.REGLAS.some((r) => /1 punto cada 10 % de energía perdida/.test(r)),
-  'FV35 · las reglas explican la fatiga');
+assert.ok(AA.REGLAS.some((r) => /0.5 punto cada 10 % de energía perdida/.test(r)),
+  'FV47 · las reglas explican la fatiga');
 
 /* ---------- 4. escala de la barra de energía (FV35B) ---------- */
 const BLOQUE_BARRA = extraer('function llenadoFatiga(', 'function fatigaValor(')
