@@ -39,7 +39,7 @@ assert.doesNotMatch(mejoras, /copiarBloquesTactica|payload\.copias/, 'mejoras-pa
 assert.doesNotMatch(css, /\.fv-root \.fv-copiar|\.fv-root \.fv-copias/, 'sin CSS de copiar alineación');
 assert.equal(PES5_PLANTILLA.NOMBRES_ESTRATEGIA.length, 13, 'NOMBRES_ESTRATEGIA conserva los 13 nombres para decodificar');
 
-/* ---------- 2. selector de estrategia: 0..10; 11/12 solo lectura ---------- */
+/* ---------- 2. estrategia: AUTO 1..3 con flechas; 11/12 solo lectura ---------- */
 {
   const inicio = vivo.indexOf('function estrategiaHTML(');
   const fin = vivo.indexOf('\nfunction rivalTexto(', inicio);
@@ -48,6 +48,7 @@ assert.equal(PES5_PLANTILLA.NOMBRES_ESTRATEGIA.length, 13, 'NOMBRES_ESTRATEGIA c
     PES5_PLANTILLA: PES5_PLANTILLA,
     ESTRATEGIAS: PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11),
     BOTONES_AUTO: ['AUTO 1', 'AUTO 2', 'AUTO 3'],
+    ICONO: { prev: '<p/>', next: '<n/>' },
     esc: (v) => String(v == null ? '' : v),
     escA: (v) => String(v == null ? '' : v),
     D: { mio: null },
@@ -56,22 +57,19 @@ assert.equal(PES5_PLANTILLA.NOMBRES_ESTRATEGIA.length, 13, 'NOMBRES_ESTRATEGIA c
   vm.runInContext(vivo.slice(inicio, fin) + '\nthis.estrategiaHTML = estrategiaHTML;', ctx);
   ctx.D.mio = { cab: { botones: [0, 0, 0, 0] } };
   let html = ctx.estrategiaHTML();
-  const valores = [...html.matchAll(/<option value="(\d+)"/g)].map(m => Number(m[1]));
-  assert.ok(valores.length > 0, 'pinta opciones');
-  assert.equal(valores.every(v => v >= 0 && v <= 10), true, 'solo se ofrecen los códigos 0..10');
-  assert.equal(valores.includes(11) || valores.includes(12), false, 'no se ofrecen 11 ni 12');
-  assert.doesNotMatch(html, /Alineación [AB]/, 'el selector desplegable no muestra Alineación A/B');
+  assert.equal((html.match(/data-onclick="fvCiclo\(this\)" data-g="estrategia"/g) || []).length, 6,
+    'tres filas con sus dos flechas');
+  assert.equal((html.match(/<output>/g) || []).length, 3, 'una salida por botón AUTO');
+  assert.doesNotMatch(html, /<select|<option/, 'sin desplegable: el patrón es ‹ valor ›');
+  assert.doesNotMatch(html, /Alineación [AB]/, 'no se ofrece Alineación A/B');
 
   ctx.D.mio = { cab: { botones: [0, 11, 0, 12] } };
   html = ctx.estrategiaHTML();
-  assert.match(html, /<option value="11" selected disabled>Alineación A<\/option>/, 'un 11 que trae el juego se ve como valor actual de solo lectura');
-  assert.match(html, /<option value="12" selected disabled>Alineación B<\/option>/, 'un 12 que trae el juego se ve como valor actual de solo lectura');
-  assert.equal((html.match(/<option value="11"/g) || []).length, 1, 'el 11 no se duplica en la lista');
-  assert.equal((html.match(/<option value="12"/g) || []).length, 1, 'el 12 no se duplica en la lista');
-  assert.equal((html.match(/<option value="(\d+)"(?![^>]*disabled)/g) || []).length, 33,
-    'las opciones seleccionables siguen siendo 11 por cada uno de los 3 botones');
-  // El último código ofrecido es 10: el siguiente vuelve a 0.
-  assert.equal(Math.max(...valores), 10, 'el máximo ofrecido es 10');
+  assert.match(html, /<output>Alineación A<\/output>/, 'un 11 que trae el juego se ve como valor actual de solo lectura');
+  assert.match(html, /<output>Alineación B<\/output>/, 'un 12 que trae el juego se ve como valor actual de solo lectura');
+  assert.doesNotMatch(html, /<option/, 'el 11/12 no se convierten en opciones seleccionables');
+  assert.match(html, /data-g="estrategia" data-k="1" data-d="-1"/, 'AUTO 1 tiene su flecha anterior');
+  assert.match(html, /data-g="estrategia" data-k="3" data-d="1"/, 'AUTO 3 tiene su flecha siguiente');
 }
 assert.match(mejoras, /const ESTRATEGIAS_TACTICA = PES5_PLANTILLA\.NOMBRES_ESTRATEGIA\.slice\(0, 11\);/, 'mejoras-page filtra ESTRATEGIAS_TACTICA');
 assert.match(vivo, /const ESTRATEGIAS = PES5_PLANTILLA\.NOMBRES_ESTRATEGIA\.slice\(0, 11\);/, 'formacion-vivo filtra ESTRATEGIAS');

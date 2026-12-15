@@ -209,15 +209,6 @@
 .fv-root .fv-menu-card{display:flex;flex-direction:column;flex:1 0 0;flex-shrink:0;min-height:0;overflow:hidden;padding:10px;}
 .fv-root .fv-panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
 .fv-root .fv-menu-card .fv-panel-scroll{margin-top:8px;}
-.fv-root .fv-ruta{display:flex;align-items:center;gap:8px;min-height:40px;padding-bottom:2px;border-bottom:1px solid var(--brd);}
-.fv-root .fv-ruta-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'Barlow Condensed',sans-serif;
-  font-weight:700;font-size:12.5px;letter-spacing:.04em;color:var(--txt2);}
-.fv-root .fv-ruta-txt i{font-style:normal;color:var(--txt3);padding:0 2px;}
-.fv-root .fv-volver{display:inline-flex;align-items:center;gap:2px;flex:none;min-height:44px;padding:0 10px 0 6px;border-radius:9px;
-  border:1px solid var(--brd2);background:var(--card3);color:var(--txt);cursor:pointer;
-  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.04em;}
-.fv-root .fv-volver svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
-.fv-root .fv-volver:hover,.fv-root .fv-volver:focus-visible{border-color:var(--gold-b);outline:2px solid var(--gold-b);outline-offset:1px;}
 .fv-root .fv-queuewrap{flex:none;min-width:0;}
 .fv-root .fv-queuebar{display:none;}
 .fv-root .fv-prevcapa{position:absolute;inset:0;z-index:6;pointer-events:none;}
@@ -897,13 +888,9 @@
      natural y el panel se queda con el resto; ya no hay un tope del 58 %. */
   .fv-root .fv-pitchcol{overflow:visible;max-height:none;padding-right:0;}
   .fv-root .fv-pitchcol .fv-card-cancha{flex:none;}
-  /* FV24C: los menús son chips en UNA línea con desplazamiento horizontal. Así
-     no empujan el contenido del jugador fuera del panel. */
+  /* R4: el menú conserva la rejilla 3×2 también en el teléfono (la miga
+     reemplaza el menú al entrar en un submenú). */
   .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
-  .fv-root .fv-menu-bar{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;
-    overscroll-behavior-x:contain;scrollbar-width:none;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
-  .fv-root .fv-menu-bar::-webkit-scrollbar{display:none;}
-  .fv-root .fv-mi{flex:0 0 auto;white-space:nowrap;min-height:44px;}
   .fv-root .fv-foot{display:none;}
   .fv-root .fv-capas{gap:3px;}
   .fv-root .fv-capas button{min-height:44px;padding:3px 8px;font-size:10.5px;}
@@ -1163,3 +1150,74 @@
   #page-pes5-admin .pt-shell:has(.fv-root.fv-inline){max-width:1660px;}
   .fv-root .fv-work{grid-template-columns:minmax(0,2.1fr) minmax(360px,1fr);}
 }
+
+/* ---------- R4: menú de 6, miga y submenús simples ----------
+   Menú inicial en rejilla 3×2 (ícono Lucide arriba, texto abajo). Al abrir un
+   submenú queda la miga «‹ Menú / Alineación» y el contenido. Ajustes equipo,
+   estrategia y lanzadores usan filas compactas «etiqueta ……… [‹ valor ›]».
+   Todo con tokens --fv-* (oscuro y claro). */
+.fv-root .fv-menu-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none;}
+.fv-root .fv-menu-bar .fv-mi-menu{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;height:50px;min-height:50px;padding:0 4px;border-radius:10px;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-texto);
+  font-family:'Barlow',sans-serif;font-weight:600;font-size:12.5px;line-height:1.05;text-align:center;}
+.fv-root .fv-mi-menu svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-mi-menu .fv-mi-txt{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;}
+.fv-root .fv-mi-menu:hover,.fv-root .fv-mi-menu:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-mi-menu.on,.fv-root .fv-mi-menu[aria-current="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-ruta{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 0 4px;
+  border-bottom:1px solid var(--fv-borde);font-size:13px;color:var(--fv-apagado);}
+.fv-root .fv-miga-btn{display:inline-flex;align-items:center;gap:4px;height:32px;flex:none;
+  padding:0 10px 0 4px;border:0;border-radius:8px;background:transparent;color:var(--fv-oro);
+  font-family:'Barlow',sans-serif;font-weight:700;font-size:13px;cursor:pointer;}
+.fv-root .fv-miga-btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-miga-btn:hover,.fv-root .fv-miga-btn:focus-visible{background:var(--fv-caja);outline:none;}
+.fv-root .fv-ruta-sep{flex:none;color:var(--fv-apagado);}
+.fv-root .fv-ruta-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:'Barlow',sans-serif;font-weight:700;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-ruta-txt i{font-style:normal;font-weight:600;color:var(--fv-apagado);padding:0 3px;}
+.fv-root .fv-fila-ajuste{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px;
+  background:transparent;border:0;border-radius:0;font-size:13.5px;color:var(--fv-texto);}
+.fv-root .fv-fila-ajuste .fv-etq{flex:0 1 auto;min-width:0;font-weight:600;color:var(--fv-texto);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-fila-ajuste .fv-leader{flex:1 1 auto;min-width:8px;align-self:center;margin-top:4px;
+  border-bottom:1px dotted var(--fv-borde);}
+.fv-root .fv-fila-ajuste .fv-ciclo{display:inline-flex;align-items:center;gap:2px;flex:none;padding:3px;
+  border:1px solid var(--fv-borde);border-radius:10px;background:var(--fv-caja);}
+.fv-root .fv-fila-ajuste .fv-ciclo button{width:34px;height:34px;display:grid;place-items:center;padding:0;
+  border:0;border-radius:8px;background:transparent;color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-fila-ajuste .fv-ciclo button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-fila-ajuste .fv-ciclo button:hover,.fv-root .fv-fila-ajuste .fv-ciclo button:focus-visible{
+  background:var(--fv-boton);border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-fila-ajuste .fv-ciclo output{min-width:112px;text-align:center;font-weight:700;font-size:14px;
+  line-height:1.2;color:var(--fv-texto);}
+.fv-root .fv-fila-ajuste .fv-selector{flex:0 1 auto;min-width:0;max-width:170px;min-height:34px;padding:0 8px;
+  border:1px solid var(--fv-borde);border-radius:8px;background:var(--fv-caja);color:var(--fv-texto);
+  font-family:'Barlow',sans-serif;font-weight:600;font-size:13px;}
+.fv-root .fv-fila-ajuste .fv-selector:focus-visible{border-color:var(--fv-oro-borde);outline:2px solid var(--fv-oro-borde);
+  outline-offset:1px;}
+.fv-root .fv-marca{width:26px;height:22px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--fv-oro-borde);border-radius:6px;background:var(--fv-oro-fondo);color:var(--fv-oro-texto);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;line-height:1;}
+.fv-root .fv-fila-lanzador .fv-etq{flex:1 1 auto;}
+.fv-root .fv-fila-lanzador .fv-leader{flex:0 1 24px;min-width:4px;}
+@media (max-width: 479.98px){
+  .fv-root .fv-fila-ajuste .fv-ciclo output{min-width:88px;font-size:13px;}
+  .fv-root .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+  .fv-root .fv-fila-ajuste .fv-selector{max-width:132px;font-size:12.5px;}
+  .fv-root .fv-menu-bar .fv-mi-menu{height:48px;min-height:48px;font-size:12px;}
+}
+/* En la vista admin (inline) el panel mide ~320 px a 960: las flechas se
+   aprietan un poco para que «Sistema defensivo» y «Tiro libre largo» entren
+   completos. El teléfono ya tiene su propio corte de 479,98 px. */
+@media (min-width: 480px) and (max-width: 1100px){
+  .fv-root.fv-inline .fv-fila-ajuste .fv-ciclo output{min-width:96px;font-size:13px;}
+  .fv-root.fv-inline .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+  .fv-root.fv-inline .fv-fila-ajuste .fv-selector{max-width:148px;}
+}
+

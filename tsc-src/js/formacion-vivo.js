@@ -60,21 +60,22 @@ const BOTONES_AUTO = ['AUTO 1', 'AUTO 2', 'AUTO 3'];
 
 /* Ajustes de equipo: clave local -> campo del mapa del puente, etiqueta y lista. */
 const AJUSTES = [
-  ['nivel', 'nivelAtaqueDefensa', 'Nivel ataq./def.', NIVEL],
+  ['nivel', 'nivelAtaqueDefensa', 'Nivel', NIVEL],
   ['sistema', 'sistemaDefensivo', 'Sistema defensivo', SISTEMA],
-  ['linea', 'lineaDefensiva', 'Línea defensiva', ABC],
+  ['linea', 'lineaDefensiva', 'Línea', ABC],
   ['presion', 'zonaPresion', 'Presión', ABC],
   ['offside', 'fueraDeJuego', 'Fuera de juego', ABC],
   ['contra', 'contraataque', 'Contraataque', ABC],
 ];
-/* Lanzadores y capitán: clave local -> campo de la cabecera y etiqueta. */
+/* Lanzadores y capitán: clave local -> campo de la cabecera, etiqueta y marca
+   corta del prototipo (C, CI, CD, TL, TC, P). */
 const LANZADORES = [
-  ['ckl', 'cornerIzquierdo', 'Córner izq.'],
-  ['ckr', 'cornerDerecho', 'Córner der.'],
-  ['tll', 'tiroLibreLargo', 'Tiro libre largo'],
-  ['tlc', 'tiroLibreCorto', 'Tiro libre corto'],
-  ['pk', 'penal', 'Penal'],
-  ['cap', 'capitan', 'Capitán'],
+  ['cap', 'capitan', 'Capitán', 'C'],
+  ['ckl', 'cornerIzquierdo', 'Córner izq.', 'CI'],
+  ['ckr', 'cornerDerecho', 'Córner der.', 'CD'],
+  ['tll', 'tiroLibreLargo', 'Tiro libre largo', 'TL'],
+  ['tlc', 'tiroLibreCorto', 'Tiro libre corto', 'TC'],
+  ['pk', 'penal', 'Penal', 'P'],
 ];
 /* Códigos de posición del juego (tabla del mapa) -> sigla. */
 const CODIGO_SIGLA = {
@@ -107,7 +108,7 @@ const MENUS = [
   ['alineacion', 'Alineación'],
   ['equipo', 'Ajustes equipo'],
   ['estrategia', 'Ajustes estrategia'],
-  ['lanzador', 'Lanzador / Capitán'],
+  ['lanzador', 'Lanzador / Cap.'],
   ['rapida', 'Config. rápida'],
 ];
 /* FV24B: sustituciones del partido en vivo. El total se puede pisar con el
@@ -2152,7 +2153,8 @@ function miniPitch(prev){
 /* ---------- menús ---------- */
 /* Los dos botones de cada ajuste. El handler es uno solo (fvCiclo) y el grupo
    y la clave viajan en data-*: así el marcado que arma este módulo es siempre
-   una llamada literal (js/events.js y el auditor de cableado lo leen igual). */
+   una llamada literal (js/events.js y el auditor de cableado lo leen igual).
+   R4: fila compacta del prototipo — etiqueta · guía punteada · [‹ valor ›]. */
 function cicloHTML(etiqueta, valores, actual, grupo, clave){
   const k = clave == null ? '' : ' data-k="' + escA(clave) + '"';
   // FV28: sin vista previa en la actitud defensiva (dos flechas encima una de la
@@ -2163,7 +2165,9 @@ function cicloHTML(etiqueta, valores, actual, grupo, clave){
     ? (actual + 1) % valores.length : null;
   const prevAttr = previo == null ? '' : ' data-fvprev="campo|' + clave + '|' + previo + '"';
   const nextAttr = siguiente == null ? '' : ' data-fvprev="campo|' + clave + '|' + siguiente + '"';
-  return '<div class="fv-linea"><span>' + esc(etiqueta) + '</span><span class="fv-ciclo">'
+  return '<div class="fv-linea fv-fila-ajuste"><span class="fv-etq">' + esc(etiqueta) + '</span>'
+    + '<span class="fv-leader" aria-hidden="true"></span>'
+    + '<span class="fv-ciclo">'
     + '<button type="button" aria-label="Anterior" data-onclick="fvCiclo(this)" data-g="' + grupo + '"' + k + ' data-d="-1"' + prevAttr + '>' + ICONO.prev + '</button>'
     + '<output>' + esc(valores[actual] == null ? '—' : valores[actual]) + '</output>'
     + '<button type="button" aria-label="Siguiente" data-onclick="fvCiclo(this)" data-g="' + grupo + '"' + k + ' data-d="1"' + nextAttr + '>' + ICONO.next + '</button>'
@@ -2179,13 +2183,15 @@ function ajustesHTML(){
   if ((A.sistema || 0) === 1){
     const cts = m.slots.map(function(s, i){ return { s: s, i: i }; })
       .filter(function(o){ return o.i > 0 && (o.s.pos === 'CT' || o.s.pos === 'LIB'); });
-    h += '<div class="fv-linea"><span>Líbero</span><select class="fv-sel" data-onchange="fvLibero(this.value)">'
+    h += '<div class="fv-linea fv-fila-ajuste fv-fila-libero"><span class="fv-etq">Líbero</span>'
+      + '<span class="fv-leader" aria-hidden="true"></span>'
+      + '<select class="fv-sel fv-selector" data-onchange="fvLibero(this.value)" aria-label="Líbero">'
       + (cts.length
         ? cts.map(function(o){
           return '<option value="' + o.i + '"' + (A.libero === o.i ? ' selected' : '') + '>' + esc(nombreDe(m, m.orden[o.i])) + '</option>';
         }).join('')
         : '<option value="">Sin CT titular</option>')
-      + '</select></div><p class="fv-hint">Con Líbero, el líbero tiene que ser un CT titular, como en el juego.</p>';
+      + '</select></div><p class="fv-hint">Solo con sistema Líbero. Tiene que ser un CT titular.</p>';
   }
   return '<div class="fv-sub">' + h + '</div>';
 }
@@ -2194,19 +2200,23 @@ function estrategiaHTML(){
   if (!m) return '';
   let h = '<div class="ep-form-grp">Estrategias automáticas</div>';
   h += BOTONES_AUTO.map(function(etiqueta, offset){
-    const i = offset + 1;
-    const codigo = (m.cab.botones || [0, 0, 0, 0])[i] || 0;
+    const k = offset + 1;
+    const codigo = (m.cab.botones || [0, 0, 0, 0])[k] || 0;
     // FV46B: los códigos 11 y 12 (bloques A/B del juego) no se ofrecen como
     // opción; si el juego ya los traía, quedan visibles como valor actual de
-    // solo lectura.
-    const actualFuera = codigo >= ESTRATEGIAS.length;
-    const opciones = ESTRATEGIAS.map(function(s, j){ return '<option value="' + j + '"' + (codigo === j ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('')
-      + (actualFuera
-        ? '<option value="' + codigo + '" selected disabled>' + esc(PES5_PLANTILLA.NOMBRES_ESTRATEGIA[codigo] || ('Código ' + codigo)) + '</option>'
-        : '');
-    return '<div class="fv-linea"><span>' + esc(etiqueta) + '</span><select class="fv-sel" data-onchange="fvEstrategia(this)" data-i="' + i + '" aria-label="Estrategia ' + escA(etiqueta) + '">'
-      + opciones
-      + '</select></div>';
+    // solo lectura. R4: las flechas ‹ › recorren solo los 11 códigos válidos.
+    const fuera = codigo >= ESTRATEGIAS.length;
+    const texto = fuera
+      ? (PES5_PLANTILLA.NOMBRES_ESTRATEGIA[codigo] || ('Código ' + codigo))
+      : ESTRATEGIAS[codigo];
+    const kAttr = ' data-k="' + k + '"';
+    return '<div class="fv-linea fv-fila-ajuste"><span class="fv-etq">' + esc(etiqueta) + '</span>'
+      + '<span class="fv-leader" aria-hidden="true"></span>'
+      + '<span class="fv-ciclo">'
+      + '<button type="button" aria-label="Anterior" data-onclick="fvCiclo(this)" data-g="estrategia"' + kAttr + ' data-d="-1">' + ICONO.prev + '</button>'
+      + '<output>' + esc(texto == null ? '—' : texto) + '</output>'
+      + '<button type="button" aria-label="Siguiente" data-onclick="fvCiclo(this)" data-g="estrategia"' + kAttr + ' data-d="1">' + ICONO.next + '</button>'
+      + '</span></div>';
   }).join('');
   return '<div class="fv-sub">' + h + '</div>';
 }
@@ -2274,17 +2284,25 @@ function individualHTML(){
 function lanzadoresHTML(){
   const m = D.mio;
   if (!m) return '';
-  return '<div class="fv-sub"><div class="fv-tabla-wrap"><table class="fv-kick"><thead><tr><th scope="col">Jugador</th>'
-    + LANZADORES.map(function(c){ return '<th scope="col">' + esc(c[2]) + '</th>'; }).join('')
-    + '</tr></thead><tbody>'
-    + m.orden.slice(0, 11).map(function(idx){
-      return '<tr><td class="nm">' + esc(nombreDe(m, idx)) + '</td>'
-        + LANZADORES.map(function(c){
-          return '<td><input type="radio" name="fv_k_' + c[0] + '" data-onchange="fvLanzador(this)" data-k="' + c[0] + '" value="' + idx + '"'
-            + (m.cab.lanzadores[c[0]] === idx ? ' checked' : '') + ' aria-label="' + escA(c[2] + ': ' + nombreDe(m, idx)) + '"></td>';
-        }).join('') + '</tr>';
-    }).join('')
-    + '</tbody></table></div><p class="fv-hint">Solo titulares. Si sale por cambio, el juego le pasa el rol al que entra.</p></div>';
+  const titulares = m.orden.slice(0, 11);
+  const filas = LANZADORES.map(function(c){
+    const actual = m.cab.lanzadores ? m.cab.lanzadores[c[0]] : null;
+    const enOnce = titulares.indexOf(actual) >= 0;
+    const fuera = !enOnce && actual != null && actual !== ''
+      ? '<option value="' + escA(actual) + '" selected disabled>' + esc(nombreDe(m, actual)) + '</option>'
+      : '';
+    const opciones = titulares.map(function(idx){
+      return '<option value="' + idx + '"' + (actual === idx ? ' selected' : '') + '>' + esc(nombreDe(m, idx)) + '</option>';
+    }).join('') + fuera;
+    return '<div class="fv-linea fv-fila-ajuste fv-fila-lanzador">'
+      + '<span class="fv-marca" aria-hidden="true">' + esc(c[3]) + '</span>'
+      + '<span class="fv-etq">' + esc(c[2]) + '</span>'
+      + '<span class="fv-leader" aria-hidden="true"></span>'
+      + '<select class="fv-sel fv-selector fv-lanzador-sel" data-onchange="fvLanzador(this)" data-k="' + escA(c[0]) + '" aria-label="' + escA(c[2]) + '">'
+      + opciones + '</select></div>';
+  }).join('');
+  return '<div class="fv-sub">' + filas
+    + '<p class="fv-hint">Solo titulares. Si sale por cambio, el juego le pasa el rol al que entra.</p></div>';
 }
 function presetTexto(p){
   const partes = [];
@@ -2334,15 +2352,19 @@ function nombreConDorsal(m, indice){
   return (dorsal ? '#' + dorsal + ' ' : '') + nombreDe(m, indice);
 }
 /* FV24E: el rival ya no es una tarjeta suelta de la columna. En vivo se suma
-   como un chip más al final del menú y su cancha y lista se abren en el mismo
-   panel, con «Volver» como cualquier otro menú. */
+   como un sexto acceso al menú (R4: rejilla 3×2) y su cancha y lista se abren
+   en el mismo panel, con la miga «‹ Menú / Rival» como cualquier otro menú. */
 function menusDe(){
   const lista = MENUS.slice();
-  if (!esDefecto() && D.rival) lista.push(['rival', 'Rival']);
+  // R4: en vivo el menú tiene siempre seis accesos; en la formación por
+  // defecto no se ofrece Rival. Si el puente todavía no devolvió el rival, el
+  // menú muestra el aviso de su tarjeta en vez de desaparecer.
+  if (!esDefecto()) lista.push(['rival', 'Rival']);
   return lista;
 }
 function rutaHTML(){
   if (!D.menu) return '';
+  const titulos = { lanzador: 'Lanzador / Capitán' };
   const partes = [];
   if (D.menu === 'individual' && D.indSlot != null && D.mio && D.mio.slots[D.indSlot]){
     // FV24B: la ruta arranca por el jugador; «Config. individual» ya no es un
@@ -2350,21 +2372,37 @@ function rutaHTML(){
     partes.push(nombreConDorsal(D.mio, D.mio.orden[D.indSlot]));
     if (D.menuNivel) partes.push(D.menuNivel);
   } else {
-    const menu = (menusDe().find(function(x){ return x[0] === D.menu; }) || [null, 'Config. individual'])[1];
-    partes.push(menu);
+    const menu = menusDe().find(function(x){ return x[0] === D.menu; }) || [null, 'Config. individual'];
+    partes.push(titulos[menu[0]] || menu[1]);
     if (D.menuNivel) partes.push(D.menuNivel);
   }
-  return '<div class="fv-ruta">'
-    + '<button type="button" class="fv-volver" data-onclick="fvVolver()" aria-label="Volver un nivel">' + ICONO.prev + 'Volver</button>'
-    + '<span class="fv-ruta-txt">' + partes.map(esc).join(' <i aria-hidden="true">›</i> ') + '</span>'
-    + '</div>';
+  // R4: miga del prototipo en vez de «Volver»: «‹ Menú / Alineación». El botón
+  // conserva el mismo handler de siempre (fvVolver).
+  return '<nav class="fv-ruta" aria-label="Ruta del menú">'
+    + '<button type="button" class="fv-miga-btn" data-onclick="fvVolver()" aria-label="Volver al menú">' + ICONO.prev + 'Menú</button>'
+    + '<span class="fv-ruta-sep" aria-hidden="true">/</span>'
+    + '<span class="fv-ruta-txt">' + partes.map(esc).join(' <i aria-hidden="true">/</i> ') + '</span>'
+    + '</nav>';
 }
 function menuHTML(soloRival){
   const menu = soloRival ? (D.menu === 'rival' ? 'rival' : null) : D.menu;
+  // R4: iconos Lucide del prototipo (trazo, no relleno). Van acá dentro para que
+  // menuHTML se pueda renderizar aislado en los tests con un contexto mínimo.
+  const iconos = {
+    alineacion: 'M3 3h18v18H3zM3 12h18M12 3v18',
+    equipo: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6',
+    estrategia: 'M4 19l5-5 4 4 7-9M14 9h6v6',
+    lanzador: 'M12 2l3 6.5 7 .9-5 4.8 1.3 7L12 18l-6.3 3.2L7 14.2 2 9.4l7-.9z',
+    rapida: 'M13 2 3 14h9l-1 8 10-12h-9z',
+    rival: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  };
   const items = (soloRival ? menusDe().filter(function(m){ return m[0] === 'rival'; }) : menusDe()).map(function(m){
     const activo = menu === m[0];
-    return '<button type="button" class="fv-mi' + (activo ? ' on' : '') + '" data-onclick="fvMenu(this)" data-m="' + m[0] + '" aria-expanded="' + activo + '"'
-      + (activo ? ' aria-current="true"' : '') + '>' + m[1] + '</button>';
+    const icono = iconos[m[0]]
+      ? '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + iconos[m[0]] + '"/></svg>'
+      : '';
+    return '<button type="button" class="fv-mi fv-mi-menu' + (activo ? ' on' : '') + '" data-onclick="fvMenu(this)" data-m="' + m[0] + '" aria-expanded="' + activo + '"'
+      + (activo ? ' aria-current="true"' : '') + '>' + icono + '<span class="fv-mi-txt">' + esc(m[1]) + '</span></button>';
   }).join('');
   let sub = '';
   if (menu === 'alineacion') sub = esquemaSubHTML();
@@ -2382,8 +2420,10 @@ function menuHTML(soloRival){
   const cuerpo = menu
     ? '<div class="fv-sub">' + sub + '</div>'
     : listaHTML(D.mio, !puedeEditar());
-  return '<div class="fv-menu-bar" role="group" aria-label="Menú del juego">' + items + '</div>'
-    + '<div class="fv-panel-scroll">' + cuerpo + fichaHTML() + '</div>';
+  // R4: el menú de 6 es el inicio; al entrar en un submenú queda solo la miga
+  // (que arma rutaHTML) y su contenido, como el prototipo.
+  const barra = menu ? '' : '<div class="fv-menu-bar" role="group" aria-label="Menú del juego">' + items + '</div>';
+  return barra + '<div class="fv-panel-scroll">' + cuerpo + fichaHTML() + '</div>';
 }
 
 /* ---------- lista ---------- */
@@ -5144,6 +5184,7 @@ function fvCiclo(el){
   const grupo = el.dataset.g, clave = el.dataset.k, delta = Number(el.dataset.d);
   if (grupo === 'ajuste') fvAjuste(clave, delta);
   else if (grupo === 'ind') fvIndAjuste(clave, delta);
+  else if (grupo === 'estrategia') fvEstrategiaCiclo(clave, delta);
 }
 function fvAjuste(clave, delta){
   const m = D.mio;
@@ -5185,6 +5226,22 @@ function fvLibero(valor){
     function(){ m.aj.libero = antes; },
     [{ op: 'campo', nombre: 'libero', valor: casilla }], 'libero', casilla, antes);
   pintar();
+}
+/* R4: las flechas ‹ › de AUTO 1/2/3 recorren los 11 códigos válidos y delegan
+   en fvEstrategia (mismo pedido, mismo pendiente y mismo deshacer). Si el juego
+   traía un código A/B (11 o 12), el valor se muestra de solo lectura y la
+   primera flecha entra por el extremo válido correspondiente. */
+function fvEstrategiaCiclo(clave, delta){
+  const m = D.mio;
+  if (!puedeEditar() || !m) return;
+  const k = Number(clave);
+  if (!(k >= 1 && k <= 3)) return;
+  const codigo = (m.cab.botones || [])[k] || 0;
+  const fuera = codigo >= ESTRATEGIAS.length;
+  const paso = Number(delta) >= 0 ? 1 : -1;
+  const base = fuera ? (paso > 0 ? -1 : 0) : codigo;
+  const siguiente = (base + paso + ESTRATEGIAS.length) % ESTRATEGIAS.length;
+  fvEstrategia({ dataset: { i: String(k) }, value: String(siguiente) });
 }
 function fvEstrategia(el){
   const m = D.mio;
@@ -5472,6 +5529,7 @@ window.fvAutoResaltar = fvAutoResaltar;
 window.fvAutoSalir = fvAutoSalir;
 window.fvCiclo = fvCiclo;
 window.fvLibero = fvLibero;
+window.fvEstrategiaCiclo = fvEstrategiaCiclo;
 window.fvEstrategia = fvEstrategia;
 window.fvIndSlot = fvIndSlot;
 window.fvFlecha = fvFlecha;

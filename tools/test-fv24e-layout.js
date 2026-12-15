@@ -34,11 +34,11 @@ vm.createContext(ctxMenus);
 vm.runInContext(extraer('function menusDe(', 'function rutaHTML(') + '\nthis.menus = menusDe;', ctxMenus);
 
 let menus = ctxMenus.menus();
-assert.equal(menus.length, 6, 'FV24E · en vivo hay seis menús');
-assert.equal(menus[5][0], 'rival', 'FV24E · «Rival» va al final de la fila');
-assert.equal(menus[5][1], 'Rival', 'FV24E · el chip se llama «Rival»');
+assert.equal(menus.length, 6, 'FV24E · en vivo hay siempre seis menús (R4)');
+assert.equal(menus[5][0], 'rival', 'FV24E · «Rival» va al final de la rejilla');
+assert.equal(menus[5][1], 'Rival', 'FV24E · el acceso se llama «Rival»');
 ctxMenus.D.rival = null;
-assert.equal(ctxMenus.menus().length, 5, 'FV24E · sin rival no aparece el chip');
+assert.equal(ctxMenus.menus().length, 6, 'R4 · sin datos del rival el acceso sigue en vivo (su tarjeta avisa)');
 ctxMenus.D.rival = { lado: 'visitante' };
 ctxMenus.esDefecto = function(){ return true; };
 assert.equal(ctxMenus.menus().length, 5, 'FV24E · en la formación por defecto no hay menú Rival');
@@ -73,9 +73,9 @@ assert.match(rival, /data-pref="fvr"/, 'FV24E · dibuja su cancha');
 assert.match(rival, /Supl\. Res\. <b>2<\/b>/, 'FV24E · muestra los cambios restantes del rival');
 assert.equal((rival.match(/fv-fila-rival/g) || []).length, 11, 'FV24E · lista sus once en solo lectura');
 
-/* ---------- 3. menuHTML pinta el chip Rival y su contenido ---------- */
+/* ---------- 3. menuHTML: rejilla de 6 y contenido del rival ---------- */
 const ctxMenu = {
-  D: { menu: 'rival', mio: {}, menuNivel: null, indSlot: null, rival: RIVAL },
+  D: { menu: null, mio: {}, menuNivel: null, indSlot: null, rival: RIVAL },
   MENUS: ctxMenus.MENUS,
   menusDe: function(){ return ctxMenus.MENUS.concat([['rival', 'Rival']]); },
   esc: function(v){ return String(v == null ? '' : v); },
@@ -87,15 +87,19 @@ const ctxMenu = {
 vm.createContext(ctxMenu);
 vm.runInContext(extraer('function menuHTML(', '/* ---------- lista ---------- */') + '\nthis.menu = menuHTML;', ctxMenu);
 const menu = ctxMenu.menu(false);
-assert.match(menu, /data-m="rival"[^>]*>Rival<\/button>/, 'FV24E · el chip «Rival» está en la fila de menús');
-assert.match(menu, /class="fv-mi on"[^>]*data-m="rival"/, 'FV24E · el chip queda activo');
-assert.match(menu, /marca-rival/, 'FV24E · el panel muestra el contenido del rival');
-assert.match(menu, /fv-panel-scroll/, 'FV24E · el contenido va en el área con scroll');
+assert.match(menu, /data-m="rival"[^>]*>.*?<span class="fv-mi-txt">Rival<\/span><\/button>/, 'R4 · el acceso «Rival» está en la rejilla inicial');
+assert.match(menu, /class="fv-menu-bar" role="group"/, 'R4 · el menú inicial es la rejilla de 6');
+ctxMenu.D.menu = 'rival';
+const menuRival = ctxMenu.menu(false);
+assert.doesNotMatch(menuRival, /fv-menu-bar/, 'R4 · al entrar en el submenú queda la miga, no la rejilla');
+assert.match(menuRival, /marca-rival/, 'FV24E · el panel muestra el contenido del rival');
+assert.match(menuRival, /fv-panel-scroll/, 'FV24E · el contenido va en el área con scroll');
 
 /* En solo lectura el panel ofrece únicamente el rival. */
+ctxMenu.D.menu = null;
 ctxMenu.D.mio = null;
 const menuRo = ctxMenu.menu(true);
-assert.match(menuRo, /data-m="rival"/, 'FV24E · en solo lectura queda el chip Rival');
+assert.match(menuRo, /data-m="rival"/, 'FV24E · en solo lectura queda el acceso Rival');
 assert.doesNotMatch(menuRo, /data-m="equipo"/, 'FV24E · en solo lectura no se ofrecen menús de edición');
 
 /* ---------- 4. el rival ya no vive en la columna derecha ---------- */

@@ -45,11 +45,13 @@ assert.match(pedido, /fvEnviar\(\)/, 'FV24C · la tarjeta del pedido conserva «
 assert.match(pedido, /fv-queue-reset[^>]*data-onclick="fvRestablecer\(\)"/,
   'FV24C · la línea de cola del celular trae «Restablecer»');
 
-/* ---------- 3. celular: cancha ancha, menús en una línea ---------- */
-assert.match(css, /@media \(max-width: 899\.98px\)\{[\s\S]{0,1600}\.fv-root \.fv-menu-bar\{display:flex;flex-wrap:nowrap[^}]*overflow-x:auto/,
-  'FV24C · los menús son chips con desplazamiento horizontal');
-assert.match(css, /@media \(max-width: 899\.98px\)\{[\s\S]{0,1600}\.fv-root \.fv-mi\{flex:0 0 auto;white-space:nowrap;min-height:44px;?\}/,
-  'FV24C · los chips no se parten y conservan el área de toque');
+/* ---------- 3. celular: cancha ancha y menú en rejilla 3×2 (R4) ---------- */
+assert.match(css, /\.fv-root \.fv-menu-bar\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,
+  'R4 · el menú sigue en rejilla 3×2 en el teléfono');
+assert.match(css, /\.fv-root \.fv-menu-bar \.fv-mi-menu\{[^}]*flex-direction:column[^}]*height:50px/,
+  'R4 · ícono arriba y texto abajo, sin chips horizontales');
+assert.doesNotMatch(css, /\.fv-root \.fv-menu-bar\{display:flex;flex-wrap:nowrap/,
+  'R4 · se quitó la fila de chips con desplazamiento horizontal');
 assert.match(css, /\.fv-root \.fv-cancha\.vert\{width:100%;padding:2px 0 0;?\}/,
   'FV24C · la cancha vertical usa todo el ancho');
 assert.match(css, /\.fv-root \.fv-cancha\.vert>\.ep-pitch-field\.vertical\{height:var\(--campo-h,45dvh\);width:100%/,

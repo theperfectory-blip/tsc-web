@@ -229,7 +229,7 @@ assert.match(source, /await window\.FORMACION_VIVO\.consultar\(true\)/,
 assert.match(vivoCss, /\.fv-root \.fv-menu-bar\{[^}]*grid-template-columns:repeat\(3/, 'FV24: los seis menús en una fila fija');
 assert.match(vivoCss, /\.fv-root \.fv-mi\{[^}]*min-height:44px/s, 'FV24: menús de 44 px');
 assert.match(vivoCss, /\.fv-root \.fv-panel-scroll\{[^}]*overflow-y:auto/s, 'FV24: solo el panel se desplaza por dentro');
-assert.match(vivoCss, /\.fv-root \.fv-volver\{[^}]*min-height:44px/s, 'FV24: «Volver» de 44 px');
+assert.match(vivoCss, /\.fv-root \.fv-miga-btn\{[^}]*height:32px/s, 'R4: miga «‹ Menú» compacta');
 assert.match(vivoCss, /\.fv-root \.fv-queuebar\{display:none;?\}/, 'FV24: la línea de cola es solo de celular');
 assert.match(vivoCss, /\.fv-root \.fv-queuebar\{display:flex/, 'FV24: la línea de cola aparece en el teléfono');
 assert.match(vivoSource, /data-fvprev=/, 'FV24: las opciones declaran su vista previa en la cancha');

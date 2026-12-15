@@ -34,6 +34,15 @@ const REEMPLAZOS = {
   '3_tarjeta_jugador': {
     fvSelPos: { attr: 'data-onclick', fn: 'fvSelPos' },
   },
+  /* R4: el desplegable de estrategia (data-onchange fvEstrategia) pasa a las
+     flechas ‹ › del patrón de ajustes; fvEstrategia sigue siendo quien hace el
+     pedido y fvCiclo despacha el grupo «estrategia» hacia fvEstrategiaCiclo. */
+  '4_menu_ruta': {
+    fvEstrategia: { attr: 'data-onclick', fn: 'fvCiclo' },
+  },
+  '7_ajustes_estrategia': {
+    fvEstrategia: { attr: 'data-onclick', fn: 'fvCiclo' },
+  },
 };
 
 function leerJs(nombre){ return fs.readFileSync(path.join(JS, nombre), 'utf8'); }

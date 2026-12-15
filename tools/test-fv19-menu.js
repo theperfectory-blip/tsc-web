@@ -9,7 +9,7 @@ function assert(cond, msg){ if (cond) console.log('OK   — ' + msg); else { con
 // 1) Orden de los 5 menús (nombres del juego; FV24B quitó Config. individual)
 const bloque = src.match(/const MENUS = \[([\s\S]*?)\];/);
 const orden = bloque ? [...bloque[1].matchAll(/\['(\w+)',\s*'([^']+)'\]/g)].map(m => m[2]) : [];
-const esperado = ['Alineación', 'Ajustes equipo', 'Ajustes estrategia', 'Lanzador / Capitán', 'Config. rápida'];
+const esperado = ['Alineación', 'Ajustes equipo', 'Ajustes estrategia', 'Lanzador / Cap.', 'Config. rápida'];
 assert(orden.length === 5, 'MENUS tiene 5 entradas (hay ' + orden.length + ')');
 assert(JSON.stringify(orden) === JSON.stringify(esperado), 'orden: Alineación, equipo, estrategia, lanzador, rápida');
 assert(!/individual/.test(bloque ? bloque[1] : ''), 'Config. individual ya no está en la fila de menús');
