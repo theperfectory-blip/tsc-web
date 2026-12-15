@@ -2225,26 +2225,25 @@ function estrategiaHTML(){
 function rivalTexto(rival, i){
   return nombreDe(rival, rival.orden[i]) + ' · ' + rival.slots[i].pos;
 }
-/* FV36: «Marca a» como lista propia. El <select> nativo no avisa qué opción
-   tiene el cursor; aquí cada rival es un botón con vista previa (campo
-   data-fvprev, como antes) y tocarlo lo elige. */
+/* R6 · FV36 «Marca a» como lista propia, ahora siempre visible bajo MARCAJE:
+   nombre del rival + sigla con color de línea, la elegida en dorado y
+   «Ninguno» primero. Conserva la vista previa de cada rival (data-fvprev) y
+   el clic que elige (fvRivalElegir). */
 function rivalesHTML(s){
   const rival = D.rival;
-  const abierta = !!D.rivalAbierta;
-  const tiene = !!(rival && s.rival != null && rival.slots[s.rival] && rival.orden[s.rival] != null);
-  const actual = tiene ? rivalTexto(rival, s.rival) : 'Ninguno';
-  let lista = '';
-  if (abierta){
-    const items = ['<li role="none"><button type="button" role="option" class="fv-rival-op" aria-selected="' + (!tiene) + '" data-onclick="fvRivalElegir(this)" data-v="">Ninguno</button></li>'];
-    if (rival) rival.orden.slice(0, 11).forEach(function(idx, i){
-      items.push('<li role="none"><button type="button" role="option" class="fv-rival-op" aria-selected="' + (s.rival === i) + '"'
-        + ' data-fvprev="rival|' + D.indSlot + '|' + i + '" data-onclick="fvRivalElegir(this)" data-v="' + i + '">' + esc(rivalTexto(rival, i)) + '</button></li>');
-    });
-    lista = '<ul class="fv-rival-lista" role="listbox" aria-label="Marca a">' + items.join('') + '</ul>';
-  }
-  return '<div class="fv-linea fv-rival-linea"><span>Marca a</span><div class="fv-rival">'
-    + '<button type="button" class="fv-sel fv-rival-btn" aria-haspopup="listbox" aria-expanded="' + abierta + '" data-onclick="fvRivalLista()">' + esc(actual) + '</button>'
-    + lista + '</div></div>';
+  const tiene = !!(rival && s && s.rival != null && rival.slots[s.rival] && rival.orden[s.rival] != null);
+  const items = ['<li><button type="button" class="fv-marca-row' + (!tiene ? ' on' : '') + '" role="option" aria-selected="' + (!tiene) + '" data-onclick="fvRivalElegir(this)" data-v="">'
+    + '<span class="fv-marca-nombre">Ninguno</span></button></li>'];
+  if (rival) rival.orden.slice(0, 11).forEach(function(idx, i){
+    const pos = rival.slots[i] && rival.slots[i].pos ? rival.slots[i].pos : '';
+    const linea = SIGLA_LINEA[pos] || 'mid';
+    const on = tiene && s.rival === i;
+    items.push('<li><button type="button" class="fv-marca-row' + (on ? ' on' : '') + '" role="option" aria-selected="' + on + '"'
+      + ' data-fvprev="rival|' + D.indSlot + '|' + i + '" data-onclick="fvRivalElegir(this)" data-v="' + i + '">'
+      + '<span class="fv-marca-nombre">' + esc(nombreDe(rival, idx)) + '</span>'
+      + '<span class="fv-sigla-linea ep-line-' + linea + '">' + esc(pos) + '</span></button></li>');
+  });
+  return '<div class="fv-marca-a" role="listbox" aria-label="Marca a"><ul class="fv-marca-lista">' + items.join('') + '</ul></div>';
 }
 function individualHTML(){
   const m = D.mio;
@@ -2252,33 +2251,47 @@ function individualHTML(){
   const opciones = m.orden.slice(0, 11).map(function(idx, i){
     return '<option value="' + i + '"' + (D.indSlot === i ? ' selected' : '') + '>' + esc(nombreDe(m, idx)) + ' · ' + esc(m.slots[i].pos) + '</option>';
   }).join('');
-  let h = '<div class="fv-linea"><span>Jugador</span><select class="fv-sel" data-onchange="fvIndSlot(this.value)"><option value="">Elegir…</option>' + opciones + '</select></div>';
+  let h = '<div class="fv-linea fv-ind-jugador"><span>Jugador</span><select class="fv-sel" data-onchange="fvIndSlot(this.value)" aria-label="Jugador"><option value="">Elegir…</option>' + opciones + '</select></div>';
   if (D.indSlot == null || !m.slots[D.indSlot]){
     h += '<p class="fv-hint">Elige un titular para ver su actitud atacante, su actitud defensiva y su marcaje.</p>';
   } else {
-    const s = m.slots[D.indSlot];
+    const casilla = D.indSlot;
+    const s = m.slots[casilla];
+    const idx = m.orden[casilla];
+    const jugador = jugadorDe(m, idx);
+    const dorsal = dorsalTexto(jugador);
+    const lineaInd = SIGLA_LINEA[s.pos] || 'mid';
     const seccion = function(capa){ return D.capa === capa ? ' is-capa' : ''; };
-    let compas = PES5_PLANTILLA.brujulaFlechasHTML(
-      s.flechas || [], esc(nombreDe(m, m.orden[D.indSlot]).slice(0, 9)), 'fvFlecha', esVertical()
-    );
-    compas = compas.replace(/data-dir="([^"]+)"/g, 'data-dir="$1" data-fvprev="flecha|' + D.indSlot + '|$1"');
-    h += '<div class="fv-seccion' + seccion('ataque') + '" data-fvcapa="ataque">'
-      + '<div class="ep-form-grp">Actitud atacante</div>' + compas + '</div>';
-    h += '<div class="fv-seccion' + seccion('defensa') + '" data-fvcapa="defensa">'
-      + cicloHTML('Actitud defensiva', ACTITUD, s.act || 0, 'ind', 'act') + '</div>';
+    /* R6 · cabecera del prototipo: nombre, dorsal dorado y sigla con el color
+       de su línea. */
+    h += '<div class="fv-ind-cab">'
+      + '<span class="fv-ind-nombre">' + esc(nombreDe(m, idx)) + '</span>'
+      + '<span class="fv-ind-dorsal" aria-label="Dorsal ' + escA(dorsal || 'sin dato') + '">#' + esc(dorsal || '—') + '</span>'
+      + '<span class="fv-sigla-linea ep-line-' + lineaInd + '">' + esc(s.pos) + '</span>'
+      + '</div>';
+    let compas = PES5_PLANTILLA.brujulaFlechasHTML(s.flechas || [], '', 'fvFlecha', esVertical());
+    /* R6 · el centro de la cruz no es un botón: es el punto del jugador, un
+       círculo dorado con su dorsal, sin clic y fuera del árbol accesible. */
+    compas = compas.replace(/<span class="fv-centro">[\s\S]*?<\/span>/,
+      '<span class="fv-centro" aria-hidden="true">' + esc(dorsal || '—') + '</span>');
+    compas = compas.replace(/data-dir="([^"]+)"/g, 'data-dir="$1" data-fvprev="flecha|' + casilla + '|$1"');
+    h += '<section class="fv-seccion' + seccion('ataque') + '" data-fvcapa="ataque">'
+      + '<span class="fv-rotulo">ACTITUD ATACANTE</span>' + compas + '</section>';
+    h += '<section class="fv-seccion' + seccion('defensa') + '" data-fvcapa="defensa">'
+      + cicloHTML('ACTITUD DEFENSIVA', ACTITUD, s.act || 0, 'ind', 'act') + '</section>';
     if (!esDefecto() && D.indSlot !== 0){
-      h += '<div class="fv-seccion' + seccion('marcaje') + '" data-fvcapa="marcaje">'
-        + cicloHTML('Marcaje', MARCAJE, s.mark || 0, 'ind', 'mark');
+      h += '<section class="fv-seccion' + seccion('marcaje') + '" data-fvcapa="marcaje">'
+        + cicloHTML('MARCAJE', MARCAJE, s.mark || 0, 'ind', 'mark');
       if ((s.mark || 0) >= 2){
+        h += '<span class="fv-rotulo">MARCA A</span>';
         h += rivalesHTML(s);
         h += '<p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
       }
-      h += '</div>';
+      h += '</section>';
     }
     /* FV24B: la ficha del jugador (estadísticas, datos, posiciones y
        habilidades) vive dentro de su configuración, no en un popover. */
     const MC = window.MEJORAS_CAMBIO;
-    const jugador = jugadorDe(m, m.orden[D.indSlot]);
     if (MC && jugador && jugador.stats) h += '<div class="fv-ind-ficha">' + MC.htmlFicha(jugador, { rol: 'sale' }) + '</div>';
   }
   return '<div class="fv-sub">' + h + '</div>';
@@ -2961,26 +2974,73 @@ function pedidoHTML(){
     + '<div class="fv-cambios-linea">' + cambiosPitchHTML() + '</div>'
     + '</section>' + dialogo + '</div>';
 }
-/* FV24E: contenido del menú «Rival» (sin tarjeta propia: vive dentro de la
-   tarjeta de menús). Cancha del otro equipo y sus once, solo lectura. */
+/* R6 · contenido del menú «Rival», solo lectura: nombre + chip del esquema,
+   cancha mini espejada (su arquero a la derecha, ataca hacia la izquierda) con
+   sus tres zonas desde su lado, líneas de cancha y puntos rojos con dorsal; y
+   debajo la lista dorsal · nombre · sigla con color · quién lo marca. */
 function rivalCardHTML(){
   const R = D.rival;
   if (!R) return '<p class="fv-hint">El puente no devolvió el otro equipo.</p>';
-  const vertical = esVertical();
+  const u = (typeof util === 'function') ? util() : null;
+  const esquema = (typeof esquemaTexto === 'function') ? esquemaTexto(R) : '';
+  const slots = Array.isArray(R.slots) ? R.slots : [];
+  const ordenR = Array.isArray(R.orden) ? R.orden : [];
+  let puntos = '';
+  let filas = '';
+  slots.forEach(function(s, i){
+    if (!s) return;
+    const idx = ordenR[i] != null ? ordenR[i] : i;
+    const sx = s.x != null ? Number(s.x) : (s.prof != null ? Number(s.prof) : 24);
+    const sy = s.y != null ? Number(s.y) : 24;
+    const mx = 49 - sx, my = 48 - sy;
+    const sinClamp = (u ? u.pctX(mx, my, false) : (1.7 + (Math.max(0, Math.min(49, mx)) - 2) / 45 * 96.6));
+    const synClamp = (u ? u.pctY(mx, my, false) : (3.8 + (Math.max(0, Math.min(49, my)) - 1) / 46 * 92.4));
+    const left = Math.max(5, Math.min(95, sinClamp));
+    const top = Math.max(6, Math.min(94, synClamp));
+    const jugador = jugadorDe(R, idx);
+    const dorsal = dorsalTexto(jugador) || '—';
+    puntos += '<span class="fv-rm-dot' + (i === 0 ? ' gk' : '') + '" style="left:' + left + '%;top:' + top + '%;">' + esc(dorsal) + '</span>';
+    const pos = s.pos || '';
+    const linea = SIGLA_LINEA[pos] || 'mid';
+    let por = '—';
+    const mio = D.mio;
+    if (mio && Array.isArray(mio.slots) && Array.isArray(mio.orden)){
+      for (let k = 0; k < 11; k++){
+        const ms = mio.slots[k];
+        if (!ms) continue;
+        if ((ms.mark || 0) >= 2 && ms.rival != null && Number(ms.rival) === i){
+          por = nombreDe(mio, mio.orden[k]) || '—';
+          break;
+        }
+      }
+    }
+    filas += '<div class="fv-rival-fila">'
+      + '<span class="fv-rival-num">' + esc(dorsal) + '</span>'
+      + '<span class="fv-rival-jugador">' + esc(nombreDe(R, idx)) + '</span>'
+      + '<span class="fv-sigla-linea ep-line-' + linea + '">' + esc(pos) + '</span>'
+      + '<span class="fv-rival-por' + (por === '—' ? ' sin' : '') + '">' + esc(por) + '</span>'
+      + '</div>';
+  });
   return '<div class="fv-rival">'
     + '<div class="fv-rival-cab">'
-    + '<span class="fv-sum"><span>' + esc(D.nombreRival || 'Equipo rival') + ' · solo lectura</span><b>' + esc(esquemaTexto(R)) + '</b></span>'
-    + '<span class="fv-sum">Supl. Res. <b>' + (enPartido() ? (R.cambiosRestantes == null ? '—' : R.cambiosRestantes) : '—') + '</b></span>'
+    + '<span class="fv-rival-nombre">' + esc(D.nombreRival || 'Equipo rival') + '</span>'
+    + '<span class="fv-rival-esquema" aria-label="Esquema">' + esc(esquema) + '</span>'
     + '</div>'
-    + canchaHTML(R, { mini: true, rival: true, vertical: vertical, alto: vertical ? 240 : null, pref: 'fvr' })
-    + '<div class="fv-bench">' + R.orden.slice(0, 11).map(function(idx, i){
-      const linea = SIGLA_LINEA[R.slots[i].pos] || 'mid';
-      return '<div class="ep-form-subbtn fv-fila fv-fila-rival ro">'
-        + dorsalHTML(jugadorDe(R, idx))
-        + '<span class="ep-form-subname">' + esc(nombreDe(R, idx)) + '</span>'
-        + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(R.slots[i].pos) + '</span>'
-        + '</div>';
-    }).join('') + '</div></div>';
+    + '<div class="fv-rival-mini" role="img" aria-label="Cancha del rival">'
+    + '<span class="fv-rm-z fv-rm-def" aria-hidden="true"></span>'
+    + '<span class="fv-rm-z fv-rm-mid" aria-hidden="true"></span>'
+    + '<span class="fv-rm-z fv-rm-att" aria-hidden="true"></span>'
+    + '<span class="fv-rm-line fv-rm-midline" aria-hidden="true"></span>'
+    + '<span class="fv-rm-line fv-rm-circle" aria-hidden="true"></span>'
+    + '<span class="fv-rm-line fv-rm-box fv-rm-box-l" aria-hidden="true"></span>'
+    + '<span class="fv-rm-line fv-rm-box fv-rm-box-r" aria-hidden="true"></span>'
+    + '<span class="fv-rm-line fv-rm-goal fv-rm-goal-l" aria-hidden="true"></span>'
+    + '<span class="fv-rm-line fv-rm-goal fv-rm-goal-r" aria-hidden="true"></span>'
+    + puntos
+    + '</div>'
+    + '<div class="fv-rival-lista">' + filas + '</div>'
+    + '<p class="fv-hint">Solo lectura. La última columna dice quién lo marca.</p>'
+    + '</div>';
 }
 function nombreDeEquipo(m){
   if (!m) return 'Equipo';

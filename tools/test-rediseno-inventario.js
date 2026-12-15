@@ -56,6 +56,11 @@ const REEMPLAZOS = {
   '15_alineacion_auto': {
     fvAutoAbrir: { attr: 'data-onclick', fn: 'fvAutoCalcular' },
   },
+  /* R6: «Marca a» deja de ser un desplegable con botón (fvRivalLista) y pasa a
+     ser una lista visible cuyas filas elige fvRivalElegir. */
+  '8_config_individual_rival': {
+    fvRivalLista: { attr: 'data-onclick', fn: 'fvRivalElegir' },
+  },
 };
 
 function leerJs(nombre){ return fs.readFileSync(path.join(JS, nombre), 'utf8'); }

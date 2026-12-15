@@ -48,30 +48,44 @@ const RIVAL = {
   lado: 'visitante',
   cambiosRestantes: 2,
   orden: Array.from({ length: 24 }, function(_, i){ return 100 + i; }),
-  slots: Array.from({ length: 11 }, function(_, i){ return { pos: i === 0 ? 'PT' : 'CC' }; }),
+  slots: Array.from({ length: 11 }, function(_, i){
+    return { pos: i === 0 ? 'PT' : 'CC', x: i === 0 ? 2 : 20 + i * 2, y: i === 0 ? 24 : 12 + i * 3, prof: i === 0 ? 2 : 20 + i * 2, lat: i === 0 ? null : 50 };
+  }),
+};
+const MIO_RIVAL = {
+  orden: Array.from({ length: 11 }, function(_, i){ return i; }),
+  slots: Array.from({ length: 11 }, function(_, i){
+    return { mark: i === 3 ? 2 : 0, rival: i === 3 ? 1 : null };
+  }),
 };
 const ctxRival = {
-  D: { rival: RIVAL, nombreRival: 'Rival FC' },
+  D: { rival: RIVAL, mio: MIO_RIVAL, nombreRival: 'Rival FC' },
   esc: function(v){ return String(v == null ? '' : v); },
+  escA: function(v){ return String(v == null ? '' : v); },
   esVertical: function(){ return false; },
+  util: function(){ return { pctX: function(x){ return x / 49 * 100; }, pctY: function(x, y){ return y / 48 * 100; } }; },
   esquemaTexto: function(){ return '4-4-2'; },
   enPartido: function(){ return true; },
   canchaHTML: function(m, op){ return '<div class="mini" data-pref="' + op.pref + '"></div>'; },
   SIGLA_LINEA: { PT: 'gk', CC: 'mid' },
   dorsalHTML: function(){ return '<span class="fv-dorsal">9</span>'; },
-  jugadorDe: function(){ return { dorsal: 9 }; },
-  nombreDe: function(m, i){ return 'Jugador ' + i; },
+  dorsalTexto: function(j){ return j && j.dorsal != null ? String(j.dorsal) : ''; },
+  jugadorDe: function(m, i){ return { dorsal: m === RIVAL ? 9 + (i % 10) : i + 1 }; },
+  nombreDe: function(m, i){ return m === RIVAL ? 'Rival ' + i : 'Mío ' + i; },
 };
 vm.createContext(ctxRival);
 vm.runInContext(extraer('function rivalCardHTML(', 'function nombreDeEquipo(') + '\nthis.rival = rivalCardHTML;', ctxRival);
 const rival = ctxRival.rival();
 assert.match(rival, /class="fv-rival"/, 'FV24E · el rival se dibuja como contenido del panel');
 assert.doesNotMatch(rival, /<section|<h3/, 'FV24E · ya no es una tarjeta suelta con su propio título');
-assert.match(rival, /Rival FC · solo lectura/, 'FV24E · avisa que es de solo lectura');
-assert.match(rival, /4-4-2/, 'FV24E · muestra el esquema del rival');
-assert.match(rival, /data-pref="fvr"/, 'FV24E · dibuja su cancha');
-assert.match(rival, /Supl\. Res\. <b>2<\/b>/, 'FV24E · muestra los cambios restantes del rival');
-assert.equal((rival.match(/fv-fila-rival/g) || []).length, 11, 'FV24E · lista sus once en solo lectura');
+assert.match(rival, /class="fv-rival-nombre">Rival FC<\/span>/, 'R6 · cabecera con el nombre del rival');
+assert.match(rival, /class="fv-rival-esquema" aria-label="Esquema">4-4-2<\/span>/, 'R6 · chip del esquema del rival');
+assert.match(rival, /class="fv-rival-mini" role="img" aria-label="Cancha del rival"/, 'R6 · cancha mini espejada del rival');
+assert.equal((rival.match(/class="fv-rm-dot/g) || []).length, 11, 'R6 · once puntos rojos con dorsal en la cancha mini');
+assert.equal((rival.match(/class="fv-rival-fila"/g) || []).length, 11, 'R6 · lista sus once en solo lectura');
+assert.match(rival, /class="fv-rival-por">Mío 3<\/span>/, 'R6 · la última columna dice quién lo marca');
+assert.match(rival, /class="fv-rival-por sin">—<\/span>/, 'R6 · sin marcador muestra «—»');
+assert.ok(rival.includes('Solo lectura. La última columna dice quién lo marca.'), 'R6 · avisa que es de solo lectura');
 
 /* ---------- 3. menuHTML: rejilla de 6 y contenido del rival ---------- */
 const ctxMenu = {

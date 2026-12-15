@@ -52,6 +52,7 @@ const ctx = {
   dorsalTexto: () => '',
   esVertical: () => false,
   esDefecto: () => false,
+  SIGLA_LINEA: { PT: 'gk', CT: 'def', CC: 'mid' },
   ICONO: { prev: '<svg class="ic-prev"/>', next: '<svg class="ic-next"/>' },
   ACTITUD: ['Bajo', 'Normal', 'Alto'],
   MARCAJE: ['Ninguno', 'Normal', 'Zonal', 'Hombre a hombre'],
@@ -88,7 +89,7 @@ function reiniciar(){
 {
   reiniciar();
   const html = T.individualHTML();
-  assert.ok(html.includes('Actitud atacante'), 'FV44 · el título dice «Actitud atacante»');
+  assert.ok(html.includes('ACTITUD ATACANTE'), 'R6 · el título dice «ACTITUD ATACANTE»');
   assert.ok(!html.includes('Flechas de ataque'), 'FV44 · ya no dice «Flechas de ataque»');
   assert.ok(!html.includes('La cruz apunta'), 'FV44 · se quitó la ayuda de la cruz');
   assert.ok(!html.includes('La cruz apunta en la misma dirección'), 'FV44 · no queda la ayuda vieja');
@@ -111,9 +112,9 @@ function reiniciar(){
   assert.equal((html.match(/data-fvcapa="ataque"/g) || []).length, 1, 'FV44 · sección de ataque con data-fvcapa');
   assert.equal((html.match(/data-fvcapa="defensa"/g) || []).length, 1, 'FV44 · sección de defensa con data-fvcapa');
   assert.equal((html.match(/data-fvcapa="marcaje"/g) || []).length, 1, 'FV44 · sección de marcaje con data-fvcapa');
-  assert.ok(html.indexOf('data-fvcapa="ataque"') < html.indexOf('Actitud atacante'), 'FV44 · ataque envuelve su título');
-  assert.ok(html.indexOf('data-fvcapa="defensa"') < html.indexOf('Actitud defensiva'), 'FV44 · defensa envuelve su ciclo');
-  assert.ok(html.indexOf('data-fvcapa="marcaje"') < html.indexOf('Marca a'), 'FV44 · marcaje envuelve también «Marca a»');
+  assert.ok(html.indexOf('data-fvcapa="ataque"') < html.indexOf('ACTITUD ATACANTE'), 'FV44 · ataque envuelve su título');
+  assert.ok(html.indexOf('data-fvcapa="defensa"') < html.indexOf('ACTITUD DEFENSIVA'), 'FV44 · defensa envuelve su ciclo');
+  assert.ok(html.indexOf('data-fvcapa="marcaje"') < html.indexOf('MARCA A'), 'FV44 · marcaje envuelve también «Marca A»');
 
   // Con el portero no hay Marcaje.
   reiniciar();
@@ -206,10 +207,11 @@ function reiniciar(){
   assert.equal(pintados, 1, 'FV44 · un clic fuera no repinta');
 }
 
-/* ---------- 5. estilo de la sección ---------- */
+/* ---------- 5. estilo de la sección (R6: caja con tokens --fv-*) ---------- */
 {
   assert.match(cssVivo, /\.fv-root \.fv-seccion\{[^}]*cursor:pointer/, 'FV44 · fondo de la sección con cursor pointer');
-  assert.match(cssVivo, /\.fv-root \.fv-seccion\.is-capa\{[^}]*border-color:var\(--gold\)/, 'FV44 · sección activa con borde dorado');
+  assert.match(cssVivo, /\.fv-root \.fv-seccion\.is-capa\{[^}]*border-color:var\(--fv-oro-borde\);background:var\(--fv-oro-fondo\)/,
+    'R6 · sección activa con fondo y borde dorados');
 }
 
 console.log('FV44 · test-fv44-secciones-capa: todo OK');

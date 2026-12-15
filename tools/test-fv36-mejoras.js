@@ -70,6 +70,7 @@ const ctx = {
   dorsalTexto: (j) => (j && j.dorsal != null ? String(j.dorsal) : ''),
   condMini: () => '<c/>',
   SIGLA_MARCAJE: ['N', 'M', 'A', 'D'],
+  SIGLA_LINEA: { PT: 'gk', DFC: 'def', MC: 'mid', CC: 'mid' },
   num: (v) => (v === '' || v == null ? null : Number(v)),
   puedeEditar: () => true,
   pintar: () => { llamadas.pintar++; },
@@ -118,28 +119,34 @@ const botones = (html) => html.match(/<button[^>]*class="fv-capa-swap"[^>]*>/);
   assert.equal(T.clic(5000), false, 'FV36 · sin arrastre previo no se suprime nada');
 }
 
-/* ---------- 4. «Marca a» como lista propia ---------- */
+/* ---------- 4. «Marca a» como lista propia (R6: visible bajo MARCAJE) ---------- */
 {
   reiniciarD();
   const rival = { orden: [5, 6, 7], slots: [{ pos: 'PT' }, { pos: 'DFC' }, { pos: 'MC' }], nombres: { 5: 'Ana', 6: 'Beto', 7: 'Cai' } };
   D.rival = rival; D.indSlot = 3;
   const s = { rival: 1 };
 
-  const cerrada = T.rivalesHTML(s);
-  assert.doesNotMatch(cerrada, /<select/, 'FV36 · ya no hay <select> nativo');
-  assert.match(cerrada, /class="fv-sel fv-rival-btn"/, 'FV36 · el botón muestra la marca actual');
-  assert.match(cerrada, />Beto · DFC</, 'FV36 · muestra nombre y sigla del rival marcado');
-  assert.match(cerrada, /aria-expanded="false"/, 'FV36 · la lista empieza cerrada');
-  assert.doesNotMatch(cerrada, /fv-rival-op/, 'FV36 · cerrada, no hay opciones en el DOM');
+  const lista = T.rivalesHTML(s);
+  assert.doesNotMatch(lista, /<select/, 'R6 · ya no hay <select> nativo');
+  assert.doesNotMatch(lista, /fv-rival-btn|fv-sel/, 'R6 · ya no hay botón desplegable de «Marca a»');
+  assert.match(lista, /class="fv-marca-a" role="listbox" aria-label="Marca a"/, 'R6 · lista visible de «Marca a»');
+  assert.equal((lista.match(/class="fv-marca-row/g) || []).length, 4, 'R6 · «Ninguno» más los tres rivales, siempre en el DOM');
+  assert.match(lista, /<span class="fv-marca-nombre">Ninguno<\/span>/, 'R6 · «Ninguno» primero');
+  assert.ok(lista.indexOf('Ninguno') < lista.indexOf('Ana'), 'R6 · «Ninguno» va antes que los rivales');
+  assert.match(lista, /class="fv-marca-row on" role="option" aria-selected="true"[^>]*data-v="1">\s*<span class="fv-marca-nombre">Beto<\/span><span class="fv-sigla-linea ep-line-def">DFC<\/span>/,
+    'R6 · el elegido (Beto · DFC) queda en dorado con su sigla de línea');
+  assert.match(lista, /<span class="fv-marca-nombre">Ana<\/span><span class="fv-sigla-linea ep-line-gk">PT<\/span>/, 'R6 · nombre + sigla con color de línea');
+  assert.match(lista, /data-fvprev="rival\|3\|2"[^>]*data-v="2"|data-v="2"[^>]*data-fvprev="rival\|3\|2"/, 'FV36 · cada rival lleva su vista previa (casilla|rival)');
+  assert.match(lista, /data-v=""/, 'R6 · la opción «Ninguno» manda valor vacío');
+  assert.match(lista, /data-onclick="fvRivalElegir\(this\)"/, 'R6 · cada fila elige con fvRivalElegir');
+  assert.doesNotMatch(lista, /fvRivalLista\(\)/, 'R6 · la lista ya no se pliega con fvRivalLista');
 
   reiniciarD();
   D.rival = rival; D.indSlot = 3; D.rivalAbierta = true;
   const abierta = T.rivalesHTML({ rival: null });
-  assert.match(abierta, />Ninguno</, 'FV36 · sin marca el botón dice «Ninguno»');
-  assert.match(abierta, /aria-expanded="true"/, 'FV36 · abierta, aria-expanded true');
-  assert.equal((abierta.match(/class="fv-rival-op"/g) || []).length, 4, 'FV36 · «Ninguno» más los tres rivales');
-  assert.match(abierta, /data-fvprev="rival\|3\|2"[^>]*data-v="2"|data-v="2"[^>]*data-fvprev="rival\|3\|2"/, 'FV36 · cada rival lleva su vista previa (casilla|rival)');
-  assert.match(abierta, /data-v=""/, 'FV36 · la opción «Ninguno» manda valor vacío');
+  assert.match(abierta, />Ninguno</, 'R6 · sin marca «Ninguno» queda elegido');
+  assert.match(abierta, /class="fv-marca-row on" role="option" aria-selected="true"[^>]*data-v=""/, 'R6 · «Ninguno» en dorado cuando no hay marca');
+  assert.equal((abierta.match(/class="fv-marca-row/g) || []).length, 4, 'R6 · «Ninguno» más los tres rivales también sin marca');
 
   // Tocar el botón abre y cierra; elegir cierra la lista y llama a fvRival.
   reiniciarD();

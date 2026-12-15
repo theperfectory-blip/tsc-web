@@ -67,6 +67,11 @@
   --fv-cesped-a:#2F6B3F;
   --fv-cesped-b:#2A6139;
   --fv-sombra-panel:rgba(0,0,0,.35);
+  /* R6 · Config. individual y Rival */
+  --fv-blanco:#FFFFFF;
+  --fv-rival-dot:#9B2C2C;
+  --fv-rival-dot-borde:#FFFFFF;
+  --fv-rival-dot-texto:#FFFFFF;
   box-sizing:border-box;
   color:var(--fv-texto);
   font-family:'Barlow',sans-serif;
@@ -113,6 +118,10 @@
   --fv-cesped-a:#2F6B3F;
   --fv-cesped-b:#2A6139;
   --fv-sombra-panel:rgba(0,0,0,.35);
+  --fv-blanco:#FFFFFF;
+  --fv-rival-dot:#9B2C2C;
+  --fv-rival-dot-borde:#FFFFFF;
+  --fv-rival-dot-texto:#FFFFFF;
 }
 .fv-root *,.fv-root *::before,.fv-root *::after{box-sizing:border-box;}
 
@@ -681,10 +690,17 @@
 .fv-root .fv-mi.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-b);}
 .fv-root .fv-mi small{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;}
 .fv-root .fv-sub{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
-/* FV44: cada sección de la Config. individual es zona de capa (data-fvcapa). */
-.fv-root .fv-seccion{display:flex;flex-direction:column;gap:8px;padding:6px 8px 8px;border:1px solid transparent;
-  border-radius:10px;cursor:pointer;}
-.fv-root .fv-seccion.is-capa{border-color:var(--gold);background:var(--gold-l);box-shadow:0 0 0 2px var(--gold-b);}
+/* R6/FV44: cada sección de la Config. individual es una caja y zona de capa
+   (data-fvcapa). La activa va con fondo y borde dorados. */
+.fv-root .fv-seccion{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;cursor:pointer;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);}
+.fv-root .fv-seccion.is-capa{border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
+.fv-root .fv-seccion .fv-linea{background:transparent;border:0;padding:0;border-radius:0;min-height:44px;
+  font-family:'Barlow Condensed',sans-serif;}
+.fv-root .fv-seccion .fv-leader{display:none;}
+.fv-root .fv-seccion .fv-fila-ajuste .fv-etq{font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-seccion.is-capa .fv-fila-ajuste .fv-etq{color:var(--fv-oro);}
 .fv-root .fv-linea{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;
   padding:6px 10px;border-radius:10px;background:var(--card3);border:1px solid var(--brd);
   font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;color:var(--txt);}
@@ -697,24 +713,30 @@
 .fv-root .fv-ciclo output{min-width:96px;text-align:center;font-weight:700;color:var(--gold-ink);}
 .fv-root .fv-sel{background:var(--card2);color:var(--txt);border:1px solid var(--brd2);border-radius:8px;
   font:inherit;font-size:12.5px;padding:6px;max-width:180px;}
-/* FV36: «Marca a» como lista propia (botón que despliega los rivales). */
-.fv-root .fv-rival{display:grid;gap:6px;min-width:0;max-width:100%;}
-.fv-root .fv-rival-btn{text-align:left;cursor:pointer;min-height:44px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.fv-root .fv-rival-lista{list-style:none;margin:0;padding:4px;display:grid;gap:2px;max-height:220px;overflow:auto;
-  border:1px solid var(--brd2);border-radius:8px;background:var(--card2);}
-.fv-root .fv-rival-op{display:block;width:100%;min-height:44px;text-align:left;padding:6px 8px;border-radius:6px;border:0;
-  background:transparent;color:var(--txt);font:inherit;font-size:12.5px;cursor:pointer;}
-.fv-root .fv-rival-op:hover,.fv-root .fv-rival-op:focus-visible{background:var(--card3);}
-.fv-root .fv-rival-op[aria-selected="true"]{color:var(--gold-ink);font-weight:700;}
-.fv-root .fv-compass{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:5px;
+/* R6/FV36: «Marca a» como lista propia visible (nombre + sigla con color;
+   la elegida en dorado). */
+.fv-root .fv-marca-a{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.fv-root .fv-marca-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.fv-root .fv-marca-row{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 10px;border-radius:8px;
+  border:1px solid transparent;background:var(--fv-caja);color:var(--fv-texto);cursor:pointer;
+  font-family:'Barlow',sans-serif;font-size:13.5px;font-weight:600;line-height:1.2;text-align:left;}
+.fv-root .fv-marca-row:hover,.fv-root .fv-marca-row:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-marca-row.on,.fv-root .fv-marca-row[aria-selected="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-marca-nombre{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-compass{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:6px;
   justify-content:center;}
-.fv-root .fv-compass button{border-radius:8px;border:1px solid var(--brd);background:var(--card3);color:var(--txt3);
-  cursor:pointer;display:grid;place-items:center;padding:0;}
-.fv-root .fv-compass button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2;
+.fv-root .fv-compass button{width:44px;height:44px;border-radius:10px;border:1px solid var(--fv-borde);
+  background:var(--fv-caja);color:var(--fv-apagado);cursor:pointer;display:grid;place-items:center;padding:0;}
+.fv-root .fv-compass button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;
   stroke-linecap:round;stroke-linejoin:round;}
-.fv-root .fv-compass button.on{background:#C9744A;border-color:#F0B08E;color:#fff;}
-.fv-root .fv-compass .fv-centro{display:grid;place-items:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;
-  font-size:11px;line-height:1.1;text-align:center;color:var(--txt);}
+.fv-root .fv-compass button:hover,.fv-root .fv-compass button:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-compass button.on,.fv-root .fv-compass button[aria-pressed="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-compass .fv-centro{display:grid;place-items:center;justify-self:center;align-self:center;width:34px;height:34px;
+  box-sizing:border-box;border-radius:50%;background:var(--fv-oro-activo);color:var(--fv-oro-activo-texto);
+  border:2px solid var(--fv-blanco);font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;line-height:1;
+  text-align:center;pointer-events:none;cursor:default;}
 .fv-root .fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
 @keyframes fv-ind-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 /* FV22: el jugador elegido parpadea en la lista y en la cancha con la misma
@@ -1288,3 +1310,74 @@
 .fv-root .fv-rapida-resumen .fv-rotulo{color:var(--fv-apagado);}
 .fv-root .fv-rapida-resumen-lineas{display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.35;
   color:var(--fv-texto);}
+
+/* ---------- R6: Config. individual y Rival (pantallas 8 y 11) ----------
+   Cabecera con nombre, dorsal dorado y sigla con color de línea; tres
+   secciones en cajas con la activa en dorado; cruz 3×3 de 44 px con el
+   centro como punto del jugador; «Marca a» visible. Rival con cancha mini
+   espejada (defensa azul a la derecha, verde centro, ataque rojo a la
+   izquierda), puntos rojos con dorsal y lista de solo lectura con quién
+   lo marca. Todo con tokens --fv-* (oscuro y claro). */
+.fv-root .fv-sigla-linea{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:32px;
+  padding:2px 6px;border-radius:5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;
+  line-height:1.2;letter-spacing:.02em;text-transform:uppercase;}
+.fv-root .fv-sigla-linea.ep-line-gk{background:var(--fv-sig-gk-fondo);color:var(--fv-sig-gk-texto);}
+.fv-root .fv-sigla-linea.ep-line-def{background:var(--fv-sig-def-fondo);color:var(--fv-sig-def-texto);}
+.fv-root .fv-sigla-linea.ep-line-mid{background:var(--fv-sig-mid-fondo);color:var(--fv-sig-mid-texto);}
+.fv-root .fv-sigla-linea.ep-line-att{background:var(--fv-sig-att-fondo);color:var(--fv-sig-att-texto);}
+
+.fv-root .fv-ind-cab{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;}
+.fv-root .fv-ind-nombre{min-width:0;font-weight:700;font-size:16px;line-height:1.2;color:var(--fv-texto);
+  overflow-wrap:anywhere;}
+.fv-root .fv-ind-dorsal{flex:none;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;
+  line-height:1;letter-spacing:.04em;color:var(--fv-oro);}
+.fv-root .fv-ind-jugador{background:var(--fv-caja);border-color:var(--fv-borde);color:var(--fv-texto);}
+.fv-root .fv-ind-jugador .fv-sel{background:var(--fv-boton);border-color:var(--fv-borde);color:var(--fv-texto);}
+
+.fv-root .fv-rival-cab{justify-content:flex-start;align-items:center;gap:8px;}
+.fv-root .fv-rival-nombre{min-width:0;font-weight:700;font-size:16px;line-height:1.2;color:var(--fv-texto);
+  overflow-wrap:anywhere;}
+.fv-root .fv-rival-esquema{flex:none;display:inline-flex;align-items:center;padding:1px 8px;border-radius:7px;
+  border:1px solid var(--fv-oro-borde);background:var(--fv-oro-fondo);color:var(--fv-oro-texto);
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;letter-spacing:.04em;line-height:1.1;}
+.fv-root .fv-rival-mini{position:relative;width:100%;height:clamp(140px,30vw,170px);border-radius:10px;
+  overflow:hidden;border:2px solid var(--fv-campo-borde);
+  background:repeating-linear-gradient(90deg,var(--fv-cesped-a) 0 34px,var(--fv-cesped-b) 34px 68px);}
+.fv-root .fv-rm-z{position:absolute;top:0;bottom:0;pointer-events:none;}
+.fv-root .fv-rm-def{right:0;width:31%;background:var(--fv-zona-def);}
+.fv-root .fv-rm-mid{left:31%;width:38%;background:var(--fv-zona-mid);}
+.fv-root .fv-rm-att{left:0;width:31%;background:var(--fv-zona-att);}
+.fv-root .fv-rm-line{position:absolute;border:2px solid var(--fv-campo-linea);pointer-events:none;}
+.fv-root .fv-rm-midline{left:50%;top:0;bottom:0;border-width:0 0 0 2px;}
+.fv-root .fv-rm-circle{left:50%;top:50%;width:15%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;}
+.fv-root .fv-rm-box{top:22%;bottom:22%;width:15%;}
+.fv-root .fv-rm-box-l{left:0;border-left:none;}
+.fv-root .fv-rm-box-r{right:0;border-right:none;}
+.fv-root .fv-rm-goal{top:38%;bottom:38%;width:5%;}
+.fv-root .fv-rm-goal-l{left:0;border-left:none;}
+.fv-root .fv-rm-goal-r{right:0;border-right:none;}
+.fv-root .fv-rm-dot{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%);display:grid;place-items:center;
+  border-radius:50%;background:var(--fv-rival-dot);border:2px solid var(--fv-rival-dot-borde);
+  color:var(--fv-rival-dot-texto);font-family:'Barlow',sans-serif;font-weight:700;font-size:11px;line-height:1;
+  box-shadow:0 1px 2px rgba(0,0,0,.35);}
+.fv-root .fv-rival-lista{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.fv-root .fv-rival-fila{display:grid;grid-template-columns:24px minmax(0,1fr) auto 72px;align-items:center;gap:8px;
+  min-height:32px;padding:2px 8px;border-radius:8px;background:var(--fv-caja);
+  font-family:'Barlow',sans-serif;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-rival-num{text-align:right;font-weight:600;font-size:12px;color:var(--fv-apagado);
+  font-variant-numeric:tabular-nums;overflow:hidden;}
+.fv-root .fv-rival-jugador{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival-fila .fv-sigla-linea{width:32px;min-width:32px;padding:2px 0;}
+.fv-root .fv-rival-por{width:72px;text-align:right;font-size:12px;font-weight:700;color:var(--fv-oro);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival-por.sin{color:var(--fv-apagado);font-weight:600;}
+@media (max-width: 479.98px){
+  .fv-root .fv-seccion .fv-fila-ajuste .fv-ciclo output{min-width:88px;font-size:13px;}
+  .fv-root .fv-seccion .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+  .fv-root .fv-rival-fila{grid-template-columns:22px minmax(0,1fr) auto 64px;gap:6px;padding:2px 6px;}
+  .fv-root .fv-rival-por{width:64px;font-size:11.5px;}
+}
+@media (min-width: 480px) and (max-width: 1100px){
+  .fv-root.fv-inline .fv-seccion .fv-fila-ajuste .fv-ciclo output{min-width:88px;font-size:13px;}
+  .fv-root.fv-inline .fv-seccion .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+}

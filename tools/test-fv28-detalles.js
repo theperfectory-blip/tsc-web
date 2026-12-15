@@ -166,8 +166,8 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
   // El lector de la formación completa tampoco lo lee.
   assert.doesNotMatch(editor, /tipoMarcaje/, 'FV28 · leerFormacionCompleta no lee el marcaje');
   // La vista de defecto no ofrece el control de marcaje.
-  assert.match(vivo, /if \(!esDefecto\(\) && D\.indSlot !== 0\)\{[\s\S]{0,220}?cicloHTML\('Marcaje'/,
-    'FV28 · el control de marcaje sigue solo en vivo');
+  assert.match(vivo, /if \(!esDefecto\(\) && D\.indSlot !== 0\)\{[\s\S]{0,220}?cicloHTML\('MARCAJE'/,
+    'FV28/R6 · el control de marcaje sigue solo en vivo y con el rótulo en mayúsculas');
   // El modelo de defecto deja el marcaje en 0 (no lo inventa).
   assert.match(vivo, /mark: 0,\s*rival: null,/, 'FV28 · el modelo de defecto pone marcaje 0');
 }
