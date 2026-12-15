@@ -378,7 +378,7 @@ prueba('R5/FV46C: la caja de Alineación auto. vive dentro del submenú Alineaci
     'la caja vive en el submenú Alineación');
   assert.match(vivo, /function autoPanelHTML\(\)[\s\S]{0,2400}Toca una opción para ver los cambios que haría\. Solo una abierta a la vez\./,
     'nota de la caja');
-  assert.ok(vivo.includes('if (esDefecto() && D.auto) D.auto = null;'), 'pintar cierra D.auto en defecto');
+  assert.ok(vivo.includes("if ((esDefecto() || D.fuente === 'programado') && D.auto) D.auto = null;"), 'pintar cierra D.auto en los modos base');
   const reglas = fs.readFileSync(path.join(JS, 'alineacion-auto.js'), 'utf8');
   assert.ok(reglas.includes('el estado es el del partido en vivo'), 'el texto de reglas aclara la fuente en vivo');
 });

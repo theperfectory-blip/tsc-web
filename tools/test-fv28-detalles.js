@@ -188,6 +188,8 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
     MS_SONDEO_BOTON: 5000,
     conectado: true, admin: false,
     esDefecto: () => ctx.D.fuente === 'defecto',
+    esProgramado: () => false,
+    esBaseDefecto: () => ctx.esDefecto(),
     esAdmin: () => ctx.admin,
     estadoBotonAhora: () => ({ conectado: ctx.conectado, equipos: [] }),
     pintar: () => llamadas.push('pintar'),
@@ -351,6 +353,7 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
 {
   const ctx = {
     D: { prev: null, mio: null }, esc: (v) => String(v),
+    esDefecto: () => false, esProgramado: () => false, esBaseDefecto: () => false,
     util: () => ({ pctX: (x) => x, pctY: (x, y) => y }),
     PES5_PLANTILLA: {}, flechaHTML: () => '<f/>', SIGLA_MARCAJE: [], nombreDe: () => '', D_rival: null,
   };

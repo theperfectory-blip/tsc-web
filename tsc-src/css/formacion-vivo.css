@@ -267,6 +267,15 @@
 .fv-root .fv-chip.ok{color:var(--fv-verde);border-color:var(--fv-verde-borde);background:var(--fv-verde-fondo);}
 .fv-root .fv-chip.wait{color:var(--fv-oro);border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
 .fv-root .fv-chip.ro{color:var(--fv-apagado);border-color:var(--fv-borde);background:var(--fv-caja);}
+.fv-root{--fv-programado:#8CC4F0;--fv-programado-fondo:#132536;--fv-programado-borde:#315B7A;}
+:root[data-theme="light"] .fv-root,.fv-root[data-tema="claro"]{--fv-programado:#185B83;--fv-programado-fondo:#EAF5FC;--fv-programado-borde:#9CC9E3;}
+.fv-root .fv-chip-programado{color:var(--fv-programado);border-color:var(--fv-programado-borde);background:var(--fv-programado-fondo);}
+.fv-root .fv-modo{align-self:stretch;display:flex;justify-content:center;gap:3px;padding:8px 12px;background:var(--fv-cab);border-bottom:1px solid var(--fv-borde);}
+.fv-root .fv-modo button{min-height:36px;padding:7px 14px;border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-apagado);font:600 13px 'Barlow',sans-serif;cursor:pointer;}
+.fv-root .fv-modo button:first-child{border-radius:8px 0 0 8px;}
+.fv-root .fv-modo button:last-child{border-radius:0 8px 8px 0;}
+.fv-root .fv-modo button.on{background:var(--fv-oro-fondo);border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-aviso-programado{margin:8px 0;padding:10px 12px;border:1px solid var(--fv-programado-borde);border-radius:8px;background:var(--fv-programado-fondo);color:var(--fv-programado);font-size:12.5px;line-height:1.4;}
 .fv-root .fv-hd-chips .fv-chip{font-size:13px;padding:5px 10px;letter-spacing:.06em;}
 .fv-root .fv-msg{display:block;font-size:12.5px;line-height:1.4;color:var(--fv-ok);}
 .fv-root .fv-msg.wait{color:var(--fv-wait);}
@@ -489,6 +498,8 @@
 /* FV35D: lesión larga (código 11) es la misma cruz, en rojo (cruz y borde). */
 .fv-root .fv-dotcond.c7{background:#1B1F27;box-shadow:inset 0 0 0 2px #E2452B,0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond.c7 svg{stroke:#E2452B;}
+.fv-root .fv-cond-desconocida{background:transparent;box-shadow:none;color:var(--fv-apagado);}
+.fv-root .fv-cond-desconocida svg{stroke:currentColor;}
 .fv-root .fv-lesion{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;}
 .fv-root .fv-dorsal{flex:none;min-width:24px;text-align:right;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;line-height:1;color:var(--txt2);font-variant-numeric:tabular-nums;}
 .fv-root .fv-sincond{width:24px;height:24px;flex:none;}
@@ -1397,3 +1408,10 @@
   .fv-root.fv-inline .fv-seccion .fv-fila-ajuste .fv-ciclo output{min-width:88px;font-size:13px;}
   .fv-root.fv-inline .fv-seccion .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
 }
+.fv-root .fv-confirm-modo{position:absolute;inset:0;z-index:320;display:grid;place-items:center;padding:16px;background:rgba(3,7,12,.68);}
+.fv-root .fv-confirm-modo-box{width:min(440px,100%);display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--fv-borde);border-radius:14px;background:var(--fv-panel);color:var(--fv-texto);box-shadow:0 24px 70px rgba(0,0,0,.45);}
+.fv-root .fv-confirm-modo-box h3{margin:0;font:700 20px/1.15 'Bebas Neue',Impact,sans-serif;letter-spacing:.03em;}
+.fv-root .fv-confirm-modo-box p{margin:0;color:var(--fv-apagado);font-size:14px;line-height:1.45;}
+.fv-root .fv-confirm-modo-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.fv-root .fv-confirm-modo-acts .ep-btn{min-height:40px;}
+@media(max-width:520px){.fv-root .fv-confirm-modo-box{padding:16px}.fv-root .fv-confirm-modo-acts{display:grid;grid-template-columns:1fr}.fv-root .fv-confirm-modo-acts .ep-btn{width:100%;}}

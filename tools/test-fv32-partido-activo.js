@@ -62,6 +62,8 @@ function nuevo(){
     now: 1000000,
     AUTH: { role: 'admin', user: { uid: 'u1' }, teamId: '3' },
     esDefecto: () => false,
+    esProgramado: () => false,
+    esBaseDefecto: () => false,
     esMiEquipoEn: () => true,
     modeloDe: () => ({ ids: [1, 2, 3], cond: null, sem: null, slots: null, orden: null }),
     cargarRegistrosPropios: () => Promise.resolve(),

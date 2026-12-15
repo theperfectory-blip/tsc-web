@@ -49,6 +49,7 @@ const dorsalTexto = (j) => (j && j.dorsal != null ? String(j.dorsal) : '');
 const ctx = {
   console, JSON, Map, Set, Number, String, Math, Object, Array, Promise, Error, Infinity,
   D,
+  esProgramado: () => false,
   esc: (v) => String(v == null ? '' : v),
   escA: (v) => String(v == null ? '' : v),
   num: (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; },

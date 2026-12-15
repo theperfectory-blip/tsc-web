@@ -56,6 +56,8 @@ function ctxNuevo(){
   ctx.esAdmin = () => ctx.admin;
   ctx.esPresidente = () => !ctx.admin;
   ctx.esDefecto = () => ctx.D.fuente === 'defecto';
+  ctx.esProgramado = () => false;
+  ctx.esBaseDefecto = () => ctx.esDefecto();
   ctx.esMiEquipoEn = () => true;
   ctx.pintar = () => { ctx.pintados++; };
   ctx.setTimeout = (fn) => { ctx.now += 100; setImmediate(fn); };

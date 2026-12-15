@@ -79,6 +79,8 @@ function nuevo(){
   c.setInterval = () => 1;
   c.clearInterval = () => {};
   c.esDefecto = () => c.D.fuente === 'defecto';
+  c.esProgramado = () => false;
+  c.esBaseDefecto = () => c.esDefecto();
   c.pintar = () => { c.pintados++; };
   c.consultar = () => { c.consultas++; return Promise.resolve(); };
   c.consultarBoton = () => { c.consultasBoton++; return Promise.resolve(); };

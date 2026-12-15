@@ -444,6 +444,7 @@ const D = {
   probado: false,          // el admin ya tocó «Probar» en el panel Conexión
   panelConexion: false,    // panel de URL del puente (solo admin)
   avisoVivo: false,        // FV28: aviso bloqueante (presidente, defecto, equipo en vivo)
+  confirmModo: null,       // P1: confirmación dentro del panel en páginas sin confirm global
   nombres: false,          // R3: botón «i» de la lista (nombres completos + energía)
   st: null,                // estado que informa el puente
   firma: null,             // JSON del estado, para releer solo cuando cambia algo
@@ -456,6 +457,9 @@ const D = {
   nombresRival: new Map(),  // registro -> jugador del rival TSC resuelto
   plantillasPublicadas: [],
   equiposTsc: [],
+  partidoProgramado: null,
+  datosProgramados: null,
+  siguientePartido: false,
   nombresSeq: 0,
   registrosPropios: new Set(),
   equipoPropio: '',
@@ -523,7 +527,36 @@ function num(v){ if (v === '' || v == null) return null; const n = Number(v); re
 function reg(v){ const n = Number(String(v == null ? '' : v).replace(/^r/i, '')); return Number.isFinite(n) ? n : null; }
 function baseUrl(){ return String(D.url || URL_POR_DEFECTO).replace(/\/+$/, ''); }
 function esDefecto(){ return D.fuente === 'defecto'; }
+function esProgramado(){ return D.fuente === 'programado'; }
+function esBaseDefecto(){ return esDefecto() || esProgramado(); }
 function enPartido(){ return !esDefecto() && !!(D.st && D.st.partidoEmpezado); }
+function esVivoActivo(){ return !esBaseDefecto() && !!(D.conexion === 'ok' && partidoActivo(D.st)); }
+
+/* Próximo partido del calendario. Pura: recibe datos ya leídos por db.js y
+   devuelve el rival TSC. Los cruces sin equipo todavía son un resultado
+   explícito para que la UI pueda explicar por qué no ofrece programación. */
+function proximoPartidoEquipo(teamId, matches, today){
+  const id = String(teamId == null ? '' : teamId);
+  const lista = Array.isArray(matches) ? matches : [];
+  const hoy = String(today || (typeof _calViewerTodayStr === 'function' ? _calViewerTodayStr() : new Date().toISOString().slice(0,10)));
+  const propios = lista.filter(function(m){
+    if (!m || m.goalsA != null || m.goalsB != null) return false;
+    if (m.live) return false;
+    const local = m.teamA != null && String(m.teamA) === id;
+    const visita = m.teamB != null && String(m.teamB) === id;
+    return local || visita;
+  }).sort(function(a,b){
+    const ka = String(a.scheduledDate || '9999-99-99') + 'T' + String(a.scheduledTime || '00:00').slice(0,5);
+    const kb = String(b.scheduledDate || '9999-99-99') + 'T' + String(b.scheduledTime || '00:00').slice(0,5);
+    return ka < kb ? -1 : ka > kb ? 1 : Number(a.roundIdx || 0) - Number(b.roundIdx || 0);
+  });
+  const m = propios.find(function(x){ return !x.scheduledDate || String(x.scheduledDate) >= hoy; });
+  if (!m) return null;
+  const esLocal = String(m.teamA) === id;
+  const rivalId = esLocal ? m.teamB : m.teamA;
+  if (rivalId == null || rivalId === '') return { match: m, rivalId: null, motivo: 'por_definir' };
+  return { match: m, rivalId: rivalId, motivo: null };
+}
 /* FV32: el puente deja `partidoCargado: true` aunque el juego ya esté en el menú
    (los registros de los equipos siguen en memoria). Un partido está ACTIVO si
    está cargado y hay alineación abierta (previa, pausa o entretiempo) o partido
@@ -541,6 +574,7 @@ function partidoActivo(st){
    «defecto» el modelo viene de la formación publicada y siempre hay cancha. */
 function hayPartido(){
   if (esDefecto()) return !!D.mio;
+  if (esProgramado()) return !!D.mio;
   return !!(D.conexion === 'ok' && partidoActivo(D.st) && D.mio);
 }
 /* «AUTH» es un `let` de nivel superior de js/auth.js: no es propiedad de
@@ -613,7 +647,7 @@ function estadoBotonDe(d, admin, presidente){
    su plantel publicado; cualquier otro caso queda en solo lectura. FV23B: con
    un pedido pendiente la cola queda bloqueada (solo se puede cancelar). */
 function puedeEditar(){
-  if (esDefecto()) return !!D.mio;
+  if (esBaseDefecto()) return !!D.mio;
   if (bloqueadoPorPedido()) return false;
   if (!hayPartido()) return false;
   if (esAdmin()) return true;
@@ -636,6 +670,7 @@ function olvidarEquipos(){
   D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
 }
 function puedeEscribir(){
+  if (esProgramado()) return false;
   if (esDefecto()) return true;
   const st = D.st || {};
   if (typeof st.puedeEscribir === 'boolean') return st.puedeEscribir;
@@ -1013,6 +1048,56 @@ function modeloDefectoDe(datos){
     res: null,
   };
 }
+function datosPublicadosPlantilla(plantilla, equipo){
+  if (!plantilla) return null;
+  const f = plantilla.formacion || {};
+  const slots = (Array.isArray(f.slots) ? f.slots : []).slice().sort(function(a,b){ return Number(a.slot)-Number(b.slot); });
+  if (!plantilla || !plantilla.formacionCompleta || !plantilla.formacionCompleta.bloques){
+    // Plantillas publicadas anteriores a formacionCompleta conservan los
+    // titulares y sus coordenadas en formacion.slots. Para la tarjeta Rival
+    // alcanza con sintetizar los campos tácticos de solo lectura.
+    if (!plantilla || !slots.length || !Array.isArray(plantilla.jugadores)) return null;
+    const tacticalSlots = slots.map(function(s){
+      return { slot: Number(s.slot), pos: s.pos, posNombre: s.posNombre, prof: s.prof, lat: s.lat, flechas: [], actitudDef: 1 };
+    });
+    plantilla = Object.assign({}, plantilla, { formacionCompleta: {
+      bloques: { principal: { slots: tacticalSlots, nivel: 0, sistemaDef: 0, linea: 0, presion: 0, fueraJuego: 0, contra: 0, liberoSlot: 255 } },
+      estrategia: { modo: 0, botones: [0, 0, 0, 0] }, lanzadores: {},
+    }});
+  }
+  const draft = slots.map(function(s){
+    // formacion.slots guarda `lat` en coordenadas PES5 (6..99), mientras que
+    // el borrador que consume modeloDefectoDe espera la fila de la grilla
+    // (1..47). `datosDefecto()` ya entrega esa fila; mantener aquí el mismo
+    // formato evita empujar casi todos los titulares al borde al programar.
+    const lateral = num(s.lat);
+    const fila = lateral == null ? 24 : Math.max(1, Math.min(47, Math.round(1 + (lateral - 6) * 46 / 93)));
+    return { id: 'r' + s.jugador, x: s.prof, y: fila, pos: s.posNombre || null };
+  });
+  return { tactica: plantilla.formacionCompleta, draft: draft, banca: [], players: plantilla.jugadores || [], equipo: equipo || { name: plantilla.teamName || plantilla.nombre || '' }, nombre: plantilla.teamName || plantilla.nombre || '' };
+}
+function instalarModeloProgramado(datosRival, partido){
+  // El equipo propio conserva exactamente el modelo que cargó Por defecto.
+  // No se vuelve a leer ni adaptar pes5_plantillas acá: ese único camino ya
+  // armó D.mio, sus 32 jugadores, el orden de banca y las coordenadas.
+  if (!D.mio) return false;
+  D.fuente = 'programado'; D.conexion = 'programado';
+  D.st = { partidoCargado: true, partidoEmpezado: false, alineacionAbierta: true, puedeEscribir: false };
+  D.partidoProgramado = partido || null;
+  D.equipos = { local: D.mio }; D.rival = null;
+  D.lado = 'local'; D.ladoMio = 'local';
+  D.nombresRival = new Map(); D.nombreRival = '';
+  if (datosRival){
+    const rival = modeloDefectoDe(datosRival);
+    if (rival){
+      rival.lado = 'visitante'; D.rival = rival;
+      D.nombreRival = datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival';
+      (datosRival.players || []).forEach(function(p){ const id=reg(p && p.id); if(id!=null) D.nombresRival.set(id,jugadorPublicado(p)); });
+    }
+  }
+  if (!D.rival && D.datosProgramados && D.datosProgramados.rivalName) D.nombreRival = D.datosProgramados.rivalName;
+  return true;
+}
 function cargarModeloDefecto(){
   const api = apiDefecto();
   if (!api || typeof api.datos !== 'function') return false;
@@ -1040,6 +1125,57 @@ function cargarModeloDefecto(){
   D.plantillasPublicadas = [];
   D.equiposTsc = [];
   return true;
+}
+async function prepararProximoPartido(teamId){
+  const id = teamId == null ? null : String(teamId);
+  if (!id || typeof getForSeason !== 'function') return null;
+  let matches = [], equipos = [];
+  try { [matches, equipos] = await Promise.all([getForSeason('matches'), getForSeason('teams')]); }
+  catch(e){ return null; }
+  const siguiente = proximoPartidoEquipo(id, matches);
+  if (!siguiente || siguiente.rivalId == null) return null;
+  let fs = null;
+  try { fs = window.firebase && typeof firebase.firestore === 'function' ? firebase.firestore() : null; } catch(e) {}
+  const rivalTeam = equipos.find(function(t){ return String(t.id) === String(siguiente.rivalId); }) || null;
+  let datosRival = null;
+  if (fs){
+    try { const snap = await fs.collection('pes5_plantillas').doc(String(siguiente.rivalId)).get(); if (snap.exists) datosRival = datosPublicadosPlantilla(snap.data(), rivalTeam); }
+    catch(e) {}
+  }
+  D.siguientePartido = siguiente;
+  D.datosProgramados = { rival: datosRival, rivalName: rivalTeam && rivalTeam.name ? String(rivalTeam.name) : (datosRival && datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival') };
+  D.nombreRival = D.datosProgramados.rivalName;
+  return D.datosProgramados;
+}
+function aplicarModoFormacion(modo){
+  D.confirmModo = null;
+  D.order = []; D.sent = []; D.msg = null; D.menu = null; D.indSlot = null; D.menuNivel = null;
+  D.capa = 'estado'; D.sel = null; D.banca = null; D.cmp = null;
+  if (modo === 'programado'){
+    if (!D.datosProgramados || !cargarModeloDefecto() || !instalarModeloProgramado(D.datosProgramados.rival, D.siguientePartido.match)) return;
+  } else if (!cargarModeloDefecto()) return;
+  pintar();
+}
+function cambiarModoFormacion(modo){
+  if (modo !== 'defecto' && modo !== 'programado') return;
+  if ((modo === 'programado') === esProgramado()) return;
+  const aplicar = function(){ aplicarModoFormacion(modo); };
+  const pendientes = D.order.length + D.sent.length;
+  if (pendientes && typeof showConfirm === 'function') showConfirm('Cambiar modo', 'Se descartan ' + pendientes + (pendientes === 1 ? ' cambio' : ' cambios'), aplicar);
+  else if (pendientes){ D.confirmModo = { modo: modo, cantidad: pendientes }; pintar(); }
+  else aplicar();
+}
+function cancelarConfirmModo(){ if (!D.confirmModo) return; D.confirmModo = null; pintar(); }
+function aceptarConfirmModo(){ if (!D.confirmModo) return; aplicarModoFormacion(D.confirmModo.modo); }
+function confirmModoHTML(){
+  if (!D.confirmModo) return '';
+  const n = D.confirmModo.cantidad;
+  const destino = D.confirmModo.modo === 'programado' ? 'Próximo partido' : 'Por defecto';
+  return '<div class="fv-confirm-modo" role="alertdialog" aria-modal="true" aria-labelledby="fv-confirm-modo-t" aria-describedby="fv-confirm-modo-d">'
+    + '<section class="fv-confirm-modo-box"><h3 id="fv-confirm-modo-t">Cambiar modo</h3>'
+    + '<p id="fv-confirm-modo-d">Se descartan ' + n + (n === 1 ? ' cambio' : ' cambios') + ' sin enviar.</p>'
+    + '<div class="fv-confirm-modo-acts"><button type="button" class="ep-btn" data-onclick="fvModoCancelar()">Seguir editando</button>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvModoConfirmar()">Cambiar a ' + esc(destino) + '</button></div></section></div>';
 }
 
 /* ---------- nombres ----------
@@ -1268,7 +1404,7 @@ function deshacer(k){
   D.msg = null;
   guardarBorradorDefecto();
   pintar();
-  if (!esDefecto() && !D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
+  if (!esBaseDefecto() && !D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
 }
 /* FV10: familia de partida de la banda del jugador, solo cuando el juego ya no
    la declara (el panel pasó su DLI a otra posición). Se manda en la op para
@@ -1384,6 +1520,13 @@ function condMini(c, pos, semanas, casilla){
   return '<span class="fv-dotcond c' + i + '"' + marca + ' style="' + pos + '" title="Estado: ' + escA(texto) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
+function condDesconocidaHTML(pos, casilla, cancha){
+  const marca = casilla == null ? '' : ' data-fvcond="' + escA(casilla) + '"';
+  const clase = cancha ? 'fv-dotcond fv-cond-desconocida' : 'fv-cond fv-cond-desconocida';
+  const estilo = cancha ? ' style="' + pos + '"' : '';
+  const icono = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.4-1.8 3.2"/><path d="M12 17.5h.01"/></svg>';
+  return '<span class="' + clase + '"' + marca + estilo + ' role="img" aria-label="Condición desconocida hasta cargar el partido" title="Condición desconocida hasta cargar el partido">' + icono + '</span>';
+}
 /* FV24D: flechas de estado. El puente las da por índice de plantel
    (`estadoJugador`), así que en la fuente «defecto» se rearman con el mismo
    mecanismo de FC3_CONDICIONES: mapa registro → condición desde los equipos que
@@ -1458,7 +1601,7 @@ function igualLista(a, b){
   return x.length === y.length && x.every(function(v, i){ return v === y[i]; });
 }
 function tieneCondiciones(m){
-  return !!(m && Array.isArray(m.cond) && m.cond.some(function(v){ return v != null; }));
+  return esProgramado() || !!(m && Array.isArray(m.cond) && m.cond.some(function(v){ return v != null; }));
 }
 /* Resistencia: línea fina al pie de la tarjeta (no ocupa una celda de la
    rejilla), para que la fila quede en una sola línea. */
@@ -1506,7 +1649,10 @@ function puntosCanchaHTML(m, o){
     const etiqueta = nombre + ', ' + s.pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
-    const cond = D.capa === 'estado' ? condMini(m.cond ? m.cond[idx] : null, 'left:' + x + '%;top:' + y + '%', m.sem ? m.sem[idx] : null, i) : '';
+    const posCond = 'left:' + x + '%;top:' + y + '%';
+    const cond = D.capa === 'estado'
+      ? (esProgramado() ? condDesconocidaHTML(posCond, i, true) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i))
+      : '';
     if (o.soloLectura){
       return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + (cambiaRapida ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
     }
@@ -2283,7 +2429,9 @@ function individualHTML(){
     if (!esDefecto() && D.indSlot !== 0){
       h += '<section class="fv-seccion' + seccion('marcaje') + '" data-fvcapa="marcaje">'
         + cicloHTML('MARCAJE', MARCAJE, s.mark || 0, 'ind', 'mark');
-      if ((s.mark || 0) >= 2){
+      if (D.fuente === 'programado' && !D.rival){
+        h += '<p class="fv-aviso-programado" role="status">' + esc((D.nombreRival || 'El rival') + ' no tiene plantilla publicada: no se puede programar marcaje') + '</p>';
+      } else if ((s.mark || 0) >= 2){
         h += '<span class="fv-rotulo">MARCA A</span>';
         h += rivalesHTML(s);
         h += '<p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
@@ -2555,7 +2703,8 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
        la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
        hueco para que los nombres sigan alineados. */
-    + (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
+    + (esProgramado() ? '<span class="fv-condbox">' + condDesconocidaHTML('', null, false) + '</span>'
+      : (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : '')))
     + '<span class="fv-fila-txt"><span class="ep-form-subname">' + esc(nombre) + '</span>'
     + (energia ? '<span class="fv-fila-ener">' + energia + '</span>' : '')
     + '</span>'
@@ -2859,6 +3008,7 @@ function estadoLineaHTML(){
    para todos los estados; el texto se conserva del diseño anterior. */
 function estadoChipHTML(){
   const conPartido = hayPartido();
+  if (D.fuente === 'programado' && conPartido) return '<span class="fv-chip fv-chip-estado fv-chip-programado">PROGRAMADO</span>';
   if (esDefecto()){
     if (!conPartido) return '';
     // R9: la formación por defecto no se aplica al partido: su chip dice qué es.
@@ -2897,14 +3047,14 @@ function totalCambiosDe(m){
   return m && m.maxCambios != null && m.maxCambios > 0 ? m.maxCambios : MAX_CAMBIOS;
 }
 function cambiosDe(m){
-  if (esDefecto() || !m) return null;
+  if ((esDefecto() || D.fuente === 'programado') || !m) return null;
   const total = totalCambiosDe(m);
   const restantes = m.cambiosRestantes == null ? total : Math.max(0, m.cambiosRestantes);
   return { total: total, restantes: restantes };
 }
 function cambiosPitchHTML(){
   const m = D.mio;
-  if (esDefecto() || !m) return '';
+  if ((esDefecto() || D.fuente === 'programado') || !m) return '';
   if (!enPartido()) return '<span class="fv-cambios libre">Cambios libres antes del partido</span>';
   const c = cambiosDe(m);
   if (!c) return '';
@@ -2933,13 +3083,13 @@ function pedidoHTML(){
   const total = D.order.length + D.sent.length;
   const bloq = bloqueadoPorPedido();
   const escribible = puedeEscribir();
-  const estado = esDefecto() ? 'Se envía al confirmar'
-    : (bloq ? 'Esperando a Luis' : (escribible ? 'Se aplica ya' : 'En espera'));
+  const estado = D.fuente === 'programado' ? 'Disponible en la próxima versión' : (esDefecto() ? 'Se envía al confirmar'
+    : (bloq ? 'Esperando a Luis' : (escribible ? 'Se aplica ya' : 'En espera')));
   // FV23B/R1: mismo texto de envío para admin y presidente. El admin manda
   // directo al juego y el presidente manda el pedido a Luis; la diferencia
   // de permisos está en lo que pasa al enviar, no en la etiqueta del botón.
-  const accion = esDefecto() ? 'Confirmar' : 'Enviar';
-  const estadoLinea = esDefecto() ? '' : pedidoEstadoHTML();
+  const accion = D.fuente === 'programado' ? 'Programar' : (esDefecto() ? 'Confirmar' : 'Enviar');
+  const estadoLinea = (esDefecto() || D.fuente === 'programado') ? '' : pedidoEstadoHTML();
   const pendientes = D.order.length
     ? '<ol class="fv-ol fv-ol-compacta">' + D.order.map(function(it, k){
       return '<li><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvDeshacer(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
@@ -2974,7 +3124,7 @@ function pedidoHTML(){
     + '</section>';
   const deshacer = '<button type="button" class="ep-btn fv-pedido-deshacer" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Deshacer</button>';
   const cancelar = '<button type="button" class="ep-btn fv-pedido-cancelar" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || !!(D.modoIntercambio && D.mio)) ? '' : ' disabled') + '>Cancelar</button>';
-  const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
+  const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + ((D.fuente !== 'programado' && D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + (D.fuente === 'programado' ? ' title="Disponible en la próxima versión"' : '') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
   const cambios = cambiosPitchHTML();
   const meta = (aviso || estadoLinea || cambios)
     ? '<div class="fv-foot-meta">' + (cambios ? '<span class="fv-cambios-linea">' + cambios + '</span>' : '') + aviso + estadoLinea + '</div>'
@@ -2989,7 +3139,7 @@ function pedidoHTML(){
    debajo la lista dorsal · nombre · sigla con color · quién lo marca. */
 function rivalCardHTML(){
   const R = D.rival;
-  if (!R) return '<p class="fv-hint">El puente no devolvió el otro equipo.</p>';
+  if (!R) return '<p class="fv-aviso-programado" role="status">' + esc((D.nombreRival || 'El rival') + ' no tiene plantilla publicada: no se puede programar marcaje') + '</p>';
   const u = (typeof util === 'function') ? util() : null;
   const esquema = (typeof esquemaTexto === 'function') ? esquemaTexto(R) : '';
   const slots = Array.isArray(R.slots) ? R.slots : [];
@@ -3137,12 +3287,18 @@ function panelHTML(){
   const conPartido = hayPartido();
   const editable = conPartido && puedeEditar();
   const bloqueado = conPartido && bloqueadoPorPedido();
-  const titulo = (m ? esc(nombreDeEquipo(m)) + ' · ' : '') + (esDefecto() ? 'Formación' : 'Formación en vivo');
+  const titulo = esProgramado()
+    ? esc(nombreDeEquipo(m)) + ' · Próximo partido vs ' + esc(D.nombreRival || 'Rival')
+    : (m ? esc(nombreDeEquipo(m)) + ' · ' : '') + (esDefecto() ? 'Formación' : 'Formación en vivo');
+  const selectorModo = D.siguientePartido && !esVivoActivo()
+    ? '<div class="fv-modo" role="group" aria-label="Modo de formación">'
+      + '<button type="button" class="' + (esProgramado() ? 'on' : '') + '" aria-pressed="' + esProgramado() + '" data-onclick="fvModo(\'programado\')">Próximo partido vs ' + esc(D.nombreRival || 'Rival') + '</button>'
+      + '<button type="button" class="' + (esDefecto() ? 'on' : '') + '" aria-pressed="' + esDefecto() + '" data-onclick="fvModo(\'defecto\')">Por defecto</button></div>' : '';
   const cabecera = '<div class="fv-hd">'
     + '<div class="fv-hd-t">' + ICONO.shield
     + '<div class="fv-hd-txt"><h2>' + titulo + '</h2>'
-    + (esDefecto() ? '' : estadoLineaHTML())
-    + (esDefecto() ? '<p class="fv-hd-sub">Sin partido: se guarda como borrador y se publica con el save</p>' : '')
+    + (esBaseDefecto() ? '' : estadoLineaHTML())
+    + (esProgramado() ? '<p class="fv-hd-sub">Las flechas de condición se conocen al cargar el partido</p>' : (esDefecto() ? '<p class="fv-hd-sub">Sin partido: se guarda como borrador y se publica con el save</p>' : ''))
     + '</div></div>'
     + '<div class="fv-hd-chips">'
     + estadoChipHTML()
@@ -3176,7 +3332,7 @@ function panelHTML(){
     cuerpo = '<div class="fv-body">'
       + panel
       + (editable || bloqueado ? '' : avisoEquipoHTML())
-      + (esDefecto() ? '' : pedidosAdminHTML())
+    + (esBaseDefecto() ? '' : pedidosAdminHTML())
       + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
         + '<div class="fv-pitchcol">' + canchaCardHTML(editable) + '</div>'
         + '<div class="fv-panelcol' + (intercambiando ? ' fv-panelcol-libre' : '') + '">'
@@ -3195,10 +3351,10 @@ function panelHTML(){
   }
   /* R7: la ficha/comparación ya no vive dentro del panel angosto: se abre como
      ventana centrada con velo sobre toda la Formación. */
-  const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esDefecto() ? 'Formación' : 'Formación en vivo') + '">'
-    + cabecera
-    + (esDefecto() ? '' : avisoCambioHTML())
-    + cuerpo + pie + '</div>' + fichaHTML() + avisoVivoHTML();
+  const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esProgramado() ? 'Formación para el próximo partido' : (esDefecto() ? 'Formación' : 'Formación en vivo')) + '">'
+    + selectorModo + cabecera
+    + (esBaseDefecto() ? '' : avisoCambioHTML())
+    + cuerpo + pie + '</div>' + fichaHTML() + avisoVivoHTML() + confirmModoHTML();
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }
@@ -3243,7 +3399,7 @@ function esquemaSubHTML(){
       h += '<span class="fv-rotulo">VARIANTES</span><p class="fv-hint">Elige un esquema para ver sus variantes.</p>';
     }
   }
-  h += (typeof esDefecto === 'function' && esDefecto() ? '' : autoPanelHTML()) + '</div>';
+  h += ((D.fuente === 'defecto' || D.fuente === 'programado') ? '' : autoPanelHTML()) + '</div>';
   return h;
 }
 function selectorFocoDe(el){
@@ -3316,7 +3472,7 @@ function pintar(opts){
   const host = D.host;
   if (!host) return;
   // FV30D: en la formación predeterminada no hay «Alineación auto.»: si quedó abierto, se cierra.
-  if (esDefecto() && D.auto) D.auto = null;
+  if ((esDefecto() || D.fuente === 'programado') && D.auto) D.auto = null;
   // FV25B: el valor de frescura con el que se pinta; el vigía repinta cuando cambia.
   REMOTO.staleVisto = vivoDesactualizada();
   // FV24D: en la fuente «defecto» las condiciones del juego llegan por el
@@ -3888,6 +4044,7 @@ async function enviarDefecto(){
   }
 }
 async function enviar(){
+  if (D.fuente === 'programado') return;
   if (esDefecto()){ await enviarDefecto(); return; }
   if (D.aplicando) return;
   if (D.avisoCambio){   // FV38: hay que recargar antes de enviar
@@ -4079,7 +4236,7 @@ function aplicarPublicado(data, meta){
   }
   // Un latido que cambia la frescura se pinta de inmediato (consultar compara
   // contra lo que ya quedó actualizado y no lo vería como cambio).
-  if (D.abierto && !esDefecto()){
+  if (D.abierto && !esBaseDefecto()){
     vigilarFrescura();
     consultar(false);
   } else if (!D.abierto){
@@ -4147,7 +4304,7 @@ function textoEdad(){
 }
 /* Refresca solo el texto «Actualizado hace N s» sin repintar el panel. */
 function refrescarEdad(){
-  if (!D.host || !D.host.querySelectorAll || esDefecto()) return;
+  if (!D.host || !D.host.querySelectorAll || esBaseDefecto()) return;
   if (usaLecturaPublicada()){
     D.host.querySelectorAll('.fv-estado-edad').forEach(function(n){ n.textContent = textoEdad(); });
     return;
@@ -4166,7 +4323,7 @@ function refrescarEdad(){
 function vigilarFrescura(){
   // FV31: el vencimiento de los 15 s avisa aunque el panel esté cerrado (Mejoras).
   notificarEstado();
-  if (!D.abierto || esDefecto() || !usaLecturaPublicada()) return;
+  if (!D.abierto || esBaseDefecto() || !usaLecturaPublicada()) return;
   if (vivoDesactualizada() !== REMOTO.staleVisto){
     pintar();   // pintar() guarda el valor nuevo en staleVisto
     return;
@@ -4320,7 +4477,7 @@ async function consultarBoton(forzar){
    usa consultar(); con el panel cerrado, o con la fuente por defecto, refresca
    BOTON (consultarBoton), que es lo que lee el botón «Estrategia» al cerrarse el panel. */
 function consultarPublico(forzar){
-  const p = (D.abierto && !esDefecto()) ? consultar(!!forzar) : consultarBoton(!!forzar);
+  const p = (D.abierto && !esBaseDefecto()) ? consultar(!!forzar) : consultarBoton(!!forzar);
   return Promise.resolve(p).then(function(r){ notificarEstado(); return r; });
 }
 /* Estado del botón «Formación» de Mejoras con las dos fuentes. */
@@ -4330,7 +4487,7 @@ function estadoBotonAhora(){
   const sinFrescura = !esAdmin() && !publicacionFresca();
   // FV31: con el panel de formación en vivo abierto, el estado sale de D. Con el
   // panel cerrado (botón de Mejoras) D.mio ya no existe: sale de BOTON.
-  if (!esDefecto() && D.abierto) return estadoBotonDe(sinFrescura ? Object.assign({}, D, { conexion: null }) : D, esAdmin(), esPresidente());
+  if (!esBaseDefecto() && D.abierto) return estadoBotonDe(sinFrescura ? Object.assign({}, D, { conexion: null }) : D, esAdmin(), esPresidente());
   const conexion = sinFrescura ? null : BOTON.conexion;
   return estadoBotonDe({
     conexion: conexion,
@@ -4364,7 +4521,7 @@ let _sondeoBoton = 0;
 function arrancarSondeoBoton(){
   if (_sondeoBoton) return;
   _sondeoBoton = setInterval(function(){
-    if (D.abierto && esDefecto()) consultarBoton(false);
+    if (D.abierto && esBaseDefecto()) consultarBoton(false);
   }, MS_SONDEO_BOTON);
 }
 function pararSondeoBoton(){
@@ -4405,7 +4562,7 @@ function aplicarCondicionesDefecto(){
 }
 function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0) + '|' + (D.avisoCambio ? 1 : 0) + '|' + (D.esperandoPublicacion ? 1 : 0); }
 async function consultar(forzar, soloEstado){
-  if (esDefecto()) return consultarBoton(!!forzar);
+  if (esBaseDefecto()) return consultarBoton(!!forzar);
   if (_consultando) return;
   _consultando = true;
   const antes = claveEstado();
@@ -4574,7 +4731,7 @@ function reiniciar(){
   D.conexion = 'iniciando'; D.error = null; D.st = null; D.firma = null;
   D.fallos = 0; D.probado = false; D.panelConexion = false;
   D.equipos = {}; D.mio = null; D.rival = null; D.lado = 'local'; D.ladoMio = 'local'; D.eleccionManual = false;
-  D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
+  D.confirmModo = null; D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
   D.nombres = false;
@@ -4591,6 +4748,7 @@ function reiniciar(){
   D.arrastrado = false; D.autoPausa = false;
   D.canchaFirma = null;
   D.nombrePropio = ''; D.equipoPropio = '';
+  D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
 }
 async function abrir(opciones){
   if (D.abierto) return;
@@ -4615,6 +4773,9 @@ async function abrir(opciones){
       const api = apiDefecto(); if (api && typeof api.cerrar === 'function') api.cerrar();
       return;
     }
+    const auth = typeof AUTH !== 'undefined' ? AUTH : null;
+    const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
+    if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
     pintar();
     // FV28: sondeo del estado del equipo (aviso «jugando en vivo»).
     arrancarSondeoBoton();
@@ -4653,6 +4814,7 @@ function cerrar(){
   D.arrastrado = false; D.autoPausa = false;
   D.avisoVivo = false;
   D.fuente = 'vivo';
+  D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
   if (eraDefecto){
     const api = apiDefecto();
     if (api && typeof api.cerrar === 'function') api.cerrar();
@@ -4671,6 +4833,9 @@ async function montarPanel(contenedor, opciones){
   enganchar();
   if (opciones && opciones.fuente === 'defecto'){
     if (!cargarModeloDefecto()){ D.abierto = false; D.host = null; return; }
+    const auth = typeof AUTH !== 'undefined' ? AUTH : null;
+    const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
+    if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
     pintar();
     return;
   }
@@ -5105,6 +5270,7 @@ function fvMenu(el){
     }
   });
 }
+function fvModo(modo){ cambiarModoFormacion(modo); }
 function fvVolver(){
   if (!puedeEditar() && D.menu !== 'rival') return;
   if (D.menuNivel){ D.menuNivel = null; D.prev = null; pintar(); return; }
@@ -5209,7 +5375,7 @@ function autoJugadores(m){
 }
 function autoRestantes(m){ return m.cambiosRestantes != null ? m.cambiosRestantes : totalCambiosDe(m); }
 function fvAutoAbrir(){
-  if (esDefecto() || !puedeEditar() || !D.mio) return;
+  if ((esDefecto() || D.fuente === 'programado') || !puedeEditar() || !D.mio) return;
   D.auto = { fase: 'menu', modo: null, cambios: [], marcados: [], como: false };
   D.msg = null;
   pintar();
@@ -5225,7 +5391,7 @@ function fvAutoComo(){
 }
 function fvAutoCalcular(modo){
   const m = D.mio;
-  if (esDefecto() || !puedeEditar() || !m || !window.ALINEACION_AUTO) return;
+  if ((esDefecto() || D.fuente === 'programado') || !puedeEditar() || !m || !window.ALINEACION_AUTO) return;
   if (modo !== 'acomodar' && modo !== 'mejor') return;
   // R5: solo una abierta a la vez. Pulsar la abierta la cierra y descarta sus
   // propuestas; pulsar la otra reemplaza el estado (no se acumulan).
@@ -5376,7 +5542,7 @@ function autoEncaja(sim, c, partido){
 }
 function fvAutoAplicar(){
   const a = D.auto, m = D.mio;
-  if (esDefecto() || !a || a.fase !== 'vista' || !m || !puedeEditar()) return;
+  if ((esDefecto() || D.fuente === 'programado') || !a || a.fase !== 'vista' || !m || !puedeEditar()) return;
   const antes = capturarPuntos();
   const partido = enPartido();
   let sim = m.orden.slice();
@@ -5830,6 +5996,9 @@ window.fvLanzador = fvLanzador;
 window.fvPreset = fvPreset;
 window.fvLado = fvLado;
 window.fvEnviar = fvEnviar;
+window.fvModo = fvModo;
+window.fvModoCancelar = cancelarConfirmModo;
+window.fvModoConfirmar = aceptarConfirmModo;
 window.fvCancelarPedido = fvCancelarPedido;
 window.fvVerPedido = fvVerPedido;
 window.fvAprobarPedido = fvAprobarPedido;
@@ -5857,6 +6026,7 @@ return {
   /* FV35B: escala de la barra de fatiga (cansancio 0..1, llena a los 40 puntos),
      expuesta para las pruebas igual que el resto de los helpers. */
   llenadoFatiga: llenadoFatiga,
+  proximoPartidoEquipo: proximoPartidoEquipo,
   estadoBoton: function(){
     return estadoBotonAhora();
   },

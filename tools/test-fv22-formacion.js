@@ -202,6 +202,8 @@ function equipoDeLeer(archivo, lado){
       };
     },
     esDefecto: function(){ return false; },
+    esProgramado: function(){ return false; },
+    esBaseDefecto: function(){ return false; },
     puedeEditar: function(){ return true; },
     guardarBorradorDefecto: function(){},
     bloqueadoPorPedido: function(){ return false; },

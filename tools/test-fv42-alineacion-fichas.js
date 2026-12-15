@@ -52,6 +52,7 @@ const dorsalTexto = (j) => (j && j.dorsal != null ? String(j.dorsal) : '');
 const ctx = {
   console, JSON, Map, Set, Number, String, Math, Object, Array, Promise, Error, Infinity,
   D,
+  esProgramado: () => false,
   esc: (v) => String(v == null ? '' : v),
   escA: (v) => String(v == null ? '' : v),
   num: (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; },
@@ -106,7 +107,7 @@ function modelo(){
   const fin = vivo.indexOf('const soltar = function(){', inicio);
   const arrastreMove = vivo.slice(inicio, fin);
   assert.match(arrastreMove, /moverOverlay\(_arrastre\.casilla, px, py\)/, 'FV42 · pointermove mueve la flecha de estado junto al punto');
-  assert.match(vivo, /condMini\(m\.cond \? m\.cond\[idx\] : null, 'left:' \+ x \+ '%;top:' \+ y \+ '%', m\.sem \? m\.sem\[idx\] : null, i\)/,
+  assert.match(vivo, /esProgramado\(\) \? condDesconocidaHTML\(posCond, i, true\) : condMini\(m\.cond \? m\.cond\[idx\] : null, posCond, m\.sem \? m\.sem\[idx\] : null, i\)/,
     'FV42 · los puntos dibujan su flecha con la casilla');
 }
 

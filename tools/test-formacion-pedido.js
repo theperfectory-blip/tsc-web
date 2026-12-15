@@ -195,8 +195,10 @@ assert.match(vivoSource, /PES5_PLANTILLA\.flechaDefensaHTML\(s\.act, v\)/,
   'FC4: En vivo utiliza el mismo SVG y correspondencia de actitud que la formación predeterminada');
 assert.match(vivoSource, /PES5_PLANTILLA\.brujulaFlechasHTML\(/, 'la vista única usa la brújula visual compartida');
 assert.doesNotMatch(source + vivoSource, /['"]□['"]|['"]△['"]|['"]○['"]|['"]✕['"]/, 'la vista única usa nombres de texto para los botones');
-assert.doesNotMatch(source + vivoSource, /\bPES5_EDITOR\b|\bshowConfirm\s*\(/,
-  'Formación del presidente y En vivo no dependen de PES5_EDITOR ni de showConfirm de ui-utils');
+assert.doesNotMatch(source + vivoSource, /\bPES5_EDITOR\b/,
+  'Formación del presidente y En vivo no dependen de PES5_EDITOR');
+assert.match(vivoSource, /function cambiarModoFormacion\([\s\S]*?showConfirm\('Cambiar modo',[\s\S]*?aplicar\)/,
+  'P1: el descarte al cambiar entre modos usa el confirm de la app; no altera los demás flujos');
 const htmlMejoras = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'mejoras.html'), 'utf8');
 const scriptsMejoras = [...htmlMejoras.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)].map(m => m[1]);
 assert.ok(!scriptsMejoras.includes('js/ui-utils.js'), 'mejoras.html no carga ui-utils.js');

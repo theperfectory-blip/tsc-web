@@ -191,8 +191,8 @@ assert.match(lineaError, /puente apagado/, 'FV24E · el error sigue a la vista')
 
 // FV38/R1: la línea de estado va en la cabecera y el aviso de cambio ocupa
 // una franja a todo el ancho debajo de ella (vacío si no hay aviso).
-assert.match(js, /\+ \(esDefecto\(\) \? '' : estadoLineaHTML\(\)\)/, 'R1 · el panel usa la línea compacta en la cabecera');
-assert.match(js, /\+ cabecera\s*\+ \(esDefecto\(\) \? '' : avisoCambioHTML\(\)\)/, 'R1 · el aviso de cambio va bajo la cabecera, fuera del cuerpo');
+assert.match(js, /\+ \(esBaseDefecto\(\) \? '' : estadoLineaHTML\(\)\)/, 'R1: live status omitted in base modes');
+assert.match(js, /\+ cabecera\s*\+ \(esBaseDefecto\(\) \? '' : avisoCambioHTML\(\)/, 'R1: change notice only in live');
 assert.doesNotMatch(js, /conexionHTML\(\)|estadoHTML\(\)/, 'FV24E · se retiraron las dos tarjetas altas');
 assert.match(css, /\.fv-root \.fv-estado-linea\{[^}]*min-height:30px/, 'FV24E · la línea mide ~30 px');
 assert.match(css, /\.fv-root \.fv-estado-det\{[^}]*white-space:nowrap/, 'FV24E · los indicadores no parten la línea');

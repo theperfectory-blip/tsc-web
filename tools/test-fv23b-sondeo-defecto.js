@@ -52,6 +52,8 @@ const ctx = {
   conservarBandasBase: function(){},
   asignarLados: function(){ D.mio = D.equipos.local || null; },
   esDefecto: function(){ return D.fuente === 'defecto'; },
+  esProgramado: function(){ return false; },
+  esBaseDefecto: function(){ return D.fuente === 'defecto'; },
   // FV25: el sondeo que se prueba es el del puente (rol admin). El presidente
   // remoto lee la publicación y no pasa por pedirJson.
   esAdmin: function(){ return true; },
@@ -149,7 +151,7 @@ function mismoModelo(antes){
   }
 
   // El bloque defecto de consultar sale antes de tocar el sondeo del panel.
-  assert.match(vivo, /async function consultar\(forzar, soloEstado\)\{\s*if \(esDefecto\(\)\) return consultarBoton\(!!forzar\);/,
+  assert.match(vivo, /async function consultar\(forzar, soloEstado\)\{\s*if \(esBaseDefecto\(\)\) return consultarBoton\(!!forzar\);/,
     'consultar deriva la fuente defecto al sondeo del botón');
   const cuerpoBoton = vivo.slice(
     vivo.indexOf('async function consultarBoton('),

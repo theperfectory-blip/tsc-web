@@ -26,8 +26,9 @@ de en vivo y del borrador por defecto.
   rival es **su formación por defecto publicada del save** (`pes5_plantillas/<id>`): esquema, posiciones,
   titulares. La cancha del rival y la lista «Marca a» se dibujan con esa formación, igual que en vivo
   (espejada, zonas desde su lado, mismas casillas).
-- **Flechas de condición:** no existen antes del partido (las sortea el juego al cargar). Se muestran
-  sin color con el aviso «se conocen al cargar el partido». La Alineación auto. no usa estado hasta
+- **Flechas de condición:** no existen antes del partido (las sortea el juego al cargar). En el modo
+  Próximo partido cada jugador muestra, donde va su flecha, un **signo de interrogación gris** (mismo
+  tamaño y lugar que la flecha), con el aviso «se conocen al cargar el partido» (Jimbo, 2026-12-15). La Alineación auto. no usa estado hasta
   que el partido esté en vivo.
 - **Cansancio y lesiones:** pendiente de investigar si se pueden leer antes del partido (memoria con la
   copa cargada o archivos de copa en `save/folder2`). Si no, igual que las flechas.
@@ -42,6 +43,13 @@ de en vivo y del borrador por defecto.
   hoy (FV28/FV36). El nombre del jugador que hoy ocupa esa casilla se guarda solo para mostrarlo.
 - Si al cargar el partido en esa casilla hay otro jugador, se escribe igual y se avisa en el resumen
   («Marca a la casilla DC: ahora es <jugador>»).
+
+## Fuente propia (Jimbo, 2026-12-15)
+- Próximo partido lee **siempre la alineación por defecto guardada en el save** (la misma fuente que
+  Por defecto: la plantilla publicada del save). Sobre esa base el presidente hace todo lo de antes del
+  partido: mover jugadores, cambios, ajustes y **marcas a los rivales**.
+- Nada de eso toca el save: queda como pedido y, al cargar el partido, se escribe en la **memoria del
+  juego por el puente** (P3), igual que los pedidos en vivo.
 
 ## Dónde va en la UI: el mismo botón «Formación»
 - El botón sigue siendo uno solo y en el mismo lugar (hoy ya cambia entre por defecto y en vivo).

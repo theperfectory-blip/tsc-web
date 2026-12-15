@@ -169,8 +169,8 @@ function reiniciar(){
   assert.ok(vivo.includes('comprobarHuella(r.huella);'), 'FV38 · consultar compara la huella de /estado');
   assert.ok(vivo.includes('D.huellaLectura = r.huella || null;'), 'FV38 · leer guarda la huella de la lectura');
   assert.ok(vivo.includes("window.fvRecargarCambio = fvRecargarCambio;"), 'FV38 · Recargar exportado en window');
-  assert.ok(/\(D\.order\.length && !D\.aplicando && !bloq && !vivoDesactualizada\(\) && !D\.avisoCambio\)/.test(vivo),
-    'FV38 · Enviar del panel se deshabilita con aviso');
+  assert.ok(/D\.fuente !== 'programado' && D\.order\.length && !D\.aplicando && !bloq && !vivoDesactualizada\(\) && !D\.avisoCambio/.test(vivo),
+    'FV38: Enviar conserva guardias live y se deshabilita al programar');
 
   console.log('FV38 · test-fv38-aviso-cambio: todo OK');
 })().catch((e) => { console.error(e); process.exit(1); });

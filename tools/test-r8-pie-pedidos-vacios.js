@@ -318,8 +318,7 @@ const escA = esc;
   assert.match(ctx.avisoCambioHTML(), /Esperando la alineación nueva de Luis…/, 'R8 · conserva el estado de espera de publicación');
   assert.match(css, /\.fv-root \.fv-aviso-cambio\{[^}]*width:100%[^}]*background:var\(--fv-rojo-fondo\)[^}]*border-bottom:1px solid var\(--fv-rojo-borde\)/,
     'R8 · el aviso ocupa todo el ancho con tokens --fv-*');
-  assert.match(vivo, /\+ \(esDefecto\(\) \? '' : avisoCambioHTML\(\)\)\s*\+ cuerpo/,
-    'R8 · el aviso va entre la cabecera y el cuerpo');
+  assert.match(vivo, /\+ \(esBaseDefecto\(\) \? '' : avisoCambioHTML\(\)\)\s*\+ cuerpo/, 'R8: banner placement remains live only');
 }
 
 /* ---------- 5. CSS del pie/pedidos con tokens y tema claro ---------- */

@@ -102,6 +102,7 @@ function num(v){ if (v === '' || v == null) return null; const n = Number(v); re
 
 const ctx = {
   console, esc, escA, num,
+  esProgramado: () => false,
   D: { nombres: false, sel: null, banca: null, ver: null, salidos: [], modoIntercambio: null },
   enPartidoFlag: false,
   pintarCount: 0,

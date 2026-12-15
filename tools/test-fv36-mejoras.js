@@ -63,6 +63,7 @@ const D = {
 };
 const ctx = {
   D,
+  esProgramado: () => false,
   esc: (v) => String(v), escA: (v) => String(v),
   util: () => ({ pctX: (x) => x, pctY: (y) => y }),
   nombreDe: (m, idx) => (m.nombres && m.nombres[idx]) || ('J' + idx),

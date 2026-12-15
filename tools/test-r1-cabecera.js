@@ -18,10 +18,8 @@ const js = fs.readFileSync(path.join(RAIZ, 'tsc-src', 'js', 'formacion-vivo.js')
 const css = fs.readFileSync(path.join(RAIZ, 'tsc-src', 'css', 'formacion-vivo.css'), 'utf8');
 
 /* 1. Cabecera única: escudo + título + línea de estado debajo; chip a la derecha. */
-assert.match(js, /const titulo = \(m \? esc\(nombreDeEquipo\(m\)\) \+ ' · ' : ''\) \+ \(esDefecto\(\) \? 'Formación' : 'Formación en vivo'\)/,
-  'R1 · el título pone primero el nombre del equipo y «Formación en vivo»');
-assert.match(js, /<h2>' \+ titulo \+ '<\/h2>'\s*\+ \(esDefecto\(\) \? '' : estadoLineaHTML\(\)\)/,
-  'R1 · la línea de estado va debajo del título, dentro de la cabecera');
+assert.match(js, /const titulo = esProgramado\(\)[\s\S]*: \(m \? esc\(nombreDeEquipo\(m\)\)[\s\S]*esDefecto\(\) \? 'Formaci\u00f3n' : 'Formaci\u00f3n en vivo'/, 'R1: title preserves live and base modes');
+assert.match(js, /<h2>' \+ titulo \+ '<\/h2>'\s*\+ \(esBaseDefecto\(\) \? '' : estadoLineaHTML\(\)\)/, 'R1: base modes omit live status');
 assert.match(js, /\+ estadoChipHTML\(\)/, 'R1 · el chip de estado va a la derecha de la cabecera');
 assert.doesNotMatch(js, /return\s+[^;\n]*['"]Equipo local['"]|return\s+[^;\n]*['"]Equipo visitante['"]/,
   'R1 · nunca se devuelve «Equipo local/visitante» como nombre');
@@ -88,8 +86,7 @@ ctxE.puedeEditar = function(){ return false; };
 assert.match(ctxE.chip(), /fv-chip-estado ro">Solo lectura/, 'R1 · chip «Solo lectura» sin permiso de edición');
 
 /* 4. Banner rojo a todo el ancho bajo la cabecera, con tokens y botón rojo. */
-assert.match(js, /\+ cabecera\s*\+ \(esDefecto\(\) \? '' : avisoCambioHTML\(\)\)\s*\+ cuerpo/,
-  'R1 · el banner va entre la cabecera y el cuerpo (franja a todo el ancho)');
+assert.match(js, /\+ cabecera\s*\+ \(esBaseDefecto\(\) \? '' : avisoCambioHTML\(\)\)\s*\+ cuerpo/, 'R1: banner remains under header in live');
 const iniAviso = js.indexOf('function avisoCambioHTML(');
 const finAviso = js.indexOf('/* FV38: «Recargar»', iniAviso);
 const aviso = js.slice(iniAviso, finAviso);
@@ -112,7 +109,7 @@ assert.match(css, /\.fv-root \.fv-hd-chips \.fv-chip\.fv-chip-estado\{display:in
   'R1 · el chip de estado sigue visible en el teléfono');
 
 /* 6. Texto de envío unificado (admin y presidente). */
-assert.match(js, /const accion = esDefecto\(\) \? 'Confirmar' : 'Enviar';/,
+assert.match(js, /const accion = .*Programar.*Confirmar.*Enviar/ ,
   'R1 · el botón de envío usa el mismo texto en admin y presidente');
 assert.doesNotMatch(js, /esAdmin\(\) \? 'Enviar al juego' : 'Enviar'/, 'R1 · quitada la diferencia de texto por rol');
 

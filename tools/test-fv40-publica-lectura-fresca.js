@@ -82,6 +82,8 @@ function montar(){
     esAdmin: () => esAdminRol,
     esPresidente: () => !esAdminRol,
     esDefecto: () => false,
+    esProgramado: () => false,
+    esBaseDefecto: () => false,
     pedirJson: (ruta) => { llamadas.push(ruta); return new Promise((ok, fail) => pendientesJson.push({ ruta, ok, fail })); },
     pedirFuente: (ruta) => {
       llamadas.push('fuente:' + ruta);

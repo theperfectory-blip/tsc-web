@@ -69,10 +69,10 @@ const escA = esc;
     'R9 · la cabecera por defecto muestra la línea de borrador/publicación');
   assert.match(css, /\.fv-root \.fv-hd-sub\{margin:0;font-size:13px;line-height:1\.25;color:var\(--fv-apagado\);\}/,
     'R9 · el subtítulo usa el token apagado (oscuro y claro)');
-  assert.match(vivo, /const titulo = \(m \? esc\(nombreDeEquipo\(m\)\) \+ ' · ' : ''\) \+ \(esDefecto\(\) \? 'Formación' : 'Formación en vivo'\)/,
-    'R9 · el título de la por defecto se conserva');
-  assert.match(vivo, /<div class="fv-hd-txt"><h2>' \+ titulo \+ '<\/h2>'\s*\+ \(esDefecto\(\) \? '' : estadoLineaHTML\(\)\)\s*\+ \(esDefecto\(\) \? '<p class="fv-hd-sub">/,
-    'R9 · el subtítulo va dentro de la cabecera, bajo el título y después de la línea de estado');
+  assert.match(vivo, /const titulo = esProgramado\(\)[\s\S]{0,180}esDefecto\(\) \? 'Formación' : 'Formación en vivo'/,
+    'R9 · el título por defecto se conserva y se suma el título programado');
+  assert.match(vivo, /<div class="fv-hd-txt"><h2>' \+ titulo \+ '<\/h2>'\s*\+ \(esBaseDefecto\(\) \? '' : estadoLineaHTML\(\)\)\s*\+ \(esProgramado\(\) \? '<p class="fv-hd-sub">Las flechas de condición se conocen al cargar el partido<\/p>' : \(esDefecto\(\) \? '<p class="fv-hd-sub">/,
+    'R9 · los subtítulos por defecto y programado van bajo el título');
 }
 
 /* ---------- 3. Mismo esqueleto y pie con contador en la por defecto ---------- */
@@ -175,14 +175,12 @@ const escA = esc;
     'R9 · la por defecto no muestra Marcaje ni «Marca a»');
 
   // Alineación auto.: sigue viva en vivo y oculta en la por defecto (FV30D).
-  assert.match(vivo, /h \+= \(typeof esDefecto === 'function' && esDefecto\(\) \? '' : autoPanelHTML\(\)\) \+ '<\/div>';/,
-    'R9 · la caja de Alineación auto. se oculta en la por defecto y se conserva en vivo');
-  assert.match(vivo, /if \(esDefecto\(\) && D\.auto\) D\.auto = null;/,
-    'R9 · FV30D: pintar sigue cerrando Alineación auto. en la por defecto');
-  assert.match(vivo, /if \(esDefecto\(\) \|\| !puedeEditar\(\) \|\| !m \|\| !window\.ALINEACION_AUTO\) return;/,
-    'R9 · FV30D: calcular sigue bloqueado en la por defecto');
-  assert.match(vivo, /if \(esDefecto\(\) \|\| !a \|\| a\.fase !== 'vista' \|\| !m \|\| !puedeEditar\(\)\) return;/,
-    'R9 · FV30D: aplicar sigue bloqueado en la por defecto');
+  assert.match(vivo, /h \+= \(\(D\.fuente === 'defecto' \|\| D\.fuente === 'programado'\) \? '' : autoPanelHTML\(\)\) \+ '<\/div>';/, 'R9/P1: auto panel hidden in base modes');
+  assert.match(vivo, /if \(\(esDefecto\(\) \|\| D\.fuente === 'programado'\) && D\.auto\) D\.auto = null;/, 'R9/P1: paint closes auto panel in base modes');
+  assert.match(vivo, /if \(\(esDefecto\(\) \|\| D\.fuente === 'programado'\) \|\| !puedeEditar\(\) \|\| !m \|\| !window\.ALINEACION_AUTO\) return;/,
+    'R9 · FV30D: calcular queda bloqueado fuera de vivo');
+  assert.match(vivo, /if \(\(esDefecto\(\) \|\| D\.fuente === 'programado'\) \|\| !a \|\| a\.fase !== 'vista' \|\| !m \|\| !puedeEditar\(\)\) return;/,
+    'R9 · FV30D: aplicar queda bloqueado fuera de vivo');
 
   // Flechas de condición: sin partido no hay condiciones cargadas (FV24D).
   assert.match(vivo, /function aplicarCondicionesDefecto\(\)\{[\s\S]*?if \(!esDefecto\(\) \|\| !m \|\| D\.avisoVivo\) return false;/,
@@ -209,8 +207,8 @@ const escA = esc;
 /* ---------- 5. Enviar manda el pedido por defecto como hoy ---------- */
 {
   const enviarJs = bloque(vivo, 'async function enviarDefecto(', 'async function aplicar(');
-  assert.match(enviarJs, /async function enviar\(\)\{\s*if \(esDefecto\(\)\)\{ await enviarDefecto\(\); return; \}/,
-    'R9 · Enviar en la por defecto delega en enviarDefecto');
+  assert.match(enviarJs, /async function enviar\(\)\{\s*if \(D\.fuente === 'programado'\) return;\s*if \(esDefecto\(\)\)\{ await enviarDefecto\(\); return; \}/,
+    'R9 · Enviar bloquea programado y en por defecto delega en enviarDefecto');
   assert.match(enviarJs, /const r = await api\.confirmar\(salida\);/, 'R9 · enviarDefecto confirma por la API de la por defecto');
   const confirmar = bloque(mejoras, 'async function confirmarDefecto(', 'function opcionesPosicion(');
   assert.match(confirmar, /return confirmFormation\(armarTacticaPedido\(FORMACION_PUBLICADA, FORM_TACTICA\)\);/,
