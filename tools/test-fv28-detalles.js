@@ -285,7 +285,7 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
   // El manejador cierra la tarjeta y navega a Mejoras con el pedido en el FRAGMENTO
   // (sobrevive al redirect de /mejoras.html a /mejoras); conserva emu=1 si lo hay.
   const codigoPerfil = bloque(profile, 'function profileAbrirEstrategia(', 'function profileToggleDisclosure(');
-  const ctxPerfil = { cerrado: [], location: { search: '', href: '' } };
+  const ctxPerfil = { FV_PROBADOR: true, cerrado: [], location: { search: '', href: '' } };
   ctxPerfil.window = ctxPerfil;
   ctxPerfil.closeModal = (id) => ctxPerfil.cerrado.push(id);
   vm.createContext(ctxPerfil);

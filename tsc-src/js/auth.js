@@ -270,6 +270,8 @@ function onAuthInit(){
     } else {
       AUTH = { user: null, role: 'public', teamId: null, profile: null };
     }
+    if (window.FV_LLAVE) await window.FV_LLAVE.verificar(user);
+    else window.FV_PROBADOR = false;
     renderAuthUI();
     // Rol ya resuelto: el arranque (ui-utils.js) restaura el modo admin con esto.
     window.dispatchEvent(new CustomEvent('tsc:auth', { detail: AUTH }));

@@ -14,6 +14,8 @@ service cloud.firestore {
     function me()          { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function isAdmin()     { return signedIn() && meExists() && me().role == 'admin'; }
     function isPresident() { return signedIn() && meExists() && me().role == 'president'; }
+    function esProbadorFV() { return signedIn() && exists(/databases/$(database)/documents/config/fv_probadores) && get(/databases/$(database)/documents/config/fv_probadores).data.uids is list && get(/databases/$(database)/documents/config/fv_probadores).data.uids.hasAny([request.auth.uid]); }
+    function uidsFVValidos(uids) { return uids is list && uids.size() <= 20 && (uids.size() < 1 || uids[0] is string) && (uids.size() < 2 || uids[1] is string) && (uids.size() < 3 || uids[2] is string) && (uids.size() < 4 || uids[3] is string) && (uids.size() < 5 || uids[4] is string) && (uids.size() < 6 || uids[5] is string) && (uids.size() < 7 || uids[6] is string) && (uids.size() < 8 || uids[7] is string) && (uids.size() < 9 || uids[8] is string) && (uids.size() < 10 || uids[9] is string) && (uids.size() < 11 || uids[10] is string) && (uids.size() < 12 || uids[11] is string) && (uids.size() < 13 || uids[12] is string) && (uids.size() < 14 || uids[13] is string) && (uids.size() < 15 || uids[14] is string) && (uids.size() < 16 || uids[15] is string) && (uids.size() < 17 || uids[16] is string) && (uids.size() < 18 || uids[17] is string) && (uids.size() < 19 || uids[18] is string) && (uids.size() < 20 || uids[19] is string); }
 
     // FC2: valida el parcial táctico del pedido sin relajar la allowlist existente.
     function tacticaSlotValido(s) {
@@ -286,6 +288,15 @@ service cloud.firestore {
       allow delete: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
+    // Llave FV: solo los UID listados pueden leer el documento.
+    match /config/{id} {
+      allow read: if id == 'fv_probadores' && esProbadorFV();
+      allow create, update: if id == 'fv_probadores' && isAdmin()
+                            && request.resource.data.keys().hasOnly(['uids'])
+                            && uidsFVValidos(request.resource.data.uids);
+      allow delete: if false;
+    }
+
     // --- Contadores de IDs enteros (emulan autoIncrement) ---
     // Solo admin: un presidente no debe poder manipular IDs
     match /_counters/{c} {
@@ -328,12 +339,11 @@ service cloud.firestore {
                          (request.resource.data.tipo == 'formacion'
                           && request.resource.data.keys().hasOnly([
                                'uid', 'teamId', 'teamName', 'pes5Club', 'tipo', 'pes5ClubIdx',
-                               'formacion', 'lines', 'totalCost', 'estado', 'creadoEn', 'bancaSwaps', 'cliente', 'tactica'])
+                               'formacion', 'lines', 'totalCost', 'estado', 'creadoEn', 'bancaSwaps', 'cliente'])
                           && request.resource.data.formacion.keys().hasOnly(['nombre', 'slots'])
                           && request.resource.data.formacion.slots.size() <= 11
                           && request.resource.data.formacion.nombre.size() <= 100
-                          && (!request.resource.data.keys().hasAny(['bancaSwaps']) || (request.resource.data.bancaSwaps is list && request.resource.data.bancaSwaps.size() <= 32 && request.resource.data.bancaSwaps.size() % 2 == 0))
-                          && (!request.resource.data.keys().hasAny(['tactica']) || tacticaValida(request.resource.data.tactica)))
+                          && (!request.resource.data.keys().hasAny(['bancaSwaps']) || (request.resource.data.bancaSwaps is list && request.resource.data.bancaSwaps.size() <= 32 && request.resource.data.bancaSwaps.size() % 2 == 0)))
                          ||
                          // EMP-80-1 · «emparejar»: costo SIEMPRE 0 (no descuenta ni reserva saldo). El perfil es
                          // 'base' o 'suscriptor', y su nivel no puede pasar del maximo del perfil en reglas.
@@ -370,6 +380,40 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Pedidos de formación nueva: solo los UID habilitados con la llave FV.
+    match /pedidos_fv/{id} {
+      allow read: if esProbadorFV() && (isAdmin() || (signedIn() && resource.data.uid == request.auth.uid));
+
+      allow create: if esProbadorFV() && signedIn() && meExists()
+                    && (isAdmin() || !_mejorasPausadas())
+                    && (isAdmin() || !exists(/databases/$(database)/documents/pes5_config/app) || (request.resource.data.cliente is int && request.resource.data.cliente >= get(/databases/$(database)/documents/pes5_config/app).data.get('minCliente', 0)))
+                    && me().teamId != null
+                    && request.resource.data.uid == request.auth.uid
+                    && string(me().teamId) == request.resource.data.teamId
+                    && request.resource.data.tipo == 'formacion'
+                    && request.resource.data.estado == 'pendiente'
+                    && request.resource.data.totalCost == 0
+                    && request.resource.data.lines.size() <= 150
+                    && (request.resource.data.teamName == null || request.resource.data.teamName.size() <= 100)
+                    && (request.resource.data.pes5Club == null || request.resource.data.pes5Club.size() <= 100)
+                    && request.resource.data.keys().hasOnly([
+                         'uid', 'teamId', 'teamName', 'pes5Club', 'tipo', 'pes5ClubIdx',
+                         'formacion', 'lines', 'totalCost', 'estado', 'creadoEn', 'bancaSwaps', 'cliente', 'tactica'])
+                    && request.resource.data.formacion.keys().hasOnly(['nombre', 'slots'])
+                    && request.resource.data.formacion.slots.size() <= 11
+                    && request.resource.data.formacion.nombre.size() <= 100
+                    && (!request.resource.data.keys().hasAny(['bancaSwaps']) || (request.resource.data.bancaSwaps is list && request.resource.data.bancaSwaps.size() <= 32 && request.resource.data.bancaSwaps.size() % 2 == 0))
+                    && (!request.resource.data.keys().hasAny(['tactica']) || tacticaValida(request.resource.data.tactica));
+
+      allow update: if esProbadorFV() && (isAdmin()
+                    || (signedIn()
+                        && resource.data.uid == request.auth.uid
+                        && resource.data.estado == 'pendiente'
+                        && request.resource.data.estado == 'cancelado'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoEn'])));
+      allow delete: if esProbadorFV() && isAdmin();
+    }
+
     // --- Pedidos en vivo de formación (FV23) ---
     // El presidente arma el pedido desde la Formación en vivo y el admin lo
     // aprueba desde la Tool PES5 (el juego se escribe por el puente, nunca
@@ -378,9 +422,9 @@ service cloud.firestore {
     // Allowlist y tamaños acotados; el admin resuelve con estado, resueltoPor,
     // resueltoEn y resultado. Nadie borra.
     match /pedidos_vivo/{id} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
+      allow read: if esProbadorFV() && (isAdmin() || (signedIn() && resource.data.uid == request.auth.uid));
 
-      allow create: if signedIn() && meExists()
+      allow create: if esProbadorFV() && signedIn() && meExists()
                     && me().teamId != null
                     && request.resource.data.keys().hasOnly([
                          'uid', 'teamId', 'lado', 'ops', 'salieron', 'resumen', 'base',
@@ -411,12 +455,12 @@ service cloud.firestore {
 
       // El presidente cancela su propio pedido pendiente y nada más. El admin
       // resuelve cualquiera (enviado, rechazado, vencido o error).
-      allow update: if isAdmin()
+      allow update: if esProbadorFV() && (isAdmin()
                     || (signedIn()
                         && resource.data.uid == request.auth.uid
                         && resource.data.estado == 'pendiente'
                         && request.resource.data.estado == 'cancelado'
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoEn']));
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoEn'])));
       allow delete: if false;
     }
 
@@ -426,9 +470,9 @@ service cloud.firestore {
     // el admin escribe, con allowlist de campos, tamaños acotados y la hora del
     // servidor (actualizadoEn == request.time). Nadie borra.
     match /vivo_estado/{id} {
-      allow read: if signedIn();
+      allow read: if esProbadorFV();
 
-      allow create, update: if isAdmin()
+      allow create, update: if esProbadorFV() && isAdmin()
                     && request.resource.data.keys().hasOnly([
                          'estadoJson', 'lecturaJson', 'firmas', 'publicadoPor', 'actualizadoEn',
                        ])

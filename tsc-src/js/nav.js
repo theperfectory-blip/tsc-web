@@ -222,8 +222,10 @@ function procesarEnlaceFormacionVivo(authInicial){
   if(url.searchParams.get('ir') !== 'formacion-vivo') return;
   url.searchParams.delete('ir');
   history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+  if (!window.FV_PROBADOR) return;
 
   const irSegunRol = async (auth)=>{
+    if (!window.FV_PROBADOR) return;
     if(auth?.role === 'admin' && auth.user){
       setMode('admin');
       goAdminPage('pes5-admin');

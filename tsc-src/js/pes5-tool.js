@@ -2550,12 +2550,18 @@ async function escribirAlSave(op){
    PESTAÑA 3 · PEDIDOS
    ============================================================ */
 let PEDIDOS_PENDIENTES = [];
+function _ptColPedido(p){ return p && p._coleccion === 'pedidos_fv' ? 'pedidos_fv' : 'pedidos_pes5'; }
+function _ptRefPedido(p){ return firebase.firestore().collection(_ptColPedido(p)).doc(p._id); }
+async function _ptLeerPendientes(){
+  const cols = window.FV_PROBADOR ? ['pedidos_pes5', 'pedidos_fv'] : ['pedidos_pes5'];
+  const qs = await Promise.all(cols.map(col => firebase.firestore().collection(col).where('estado', '==', 'pendiente').get()));
+  return qs.flatMap((q, i) => q.docs.map(d => Object.assign({ _id: d.id, _coleccion: cols[i] }, d.data())));
+}
 async function renderPedidosTab(opts){
   const cont = document.getElementById('pt-tabcontent');
   cont.innerHTML = `<div class="pt-empty">${ICN.inbox}<div>Cargando pedidos…</div></div>`;
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5').where('estado', '==', 'pendiente').get();
-    PEDIDOS_PENDIENTES = q.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+    PEDIDOS_PENDIENTES = await _ptLeerPendientes();
   } catch (e) {
     console.error('[pes5-tool] leer pedidos', e);
     cont.innerHTML = `<div class="pt-empty">${ICN.alert}<div>No se pudieron leer los pedidos: ${escHtml(e.message || String(e))}</div></div>`;
@@ -2866,7 +2872,7 @@ function _ptPanelHTML(){
    aplicarPedidosSeleccionados (no se toca esa función). */
 function _ptResumenSeleccion(){
   const ids = new Set(Array.from(document.querySelectorAll('#pt-tabcontent .ped-sel:checked')).map(el => el.value));
-  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.has(p._id));
+  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.has(_ptColPedido(p) + '::' + p._id));
   const equipos = new Set(pedidos.map(p => _ptClaveEquipo(p)));
   const total = pedidos.reduce((s, p) => s + _ptCostoPedido(p), 0);
   return { pedidos: pedidos.length, equipos: equipos.size, total: total };
@@ -2904,7 +2910,7 @@ function _ptPedidoHTML(p, movil){
   const titulo = _ptTituloPedido(p);
   const nCambios = _ptLineasDetalle(p).length;
   // En PC la casilla elige qué pedidos aplicar. En el teléfono no se aplica nada (3.B).
-  const sel = movil ? '' : `<input type="checkbox" class="ped-sel" value="${escAttr(p._id)}" data-eq="${escAttr(eq)}" aria-label="Aplicar este pedido" data-onchange="ptPedSelPedido(this)" ${aplicable ? 'checked' : 'disabled'}>`;
+  const sel = movil ? '' : `<input type="checkbox" class="ped-sel" value="${escAttr(_ptColPedido(p) + '::' + p._id)}" data-eq="${escAttr(eq)}" aria-label="Aplicar este pedido" data-onchange="ptPedSelPedido(this)" ${aplicable ? 'checked' : 'disabled'}>`;
   const esFormacion = tipo === 'formacion' || tipo === 'alineacion';
   const sub = !esFormacion && p.subscriber ? ' <span class="badge">$</span>' : '';
   const viejo = !movil && !aplicable ? ' <span class="badge badge-warn">pedido viejo, sin datos aplicables</span>' : '';
@@ -3099,7 +3105,8 @@ function rechazarPedido(id){
   const p = PEDIDOS_PENDIENTES.find(x => x._id === id);
   if (!p){ showToast('No se encontró el pedido. Recarga la lista.', 'error'); return; }
   cerrarRechazo();
-  RECHAZO_ID = id;
+  const pedido = PEDIDOS_PENDIENTES.find(p => String(p._id) === String(id));
+  RECHAZO_ID = _ptColPedido(pedido) + '::' + id;
   const equipo = p.teamName || String(p.teamId);
   const detalle = p.tipo === 'formacion' ? 'Formación' : (p.playerName || '');
   const ov = document.createElement('div');
@@ -3129,13 +3136,13 @@ function rechazoMotivoInput(el){
   if (ok) ok.disabled = !el.value.trim();
 }
 async function confirmarRechazo(){
-  const id = RECHAZO_ID;
+  const [col, id] = String(RECHAZO_ID || '').split('::');
   const motivo = ((document.getElementById('pt-rech-motivo') || {}).value || '').trim();
   if (!id || !motivo) return; // motivo obligatorio: sin texto no se escribe nada
   const ok = document.getElementById('pt-rech-ok');
   if (ok) ok.disabled = true;
   try {
-    await firebase.firestore().collection('pedidos_pes5').doc(id).update({
+    await firebase.firestore().collection(col === 'pedidos_fv' ? 'pedidos_fv' : 'pedidos_pes5').doc(id).update({
       estado: 'rechazado', motivo: motivo, rechazadoEn: new Date().toISOString(), rechazadoPor: AUTH.user.email,
     });
     showToast('Pedido rechazado.');
@@ -3224,7 +3231,7 @@ async function aplicarPedidosSeleccionados(){
   if (logEl) logEl.innerHTML = '';
   if (!PLANO){ showToast('Carga el save primero.', 'error'); return; }
   const ids = Array.from(document.querySelectorAll('.ped-sel:checked')).map(i => i.value);
-  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.includes(p._id));
+  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.includes(_ptColPedido(p) + '::' + p._id));
   if (!pedidos.length){ showToast('No hay pedidos seleccionados.', 'error'); return; }
   // EMP-80-2: perfiles fijados al día antes de cobrar (la misma funcion que usa el presidente).
   try { await _cargarPerfilesTool(); } catch (e) { showToast('No se pudieron leer los perfiles fijados: ' + (e.message || e), 'error'); return; }
@@ -3531,7 +3538,7 @@ async function aplicarPedidosSeleccionados(){
     }
     for (const a of lista){
       try {
-        await firebase.firestore().collection('pedidos_pes5').doc(a.pedido._id).update({
+        await _ptRefPedido(a.pedido).update({
           estado: 'aplicado', aplicadoEn: new Date().toISOString(), aplicadoPor: AUTH.user.email,
           costoFinal: a.info.total, fromGeneral: a.info.fromGeneral, fromSub: a.info.fromSub, backup,
         });
@@ -3542,7 +3549,7 @@ async function aplicarPedidosSeleccionados(){
   // que usa el presidente al reemplazar un pedido), sin contar como rechazo.
   for (const f of formacionesReemplazadas){
     try {
-      await firebase.firestore().collection('pedidos_pes5').doc(f._id).update({
+      await _ptRefPedido(f).update({
         estado: 'cancelado', canceladoEn: new Date().toISOString(),
         motivo: 'reemplazado por un pedido de formación más nuevo',
       });
@@ -3551,7 +3558,7 @@ async function aplicarPedidosSeleccionados(){
   }
   for (const r of rechazados){
     try {
-      await firebase.firestore().collection('pedidos_pes5').doc(r.pedido._id).update({
+      await _ptRefPedido(r.pedido).update({
         estado: 'rechazado', motivo: r.motivo, rechazadoEn: new Date().toISOString(), rechazadoPor: AUTH.user.email,
       });
       log(`${r.pedido.teamName || r.pedido.teamId} · ${r.pedido.playerName || ''}: rechazado (${r.motivo})`, 'err');
@@ -4109,8 +4116,8 @@ async function _prepararPublicarSave(){
     const previa = await firebase.firestore().collection('pes5_plantillas').doc(String(t.id)).get();
     if (PES5_PLANTILLA.debeReescribirPublicacion(previa.exists ? previa.data() : null, teamHash, t.pes5ClubIdx)) cambian.push(t);
   }
-  const pend = await firebase.firestore().collection('pedidos_pes5').where('estado', '==', 'pendiente').get();
-  const afectados = PES5_PLANTILLA.pedidosDeEquipos(pend.docs.map(d => Object.assign({ _id: d.id }, d.data())), cambian.map(t => t.id));
+  const pend = await _ptLeerPendientes();
+  const afectados = PES5_PLANTILLA.pedidosDeEquipos(pend, cambian.map(t => t.id));
   return {
     leido, cambian, afectados,
     saveViejo: PES5_PLANTILLA.saveMasViejoQuePublicado(leido.lastModified, SAVE_PUB_META),
@@ -4261,7 +4268,7 @@ async function ptPausaToggle(){
   if (PAUSA_ESTADO.pausado) return escribirPausaTool(false);
   let n = 0;
   try {
-    n = (await firebase.firestore().collection('pedidos_pes5').where('estado', '==', 'pendiente').get()).size;
+    n = (await _ptLeerPendientes()).length;
   } catch (e) {
     showToast('No se pudo contar los pedidos pendientes: ' + (e.message || e), 'error');
     return;

@@ -77,6 +77,11 @@ const op = {
     const res = await fetch(`${ROOT}:runQuery`, { method: 'POST', headers: headers(auth), body: JSON.stringify({ structuredQuery: q }) });
     return res.status;
   },
+  async listData(col, auth){
+    const q = { from: [{ collectionId: col }] };
+    const res = await fetch(`${ROOT}:runQuery`, { method: 'POST', headers: headers(auth), body: JSON.stringify({ structuredQuery: q }) });
+    return { status: res.status, rows: res.ok ? await res.json() : [] };
+  },
 };
 
 async function seed(){
@@ -156,45 +161,8 @@ async function main(){
     await op.create(`pedidos_pes5/${nuevoId('ok-mejora')}`, mejora('pres5', 5), AS.pres5));
   await expect('pedidos: presidente crea un pedido de formacion de su equipo', 200,
     await op.create(`pedidos_pes5/${nuevoId('ok-form')}`, formacion('pres5', 5), AS.pres5));
-  await expect('FC2 · acepta formación con tácticas válidas', 200,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-ok')}`, formacion('pres5', 5, { tactica: {
-      bloques: { principal: { slots: [{ slot: 2, flechas: [1,0,0,0,0,0,0,1], prof: 22 }] } },
-    } }), AS.pres5));
-  await expect('FC2B · acepta código de posición 36 (DC)', 200,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-pos-36')}`, formacion('pres5', 5, { tactica: {
-      bloques: { principal: { slots: [{ slot: 2, pos: 36 }] } },
-    } }), AS.pres5));
-  await expect('FC2B · rechaza código de posición 200', 403,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-pos-200')}`, formacion('pres5', 5, { tactica: {
-      bloques: { principal: { slots: [{ slot: 2, pos: 200 }] } },
-    } }), AS.pres5));
-  const slotTacticoMaximo = slot => ({ slot, prof: 22, lat: 50, pos: 36, flechas: [0,1,0,1,0,1,0,1], actitudDef: 2 });
-  const bloqueTacticoMaximo = () => ({
-    slots: Array.from({ length: 11 }, (_, slot) => slotTacticoMaximo(slot)),
-    sistemaDef: 2, liberoSlot: 10, nivel: 3, linea: 2, presion: 2, fueraJuego: 2, contra: 2,
-  });
-  await expect('FC2B · acepta pedido táctico máximo (3×11 slots y todos los campos)', 200,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-maxima')}`, formacion('pres5', 5, { tactica: {
-      bloques: { principal: bloqueTacticoMaximo() },
-      estrategia: { botones: [0, 4, 8, 12], modo: 1 },
-      lanzadores: { cornerIzq: 42, cornerDer: 43, tlLargo: 44, tlCorto: 45, penal: 46, capitan: 101 },
-    } }), AS.pres5));
-  await expect('FC2 · aceptación de parcial mínimo de bloque', 200,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-min')}`, formacion('pres5', 5, { tactica: { bloques: { principal: { nivel: 2 } } } }), AS.pres5));
-  await expect('FV46B · rechaza bloque A del pedido', 403,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-bloque-a')}`, formacion('pres5', 5, { tactica: { bloques: { a: { nivel: 2 } } } }), AS.pres5));
-  await expect('FV46B · rechaza bloque B del pedido', 403,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-bloque-b')}`, formacion('pres5', 5, { tactica: { bloques: { b: { nivel: 2 } } } }), AS.pres5));
-  await expect('FC2 · acepta estrategia de equipo y códigos de botones', 200,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-estrategia')}`, formacion('pres5', 5, { tactica: { estrategia: { botones: [0,1,2,12], modo: 1 } } }), AS.pres5));
-  await expect('FC2 · acepta seis roles como registros de jugador', 200,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-lanzadores')}`, formacion('pres5', 5, { tactica: { lanzadores: { cornerIzq: 42, cornerDer: 43, tlLargo: 44, tlCorto: 45, penal: 46, capitan: 101 } } }), AS.pres5));
-  await expect('FC2 · rechaza clave extra en el parcial táctico', 403,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-extra')}`, formacion('pres5', 5, { tactica: { bloques: { principal: { presion: 1, hack: 1 } } } }), AS.pres5));
-  await expect('FC2 · rechaza valor de tipo incorrecto en el parcial táctico', 403,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-tipo')}`, formacion('pres5', 5, { tactica: { estrategia: { modo: 'manual' } } }), AS.pres5));
-  await expect('FC2 · rechaza flechas de tamaño 9', 403,
-    await op.create(`pedidos_pes5/${nuevoId('tactica-flechas-9')}`, formacion('pres5', 5, { tactica: { bloques: { principal: { slots: [{ slot: 1, flechas: Array(9).fill(1) }] } } } }), AS.pres5));
+  await expect('pedidos: la formacion clasica rechaza el campo tactico', 403,
+    await op.create('pedidos_pes5/tactica-clasica', formacion('pres5', 5, { tactica: { bloques: { principal: { nivel: 2 } } } }), AS.pres5));
   await expect('pedidos: presidente NO crea un pedido para el equipo ajeno', 403,
     await op.create(`pedidos_pes5/${nuevoId('ajeno')}`, mejora('pres5', 6), AS.pres5));
   await expect('pedidos: presidente NO crea con estado distinto de pendiente', 403,
@@ -242,6 +210,10 @@ async function main(){
   await expect('pedidos: presidente NO lee un pedido ajeno', 403, await op.get('pedidos_pes5/pm6', AS.pres5));
   await expect('pedidos: presidente NO lista la coleccion sin filtro', 403, await op.list('pedidos_pes5', AS.pres5));
   await expect('pedidos: admin lee pedidos ajenos', 200, await op.get('pedidos_pes5/pm6', AS.admin));
+  const listadoAdmin = await op.listData('pedidos_pes5', AS.admin);
+  await expect('pedidos: consulta amplia de admin no probador funciona', 200, listadoAdmin.status);
+  const traeTactica = listadoAdmin.rows.some(row => row.document && row.document.fields && row.document.fields.tactica);
+  await expect('pedidos: consulta amplia clasica no devuelve documentos tacticos', false, traeTactica);
   await expect('pedidos: presidente NO cambia un campo de su pendiente (totalCost)', 403,
     await op.update('pedidos_pes5/pm5b', { totalCost: 1 }, AS.pres5));
   await expect('pedidos: presidente cancela su pedido pendiente', 200,

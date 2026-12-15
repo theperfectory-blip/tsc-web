@@ -10,7 +10,8 @@
    ============================================================ */
 // window.PES5_ADMIN (no const): nav.js lo llama como window.PES5_ADMIN?.entrar()
 window.PES5_ADMIN = (() => {
-  const CSS = ['css/pes5-tool.css', 'css/mejoras-editor.css', 'css/mejoras-cambio.css', 'css/formacion-vivo.css', 'css/pes5-yunacoins.css'];
+  const CSS_FV = ['css/pes5-tool.css', 'css/mejoras-editor.css', 'css/mejoras-cambio.css', 'css/formacion-vivo.css', 'css/pes5-yunacoins.css'];
+  const CSS_MAIN = ['css/pes5-tool-main.css', 'css/mejoras-editor-main.css', 'css/mejoras-cambio-main.css', 'css/pes5-yunacoins.css'];
   const JS = [
     'js/pes5-crypt.js',
     // yunacoins-rules.js ya va en index.html (antes de coins.js): no se vuelve a cargar aca.
@@ -29,7 +30,10 @@ window.PES5_ADMIN = (() => {
     'js/save-publicado.js',   // SAVE-1: subir/bajar el save publicado (Storage + pes5_config/save), antes de pes5-tool.js
     'js/pes5-tool.js',
   ];
+  const JS_MAIN = JS.map(src => ({'js/pes5-tool.js':'js/pes5-tool-main.js','js/pes5-editor.js':'js/pes5-editor-main.js','js/pes5-plantilla.js':'js/pes5-plantilla-main.js','js/mejoras-cambio.js':'js/mejoras-cambio-main.js','js/mejoras-page.js':'js/mejoras-page-main.js'})[src] || src).filter(src => !['js/pedidos-vivo.js','js/vivo-estado.js','js/alineacion-auto.js','js/formacion-vivo.js'].includes(src));
+  let _activaFV = false;
   let _cargando = null;   // promesa de la carga; si falla se reintenta al volver a entrar
+  let _cargadaFV = null;
   let _entrando = null;
 
   function _cargarCss(href){
@@ -57,8 +61,8 @@ window.PES5_ADMIN = (() => {
   function _cargar(){
     if (!_cargando){
       _cargando = (async () => {
-        for (const href of CSS) await _cargarCss(href);
-        for (const src of JS) await _cargarJs(src);   // secuencial: cada modulo ve al anterior
+        for (const href of (_activaFV ? CSS_FV : CSS_MAIN)) await _cargarCss(href);
+        for (const src of (_activaFV ? JS : JS_MAIN)) await _cargarJs(src);   // secuencial: cada modulo ve al anterior
       })().catch(e => { _cargando = null; throw e; });
     }
     return _cargando;
@@ -69,6 +73,10 @@ window.PES5_ADMIN = (() => {
   // de sonido. _audioPausado marca que lo pausamos, para reanudar solo en ese caso
   // (salir() corre tambien al pasar a publico sin haber entrado a la seccion).
   let _audioPausado = false;
+
+  window.addEventListener('tsc:auth', () => {
+    if (_cargadaFV !== null && _cargadaFV !== !!window.FV_PROBADOR && STATE.adminPage === 'pes5-admin') window.location.reload();
+  });
 
   async function entrar(){
     if (_entrando) return _entrando;
@@ -84,7 +92,11 @@ window.PES5_ADMIN = (() => {
       _audioPausado = true;
     }
     try {
+      if (window.FV_LLAVE) await window.FV_LLAVE.verificar(AUTH.user);
+      _activaFV = !!window.FV_PROBADOR;
+      if (_cargadaFV !== null && _cargadaFV !== _activaFV){ window.location.reload(); return; }
       await _cargar();
+      _cargadaFV = _activaFV;
     } catch (e) {
       console.error('[pes5-admin]', e);
       cont.textContent = 'No se pudo abrir la Tool PES5 (' + e.message + '). Recargá la página para reintentar.';
@@ -95,7 +107,10 @@ window.PES5_ADMIN = (() => {
   }
 
   async function abrirVivo(){
+    if (window.FV_LLAVE) await window.FV_LLAVE.verificar(AUTH.user);
+    if (!window.FV_PROBADOR) return;
     await entrar();
+    if (!_activaFV) return;
     window.PES5_TOOL?.abrirVivo?.();
   }
 

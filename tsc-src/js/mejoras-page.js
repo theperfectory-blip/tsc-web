@@ -156,6 +156,20 @@ let EQUIPO_TSC = null; // doc de tsc-src/js/teams.js para AUTH.teamId, con .pes5
 let _gateTeamId = undefined; // evita refetch repetido del mismo equipo
 let _gatePlantillaClub = undefined; // club PES5 con el que se cargo PLAYERS actualmente
 
+function _coleccionPedidosFormacion(){ return window.FV_PROBADOR ? 'pedidos_fv' : 'pedidos_pes5'; }
+function _coleccionPedido(p){ return p && p._coleccion === 'pedidos_fv' ? 'pedidos_fv' : 'pedidos_pes5'; }
+async function _leerPedidosPropios(estado){
+  const fs = firebase.firestore();
+  const leer = col => {
+    let q = fs.collection(col).where('uid', '==', AUTH.user.uid);
+    if (estado) q = q.where('estado', '==', estado);
+    return q.get();
+  };
+  const coles = window.FV_PROBADOR ? ['pedidos_pes5', 'pedidos_fv'] : ['pedidos_pes5'];
+  const qs = await Promise.all(coles.map(leer));
+  return qs.flatMap((q, i) => q.docs.map(d => Object.assign({ _id: d.id, _coleccion: coles[i] }, d.data())));
+}
+
 async function renderAuthUI(){
   if (ADMIN_EMBED) return; // modo admin: no hay gate, los datos los manda la tool
   // CARRO1: el carrito es de la cuenta que lo armo. Si cambia la sesion, no se hereda.
@@ -172,8 +186,7 @@ async function renderAuthUI(){
 
   if (AUTH.user){
     try {
-      const q = await firebase.firestore().collection('pedidos_pes5').where('uid', '==', AUTH.user.uid).get();
-      actualizarBadgeHistorial(q.docs.map(d => d.data()));
+      actualizarBadgeHistorial(await _leerPedidosPropios());
     } catch (e) {}
   }
 
@@ -1005,13 +1018,10 @@ async function recalcularPresupuestoReal(){
   let pendG = 0, pendS = 0, pendTotal = 0;
   APP.pendientes = [];
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5')
-      .where('uid', '==', AUTH.user.uid).where('estado', '==', 'pendiente').get();
-    q.forEach(d => {
-      const p = d.data(); pendG += p.fromGeneral || 0; pendS += p.fromSub || 0; pendTotal += p.totalCost || 0;
-      APP.pendientes.push(Object.assign({ _id: d.id }, p)); // presentacion: aviso y marca «Pedido» (sin lecturas nuevas)
-    });
+    APP.pendientes = await _leerPedidosPropios('pendiente');
+    APP.pendientes.forEach(p => { pendG += p.fromGeneral || 0; pendS += p.fromSub || 0; pendTotal += p.totalCost || 0; });
   } catch (e) { console.warn('[editor] no se pudieron leer los pedidos pendientes', e); }
+  if (!APP.pendientes) APP.pendientes = [];
   const rest = YUNACOINS_RULES.topesRestantes(gastado, RULES, _nSuscriptoresPlantel());
   // slice 2.1-A: lo que necesita el aviso grande (sin pendientes de la edicion en curso)
   APP.gastado = { general: gastado.general, sub: gastado.sub };
@@ -1031,9 +1041,7 @@ async function _hayAplicadoSinPublicar(){
   try {
     const pub = await firebase.firestore().collection('pes5_plantillas').doc(String(AUTH.teamId)).get();
     if (!pub.exists) return false;
-    const q = await firebase.firestore().collection('pedidos_pes5')
-      .where('uid', '==', AUTH.user.uid).where('estado', '==', 'aplicado').get();
-    const aplicados = q.docs.map(d => d.data()).filter(p => String(p.teamId) === String(AUTH.teamId));
+    const aplicados = (await _leerPedidosPropios('aplicado')).filter(p => String(p.teamId) === String(AUTH.teamId));
     return PES5_PLANTILLA.aplicadosDespuesDePublicar(aplicados, PES5_PLANTILLA.msDeFecha(pub.data().publicadoEn));
   } catch (e) { console.warn('[editor] no se pudo revisar la publicacion', e); return false; }
 }
@@ -3055,9 +3063,7 @@ async function commitCarrito(){
    mandar un pedido: si otra pestana dejo un pendiente del mismo jugador, se cancela igual. */
 async function _refrescarPendientes(){
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5')
-      .where('uid', '==', AUTH.user.uid).where('estado', '==', 'pendiente').get();
-    APP.pendientes = q.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+    APP.pendientes = await _leerPedidosPropios('pendiente');
   } catch(e){ console.warn('[editor] no se pudieron releer los pedidos pendientes', e); }
 }
 
@@ -3422,8 +3428,7 @@ async function openAuditModal(tab){
   wrap.innerHTML = `<div class="ep-overlay"><div class="ep-modal wide"><div class="ep-modal-body">Cargando historial…</div></div></div>`;
   let pedidos = [], movimientos = [];
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5').where('uid', '==', AUTH.user.uid).get();
-    pedidos = q.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+    pedidos = await _leerPedidosPropios();
     // la lista del historial es la misma fuente que el aviso y el globito
     APP.pendientes = pedidos.filter(p => p.estado === 'pendiente');
     renderPending();
@@ -4124,10 +4129,11 @@ async function confirmFormation(tactica){
     lineasPedido = [...armado.lines, ...tacticaLineas.filter(l => !yaTraen.has(JSON.stringify(l)))];
     bancaSwaps = armado.bancaSwaps;
     extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
-    const nuevoRef = fs.collection('pedidos_pes5').doc();
+    const colFormacion = _coleccionPedidosFormacion();
+    const nuevoRef = fs.collection(colFormacion).doc();
     const batch = fs.batch();
     viejas.forEach(x => {
-      batch.update(fs.collection('pedidos_pes5').doc(x._id), {
+      batch.update(fs.collection(_coleccionPedido(x)).doc(x._id), {
         estado: 'cancelado', canceladoEn: new Date().toISOString(),
       });
     });
@@ -4154,7 +4160,7 @@ async function confirmFormation(tactica){
     FORM_ABIERTO = false;
     // presentacion: la formacion recien enviada ya cuenta como pendiente (aviso y globito)
     APP.pendientes = (APP.pendientes || []).filter(x => viejas.indexOf(x) < 0);
-    APP.pendientes.push({ _id: nuevoRef.id, tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...(tactica ? { tactica } : {}), ...extraBanca });
+    APP.pendientes.push({ _id: nuevoRef.id, _coleccion: colFormacion, tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...(tactica ? { tactica } : {}), ...extraBanca });
     renderPending();
     showMiniToast(viejas.length ? 'Pedido enviado. Reemplaza al anterior sin aplicar; la Tool aplica solo este.' : 'Formación enviada. La Tool la aplica al save.');
     return { ok: true, nombre, slots, lineas: lineasPedido };
@@ -4673,7 +4679,8 @@ function renderTop(){
 // Slice D2: el presidente cancela un pedido propio mientras esta pendiente.
 // La UI que la llama llega en el slice F.
 async function cancelarPedido(pedidoId){
-  await firebase.firestore().collection('pedidos_pes5').doc(pedidoId).update({
+  const pedido = (APP.pendientes || []).find(p => String(p._id) === String(pedidoId));
+  await firebase.firestore().collection(_coleccionPedido(pedido)).doc(pedidoId).update({
     estado: 'cancelado', canceladoEn: new Date().toISOString(),
   });
   await recalcularPresupuestoReal();

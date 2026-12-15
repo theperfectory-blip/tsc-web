@@ -1,0 +1,877 @@
+/* ============================================================
+   Editor de mejoras (mejoras.html y la Tool PES5 del panel admin).
+   Todo cuelga de .ep-root (#mej-root), para que el editor no pise el CSS del panel.
+   Slice 2.0-3c (rediseno, solo presentacion): colores y medidas salen de css/variables.css.
+   Lo que se conserva del editor anterior (modales, cancha de formacion) sigue abajo.
+   ============================================================ */
+.ep-root *{box-sizing:border-box;}
+.ep-root *{scrollbar-width:none;}
+.ep-root ::-webkit-scrollbar{display:none;}
+:root{--tier-n:#EDEFF3;
+  --tier-y:#D9DE55;
+  --tier-o:#F2953F;
+  --tier-r:#EF4A45;
+  --chrome-hi:#E7EDF4;
+  --chrome-lo:#374253;
+  --row-a:rgba(255,255,255,0.025);
+  --row-b:rgba(255,255,255,0.06);
+  --bkt-pt:#1f7a7a;
+  --bkt-de:#20488f;
+  --bkt-me:#1c8442;
+  --bkt-dc:#9c2b2b;
+  /* lineas de posicion (color de la fila de jugador y del badge) */
+  --linea-gk:#E0B84C;
+  --linea-def:#8DB6DA;
+  --linea-mid:#5FCB8B;
+  --linea-att:#E39A72;
+  /* nombres de la lista de formacion: banca y reservas (MEJUI-4) */
+  --banca-txt:#8FD0FF;
+  --reserva-txt:#9BE3A8;
+  --ep-on-gold:#0C0F14;}
+:root[data-theme="light"]{--tier-n:#3A3F47;
+  --tier-y:#8a7a1a;
+  --tier-o:#c9691f;
+  --tier-r:#c23a35;
+  --row-a:rgba(0,0,0,0.02);
+  --row-b:rgba(0,0,0,0.045);
+  --linea-gk:#8a6d12;
+  --linea-def:#2f5f8a;
+  --linea-mid:#1f7a4a;
+  --linea-att:#a4522a;
+  --banca-txt:#174A9C;
+  --reserva-txt:#17612C;
+  --ep-on-gold:#1A1A1A;}
+.ep-root .icn{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+.ep-root .icn.star.on{fill:currentColor;}
+.ep-root .ep-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
+.ep-root .ep-line-gk{background:rgba(224,184,76,0.16);color:var(--linea-gk);}
+.ep-root .ep-line-def{background:rgba(91,141,184,0.18);color:var(--linea-def);}
+.ep-root .ep-line-mid{background:rgba(63,168,106,0.18);color:var(--linea-mid);}
+.ep-root .ep-line-att{background:rgba(201,116,74,0.2);color:var(--linea-att);}
+
+/* ---- cabecera de una linea ---- */
+.ep-root .ep-shell{max-width:1280px;margin:0 auto;padding:0 0 120px;}
+.ep-root .ep-top{position:sticky;top:0;z-index:40;height:60px;display:flex;align-items:center;gap:10px;padding:0 10px 0 4px;
+  background:var(--nav);border-bottom:1px solid var(--brd);}
+.ep-root .ep-top-back{width:44px;height:44px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--txt2);border-radius:10px;}
+.ep-root .ep-top-back:hover{color:var(--txt);}
+.ep-root .ep-top-badge{width:34px;height:34px;flex:none;border-radius:50%;background:var(--card2);border:1px solid var(--gold-b);
+  display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue';font-size:15px;color:var(--gold);}
+.ep-root .ep-top-txt{display:flex;flex-direction:column;flex:1;min-width:0;}
+.ep-root .ep-top-name{font-family:'Bebas Neue';font-size:22px;letter-spacing:0.5px;line-height:1;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-top-sub{font-family:'Barlow Condensed';font-weight:600;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-admin-tag{display:block;font-family:'Barlow Condensed';font-weight:700;font-size:12px;letter-spacing:0.5px;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-top-acc{position:relative;flex:none;}
+.ep-root .ep-top-btn{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--brd2);color:var(--txt);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.ep-root .ep-acc-menu{position:absolute;right:0;top:50px;min-width:240px;display:flex;flex-direction:column;gap:10px;padding:12px;
+  background:var(--card2);border:1px solid var(--brd2);border-radius:var(--rl);z-index:60;}
+.ep-root .ep-acc-menu[hidden]{display:none;}
+.ep-root .ep-acc-sesion{font-size:13px;color:var(--txt2);}
+.ep-root .ep-acc-sesion .ep-theme-btn{min-height:40px;}
+.ep-root .ep-theme-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--card3);border:1px solid var(--brd2);
+  color:var(--txt2);border-radius:999px;padding:6px 14px;cursor:pointer;font-family:'Barlow Condensed';
+  font-weight:700;font-size:12px;letter-spacing:1px;text-transform:uppercase;min-height:40px;}
+.ep-root .ep-theme-btn:hover{border-color:var(--gold-b);color:var(--txt);}
+
+/* ---- disposicion: en el telefono una columna por vez; en escritorio, dos columnas ---- */
+.ep-root .ep-layout{display:flex;flex-direction:column;gap:14px;padding:14px 14px 0;}
+.ep-root .ep-roster{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.ep-root .ep-editor{display:flex;flex-direction:column;gap:14px;min-width:0;position:relative;}
+
+/* saldo: el numero de YunaCoins del equipo y el tope del equipo (base + bono + extra) */
+.ep-root .ep-saldo{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--brd2);}
+.ep-root .ep-saldo-lbl{font-family:'Barlow Condensed';font-weight:600;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--txt2);}
+.ep-root .ep-saldo-val{display:flex;align-items:baseline;gap:8px;}
+.ep-root .ep-saldo-val b{font-family:'Bebas Neue';font-weight:400;font-size:54px;line-height:0.9;color:var(--gold);}
+.ep-root .ep-saldo-val span{font-family:'Barlow Condensed';font-weight:700;font-size:16px;color:var(--gold-lo);}
+/* SALDO1 · «Esta edición: −N YC»: debajo del saldo, solo cuando la edición suma.
+   El costo es una linea chica; no compite con el saldo grande. */
+.ep-root .ep-edicion{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin-top:-4px;
+  font-family:'Barlow Condensed';font-weight:600;font-size:13px;letter-spacing:0.7px;text-transform:uppercase;color:var(--txt2);}
+.ep-root .ep-edicion[hidden]{display:none;}
+.ep-root .ep-edicion b{font-family:'Bebas Neue';font-weight:400;font-size:22px;line-height:1;letter-spacing:0.5px;
+  text-transform:none;color:var(--gold);}
+.ep-root .ep-edicion-note{font-family:'Barlow';font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--txt3);}
+.ep-root .ep-edicion-note:empty{display:none;}
+.ep-root .ep-cap{display:flex;flex-direction:column;gap:6px;}
+.ep-root .ep-cap-txt{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:13px;color:var(--txt2);}
+.ep-root .ep-cap-txt b{color:var(--gold);font-weight:600;}
+.ep-root .ep-cap-bar{height:6px;border-radius:3px;background:var(--card3);overflow:hidden;}
+.ep-root .ep-cap-bar i{display:block;height:100%;min-width:0;border-radius:3px;background:var(--gold);
+  transition:width 300ms ease-out;}
+/* BONO4: dos barras chicas (bono y general) debajo de «Tu saldo». La que está
+   bajando se ilumina ~400 ms; sin animación con prefers-reduced-motion. */
+.ep-root .ep-cap-doble{gap:10px;}
+.ep-root .ep-bar{display:flex;flex-direction:column;gap:6px;border-radius:10px;padding:2px 4px;margin:0 -4px;}
+.ep-root .ep-bar[hidden]{display:none;}
+.ep-root .ep-bar .ep-cap-txt{font-size:12.5px;}
+.ep-root .ep-bar .ep-cap-bar{height:5px;}
+.ep-root .ep-bar.ep-barra-baja .ep-cap-bar i{background:var(--gold);}
+@keyframes ep-barra-destello{
+  0%{background:transparent;}
+  25%{background:var(--gold-l);box-shadow:0 0 0 1px var(--gold-b);}
+  100%{background:transparent;box-shadow:0 0 0 0 transparent;}
+}
+.ep-root .ep-bar.ep-barra-baja{animation:ep-barra-destello 400ms ease-out;}
+.ep-root .ep-aviso-barras{gap:8px;}
+@media (prefers-reduced-motion:reduce){
+  .ep-root .ep-cap-bar i{transition:none;}
+  .ep-root .ep-bar.ep-barra-baja{animation:none;}
+}
+.ep-root .ep-cap-desg{font-size:11.5px;line-height:1.35;color:var(--txt2);}
+.ep-root .ep-cap-desg[hidden]{display:none;}
+
+/* aviso de presupuesto (slice 2.1-A): SOLO en la Tool del admin (SALDO1). En el
+   editor del presidente el panel esta oculto: sus numeros ya estan en el bloque
+   compacto de «Tu saldo» y repetirlos era el problema de la captura de Jimbo.
+   Una columna en el telefono (375 px), dos desde 560 px. Sin scroll horizontal. */
+.ep-root:not(.admin-embed) .ep-aviso{display:none;}
+.ep-root .ep-aviso{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--card);
+  border:1px solid var(--gold-b);min-width:0;max-width:100%;overflow-wrap:anywhere;}
+.ep-root .ep-aviso[hidden]{display:none;}
+.ep-root .ep-aviso.gratis{border-color:var(--green-hi);background:var(--green-l);}
+.ep-root .ep-aviso.libre{border-color:var(--brd2);}
+.ep-root .ep-aviso-big{font-family:'Bebas Neue';font-weight:400;font-size:40px;line-height:1;letter-spacing:0.5px;color:var(--green-hi);}
+.ep-root .ep-aviso-sub{margin:0;font-size:15px;color:var(--txt);}
+.ep-root .ep-aviso-hd{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;min-width:0;}
+.ep-root .ep-aviso-lbl{font-family:'Barlow Condensed';font-weight:700;font-size:14px;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);}
+.ep-root .ep-aviso-team{font-size:13px;color:var(--txt2);min-width:0;}
+.ep-root .ep-aviso-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0;}
+@media (min-width:560px){.ep-root .ep-aviso-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.ep-root .ep-aviso-cell{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:var(--card3);
+  border:1px solid var(--brd);min-width:0;}
+.ep-root .ep-aviso-disp{border-color:var(--gold-b);}
+.ep-root .ep-aviso-k{font-family:'Barlow Condensed';font-weight:600;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--txt2);}
+.ep-root .ep-aviso-saldo{display:flex;align-items:baseline;gap:8px;}
+.ep-root .ep-aviso-n{font-family:'Bebas Neue';font-weight:400;font-size:48px;line-height:0.9;color:var(--gold);}
+.ep-root .ep-aviso-u{font-family:'Barlow Condensed';font-weight:700;font-size:18px;color:var(--gold-lo);}
+.ep-root .ep-aviso-note{font-size:12px;line-height:1.3;color:var(--txt2);}
+.ep-root .ep-aviso-cost{font-size:15px;color:var(--txt);border-top:1px solid var(--brd);padding-top:10px;}
+.ep-root .ep-aviso-cost b{color:var(--gold);font-weight:700;}
+
+/* accesos: Formacion y Pedidos */
+.ep-root .ep-access{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+/* FORM-LOTE: aviso de formacion sin enviar, debajo de los accesos (Formacion / Pedidos) */
+.ep-root .ep-form-pend{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;
+  margin-top:10px;padding:8px 12px;background:var(--card2);border:1px solid var(--gold-b);border-radius:var(--r);}
+.ep-root .ep-form-pend[hidden]{display:none;}
+/* pie del modal de formacion: boton verde «Hacer cambio» (mismo verde que el panel de comparacion) */
+.ep-root .ep-btn.ep-btn-verde{background:var(--green,#25A864);border-color:transparent;color:#06120B;}
+.ep-root .ep-btn.ep-btn-verde:hover{filter:brightness(1.08);}
+.ep-root .ep-btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none;}
+.ep-root .ep-form-pend-txt{display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-size:13px;}
+.ep-root .ep-form-pend-txt .icn{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ep-root .ep-form-pend .ep-btn .icn{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ep-root .ep-acc{position:relative;min-height:64px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--brd2);
+  color:var(--txt);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;text-align:left;cursor:pointer;min-width:0;}
+.ep-root .ep-acc:hover{border-color:var(--gold-b);}
+.ep-root .ep-acc.formation{border-color:var(--gold-b);}
+.ep-root .ep-acc-t{font-family:'Barlow Condensed';font-weight:700;font-size:15px;letter-spacing:0.5px;text-transform:uppercase;}
+.ep-root .ep-acc-s{font-size:12px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+.ep-root .ep-acc .badge{position:absolute;right:10px;top:10px;min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+  background:var(--gold);color:var(--ep-on-gold);font-family:'Bebas Neue';font-size:14px;line-height:20px;text-align:center;}
+
+/* MEJUI-3 · tarjeta del panel lateral: HIST1 la deja en una sola linea de resumen
+   (la cuenta y el total) con su boton; el detalle vive en la ventana del historial. */
+.ep-root .ep-pend{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:var(--gold-l);
+  border:1px solid var(--gold-b);font-size:13px;line-height:1.35;color:var(--txt);}
+.ep-root .ep-pend[hidden]{display:none;}
+.ep-root .ep-pend-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.ep-root .ep-pend-lbl{font-family:'Barlow Condensed';font-weight:700;font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold-ink);}
+.ep-root .ep-pend-bloq{font-size:12px;color:var(--txt2);}
+.ep-root .ep-pend-ver{align-self:flex-start;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--brd2);
+  background:var(--card);color:var(--txt);font-family:'Barlow Condensed';font-weight:700;font-size:13px;
+  letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;}
+.ep-root .ep-pend-ver:hover{border-color:var(--gold-b);color:var(--gold);}
+
+/* CARRO1: carrito de mejoras (borradores de varios jugadores en espera). HIST1: la tarjeta
+   solo muestra el resumen y las acciones; el detalle por jugador se ve en «Revisar todo». */
+.ep-root .ep-cart-panel{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;
+  background:var(--gold-l);border:1px solid var(--gold-b);}
+.ep-root .ep-cart-panel[hidden]{display:none;}
+.ep-root .ep-carro-warn{font-size:12px;color:var(--red);}
+.ep-root .ep-carro-act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.ep-root .ep-carro-act .ep-btn{min-height:44px;padding:0 10px;}
+.ep-root .ep-pitem-carro{flex:none;display:inline-flex;align-items:center;gap:5px;font-family:'Bebas Neue';
+  font-size:16px;line-height:1;color:var(--gold);}
+.ep-root .ep-pitem-carro i{width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 6px var(--gold-b);}
+
+/* CARRO2 · revisión plegable por jugador (hoja «Revisar todo» y revisión de un jugador).
+   Una fila CERRADA por jugador con el punto del color de su línea, el nombre, la cantidad de
+   cambios y el costo; al desplegarla, una línea compacta por cambio (atributo antes → después,
+   habilidad, posición o lesión). La fila y el botón «Abrir todo / Cerrar todo» tocan 44 px. */
+.ep-root .ep-rev-body{display:flex;flex-direction:column;gap:6px;}
+.ep-root .ep-rev-item{background:var(--card2);border:1px solid var(--brd);border-radius:12px;overflow:clip;}
+.ep-root .ep-rev-sum{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;cursor:pointer;
+  list-style:none;-webkit-tap-highlight-color:transparent;}
+.ep-root .ep-rev-sum::-webkit-details-marker{display:none;}
+.ep-root .ep-rev-sum::marker{content:'';}
+.ep-root .ep-rev-sum:hover{background:var(--card3);}
+.ep-root .ep-rev-sum:focus-visible{outline:2px solid var(--gold-b);outline-offset:-2px;}
+.ep-root .ep-rev-dot{width:8px;height:8px;flex:none;border-radius:50%;}
+.ep-root .ep-rev-item .ep-rev-dot{background:currentColor;}
+.ep-root .ep-rev-name{flex:1;min-width:0;font-size:14.5px;font-weight:600;color:var(--txt);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-rev-n{flex:none;font-size:12px;color:var(--txt2);white-space:nowrap;}
+.ep-root .ep-rev-sum .ep-rev-cost{flex:none;font-family:'Bebas Neue';font-weight:400;font-size:17px;line-height:1;
+  color:var(--gold);white-space:nowrap;}
+.ep-root .ep-rev-sum .icn{flex:none;width:16px;height:16px;color:var(--txt3);transition:transform .15s ease;}
+.ep-root .ep-rev-item[open] .ep-rev-sum{border-bottom:1px solid var(--brd);}
+.ep-root .ep-rev-item[open] .ep-rev-sum .icn{transform:rotate(180deg);}
+.ep-root .ep-rev-det{list-style:none;margin:0;padding:6px 12px 8px;display:flex;flex-direction:column;gap:3px;}
+.ep-root .ep-rev-line{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:12.5px;line-height:1.35;}
+.ep-root .ep-rev-lbl{flex:1;min-width:0;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-rev-chg{flex:none;color:var(--txt);white-space:nowrap;}
+.ep-root .ep-rev-line .ep-rev-cost{flex:0 1 auto;max-width:46%;overflow:hidden;text-overflow:ellipsis;
+  text-align:right;font-family:'Bebas Neue';font-size:14px;line-height:1.3;color:var(--gold);white-space:nowrap;}
+.ep-root .ep-rev-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.ep-root .ep-rev-bar-txt{min-width:0;font-size:12.5px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-rev-toggle{flex:none;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--brd2);
+  background:var(--card);color:var(--txt2);font-family:'Barlow Condensed';font-weight:700;font-size:12.5px;
+  letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;}
+.ep-root .ep-rev-toggle:hover{border-color:var(--gold-b);color:var(--gold);}
+/* Hoja de «Revisar todo»: más ancha que la de un pedido y scrollea por dentro (no la página),
+   sin recortar el resumen ni los botones en pantallas bajas. */
+.ep-root .ep-sheet.ep-sheet-largo{max-width:560px;max-height:88vh;overflow-y:auto;}
+.ep-root .ep-sheet.ep-sheet-largo .ep-rev-body{overscroll-behavior:contain;}
+
+/* ---- plantilla ---- */
+.ep-root .ep-roster-hd input{width:100%;height:46px;padding:0 14px;background:var(--card);border:1px solid var(--brd);border-radius:12px;
+  color:var(--txt);font-family:'Barlow';font-size:15px;outline:none;}
+.ep-root .ep-roster-hd input:focus{border-color:var(--gold-b);}
+.ep-root .ep-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:12px;background:var(--card);border:1px solid var(--brd);}
+.ep-root .ep-seg button{min-height:40px;border-radius:9px;border:none;background:none;color:var(--txt2);cursor:pointer;
+  font-family:'Barlow Condensed';font-weight:700;font-size:14px;letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;}
+.ep-root .ep-seg button[aria-selected="true"]{background:var(--card3);color:var(--txt);}
+.ep-root .ep-seg b{color:var(--gold);font-weight:700;margin-left:2px;}
+.ep-root .ep-roster-list{display:flex;flex-direction:column;border-radius:14px;overflow:clip;border:1px solid var(--brd);}
+.ep-root .ep-bkt-hd{padding:10px 14px 6px;font-family:'Barlow Condensed';font-weight:700;font-size:13px;letter-spacing:1.4px;
+  text-transform:uppercase;color:var(--txt2);background:var(--card);}
+.ep-root .ep-pitem{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 12px;background:var(--card);
+  border-bottom:1px solid var(--brd);cursor:pointer;}
+.ep-root .ep-pitem:last-child{border-bottom:none;}
+.ep-root .ep-pitem:hover{background:var(--card2);}
+.ep-root .ep-pitem.active{background:var(--card2);box-shadow:inset 3px 0 0 var(--gold);}
+.ep-root .ep-pitem-pos{width:44px;height:30px;flex:none;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-family:'Barlow Condensed';font-weight:700;font-size:14px;letter-spacing:0.5px;}
+.ep-root .ep-pitem-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;}
+.ep-root .ep-pitem-name{font-size:15px;font-weight:600;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-pitem-tag{font-size:12.5px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-pitem-pedido{flex:none;font-family:'Barlow Condensed';font-weight:700;font-size:11px;letter-spacing:0.8px;text-transform:uppercase;
+  color:var(--gold);padding:3px 7px;border-radius:5px;border:1px solid var(--gold-b);}
+.ep-root .ep-real-badge,
+.ep-root .ep-subs-badge{display:inline-block;font-size:10px;letter-spacing:0.5px;padding:1px 6px;border-radius:999px;margin-left:4px;vertical-align:2px;}
+.ep-root .ep-subs-badge{background:var(--gold-l);border:1px solid var(--gold-b);color:var(--gold);}
+.ep-root .ep-real-badge{background:var(--blue-l);border:1px solid rgba(59,130,246,0.35);color:var(--blue);}
+
+/* ---- editor: encabezado del telefono, ficha, paginador y filas ---- */
+.ep-root .ep-edit-hd{display:none;align-items:center;gap:8px;}
+.ep-root .ep-back{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 12px 0 6px;border-radius:10px;
+  background:none;border:none;color:var(--txt2);font-family:'Barlow Condensed';font-weight:700;font-size:14px;letter-spacing:0.6px;text-transform:uppercase;cursor:pointer;}
+.ep-root .ep-edit-pos{flex:1;text-align:center;font-family:'Barlow Condensed';font-weight:700;font-size:15px;letter-spacing:1.2px;text-transform:uppercase;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-navbtn{width:44px;height:44px;flex:none;border-radius:10px;background:var(--card);border:1px solid var(--brd2);color:var(--txt);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.ep-root .ep-card{display:flex;flex-direction:column;gap:14px;}
+.ep-root .ep-ficha{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--brd);}
+.ep-root .ep-ficha-top{display:flex;align-items:center;gap:14px;min-width:0;}
+.ep-root .ep-posbig{width:64px;height:64px;flex:none;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-family:'Bebas Neue';font-size:30px;}
+.ep-root .ep-ficha-txt{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.ep-root .ep-name{font-family:'Bebas Neue';font-weight:400;font-size:40px;line-height:0.95;letter-spacing:0.5px;color:var(--txt);}
+.ep-root .ep-tag{font-size:13px;color:var(--txt2);}
+.ep-root .ep-casillas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.ep-root .ep-casilla{padding:8px;border-radius:10px;background:var(--card2);display:flex;flex-direction:column;gap:2px;min-width:0;}
+.ep-root .ep-casilla > span{font-family:'Barlow Condensed';font-weight:600;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--txt2);}
+.ep-root .ep-casilla > b{font-family:'Bebas Neue';font-weight:400;font-size:22px;line-height:1.1;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-casilla-ctl{display:flex;flex-direction:column;gap:6px;align-items:flex-start;}
+.ep-root .ep-casilla-ctl > b{font-family:'Bebas Neue';font-weight:400;font-size:22px;line-height:1.1;color:var(--txt);}
+.ep-root .ep-casilla-ctl .ep-rstep{gap:6px;}
+.ep-root .ep-casilla-ctl .ep-rstep button{width:36px;height:36px;font-size:18px;}
+.ep-root .ep-height-note{font-size:11.5px;color:var(--txt3);}
+
+/* paginador como el del juego: flecha, «PRINCIPALES 1/4», flecha y marcas */
+.ep-root .ep-pager{display:flex;align-items:center;gap:10px;}
+.ep-root .ep-pgbtn{width:44px;height:44px;flex:none;border-radius:10px;background:var(--card);border:1px solid var(--brd2);
+  color:var(--gold);display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.ep-root .ep-pgbtn:disabled{color:var(--txt3);cursor:default;}
+.ep-root .ep-pgcenter{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.ep-root .ep-pgtitle{font-family:'Bebas Neue';font-weight:400;font-size:24px;letter-spacing:0.6px;line-height:1;text-transform:uppercase;color:var(--txt);white-space:nowrap;}
+.ep-root .ep-pgnum{color:var(--gold);}
+.ep-root .ep-pgdots{display:flex;gap:5px;}
+.ep-root .ep-pgdots i{display:block;width:6px;height:4px;border-radius:2px;background:var(--txt3);}
+.ep-root .ep-pgdots i.on{width:18px;background:var(--gold);}
+
+.ep-root .ep-rows{display:flex;flex-direction:column;border-radius:14px;overflow:clip;border:1px solid var(--brd);}
+.ep-root .ep-grp{padding:12px 14px 8px;background:var(--card);font-family:'Barlow Condensed';font-weight:700;font-size:13px;
+  letter-spacing:1.4px;text-transform:uppercase;color:var(--txt2);border-top:1px solid var(--brd);}
+.ep-root .ep-grp:first-child{border-top:none;}
+.ep-root .ep-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;min-height:60px;cursor:pointer;position:relative;
+  background:var(--card);border-top:1px solid var(--brd);}
+.ep-root .ep-row:first-child{border-top:none;}
+.ep-root .ep-row.sel{box-shadow:inset 0 0 0 1px var(--gold-b);}
+.ep-root .ep-row.chg{background:var(--gold-l);box-shadow:inset 0 0 0 1px var(--gold-b);}
+.ep-root .ep-row.pad{opacity:0.3;cursor:default;}
+.ep-root .ep-row.locked{cursor:not-allowed;}
+.ep-root .ep-rmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
+.ep-root .ep-rhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0;}
+.ep-root .ep-rlabel{font-size:15px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.ep-root .ep-rcost-row{flex:none;font-family:'Barlow Condensed';font-weight:700;font-size:12px;color:var(--gold);
+  background:var(--gold-l);border:1px solid var(--gold-b);border-radius:999px;padding:1px 7px;}
+.ep-root .ep-rcost{font-size:12px;color:var(--gold);min-width:40px;text-align:right;flex:none;}
+.ep-root .ep-rbar{height:5px;border-radius:3px;background:var(--card3);overflow:hidden;}
+.ep-root .ep-rbar i{display:block;height:100%;border-radius:3px;}
+.ep-root .ep-rnum{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;width:84px;flex:none;font-variant-numeric:tabular-nums;}
+.ep-root .ep-rold{font-family:'Bebas Neue';font-size:16px;color:var(--txt3);text-decoration:line-through;}
+.ep-root .ep-rval{font-family:'Bebas Neue';font-size:24px;line-height:1;min-width:26px;text-align:right;}
+.ep-root .ep-rstep{display:flex;gap:6px;flex:none;}
+.ep-root .ep-rstep button{width:44px;height:44px;border-radius:10px;background:var(--card2);border:1px solid var(--brd2);color:var(--txt);
+  cursor:pointer;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;}
+.ep-root .ep-rstep button:hover:not(:disabled){border-color:var(--gold-b);color:var(--gold);}
+.ep-root .ep-rstep button:disabled{opacity:0.3;cursor:not-allowed;}
+.ep-root .ep-rdesc{flex-basis:100%;font-size:12.5px;color:var(--txt2);line-height:1.35;}
+.ep-root .ep-rstar{flex:none;color:var(--txt3);display:flex;align-items:center;}
+.ep-root .ep-rstar.on{color:var(--gold);}
+.ep-root .ep-rfoot{display:flex;gap:5px;flex:none;}
+.ep-root .ep-rfoot button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--brd2);background:var(--card3);
+  color:var(--txt2);font-family:'Barlow Condensed';font-size:12px;letter-spacing:0.5px;cursor:pointer;}
+.ep-root .ep-rfoot button.on{background:var(--gold-l);border-color:var(--gold-b);color:var(--gold);}
+.ep-root .ep-register-btn{width:36px;height:36px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;
+  border:1px solid var(--brd2);background:var(--card3);color:var(--txt3);cursor:pointer;padding:0;}
+.ep-root .ep-register-btn:hover{color:var(--gold);border-color:var(--gold-b);}
+/* MEJUI-1: linea fija de descripcion, justo encima de la barra de YunaCoins.
+   Alto reservado siempre (aunque este vacia), un solo renglon con elipsis: nada se mueve
+   al tocar otra habilidad o atributo. En telefono va pegada arriba de la barra fija. */
+.ep-root .ep-hint{display:block;position:fixed;left:0;right:0;z-index:49;
+  bottom:calc(68px + env(safe-area-inset-bottom));min-height:32px;padding:7px 14px;
+  background:var(--nav);border-top:1px solid var(--brd);pointer-events:none;
+  font-size:12.5px;line-height:18px;color:var(--txt2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-hint:empty{visibility:hidden;}
+
+/* barra inferior fija: cambios, total, descartar y revisar */
+.ep-root .ep-cart{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;align-items:center;gap:10px;
+  padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--nav);border-top:1px solid var(--brd2);
+  box-shadow:0 -8px 24px rgba(0,0,0,0.35);}
+.ep-root .ep-cart-info{display:flex;flex-direction:column;flex:1;min-width:0;}
+.ep-root .ep-cart-count{font-size:12.5px;color:var(--txt2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-cart-left{font-size:12px;color:var(--txt3);white-space:nowrap;}
+.ep-root .ep-cart-tot{flex:none;}
+.ep-root .ep-cart-tot b{font-family:'Bebas Neue';font-weight:400;font-size:26px;line-height:1;color:var(--gold);white-space:nowrap;}
+.ep-root .ep-cart-tot b::after{content:' YC';font-family:'Barlow Condensed';font-weight:700;font-size:14px;color:var(--gold-lo);}
+.ep-root .ep-cart-tot b.over{color:var(--red);}
+.ep-root .ep-cart-actions{display:flex;align-items:center;gap:8px;flex:none;}
+.ep-root .ep-cart-btn{width:48px;height:48px;border-radius:12px;background:var(--card);border:1px solid var(--brd2);color:var(--txt2);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.ep-root .ep-cart-go{height:48px;padding:0 18px;border-radius:12px;background:var(--gold);color:var(--ep-on-gold);border:none;cursor:pointer;
+  display:flex;align-items:center;gap:8px;font-family:'Barlow Condensed';font-weight:700;font-size:16px;letter-spacing:0.8px;text-transform:uppercase;}
+.ep-root .ep-cart-go:disabled{opacity:0.4;cursor:not-allowed;}
+.ep-root .ep-cart-go .icn{width:18px;height:18px;}
+.ep-root .ep-warn{color:var(--red);font-size:12px;}
+.ep-root .ep-warn:empty{display:none;}
+
+/* botones generales del editor */
+.ep-root .ep-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:9px 16px;border-radius:12px;
+  border:1px solid var(--brd2);background:var(--card3);color:var(--txt);cursor:pointer;font-family:'Barlow Condensed';font-weight:700;
+  font-size:14px;letter-spacing:0.8px;text-transform:uppercase;}
+.ep-root .ep-btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold);}
+.ep-root .ep-btn.primary:disabled{opacity:0.4;cursor:not-allowed;}
+.ep-root .ep-btn:hover:not(:disabled){filter:brightness(1.08);}
+
+/* hoja de «Revisar pedido»: desde abajo en el telefono, centrada en escritorio */
+.ep-root .ep-sheet{width:100%;max-width:460px;display:flex;flex-direction:column;gap:16px;padding:10px 18px calc(18px + env(safe-area-inset-bottom));
+  background:var(--card);border:1px solid var(--brd2);border-radius:22px 22px 0 0;}
+.ep-root .ep-grab{align-self:center;width:40px;height:4px;border-radius:2px;background:var(--txt3);}
+.ep-root .ep-sheet-hd{display:flex;flex-direction:column;gap:4px;}
+.ep-root .ep-sheet-hd h2{margin:0;font-family:'Bebas Neue';font-weight:400;font-size:32px;letter-spacing:0.5px;line-height:1;color:var(--txt);}
+.ep-root .ep-sheet-hd span{font-size:13.5px;color:var(--txt2);line-height:1.35;}
+.ep-root .ep-sheet-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-radius:14px;overflow:clip;border:1px solid var(--brd);}
+.ep-root .ep-sheet-line{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card2);border-top:1px solid var(--brd);font-size:14px;}
+.ep-root .ep-sheet-line:first-child{border-top:none;}
+.ep-root .ep-sheet-line .lbl{flex:1;min-width:0;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ep-root .ep-sheet-line .chg{color:var(--txt2);white-space:nowrap;}
+.ep-root .ep-sheet-line .cost{font-family:'Bebas Neue';font-size:20px;color:var(--gold);min-width:56px;text-align:right;}
+.ep-root .ep-sheet-saldo{margin:0;display:flex;flex-direction:column;gap:10px;font-size:14px;}
+.ep-root .ep-sheet-saldo > div{display:flex;justify-content:space-between;gap:10px;}
+.ep-root .ep-sheet-saldo dt{color:var(--txt2);}
+.ep-root .ep-sheet-saldo dd{margin:0;font-weight:600;color:var(--txt);text-align:right;}
+.ep-root .ep-sheet-saldo dd b{color:var(--gold);font-weight:600;}
+.ep-root .ep-sheet-saldo dd span{color:var(--txt2);}
+.ep-root .ep-sheet-act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.ep-root .ep-sheet-act .ep-btn{min-height:52px;}
+.ep-root .ep-overlay-sheet{align-items:flex-end;padding:0;}
+
+/* ---- escritorio (>= 860 px): dos columnas, la plantilla a la izquierda ---- */
+@media (min-width:860px){
+.ep-root .ep-top{padding:0 24px;}
+.ep-root .ep-pausa-aviso{margin:16px 24px 0;}
+.ep-root .ep-hint{position:static;bottom:auto;border:1px solid var(--brd);border-radius:10px;background:var(--card);padding:8px 12px;}
+.ep-root .ep-layout{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:24px;padding:24px;align-items:start;}
+.ep-root .ep-roster{position:sticky;top:84px;}
+.ep-root .ep-roster-list{max-height:calc(100vh - 430px);min-height:240px;overflow-y:auto;}
+.ep-root .ep-editor{padding-bottom:0;}
+.ep-root .ep-cart{position:sticky;bottom:12px;left:auto;right:auto;margin-top:6px;border-radius:14px;border:1px solid var(--brd2);}
+.ep-root .ep-edit-hd{display:none !important;}
+.ep-root .ep-rstep button{width:40px;height:40px;}
+.ep-root .ep-ficha{flex-direction:row;align-items:center;flex-wrap:wrap;}
+.ep-root .ep-ficha-top{flex:1 1 320px;}
+.ep-root .ep-casillas{flex:1 1 480px;grid-template-columns:repeat(4,minmax(0,1fr));}
+.ep-root .ep-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}
+.ep-root .ep-grp{grid-column:1 / -1;}
+.ep-root .ep-row{border-left:none;}
+.ep-root .ep-row:nth-child(-n+2){border-top:none;}
+}
+
+/* ---- telefono (< 860 px): plantilla y editor son dos vistas ---- */
+@media (max-width:859.98px){
+.ep-root .ep-shell{padding-bottom:170px;}
+.ep-root:not(.admin-embed)[data-vista="plantilla"] .ep-editor{display:none;}
+.ep-root:not(.admin-embed)[data-vista="editor"] .ep-roster{display:none;}
+.ep-root:not(.admin-embed)[data-vista="editor"] .ep-edit-hd{display:flex;}
+.ep-root .ep-roster-list{overflow:visible;}
+.ep-root .ep-acc-menu{right:0;}
+}
+
+/* ---- modal y cancha de formacion (sin cambios de 2.0-3c) ---- */
+.ep-root .ep-overlay{position:fixed;inset:0;background:rgba(4,6,10,0.72);z-index:960;display:flex;align-items:center;
+  justify-content:center;padding:16px;}
+.ep-root .ep-modal{width:100%;max-width:460px;max-height:82vh;display:flex;flex-direction:column;background:var(--card);
+  border:1px solid var(--brd2);border-radius:var(--rl);overflow:hidden;}
+.ep-root .ep-modal.wide{max-width:640px;}
+.ep-root .ep-modal-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--brd);}
+.ep-root .ep-modal-hd h2{margin:0;font-family:'Bebas Neue';font-size:19px;letter-spacing:0.5px;color:var(--txt);}
+.ep-root .ep-modal-close{background:none;border:none;color:var(--txt3);font-size:20px;cursor:pointer;line-height:1;}
+.ep-root .ep-modal-body{padding:14px 18px;overflow-y:auto;font-size:13.5px;color:var(--txt2);}
+.ep-root .ep-modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--brd);}
+.ep-root .ep-diffline{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--brd);font-size:13px;}
+.ep-root .ep-diffline:last-child{border-bottom:none;}
+.ep-root .ep-diffline .lbl{color:var(--txt);}
+.ep-root .ep-diffline .chg{color:var(--txt3);white-space:nowrap;}
+.ep-root .ep-diffline .cost{color:var(--gold);font-family:'Bebas Neue';font-size:14px;min-width:56px;text-align:right;}
+.ep-root .ep-modal-total{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;
+  border-top:1px solid var(--brd2);font-size:14px;color:var(--txt);}
+.ep-root .ep-modal-total b{font-family:'Bebas Neue';font-size:20px;color:var(--gold);}
+.ep-root .ep-audit-entry{border:1px solid var(--brd);border-radius:var(--r);padding:10px 12px;margin-bottom:10px;}
+.ep-root .ep-audit-entry-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;}
+.ep-root .ep-audit-entry-hd b{color:var(--txt);font-size:14px;}
+.ep-root .ep-audit-entry-hd span{color:var(--txt3);font-size:11px;}
+.ep-root .ep-audit-entry .sum{font-size:12.5px;color:var(--txt2);}
+.ep-root .ep-audit-entry .cost{color:var(--gold);font-weight:600;}
+
+/* ---- HIST1: tarjeta de resumen (una linea) en el panel lateral ---- */
+.ep-root .ep-res-line{font-size:13px;line-height:1.35;color:var(--txt);overflow-wrap:anywhere;}
+
+/* ---- HIST1: ventana del historial (pestañas, filas cerradas y cobros) ---- */
+.ep-root .ep-hist-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px;}
+.ep-root .ep-hist-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:44px;padding:0 6px;
+  border:1px solid var(--brd2);border-radius:10px;background:var(--card2);color:var(--txt2);cursor:pointer;
+  font-family:'Barlow Condensed';font-weight:700;font-size:13px;letter-spacing:0.6px;text-transform:uppercase;}
+.ep-root .ep-hist-tab:hover{border-color:var(--gold-b);color:var(--txt);}
+.ep-root .ep-hist-tab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;}
+.ep-root .ep-hist-tab[aria-selected="true"]{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold);}
+.ep-root .ep-hist-tab b{font-family:'Bebas Neue';font-weight:400;font-size:15px;line-height:1;}
+.ep-root .ep-hist-list{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.ep-root .ep-hist-item{margin:0;}
+.ep-root .ep-hist-sum{gap:10px;}
+.ep-root .ep-hist-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left;}
+.ep-root .ep-hist-title{font-size:14px;font-weight:600;line-height:1.3;color:var(--txt);overflow-wrap:anywhere;}
+.ep-root .ep-hist-motivo{display:block;font-size:11.5px;line-height:1.3;color:var(--txt2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-hist-fecha{flex:none;font-size:11.5px;color:var(--txt3);white-space:nowrap;}
+.ep-root .ep-hist-total{flex:none;font-family:'Bebas Neue';font-weight:400;font-size:17px;line-height:1;color:var(--gold-ink);white-space:nowrap;}
+.ep-root .ep-hist-cancel{margin:0 12px 10px;}
+.ep-root .ep-hist-movs{padding:2px 12px 8px;}
+.ep-root .ep-hist-vacio{padding:10px 2px;font-size:12.5px;color:var(--txt3);}
+.ep-root .ep-pitch-cta-icon{display:flex;flex:none;width:22px;height:15px;border-radius:2px;overflow:hidden;
+  border:1px solid rgba(255,255,255,0.3);}
+.ep-root .ep-pitch-cta-icon i{display:block;}
+.ep-root .ep-pitch-cta-icon i:nth-child(1){flex:33;background:#3f6f85;}
+.ep-root .ep-pitch-cta-icon i:nth-child(2){flex:40;background:#4d7d55;}
+.ep-root .ep-pitch-cta-icon i:nth-child(3){flex:27;background:#6d4a3a;}
+.ep-root .ep-pitch-crest{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-family:'Barlow Condensed';font-weight:700;
+  font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:8px;}
+.ep-root .ep-pitch-crest svg{width:16px;height:16px;stroke:var(--gold);}
+.ep-root .ep-pitch-lineup{display:inline-block;background:var(--card2);border:1px solid var(--gold-b);
+  color:var(--gold);font-family:'Bebas Neue';font-size:15px;letter-spacing:0.5px;
+  line-height:1.25;padding:0 8px;border-radius:4px;}
+.ep-root .ep-pitch-field{position:relative;width:100%;aspect-ratio:2.2/1;border-radius:2px;overflow:visible;
+  border:3px solid #b9c3cf;background:#101a13;
+  box-shadow:0 0 0 1px rgba(0,0,0,0.5), 0 6px 18px rgba(0,0,0,0.45);}
+.ep-root .ep-pitch-zone{position:absolute;}
+.ep-root .ep-pitch-field::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(90deg, rgba(255,255,255,0.045) 0 4.4%, rgba(0,0,0,0.045) 4.4% 8.8%);}
+.ep-root .ep-pitch-halfline{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,0.6);}
+.ep-root .ep-pitch-circle{position:absolute;left:50%;top:50%;width:24%;aspect-ratio:1/1;transform:translate(-50%,-50%);
+  border:2px solid rgba(255,255,255,0.6);border-radius:50%;}
+.ep-root .ep-pitch-box{position:absolute;top:20%;bottom:20%;width:13%;border:2px solid rgba(255,255,255,0.6);}
+.ep-root .ep-pitch-box.left{left:0;border-left:none;}
+.ep-root .ep-pitch-box.right{right:0;border-right:none;}
+.ep-root .ep-pitch-goal{position:absolute;top:37%;bottom:37%;width:4.5%;border:2px solid rgba(255,255,255,0.6);}
+.ep-root .ep-pitch-goal.left{left:0;border-left:none;}
+.ep-root .ep-pitch-goal.right{right:0;border-right:none;}
+.ep-root .ep-pitch-arc{position:absolute;top:50%;width:11%;aspect-ratio:1/1;transform:translate(-50%,-50%);
+  border:2px solid rgba(255,255,255,0.6);border-radius:50%;}
+.ep-root .ep-pitch-arc.left{left:13%;clip-path:inset(0 0 0 50%);}
+.ep-root .ep-pitch-arc.right{left:87%;clip-path:inset(0 50% 0 0);}
+.ep-root .ep-pitch-pos{position:absolute;border:1px solid rgba(255,255,255,0.45);border-radius:2px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,0.15);}
+/* FORM-LOTE: puntos el doble de grandes que antes (3,4% -> 6,8% del ancho de la cancha). */
+.ep-root .ep-pitch-dot{position:absolute;width:6.8%;aspect-ratio:1/1;border-radius:50%;background:#2f9fd0;
+  border:2px solid rgba(255,255,255,0.85);transform:translate(-50%,-50%);cursor:pointer;
+  box-shadow:0 1px 3px rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;
+  color:#fff;font-family:'Bebas Neue',sans-serif;font-size:clamp(11px,1.9vw,16px);line-height:1;
+  text-shadow:0 1px 2px rgba(0,0,0,0.6);pointer-events:auto;}
+.ep-root .ep-pitch-dot .ep-pitch-num{pointer-events:none;}
+.ep-root .ep-pitch-dot.gk .ep-pitch-num{color:#101a13;text-shadow:none;}
+.ep-root .ep-pitch-dot:hover{background:#4fc3f7;}
+.ep-root .ep-pitch-dot.me{background:#f07b28;border:2px solid #fff;z-index:2;
+  box-shadow:0 0 0 4px rgba(240,123,40,0.3), 0 1px 3px rgba(0,0,0,0.5);}
+.ep-root .ep-pitch-dot.gk{background:#f2d24a;}
+.ep-root .ep-pitch-dot.gk.me{background:#f07b28;}
+.ep-root .ep-pitch-dot.dragging{transform:translate(-50%,-50%) scale(1.4);z-index:4;cursor:grabbing;}
+/* Arrastre (2.0-2): la cancha no hace scroll ni zoom con el dedo ni selecciona texto */
+.ep-root .ep-pitch-field{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+.ep-root .ep-pitch-selctl{display:flex;align-items:center;gap:8px;}
+.ep-root .ep-pitch-tag{position:absolute;top:-34px;left:50%;transform:translateX(-50%);white-space:nowrap;
+  background:rgba(10,14,20,0.92);border:1px solid var(--gold-b);color:var(--gold);font-family:'Bebas Neue';
+  font-size:13px;letter-spacing:0.5px;padding:2px 8px;border-radius:4px;}
+.ep-root .ep-pitch-info{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;
+  padding:8px 12px;background:var(--card2);border:1px solid var(--brd);border-radius:var(--r);}
+.ep-root .ep-pitch-info-name{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap;}
+.ep-root .ep-pitch-nm{font-family:'Bebas Neue';font-size:20px;letter-spacing:0.5px;color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;}
+.ep-root .ep-pitch-dorsal{flex:none;font-size:13px;color:var(--txt3);}
+/* flechas minimas, sin caja: solo el chevron */
+.ep-root .ep-pgbtn.ep-pgmini{width:26px;height:36px;flex:none;background:none;border:none;border-radius:0;color:var(--txt3);}
+.ep-root .ep-pgbtn.ep-pgmini svg{width:18px;height:18px;}
+.ep-root .ep-pgbtn.ep-pgmini:hover,.ep-root .ep-pgbtn.ep-pgmini:focus-visible{color:var(--gold);}
+.ep-root .ep-pitch-info-zone{font-family:'Barlow Condensed';font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--txt3);}
+.ep-root .ep-pitch-posrow{display:flex;align-items:center;gap:6px;}
+.ep-root .ep-pitch-possel{flex:none;background:var(--card2);border:1px solid var(--gold-b);color:var(--gold);
+  font-family:'Bebas Neue';font-size:15px;letter-spacing:0.5px;padding:0 10px;min-height:32px;border-radius:999px;cursor:pointer;max-width:110px;}
+.ep-root .ep-pitch-possel:disabled{opacity:0.6;cursor:default;}
+.ep-root .ep-pitch-info-btn{flex:none;width:44px;height:44px;margin:-6px -10px -6px auto;display:grid;place-items:center;
+  padding:0;background:none;border:none;color:var(--txt3);cursor:pointer;border-radius:50%;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.ep-root .ep-pitch-info-btn:hover,.ep-root .ep-pitch-info-btn:focus-visible{color:var(--gold);outline:none;}
+.ep-root .ep-pitch-info-ic{width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--brd2);border-radius:50%;}
+.ep-root .ep-pitch-info-btn:hover .ep-pitch-info-ic,
+.ep-root .ep-pitch-info-btn:focus-visible .ep-pitch-info-ic{border-color:var(--gold-b);}
+.ep-root .ep-pitch-info-btn svg{width:15px;height:15px;stroke:currentColor;}
+/* FORM4: columna y fila como etiqueta chica sobre la cancha, solo mientras se mueve un punto. */
+.ep-root .ep-pitch-coords{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:6;
+  pointer-events:none;white-space:nowrap;background:var(--card2);border:1px solid var(--gold-b);
+  color:var(--gold);font-family:'Barlow Condensed';font-size:11.5px;letter-spacing:0.6px;
+  padding:2px 8px;border-radius:4px;box-shadow:0 1px 4px rgba(0,0,0,0.35);}
+.ep-root .ep-pitch-coords[hidden]{display:none;}
+
+/* ---- MEJUI-4: titulares, banca y reservas (columna compacta bajo la cancha) ----
+   Una fila por jugador con zona de toque de 48 px. El dorsal y la sigla van en el color
+   de su linea (clases ep-line-*, las mismas del editor); el nombre, segun la seccion. */
+.ep-root .ep-form-bench{display:flex;flex-direction:column;gap:4px;margin-top:10px;min-width:0;}
+.ep-root .ep-form-grp{padding:8px 2px 2px;font-family:'Barlow Condensed';font-weight:700;font-size:11.5px;
+  letter-spacing:1.2px;text-transform:uppercase;color:var(--txt3);}
+.ep-root .ep-form-grp:first-child{padding-top:0;}
+.ep-root .ep-form-subbtn{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;
+  width:100%;min-height:48px;padding:4px 10px 4px 6px;background:var(--card2);border:1px solid var(--brd);
+  border-radius:10px;color:var(--txt);cursor:pointer;text-align:left;font-family:inherit;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.ep-root .ep-form-subbtn:hover,.ep-root .ep-form-subbtn:focus-visible{border-color:var(--gold-b);outline:none;}
+.ep-root .ep-form-subbtn.ver{border-color:var(--gold);}
+.ep-root .ep-form-subbtn.armado{background:var(--card3);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-b);}
+.ep-root .ep-form-subbtn.puede{border-color:var(--gold-b);}
+.ep-root .ep-form-subbtn.no{opacity:.38;}
+.ep-root .ep-form-num{display:flex;align-items:center;justify-content:center;height:28px;border-radius:6px;
+  font-family:'Bebas Neue';font-size:15px;line-height:1;}
+.ep-root .ep-form-num.vacia{background:none;}
+.ep-root .ep-form-subname{min-width:0;font-family:'Bebas Neue';font-size:16px;letter-spacing:0.4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-form-subbtn.es-titular .ep-form-subname{color:var(--txt);}
+.ep-root .ep-form-subbtn.es-suplente .ep-form-subname{color:var(--banca-txt);}
+.ep-root .ep-form-subbtn.es-reserva .ep-form-subname{color:var(--reserva-txt);}
+.ep-root .ep-form-cod{display:flex;align-items:center;justify-content:center;min-width:40px;height:28px;border-radius:6px;
+  font-family:'Barlow Condensed';font-weight:700;font-size:12px;letter-spacing:0.5px;}
+@media (min-width:860px){
+.ep-root .ep-form-bench{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;}
+.ep-root .ep-form-grp{grid-column:1 / -1;}
+}
+/* franja fija del cambio (arriba de los botones del modal) */
+.ep-root .ep-form-swapbar{display:flex;align-items:center;gap:10px;padding:8px 14px calc(8px + env(safe-area-inset-bottom));
+  background:var(--card2);border-top:1px solid var(--gold-b);}
+.ep-root .ep-form-swapbar[hidden]{display:none;}
+.ep-root .ep-form-swaptxt{flex:1;min-width:0;font-size:13px;color:var(--txt);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ep-root .ep-form-swapbar .ep-btn{flex:none;min-height:44px;}
+/* animacion corta del cambio (<250 ms; sin animacion con prefers-reduced-motion) */
+@keyframes ep-flash{from{opacity:.35;box-shadow:0 0 0 6px var(--gold-b);}to{opacity:1;box-shadow:0 0 0 0 transparent;}}
+.ep-root .ep-pitch-dot.flash{animation:ep-flash .22s ease-out;}
+.ep-root .ep-form-subbtn.flash{animation:ep-flash .22s ease-out;}
+@media (prefers-reduced-motion:reduce){
+.ep-root .ep-pitch-dot.flash,.ep-root .ep-form-subbtn.flash{animation:none;}
+}
+/* ficha completa: fluye dentro del scroll del modal (un solo scroll).
+   CMP2: la tarjeta la arma js/mejoras-cambio.js (mc-panel); acá va solo el
+   contenedor, debajo de la banca y las reservas. */
+.ep-root .ep-form-stats{margin-top:10px;background:var(--card2);border:1px solid var(--brd);border-radius:var(--r);
+  padding:10px 12px;}
+.ep-root .ep-form-stats[hidden]{display:none;}
+.ep-root .ep-form-stats .mc-panel{padding-bottom:2px;}
+.ep-root .ep-form-subnone{font-size:12px;color:var(--txt3);padding:10px 0;}
+
+/* ---- FORM4: ayuda de la formación en un modal chico, centrado ----
+   La abre el (i) del encabezado. Mismo estilo de modal del editor (velo, cabecera,
+   cuerpo y pie), con 5 líneas cortas y «Entendido». */
+.ep-root .ep-form-help{display:contents;}
+.ep-root .ep-help-modal{max-width:440px;}
+.ep-root .ep-help-list{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;}
+.ep-root .ep-help-list li{font-size:13.5px;line-height:1.4;color:var(--txt2);}
+.ep-root .ep-help-list li::marker{color:var(--gold);}
+
+/* ---- hoja «Revisar pedido»: encima de la barra, centrada en escritorio ---- */
+.ep-root .ep-sheet{max-height:88vh;overflow-y:auto;}
+
+/* ---- telefono (< 860 px): modales a pantalla completa, hoja desde abajo ---- */
+@media (max-width:859.98px){
+.ep-root .ep-pitch-info{flex-wrap:nowrap;gap:6px;padding:6px 8px;}
+.ep-root .ep-pitch-info-name{flex:1 1 0;}
+.ep-root .ep-overlay{padding:0;align-items:stretch;}
+/* FORM4: la ayuda es una tarjeta chica centrada, no una pantalla completa */
+.ep-root .ep-overlay.ep-help-velo{padding:16px;align-items:center;}
+.ep-root .ep-modal.ep-help-modal{max-width:440px;max-height:80vh;height:auto;border:1px solid var(--brd2);border-radius:var(--rl);}
+.ep-root .ep-modal.ep-help-modal .ep-modal-body{overflow-y:auto;}
+.ep-root .ep-modal,
+.ep-root .ep-modal.wide{max-width:none;max-height:none;height:100%;border-radius:0;border:none;}
+.ep-root .ep-overlay.ep-overlay-sheet{align-items:flex-end;}
+.ep-root .ep-modal-body{scrollbar-width:none;padding:14px 16px calc(14px + env(safe-area-inset-bottom));}
+.ep-root .ep-modal-body::-webkit-scrollbar{display:none;}
+.ep-root .ep-modal-close{min-width:44px;min-height:44px;font-size:26px;}
+.ep-root .ep-modal-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+/* FIX-HAB: alto del overlay y del modal con el viewport dinamico (sin la barra del navegador) */
+@supports (height:100dvh){
+.ep-root .ep-overlay{height:100dvh;}
+.ep-root .ep-modal,.ep-root .ep-modal.wide{height:100dvh;}
+}
+}
+@media (min-width:860px){
+.ep-root .ep-grab{display:none;}
+.ep-root .ep-sheet{border-radius:22px;}
+}
+
+html.ep-lock,
+html.ep-lock body{overflow:hidden;}
+.ep-root .ep-overlay,
+.ep-root .ep-modal-body{overscroll-behavior:contain;}
+
+/* ---- Tool PES5 del panel admin (.admin-embed): solo el editor, sin cabecera de cuenta ni plantilla ---- */
+.ep-root.admin-embed .ep-roster{display:none;}
+.ep-root.admin-embed .ep-layout{display:flex;flex-direction:column;padding:14px;}
+.ep-root.admin-embed .ep-shell{padding-bottom:0;}
+.ep-root.admin-embed .ep-top{position:relative;padding:0 14px;}
+.ep-root.admin-embed .ep-hint{position:static;bottom:auto;border:1px solid var(--brd);border-radius:10px;background:var(--card);padding:8px 12px;}
+.ep-root.admin-embed .ep-top-back,
+.ep-root.admin-embed .ep-top-acc,
+.ep-root.admin-embed .ep-edit-hd{display:none !important;}
+.ep-root.admin-embed .ep-cart{position:sticky;bottom:0;left:auto;right:auto;margin-top:6px;border-radius:var(--rl);border:1px solid var(--brd2);}
+.ep-root.admin-libre .ep-cart-tot{display:none;}
+
+/* ---- Slice 3d: formacion vertical en el telefono (< 860 px), ficha y resumen, cruz solo con puntero fino ---- */
+.ep-root .ep-pitch-field.vertical{height:var(--campo-h, 420px);width:calc(var(--campo-h, 420px) / 1.5);max-width:100%;margin:0 auto;flex:none;}
+.ep-root .ep-pitch-field.vertical::after{background:repeating-linear-gradient(180deg, rgba(255,255,255,0.045) 0 4.4%, rgba(0,0,0,0.045) 4.4% 8.8%);}
+.ep-root .ep-pitch-field.vertical .ep-pitch-halfline{left:0;right:0;top:50%;bottom:auto;width:auto;height:2px;}
+.ep-root .ep-pitch-field.vertical .ep-pitch-box{top:auto;bottom:auto;left:20%;right:20%;width:auto;height:13%;border:2px solid rgba(255,255,255,0.6);}
+.ep-root .ep-pitch-field.vertical .ep-pitch-box.left{top:auto;bottom:0;border-top:2px solid rgba(255,255,255,0.6);border-bottom:none;}
+.ep-root .ep-pitch-field.vertical .ep-pitch-box.right{top:0;bottom:auto;border-top:none;border-bottom:2px solid rgba(255,255,255,0.6);}
+.ep-root .ep-pitch-field.vertical .ep-pitch-goal{top:auto;bottom:auto;left:37%;right:37%;width:auto;height:4.5%;border:2px solid rgba(255,255,255,0.6);}
+.ep-root .ep-pitch-field.vertical .ep-pitch-goal.left{top:auto;bottom:0;border-bottom:none;}
+.ep-root .ep-pitch-field.vertical .ep-pitch-goal.right{top:0;bottom:auto;border-top:none;}
+.ep-root .ep-pitch-field.vertical .ep-pitch-arc{left:50%;top:auto;bottom:auto;width:11%;transform:translate(-50%,-50%);}
+.ep-root .ep-pitch-field.vertical .ep-pitch-arc.left{top:auto;bottom:13%;transform:translate(-50%,50%);clip-path:inset(0 0 50% 0);}
+.ep-root .ep-pitch-field.vertical .ep-pitch-arc.right{top:13%;bottom:auto;transform:translate(-50%,-50%);clip-path:inset(50% 0 0 0);}
+/* MEJUI2: el modal de formación en el teléfono se parte en dos: arriba la cancha vertical
+   (algo menos de media pantalla) y abajo la lista de banca y reservas, que scrollea sola. */
+.ep-root .ep-pitch-top,
+.ep-root .ep-form-lista{display:contents;}
+.ep-root .ep-modal.ep-form-vert .ep-modal-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:10px 14px 12px;}
+.ep-root .ep-modal.ep-form-vert .ep-modal-body > *{flex:none;margin:0;}
+.ep-root .ep-modal.ep-form-vert .ep-pitch-top{display:flex;flex-direction:column;gap:10px;min-height:0;}
+.ep-root .ep-modal.ep-form-vert .ep-pitch-top > *{margin:0;}
+.ep-root .ep-modal.ep-form-vert .ep-form-lista{display:flex;flex:1 1 auto;flex-direction:column;gap:10px;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;padding:0 2px 4px;}
+.ep-root .ep-modal.ep-form-vert .ep-form-lista > *{flex:none;margin:0;}
+.ep-root .ep-modal.ep-form-vert .ep-form-bench,
+.ep-root .ep-modal.ep-form-vert .ep-form-stats{margin-top:0;}
+/* La lista de cambios manda en la mitad inferior: la banca va primero y la ficha
+   del jugador (o la comparación) queda justo debajo, como parte del flujo. */
+.ep-root .ep-modal.ep-form-vert .ep-form-bench{order:1;}
+.ep-root .ep-modal.ep-form-vert .ep-form-stats{order:2;}
+.ep-root .ep-modal.ep-form-vert .ep-pitch-info{order:3;}
+/* datos del jugador en 2 filas (nombre y posicion; luego el selector de jugador) */
+.ep-root .ep-modal.ep-form-vert .ep-pitch-info{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;margin:0;padding:8px 10px;}
+.ep-root .ep-modal.ep-form-vert .ep-pitch-info-name{grid-column:1;grid-row:1;min-width:0;}
+.ep-root .ep-modal.ep-form-vert .ep-pitch-posrow{grid-column:2;grid-row:1;}
+.ep-root .ep-modal.ep-form-vert .ep-pitch-selctl{grid-column:1 / -1;grid-row:2;justify-content:space-between;}
+.ep-root .ep-modal.ep-form-vert .ep-pitch-field.vertical{margin:0 auto;}
+
+/* ---- 2.0-3e: las 4 casillas de la ficha con la misma altura; Altura abre la hoja chica ---- */
+.ep-root .ep-casillas .ep-casilla{height:68px;min-width:0;position:relative;}
+.ep-root .ep-casilla-btn{flex:1;min-height:0;width:100%;margin:0;padding:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;background:none;border:none;color:inherit;font:inherit;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+.ep-root .ep-casilla-btn b{font-family:'Bebas Neue';font-weight:400;font-size:22px;line-height:1.1;color:var(--txt);white-space:nowrap;}
+.ep-root .ep-casilla-btn b.chg{color:var(--gold);}
+.ep-root .ep-casilla-old{font-family:'Barlow';font-size:11px;color:var(--txt3);text-decoration:line-through;margin-left:4px;}
+.ep-root .ep-casilla-pencil{position:absolute;right:8px;top:8px;width:13px;height:13px;color:var(--txt3);}
+.ep-root .ep-casilla-ctl-row{flex-direction:row;align-items:center;justify-content:space-between;width:100%;}
+.ep-root .ep-alt-step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;}
+.ep-root .ep-alt-btn{height:48px;width:48px;border-radius:12px;background:var(--card2);border:1px solid var(--brd2);color:var(--txt);font-family:'Barlow Condensed';font-weight:700;font-size:28px;line-height:1;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+.ep-root .ep-alt-btn:disabled{opacity:0.35;cursor:not-allowed;}
+.ep-root .ep-alt-val{display:flex;align-items:baseline;justify-content:center;gap:6px;min-width:0;}
+.ep-root .ep-alt-val b{font-family:'Bebas Neue';font-weight:400;font-size:60px;line-height:1;color:var(--txt);}
+.ep-root .ep-alt-val b.chg{color:var(--gold);}
+.ep-root .ep-alt-val > span{font-family:'Barlow Condensed';font-weight:700;font-size:18px;color:var(--gold-lo);}
+.ep-root .ep-alt-old{font-family:'Barlow';font-size:12px;color:var(--txt3);text-decoration:line-through;}
+.ep-root .ep-alt-cupo{font-size:13px;color:var(--txt2);text-align:center;line-height:1.35;}
+.ep-root .ep-alt-act{grid-template-columns:1fr;}
+
+/* EMP-80-1 · Solicitar emparejar a N (presidente, sin costo) */
+.ep-root .ep-emparejar{margin-top:12px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+.ep-root .ep-emparejar-btn{display:inline-flex;align-items:center;gap:6px;}
+.ep-root .ep-emparejar-btn[disabled]{opacity:.5;cursor:not-allowed;}
+.ep-root .ep-emparejar-note{font-size:12px;color:var(--txt3);line-height:1.35;}
+
+/* BLOQ-1 · pausa del presidente por inactividad (el overlay vive en body, fuera de .ep-root) */
+.mej-pausa{position:fixed;inset:0;background:rgba(4,6,10,0.72);z-index:970;display:flex;align-items:center;justify-content:center;padding:16px;}
+.mej-pausa-box{background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:20px;max-width:360px;text-align:center;color:var(--txt);}
+.mej-pausa-box p{margin:0 0 14px;font-size:15px;line-height:1.4;}
+.mej-pausa-box button{background:var(--gold);color:#111;border:0;border-radius:8px;padding:10px 18px;font-weight:700;cursor:pointer;}
+
+/* MEJUI2 · Habilidades especiales y Posiciones: sin interruptores. Una sola estrella
+   grande por fila (icono de 28 px dentro de una zona de toque de 48 px). Estrella llena
+   dorada = la tiene; contorno gris = no la tiene. Tocar la estrella la agrega o la quita. */
+.ep-root .ep-row.ep-hab{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:8px;
+  padding:4px 4px 4px 12px;min-height:56px;cursor:pointer;}
+.ep-root .ep-row.ep-hab:hover{background:var(--card2);}
+.ep-root .ep-row.ep-hab.locked{cursor:not-allowed;}
+.ep-root .ep-row.ep-hab.on{box-shadow:inset 0 0 0 1px var(--gold-b);}
+.ep-root .ep-hab .ep-hab-nombre{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;font-size:15px;min-width:0;overflow-wrap:break-word;}
+.ep-root .ep-hab-estrella{width:48px;height:48px;display:flex;align-items:center;justify-content:center;padding:0;
+  background:none;border:1px solid transparent;border-radius:12px;color:var(--txt3);cursor:pointer;}
+.ep-root .ep-hab-estrella .icn{width:28px;height:28px;stroke-width:1.7;}
+.ep-root .ep-hab-estrella:hover{color:var(--gold);border-color:var(--gold-b);}
+.ep-root .ep-hab-estrella:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.ep-root .ep-hab-estrella.on{color:var(--gold);}
+
+.ep-root .ep-row.ep-pos{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:10px;
+  padding:4px 4px 4px 12px;min-height:56px;cursor:pointer;}
+.ep-root .ep-row.ep-pos:hover{background:var(--card2);}
+.ep-root .ep-row.ep-pos.on{box-shadow:inset 0 0 0 1px var(--gold-b);}
+.ep-root .ep-pos-code{width:44px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  font-family:'Barlow Condensed';font-weight:700;font-size:14px;letter-spacing:0.5px;}
+.ep-root .ep-pos-nombre{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;font-size:15px;}
+.ep-root .ep-pos-lado{display:flex;align-items:center;gap:8px;flex:none;}
+.ep-root .ep-pos-principal{font-family:'Barlow Condensed';font-weight:700;font-size:10.5px;letter-spacing:0.8px;
+  text-transform:uppercase;color:var(--gold);background:var(--gold-l);border:1px solid var(--gold-b);
+  border-radius:999px;padding:2px 7px;white-space:nowrap;}
+.ep-root .ep-pos-star{width:48px;height:48px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;
+  background:none;border:1px solid transparent;border-radius:12px;color:var(--txt3);cursor:pointer;}
+.ep-root .ep-pos-star .icn{width:28px;height:28px;stroke-width:1.7;}
+.ep-root .ep-pos-star:hover{color:var(--gold);border-color:var(--gold-b);}
+.ep-root .ep-pos-star:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.ep-root .ep-pos-star.on{color:var(--gold);}
+
+/* MEJUI2 · «Hacer principal» en la línea fija de descripción (solo con una posición
+   secundaria abierta). La posición natural no se quita: su estrella no ofrece el botón. */
+.ep-root .ep-hint.accion{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.ep-root .ep-hint-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ep-root .ep-hint-btn{flex:none;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--gold-b);
+  background:var(--gold-l);color:var(--gold);font-family:'Barlow Condensed';font-weight:700;font-size:11.5px;
+  letter-spacing:0.8px;text-transform:uppercase;cursor:pointer;}
+.ep-root .ep-hint-btn:hover{filter:brightness(1.12);}
+
+/* PAUSA-1 / PAUSA-2: mejoras pausadas. El editor queda en solo lectura: aviso arriba y todos
+   los controles de edicion apagados, sin clics. Siguen funcionando la lista de jugadores, el
+   paginado, Pedidos (historial), el tema, descargar el save y cerrar los modales. */
+.ep-root .ep-pausa-aviso{display:flex;align-items:center;gap:10px;margin:14px 14px 0;padding:10px 14px;border-radius:12px;border:1px solid var(--gold-b);background:var(--gold-l);color:var(--txt);font-size:13px;line-height:1.35;}
+.ep-root .ep-pausa-aviso[hidden]{display:none;}
+.ep-root .ep-pausa-aviso svg{width:18px;height:18px;flex:none;color:var(--gold);}
+.ep-root.ep-pausado .ep-casilla-btn,                 /* casilla de altura (abre su hoja) */
+.ep-root.ep-pausado .ep-alt-btn,                     /* -/+ de la hoja de altura */
+.ep-root.ep-pausado .ep-rstep,                       /* +/- de atributos, secundarios y lesiones */
+.ep-root.ep-pausado .ep-rfoot,                        /* pie dominante y banda */
+.ep-root.ep-pausado .ep-hab-estrella,                 /* habilidades especiales */
+.ep-root.ep-pausado .ep-pos-star,                     /* posiciones */
+.ep-root.ep-pausado .ep-hint-btn,                     /* «Hacer principal» */
+.ep-root.ep-pausado .ep-cart-btn,                     /* descartar cambios */
+.ep-root.ep-pausado .ep-cart-go,                      /* «Revisar» / «Enviar» */
+.ep-root.ep-pausado .ep-carro-act,                    /* «Descartar» / «Revisar todo» */
+.ep-root.ep-pausado .ep-emparejar-btn,                /* «Emparejar» */
+.ep-root.ep-pausado .ep-acc.formation,                /* abrir la formacion */
+.ep-root.ep-pausado .ep-pitch-field,                  /* cancha: mover y elegir jugadores */
+.ep-root.ep-pausado .ep-pitch-possel,                 /* posicion del jugador en la cancha */
+/* FORM4: las flechas ‹ › quedan activas en pausa: cambian la ficha que se mira */
+.ep-root.ep-pausado .ep-form-bench,                   /* banca y reservas */
+.ep-root.ep-pausado .mc-btn-go,                       /* «Hacer el cambio» del panel comparar */
+.ep-root.ep-pausado [data-onclick*="commitChanges"],  /* enviar el pedido */
+.ep-root.ep-pausado [data-onclick*="confirmarSolicitarEmparejar"],
+.ep-root.ep-pausado [data-onclick*="cancelarPedidoDesdeHistorial"],  /* cancelar desde el historial */
+.ep-root.ep-pausado [data-onclick*="resetFormationDraft"],
+.ep-root.ep-pausado [data-onclick*="confirmFormation"]{opacity:.45;pointer-events:none;cursor:not-allowed;}
+
+/* «En revisión»: la línea y el botón Ver en la misma fila (Jimbo) */
+.ep-root .ep-pend-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.ep-root .ep-pend-fila .ep-res-line{flex:1;min-width:0;}
+.ep-root .ep-pend-fila .ep-pend-ver{flex:none;margin:0;}
+
+/* TIT-LISTA: seccion «Titulares» desplegable y sus filas (casilla 1-11, dorsal, nombre, sigla de la casilla). */
+.ep-root .ep-form-grp-tog{padding:0;}
+.ep-root .ep-form-tog{width:100%;min-height:36px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 2px;background:none;border:none;color:var(--txt3);font-family:'Barlow Condensed';font-weight:700;
+  font-size:11.5px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;touch-action:manipulation;}
+.ep-root .ep-form-tog:hover,.ep-root .ep-form-tog:focus-visible{color:var(--gold);outline:none;}
+.ep-root .ep-form-chev{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
+.ep-root .ep-form-chev:not(.abierto){transform:rotate(-90deg);}
+.ep-root .ep-form-titulares{grid-column:1 / -1;display:flex;flex-direction:column;gap:4px;}
+.ep-root .ep-form-bench .ep-form-subbtn.es-titular{grid-template-columns:20px 44px minmax(0,1fr) auto auto;}
+.ep-root .ep-form-casilla{font-family:'Barlow Condensed';font-weight:700;font-size:11px;color:var(--txt3);text-align:center;}
+.ep-root .ep-form-prin{font-family:'Barlow Condensed';font-weight:600;font-size:11px;color:var(--txt3);padding:0 2px;}
+
+/* MARQ: texto que se desplaza solo cuando no cabe (ida y vuelta, pausa al inicio). La distancia (--marq-dist)
+   y la duracion (--marq-dur) las pone el JS al renderizar o al cambiar el ancho. */
+.ep-root .ep-marq{display:block;overflow:hidden;white-space:nowrap;min-width:0;}
+.ep-root .ep-marq-in{display:inline-block;white-space:nowrap;will-change:transform;}
+@keyframes ep-marq{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(calc(-1 * var(--marq-dist, 0px)))}}
+.ep-root .ep-marq.on .ep-marq-in{animation:ep-marq var(--marq-dur, 10s) linear infinite;}
+.ep-root .ep-hint-txt.ep-marq{display:block;}
+
+/* SEL-1: el punto elegido parpadea como en la 2.8 (fv-ind-blink: 1 s, paso a paso). Con prefers-reduced-motion
+   no parpadea y queda con un contorno dorado. */
+@keyframes ep-sel-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.ep-root .ep-pitch-dot.sel-blink{animation:ep-sel-blink 1s steps(1,end) infinite;}
+
+@media (prefers-reduced-motion:reduce){
+  .ep-root .ep-marq{overflow:visible;white-space:normal;}
+  .ep-root .ep-marq-in{display:block;white-space:normal;}
+  .ep-root .ep-marq.on .ep-marq-in{animation:none;}
+  .ep-root .ep-hint{white-space:normal;overflow:visible;}
+  .ep-root .ep-hint-txt{white-space:normal;}
+  .ep-root .ep-pitch-dot.sel-blink{animation:none;outline:3px solid var(--gold);outline-offset:2px;}
+}
+
+/* ETIQ-1: linea de la etiqueta del jugador (SUSCRIPTOR / REAL). Altura fija aunque no haya etiqueta: la cabecera
+   de la tarjeta no cambia de alto al pasar entre jugadores con y sin suscripcion. */
+.ep-root .ep-ficha-txt .ep-tag{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;height:24px;min-height:24px;white-space:nowrap;overflow:hidden;}
+/* PLAYERS-CHIPS: dorsal y chips de posiciones en UNA linea; si no caben, se desplazan en horizontal (sin cambiar la
+   altura de la cabecera). La etiqueta SUSCRIPTOR/REAL queda fija a la derecha, fuera del desplazamiento. */
+.ep-root .ep-tag-chips{display:flex;align-items:center;gap:4px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;}
+.ep-root .ep-tag-chips::-webkit-scrollbar{display:none;}
+.ep-root .ep-tag-chips .mc-pos{flex:none;}
+.ep-root .ep-tag-dorsal{flex:none;font-size:13px;color:var(--txt2);margin-right:2px;}
+.ep-root .ep-ficha-txt .ep-tag .ep-subs-badge,
+.ep-root .ep-ficha-txt .ep-tag .ep-real-badge{flex:none;margin:0 0 0 auto;vertical-align:middle;line-height:16px;}
+
+/* PEDIDOS-1: punto de «cambios sin enviar» en la tarjeta Pedidos; acciones dentro de la vista de pedidos. */
+.ep-root .ep-acc{position:relative;}
+.ep-root .ep-acc-dot{position:absolute;top:10px;right:42px;width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--card);}
+.ep-root .ep-acc-dot[hidden]{display:none;}
+.ep-root .ep-hist-acciones{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.ep-root .ep-hist-accion{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding:8px 10px;background:var(--card2);border:1px solid var(--gold-b);border-radius:var(--r);}
+.ep-root .ep-hist-accion-txt{font-size:13px;color:var(--txt2);min-width:0;}
+/* PEDIDOS-1: el resumen de la tarjeta Pedidos en una linea (si no cabe, se corta con elipsis). */
+.ep-root #ep-pedidos-sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}

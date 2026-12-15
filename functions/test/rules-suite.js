@@ -148,6 +148,9 @@ async function seed(){
   await put('usernames/mio',       { uid: 'user1' });
   await put('users/legacy', { ...base, uid: 'legacy', displayName: 'Viejo <b>', role: 'president', teamId: null, lockEdits: true });
   await put('teams/5', { name: 'Club Cinco', logo: null });
+  // Las pruebas históricas que esperan acceso a pedidos en vivo representan
+  // cuentas probadoras; la suite rules-fv-key.js cubre aparte los no listados.
+  await put('config/fv_probadores', { uids: ['pres5', 'admin1', 'user1'] });
   await put('teams/6', { name: 'Club Seis', logo: null });
   await put('teams/7', { name: 'Club Siete', logo: null });
   for (const col of TOURNAMENT) await put(`${col}/1`, { name: 'seed', season: 1 });
