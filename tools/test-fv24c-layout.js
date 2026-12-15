@@ -28,22 +28,27 @@ assert.match(css, /\.fv-root \.fv-pitchcol \.fv-cancha\{display:block;min-height
 assert.doesNotMatch(css, /\.fv-root \.fv-pitchcol \.fv-card-cancha\{flex:1 1 auto/,
   'FV24C · la cancha ya no se estira con flex:1');
 
-/* ---------- 2. un solo par Restablecer/Confirmar ---------- */
+/* ---------- 2. un solo par Deshacer/Enviar en el pie (R8) ---------- */
 const inicioPie = js.indexOf("pie = editable ? '<div class=\"fv-foot\">'");
 const finPie = js.indexOf('}', js.indexOf('</div>\' : \'\';', inicioPie));
 assert.ok(inicioPie > 0 && finPie > inicioPie, 'FV24C · se encuentra el pie del modal');
 const pie = js.slice(inicioPie, finPie);
-assert.doesNotMatch(pie, /fvRestablecer\(\)/, 'FV24C · el pie ya no repite «Restablecer»');
-assert.doesNotMatch(pie, /fvEnviar\(\)/, 'FV24C · el pie ya no repite «Confirmar»');
-assert.match(pie, /fvCancelar\(\)/, 'FV24C · el pie conserva «Cancelar»');
+assert.match(pie, /pedidoHTML\(\)/, 'R8 · el pie delega el contador y los botones en pedidoHTML');
+assert.doesNotMatch(pie, /fvEnviar\(\)/, 'R8 · el pie no duplica el botón Enviar fuera de pedidoHTML');
 
 const inicioPedido = js.indexOf('function pedidoHTML(');
 const finPedido = js.indexOf('function rivalCardHTML(', inicioPedido);
 const pedido = js.slice(inicioPedido, finPedido);
-assert.match(pedido, /fvRestablecer\(\)/, 'FV24C · la tarjeta del pedido conserva «Restablecer»');
-assert.match(pedido, /fvEnviar\(\)/, 'FV24C · la tarjeta del pedido conserva «Confirmar»');
-assert.match(pedido, /fv-queue-reset[^>]*data-onclick="fvRestablecer\(\)"/,
-  'FV24C · la línea de cola del celular trae «Restablecer»');
+assert.match(pedido, /fvRestablecer\(\)/, 'R8 · el pie conserva Deshacer (fvRestablecer)');
+assert.match(pedido, /fvEnviar\(\)/, 'R8 · el pie conserva Enviar (fvEnviar)');
+assert.equal((pedido.match(/data-onclick="fvEnviar\(\)"/g) || []).length, 1,
+  'R8 · un solo botón Enviar en el pie');
+assert.equal((pedido.match(/data-onclick="fvRestablecer\(\)"/g) || []).length, 1,
+  'R8 · un solo botón Deshacer en el pie');
+assert.match(pedido, /fv-pedido-contador[^>]*data-onclick="fvPedidoAbrir\(this\)"/,
+  'R8 · el contador abre/cierra el detalle de cambios pendientes');
+assert.match(pedido, /fv-pedido-cancelar[^>]*data-onclick="fvCancelar\(\)"/,
+  'R8 · el pie conserva Cancelar');
 
 /* ---------- 3. celular: cancha ancha y menú en rejilla 3×2 (R4) ---------- */
 assert.match(css, /\.fv-root \.fv-menu-bar\{display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,

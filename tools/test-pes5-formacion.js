@@ -598,7 +598,9 @@ let bufferCompleto;
   assert(vivo.includes("if (clave === 'mark' && D.indSlot === 0) return;") && vivo.includes('if (!esDefecto() && D.indSlot !== 0){'), 'FV14 · el arquero no recibe marcaje');
   assert(vivo.includes("if (!(k >= 1 && k <= 3)) return;") && vivo.includes('BOTONES_AUTO.map') && !vivo.includes("nombre: 'estrategiaBoton', valor: codigo, indice: 0"), 'FV14X · la interfaz solo expone Auto 1–3 y nunca ofrece L2');
   assert(vivo.includes("const ops = [{ op: 'campo', nombre: 'modoEstrategia', valor: 1, bloque: 'cabecera' }];") && vivo.includes("it.modoAuto = true") && vivo.includes('D.modoAutoPrevio = null;'), 'FV14XX · cada cambio Auto envía modo=1 y conserva el modo previo hasta deshacer o aplicar');
-  assert(vivo.includes('fv-pedido-dialog') && vivo.includes('fvPedidoCerrar()') && !vivo.includes('confirm('), 'FV14 · pedido con diálogo propio y sin confirm nativo');
+  // R8 (reemplaza el diálogo modal FV14): el detalle de cambios pendientes es
+  // el popover del pie, con su cierre propio y sin confirm nativo.
+  assert(vivo.includes('fv-pedido-pop') && vivo.includes('fvPedidoCerrar()') && !vivo.includes('confirm('), 'R8 · pedido con detalle desplegable propio y sin confirm nativo');
   assert(vivo.includes("if (D.menu !== 'individual') D.indSlot = null;") && vivo.includes("D.indSlot === i"), 'FV14 · el foco individual se limpia al salir del modo');
   assert(vivo.includes('if (!nombresCargaVigente(seq)) return;') && vivo.includes('D.nombresSeq++'), 'FV14X · descarta respuestas tardías al cambiar de rival o cerrar el panel');
   const vigencia = vivo.match(/function nombresCargaVigente\(seq\)\{[^}]+\}/)[0];

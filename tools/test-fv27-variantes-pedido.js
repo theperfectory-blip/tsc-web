@@ -90,7 +90,7 @@ const ctx = {
   opsDe: (items) => items.reduce((acc, it) => acc.concat(it.ops || []), []),
   mismoValor: (a, b) => JSON.stringify(a) === JSON.stringify(b),
   matchMedia: () => ({ matches: reducido }),
-  ICONO: { check: '<svg></svg>', cerrar: '<svg></svg>', prev: '' },
+  ICONO: { check: '<svg></svg>', cerrar: '<svg></svg>', prev: '', lista: '<svg class="icn"></svg>' },
   pedidoEstadoHTML: () => '',
   cambiosPitchHTML: () => '<span class="cambios"></span>',
   estadoLineaHTML: () => '<div class="fv-estado-linea"></div>',
@@ -253,7 +253,7 @@ const ESQ_IDX = catalogo.esquemas.indexOf(ESQ);
   assert.equal(ctx.esVariantePrev({ dataset: { fvprev: 'variante|0|1' } }), true, 'una variante sí tiene vista previa por toque largo');
   assert.equal(ctx.esVariantePrev({ dataset: { fvprev: 'rapida|todo-ataque' } }), false, 'Config. rápida conserva su vista previa normal');
 
-  // ---------- 3. Tarjeta Pedido: orden, un solo par de botones, lista con scroll ----------
+  // ---------- 3. R8: pie con contador, detalle desplegable y un solo par de botones ----------
   const d = ctx.D;
   d.order = [
     { txt: 'Cambio uno', ops: [{ op: 'mover' }], clave: 'mover:1' },
@@ -261,30 +261,35 @@ const ESQ_IDX = catalogo.esquemas.indexOf(ESQ);
   ];
   d.sent = []; d.aplicando = false; d.pedidoAbierto = false; d.msg = { t: 'aviso de prueba', w: true };
   const pedido = ctx.pedidoHTML();
-  const tarjeta = pedido.slice(pedido.indexOf('<section class="fv-card fv-pedido">'), pedido.indexOf('</section>', pedido.indexOf('<section class="fv-card fv-pedido">')));
-  const pos = (t) => tarjeta.indexOf(t);
-  assert.ok(pos('<h3>Pedido') >= 0, 'la tarjeta tiene el título «Pedido»');
-  assert.ok(pos('fv-pedido-resumen') > pos('<h3>Pedido'), 'después del título, el total');
-  assert.ok(pos('fv-pedido-acciones') > pos('fv-pedido-resumen'), 'después del total, la fila de botones');
-  assert.ok(pos('fv-pedido-lista') > pos('fv-pedido-acciones'), 'después de los botones, la lista de cambios');
-  assert.ok(pos('aviso de prueba') > pos('fv-pedido-lista'), 'el aviso va al final, después de la lista');
-  assert.equal((tarjeta.match(/data-onclick="fvEnviar\(\)"/g) || []).length, 1, 'un solo botón de envío en la tarjeta');
-  assert.equal((tarjeta.match(/data-onclick="fvRestablecer\(\)"/g) || []).length, 1, 'un solo «Restablecer» en la tarjeta');
-  assert.ok(tarjeta.indexOf('>Enviar</') >= 0 || tarjeta.indexOf('Enviar<') >= 0 || tarjeta.indexOf('Enviar') >= 0, 'el envío lleva su texto');
-  // Los botones quedan antes de la lista: no hace falta bajar para verlos.
-  assert.ok(pos('fvEnviar') < pos('fv-pedido-lista') && pos('fvRestablecer') < pos('fv-pedido-lista'), 'los botones están antes de la lista');
+  assert.equal(pedido.indexOf('<section class="fv-card fv-pedido">'), -1, 'R8 · ya no hay tarjeta de pedido bajo la cancha');
+  assert.ok(pedido.indexOf('fv-pedido-contador') >= 0, 'R8 · el pie tiene el contador de pendientes');
+  assert.match(pedido, /fv-pedido-n">2<\/b> cambios pendientes/, 'R8 · el contador dice cuántos cambios pendientes hay');
+  assert.ok(pedido.indexOf('Cambio dos') > pedido.indexOf('Cambios pendientes'), 'R8 · el contador muestra el último cambio');
+  assert.ok(pedido.indexOf('fv-pedido-pop') >= 0 && /class="fv-pedido-pop"[^>]*hidden/.test(pedido),
+    'R8 · el detalle arranca cerrado (hidden) hasta tocar el contador');
+  assert.ok(pedido.indexOf('Cambios pendientes') >= 0, 'R8 · el detalle se llama Cambios pendientes');
+  assert.equal((pedido.match(/data-onclick="fvEnviar\(\)"/g) || []).length, 1, 'un solo botón de envío en el pie');
+  assert.equal((pedido.match(/data-onclick="fvRestablecer\(\)"/g) || []).length, 1, 'un solo Deshacer en el pie');
+  assert.match(pedido, /\(Deshacer\)|>Deshacer</, 'el botón de deshacer conserva su texto');
+  assert.ok(pedido.indexOf('Enviar') >= 0, 'el envío lleva su texto');
+  assert.ok(pedido.indexOf('aviso de prueba') > pedido.indexOf('fv-pie-fila'), 'el aviso va en el pie, después de los botones');
+  assert.match(pedido, /fv-pedido-contador[^>]*data-onclick="fvPedidoAbrir\(this\)"/,
+    'el contador abre el detalle con su handler');
 
-  // Sin cambios: la fila de botones sigue arriba y la lista se reemplaza por la pista.
+  // Sin cambios: contador apagado, Deshacer y Enviar deshabilitados.
   d.order = [];
   const vacio = ctx.pedidoHTML();
-  const tarjetaVacia = vacio.slice(vacio.indexOf('<section class="fv-card fv-pedido">'), vacio.indexOf('</section>', vacio.indexOf('<section class="fv-card fv-pedido">')));
-  assert.equal((tarjetaVacia.match(/data-onclick="fvEnviar\(\)"/g) || []).length, 1, 'sin cambios: un solo botón de envío');
-  assert.equal(tarjetaVacia.indexOf('fv-pedido-lista'), -1, 'sin cambios no hay lista');
+  assert.match(vacio, /class="fv-pedido-contador"[^>]*disabled/, 'sin cambios el contador queda apagado');
+  assert.match(vacio, /class="ep-btn fv-pedido-deshacer"[^>]*disabled/, 'sin cambios Deshacer queda deshabilitado');
+  assert.match(vacio, /class="ep-btn primary fv-pedido-enviar"[^>]*disabled/, 'sin cambios Enviar queda deshabilitado');
+  assert.equal((vacio.match(/data-onclick="fvEnviar\(\)"/g) || []).length, 1, 'sin cambios: un solo botón de envío');
+  assert.ok(vacio.indexOf('No hay cambios en el pedido.') >= 0, 'sin cambios el detalle lo avisa');
 
-  // CSS: la lista tiene alto máximo y scroll propio; la tarjeta ocupa en columna.
-  assert.match(plantillaCss, /\.fv-root \.fv-pedido-lista\{[^}]*max-height:[^;]+;[^}]*overflow:auto/, 'la lista tiene alto máximo y scroll');
-  assert.match(plantillaCss, /\.fv-root \.fv-pedido\{display:flex;flex-direction:column/, 'la tarjeta se ordena en columna');
-  assert.match(plantillaCss, /@media \(max-width: ?899\.98px\)\{[\s\S]*?\.fv-root \.fv-pedido\{display:none;\}/, 'en el teléfono la tarjeta sigue oculta (la barra de cola)');
+  // CSS: el detalle desplegable tiene alto máximo y scroll; el pie va en fila.
+  assert.match(plantillaCss, /\.fv-root \.fv-pedido-pop\{[^}]*max-height:[^;]+;[^}]*overflow:auto/, 'el detalle desplegable tiene alto máximo y scroll');
+  assert.match(plantillaCss, /\.fv-root \.fv-pie-fila\{display:flex;align-items:center;gap:8px/, 'el pie ordena contador y botones en fila');
+  assert.match(plantillaCss, /@media \(max-width: ?899\.98px\)\{[\s\S]*?\.fv-root \.fv-pedido-contador\{flex:1 1 100%;order:-1;\}/,
+    'en el teléfono el contador del pie va arriba a todo el ancho');
 
   // ---------- 4. Color y tamaño de la vista previa ----------
   // FV28: el fantasma naranja se retiró (Jimbo pidió el estilo de ficha); la

@@ -230,8 +230,14 @@ assert.match(vivoCss, /\.fv-root \.fv-menu-bar\{[^}]*grid-template-columns:repea
 assert.match(vivoCss, /\.fv-root \.fv-mi\{[^}]*min-height:44px/s, 'FV24: menús de 44 px');
 assert.match(vivoCss, /\.fv-root \.fv-panel-scroll\{[^}]*overflow-y:auto/s, 'FV24: solo el panel se desplaza por dentro');
 assert.match(vivoCss, /\.fv-root \.fv-miga-btn\{[^}]*height:32px/s, 'R4: miga «‹ Menú» compacta');
-assert.match(vivoCss, /\.fv-root \.fv-queuebar\{display:none;?\}/, 'FV24: la línea de cola es solo de celular');
-assert.match(vivoCss, /\.fv-root \.fv-queuebar\{display:flex/, 'FV24: la línea de cola aparece en el teléfono');
+// R8 (reemplaza la vieja línea de cola solo-celular): el pie es único en PC y
+// teléfono, con el contador de pendientes y sus botones.
+assert.match(vivoCss, /\.fv-root \.fv-pie-fila\{display:flex;align-items:center;gap:8px;min-width:0;\}/,
+  'R8: el pie ordena contador y botones en una fila');
+assert.match(vivoCss, /@media \(max-width: ?899\.98px\)\{[\s\S]*?\.fv-root \.fv-pedido-contador\{flex:1 1 100%;order:-1;\}/,
+  'R8: en el teléfono el contador del pie va arriba a todo el ancho');
+assert.doesNotMatch(vivoCss, /\.fv-root \.fv-foot\{display:none;\}/,
+  'R8: el pie ya no se oculta en el teléfono');
 assert.match(vivoSource, /data-fvprev=/, 'FV24: las opciones declaran su vista previa en la cancha');
 assert.match(vivoSource, /function refrescarCancha\(/, 'FV24: la vista previa repinta solo la cancha');
 

@@ -405,14 +405,17 @@ function equipoDeLeer(archivo, lado){
   assert.match(css, /\.fv-plantel\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/, 'FV22 · dos columnas lado a lado');
   assert.match(css, /@media \(max-width: 359\.98px\)[\s\S]{0,320}\.fv-plantel\{grid-template-columns:1fr;\}/, 'FV22 · solo se apilan si no caben');
 
-  // FV24: la cola va debajo de la cancha en la columna izquierda y el panel a
-  // la derecha; en el teléfono la línea de cola queda fija arriba del panel.
-  assert.match(vivo, /fv-pitchcol">' \+ canchaCardHTML\(editable\) \+ \(\(editable \|\| bloqueado\) \? pedidoHTML\(\) : ''\)/,
-    'FV24 · el pedido va justo debajo de la cancha');
+  // FV24/R8: la cancha queda sola en la columna izquierda y el panel a la
+  // derecha; el pedido y sus botones viven en el pie fijo (mismo en PC y
+  // teléfono), no en una tarjeta debajo de la cancha.
+  assert.match(vivo, /'<div class="fv-pitchcol">' \+ canchaCardHTML\(editable\) \+ '<\/div>'/,
+    'R8 · la cancha va sola en su columna (sin tarjeta de pedido debajo)');
+  assert.match(vivo, /pie = editable \? '<div class="fv-foot">' \+ pedidoHTML\(\) \+ '<\/div>'/,
+    'R8 · el pie fijo arma el pedido con pedidoHTML');
   assert.match(vivo, /const columnaPanel = [\s\S]{0,160}intercambiando[\s\S]{0,400}fv-menu-card/,
     'FV24 · el panel de menús va a la derecha');
   assert.match(vivo, /fv-panelcol/, 'FV24 · la columna del panel existe');
-  assert.match(vivo, /fv-queuebar/, 'FV24 · la cola tiene su línea fija para el teléfono');
+  assert.match(vivo, /fv-pedido-contador/, 'R8 · el pie trae el contador de cambios pendientes');
   assert.match(vivo, /fv-panel-scroll/, 'FV24 · solo el panel se desplaza por dentro');
 
   // Config. rápida entra en la cola como un solo cambio y se deshace en bloque.

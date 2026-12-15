@@ -428,6 +428,7 @@ const ICONO = {
   alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
   recargar: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
   swap: '<svg class="icn" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/></svg>',
+  lista: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 2 2 4-4"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>',
 };
 
 /* ---------- estado del panel ---------- */
@@ -2884,8 +2885,8 @@ function avisoEquipoHTML(){
     : (esLogueado()
       ? 'Esta cuenta no edita la alineación en vivo: solo la ven los presidentes en el partido de su equipo y el admin.'
       : 'Inicia sesión con una cuenta de presidente para editar la alineación de tu equipo.');
-  return '<section class="fv-card fv-aviso-equipo">'
-    + '<div class="fv-aviso-ic" aria-hidden="true">' + ICONO.shield + '</div>'
+  return '<section class="fv-card fv-vacio-estado fv-aviso-equipo fv-tono-info">'
+    + '<div class="fv-vacio-ic fv-aviso-ic" aria-hidden="true">' + ICONO.shield + '</div>'
     + '<div class="fv-aviso-t"><h3>' + esc(titulo) + '</h3><p class="fv-txt">' + esc(txt) + '</p></div>'
     + '</section>';
 }
@@ -2938,12 +2939,11 @@ function pedidoHTML(){
   // directo al juego y el presidente manda el pedido a Luis; la diferencia
   // de permisos está en lo que pasa al enviar, no en la etiqueta del botón.
   const accion = esDefecto() ? 'Confirmar' : 'Enviar';
-  const claseEstado = esDefecto() ? 'ok' : (bloq ? 'wait' : (escribible ? 'ok' : 'wait'));
   const estadoLinea = esDefecto() ? '' : pedidoEstadoHTML();
   const pendientes = D.order.length
-    ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">Cambios pendientes</div><ol class="fv-ol fv-ol-compacta">' + D.order.map(function(it, k){
+    ? '<ol class="fv-ol fv-ol-compacta">' + D.order.map(function(it, k){
       return '<li><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvDeshacer(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
-    }).join('') + '</ol></div>'
+    }).join('') + '</ol>'
     : '';
   const enviados = D.sent.length
     ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">En espera de que se abra la alineación</div><ol class="fv-ol fv-ol-compacta">' + D.sent.map(function(it, k){
@@ -2951,44 +2951,37 @@ function pedidoHTML(){
     }).join('') + '</ol></div>'
     : '';
   const aviso = D.msg ? '<span class="fv-msg' + (D.msg.w ? ' wait' : '') + '">' + esc(D.msg.t) + '</span>' : '';
-  const dialogo = D.pedidoAbierto
-    ? '<div class="fv-pedido-velo" data-onclick="fvPedidoFondo(event)"><section class="fv-pedido-dialog" role="dialog" aria-modal="true" aria-labelledby="fv-pedido-titulo" tabindex="-1">'
-      + '<header><div><h3 id="fv-pedido-titulo">Pedido de formación</h3><span>' + total + ' cambios · ' + esc(estado) + '</span></div><button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar pedido">' + ICONO.cerrar + '</button></header>'
-      + estadoLinea
-      + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>') + aviso
-      + '<footer><button type="button" class="ep-btn" data-onclick="fvPedidoCerrar()">Cerrar</button>'
-      + '<button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-      + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></footer></section></div>'
+  const ultimo = D.order.length ? String(D.order[D.order.length - 1].txt || '')
+    : (D.sent.length ? String(D.sent[D.sent.length - 1].txt || '') : '');
+  const cuenta = total + ' ' + (total === 1 ? 'cambio pendiente' : 'cambios pendientes');
+  const contador = '<button type="button" class="fv-pedido-contador" id="fv-pedido-contador" data-onclick="fvPedidoAbrir(this)"'
+    + ' aria-haspopup="dialog" aria-controls="fv-pedido-pop" aria-expanded="' + D.pedidoAbierto + '"'
+    + ' aria-label="Ver cambios pendientes: ' + escA(cuenta) + '"' + (total ? '' : ' disabled') + '>'
+    + '<span class="fv-pedido-contador-ico" aria-hidden="true">' + ICONO.lista + '</span>'
+    + '<span class="fv-pedido-contador-txt"><b class="fv-pedido-n">' + total + '</b> ' + (total === 1 ? 'cambio pendiente' : 'cambios pendientes') + '</span>'
+    + (ultimo ? '<span class="fv-pedido-ultimo" title="Último: ' + escA(ultimo) + '">Último: ' + esc(ultimo) + '</span>' : '')
+    + '<svg class="fv-pedido-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>'
+    + '</button>';
+  // R8: el detalle de cambios vive como popover del pie (oculto con `hidden`
+  // hasta tocar el contador). Se mantiene en el DOM para conservar sus
+  // handlers y el foco de teclado.
+  const detalle = '<div class="fv-pedido-fondo" data-onclick="fvPedidoFondo(event)"' + (D.pedidoAbierto ? '' : ' hidden') + ' aria-hidden="true"></div>'
+    + '<section class="fv-pedido-pop" id="fv-pedido-pop" role="dialog" aria-label="Cambios pendientes"' + (D.pedidoAbierto ? '' : ' hidden') + '>'
+    + '<div class="fv-pedido-pop-cab"><span class="fv-pedido-pop-rotulo">Cambios pendientes</span>'
+    + '<span class="fv-pedido-pop-estado">' + esc(estado) + '</span>'
+    + '<button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar cambios pendientes">' + ICONO.cerrar + '</button></div>'
+    + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>')
+    + '</section>';
+  const deshacer = '<button type="button" class="ep-btn fv-pedido-deshacer" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Deshacer</button>';
+  const cancelar = '<button type="button" class="ep-btn fv-pedido-cancelar" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || !!(D.modoIntercambio && D.mio)) ? '' : ' disabled') + '>Cancelar</button>';
+  const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
+  const cambios = cambiosPitchHTML();
+  const meta = (aviso || estadoLinea || cambios)
+    ? '<div class="fv-foot-meta">' + (cambios ? '<span class="fv-cambios-linea">' + cambios + '</span>' : '') + aviso + estadoLinea + '</div>'
     : '';
-  const barra = '<div class="fv-queuebar' + (esDefecto() ? ' fv-queue-solo' : '') + '">'
-    + cambiosPitchHTML()
-    + '<button type="button" class="fv-queue-open" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '"'
-    + ' aria-label="Pedido: ' + total + ' ' + (total === 1 ? 'cambio' : 'cambios') + '">'
-    + 'Pedido · <b>' + total + '</b> <span class="fv-queue-cambios">' + (total === 1 ? 'cambio' : 'cambios') + '</span></button>'
-    + '<button type="button" class="ep-btn fv-queue-reset" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary fv-queue-send" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>'
-    + estadoLinea
-    + '</div>';
-  // La cola va debajo de la cancha en PC. En el teléfono queda una sola línea
-  // fija («Cambios · Pedido · Confirmar») y el detalle se abre en el diálogo.
-  // FV27: orden de la tarjeta: título → total → fila con «Restablecer» y el
-  // envío (un solo par, siempre visible) → lista de cambios con alto máximo y su
-  // propio scroll. El estado, el aviso y los cambios restantes van al final.
-  return '<div class="fv-queuewrap">' + barra
-    + '<section class="fv-card fv-pedido">'
-    + '<h3>Pedido <span class="fv-chip ' + claseEstado + '">' + esc(estado) + '</span></h3>'
-    + '<div class="fv-pedido-resumen"><b class="fv-pedido-n">' + total + '</b><span>' + (total === 1 ? 'cambio en el pedido' : 'cambios en el pedido') + '</span>'
-    + (total ? '<button type="button" class="fv-x fv-pedido-ampliar" data-onclick="fvPedidoAbrir(this)" aria-haspopup="dialog" aria-expanded="' + D.pedidoAbierto + '">Ampliar</button>' : '')
-    + '</div>'
-    + '<div class="fv-acts fv-pedido-acciones"><button type="button" class="ep-btn" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Restablecer</button>'
-    + '<button type="button" class="ep-btn primary" data-onclick="fvEnviar()"' + ((D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button></div>'
-    + (total
-      ? '<div class="fv-pedido-lista">' + pendientes + enviados + '</div>'
-      : '<p class="fv-hint">Toca un punto para abrir la configuración individual del jugador o elige un jugador del plantel y añade el cambio.</p>')
-    + aviso
-    + estadoLinea
-    + '<div class="fv-cambios-linea">' + cambiosPitchHTML() + '</div>'
-    + '</section>' + dialogo + '</div>';
+  return detalle
+    + '<div class="fv-pie-fila">' + contador + deshacer + cancelar + enviar + '</div>'
+    + meta;
 }
 /* R6 · contenido del menú «Rival», solo lectura: nombre + chip del esquema,
    cancha mini espejada (su arquero a la derecha, ataca hacia la izquierda) con
@@ -3184,20 +3177,16 @@ function panelHTML(){
       + (editable || bloqueado ? '' : avisoEquipoHTML())
       + (esDefecto() ? '' : pedidosAdminHTML())
       + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
-        + '<div class="fv-pitchcol">' + canchaCardHTML(editable) + ((editable || bloqueado) ? pedidoHTML() : '') + '</div>'
+        + '<div class="fv-pitchcol">' + canchaCardHTML(editable) + '</div>'
         + '<div class="fv-panelcol' + (intercambiando ? ' fv-panelcol-libre' : '') + '">'
           + columnaPanel
         + '</div>'
       + '</div></div>';
-    // FV24C: el pie ya no repite «Restablecer»/«Confirmar». Ese par vive en la
-    // tarjeta del pedido (PC) o en la línea de la cola (teléfono). El pie queda
-    // solo con «Cancelar»; para cerrar está también la X de la cabecera.
-    // FV30D: «Alineación auto.» solo en la formación en vivo (usa el estado del
-    // partido; la predeterminada no tiene flechas de estado).
-    pie = editable ? '<div class="fv-foot">'
-      + '<span class="fv-foot-sp"></span>'
-      + '<button type="button" class="ep-btn" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || intercambiando) ? '' : ' disabled') + '>Cancelar</button>'
-      + '</div>' : '';
+    // R8: el pie fijo concentra el contador de cambios pendientes (con su
+    // detalle desplegable) y los botones de siempre; ya no hay tarjeta de
+    // pedido bajo la cancha. Es el mismo pie en admin y presidente.
+    pie = editable ? '<div class="fv-foot">' + pedidoHTML() + '</div>'
+      : bloqueado ? '<div class="fv-foot">' + pedidoHTML() + '</div>' : '';
   } else {
     // Sin partido cargado no se dibuja cancha, lista, menú ni pedido: solo el
     // estado claro (y el panel de conexión, si el admin lo abrió).
@@ -3539,11 +3528,37 @@ function pedidoEstadoHTML(){
     : '';
   return '<span class="fv-pedido-estado ' + clase + '" role="status" aria-live="polite">' + txt + resta + cancelar + '</span>';
 }
+/* R8: resumen de un pedido con las siglas de posición pintadas con el color de
+   su línea (tokens --fv-sig-*). Todo lo demás va escapado. */
+function resumenCambioHTML(t){
+  const texto = String(t == null ? '' : t);
+  const re = /(^|[^A-Za-z0-9])(PT|LIB|CT|DI|DD|DLI|DLD|CCD|CIZ|CDR|CC|MP|EI|ED|SD|DC|CA|VOL|EX)(?=$|[^A-Za-z0-9])/g;
+  let out = '';
+  let last = 0;
+  let m;
+  while ((m = re.exec(texto))){
+    const ini = m.index + m[1].length;
+    const sigla = m[2];
+    out += esc(texto.slice(last, ini));
+    const linea = SIGLA_LINEA[sigla] || 'mid';
+    out += '<span class="fv-sigla-linea ep-line-' + linea + ' fv-cambio-sigla">' + esc(sigla) + '</span>';
+    last = ini + sigla.length;
+  }
+  out += esc(texto.slice(last));
+  return out;
+}
 /* Aviso del admin con los pedidos pendientes (arriba del panel). */
 function pedidosAdminHTML(){
   if (esDefecto() || !esAdmin()) return '';
   const lista = D.pedidosAdmin || [];
-  if (!lista.length) return '';
+  const aviso = D.pedidoMsg
+    ? '<span class="fv-msg' + (D.pedidoMsg.w ? ' wait' : '') + '" role="status">' + esc(D.pedidoMsg.t) + '</span>'
+    : '';
+  if (!lista.length) {
+    return aviso
+      ? '<section class="fv-card fv-pedidos-admin" aria-live="polite">' + aviso + '</section>'
+      : '';
+  }
   const api = pedidosApi();
   const filas = lista.map(function(p){
     const id = String(p._id || '');
@@ -3551,28 +3566,27 @@ function pedidosAdminHTML(){
     const resumen = Array.isArray(p.resumen) ? p.resumen : [];
     const n = resumen.length || (Array.isArray(p.ops) ? p.ops.length : 0);
     const abierto = D.pedidoVer === id;
-    const detalle = abierto
-      ? '<ul class="fv-ol fv-ol-compacta fv-pedidos-cambios">' + (resumen.length
-          ? resumen.map(function(t){ return '<li><span>' + esc(t) + '</span></li>'; }).join('')
-          : '<li><span>El pedido no trae el resumen de los cambios.</span></li>') + '</ul>'
+    const detalle = '<ul class="fv-ol fv-ol-compacta fv-pedidos-cambios' + (abierto ? ' abierto' : '') + '">' + (resumen.length
+      ? resumen.map(function(t){ return '<li><span>' + resumenCambioHTML(t) + '</span></li>'; }).join('')
+      : '<li><span>El pedido no trae el resumen de los cambios.</span></li>') + '</ul>';
+    const avisoVencido = vencido
+      ? '<p class="fv-pedido-admin-aviso" role="status">' + ICONO.alerta + 'Vencido: ya no se puede enviar. Pídele al presidente que lo envíe de nuevo.</p>'
       : '';
-    return '<div class="fv-pedido-admin' + (vencido ? ' vencido' : '') + '">'
+    return '<div class="fv-pedido-admin' + (vencido ? ' vencido' : '') + (abierto ? ' abierto' : '') + '">'
       + '<div class="fv-pedido-admin-cab">'
-        + '<b>' + esc(nombreEquipoDe(p.teamId)) + '</b>'
-        + '<span>' + esc(horaDe(p.creadoEn)) + ' · ' + n + (n === 1 ? ' cambio' : ' cambios') + '</span>'
+        + '<b class="fv-pedido-admin-eq">' + esc(nombreEquipoDe(p.teamId)) + '</b>'
+        + '<span class="fv-pedido-admin-hora">' + esc(horaDe(p.creadoEn)) + ' · ' + n + (n === 1 ? ' cambio' : ' cambios') + '</span>'
         + '<span class="fv-pedido-resta">' + esc(vencido ? 'Vencido' : restanteTexto(p)) + '</span>'
       + '</div>'
-      + '<div class="fv-acts">'
+      + avisoVencido + detalle
+      + '<div class="fv-acts fv-pedido-admin-acciones">'
+        + '<button type="button" class="ep-btn" data-onclick="fvRechazarPedido(this)" data-p="' + escA(id) + '"' + (D.pedidoAplicando ? ' disabled' : '') + '>Rechazar</button>'
+        + '<button type="button" class="ep-btn" data-onclick="fvVerPedido(this)" data-p="' + escA(id) + '" aria-expanded="' + abierto + '">Ver cambios</button>'
         + '<button type="button" class="ep-btn primary" data-onclick="fvAprobarPedido(this)" data-p="' + escA(id) + '"' + ((vencido || D.pedidoAplicando) ? ' disabled' : '') + '>'
         + (D.pedidoAplicando === id ? 'Enviando…' : 'Enviar al juego') + '</button>'
-        + '<button type="button" class="ep-btn" data-onclick="fvVerPedido(this)" data-p="' + escA(id) + '" aria-expanded="' + abierto + '">Ver cambios</button>'
-        + '<button type="button" class="ep-btn" data-onclick="fvRechazarPedido(this)" data-p="' + escA(id) + '"' + (D.pedidoAplicando ? ' disabled' : '') + '>Rechazar</button>'
-      + '</div>' + detalle
+      + '</div>'
     + '</div>';
   }).join('');
-  const aviso = D.pedidoMsg
-    ? '<span class="fv-msg' + (D.pedidoMsg.w ? ' wait' : '') + '" role="status">' + esc(D.pedidoMsg.t) + '</span>'
-    : '';
   return '<section class="fv-card fv-pedidos-admin" aria-live="polite">'
     + '<h3>Pedidos pendientes <span class="fv-chip wait">' + lista.length + '</span></h3>'
     + '<p class="fv-hint">Un presidente envió cambios. No entran al juego hasta que los envíes.</p>'
@@ -4761,7 +4775,7 @@ function enganchar(){
       return;
     }
     if (D.pedidoAbierto && e.key === 'Tab'){
-      const focos = D.host ? Array.from(D.host.querySelectorAll('.fv-pedido-dialog button:not([disabled])')) : [];
+      const focos = D.host ? Array.from(D.host.querySelectorAll('.fv-pedido-pop button:not([disabled])')) : [];
       if (!focos.length) return;
       const primero = focos[0], ultimo = focos[focos.length - 1];
       if (e.shiftKey && document.activeElement === primero){ ultimo.focus(); e.preventDefault(); }
@@ -4927,17 +4941,22 @@ function enganchar(){
 /* ---------- handlers (data-on*) ---------- */
 function fvFondo(e){ if (e && e.target === e.currentTarget) cerrar(); }
 function fvPedidoAbrir(el){
+  if (D.pedidoAbierto){ fvPedidoCerrar(); return; }
   _pedidoFocus = el || document.activeElement;
   D.pedidoAbierto = true;
   pintar();
-  const cerrarBtn = D.host && D.host.querySelector('.fv-pedido-cerrar');
+  const cerrarBtn = D.host && D.host.querySelector('.fv-pedido-pop .fv-pedido-cerrar');
   if (cerrarBtn) cerrarBtn.focus();
+  else {
+    const contador = D.host && D.host.querySelector('.fv-pedido-contador');
+    if (contador) contador.focus();
+  }
 }
 function fvPedidoCerrar(){
   const origen = _pedidoFocus;
   D.pedidoAbierto = false;
   pintar();
-  const foco = origen && origen.isConnected ? origen : (D.host && (D.host.querySelector('.fv-pedido-ampliar') || D.host.querySelector('.fv-queue-open') || D.host.querySelector('.fv-pedido-contador')));
+  const foco = origen && origen.isConnected ? origen : (D.host && D.host.querySelector('.fv-pedido-contador'));
   if (foco) foco.focus();
   _pedidoFocus = null;
 }

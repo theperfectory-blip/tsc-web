@@ -182,10 +182,13 @@
 .fv-root .fv-cerrar .icn{width:20px;height:20px;}
 .fv-root .fv-body{flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:contain;padding:12px 16px;
   display:flex;flex-direction:column;gap:10px;}
-.fv-root .fv-foot{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px calc(10px + env(safe-area-inset-bottom));
-  border-top:1px solid var(--fv-borde);background:var(--fv-cab);}
+.fv-root .fv-foot{position:relative;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--fv-borde);background:var(--fv-cab);}
+.fv-root .fv-pie-fila{display:flex;align-items:center;gap:8px;min-width:0;}
 .fv-root .fv-foot-sp{flex:1 1 auto;}
-.fv-root .fv-foot .ep-btn{min-width:0;}
+.fv-root .fv-foot .ep-btn{min-width:0;height:44px;padding:0 12px;font-family:'Barlow Condensed',sans-serif;
+  font-weight:700;font-size:15px;border-radius:10px;}
+.fv-root .fv-foot .ep-btn.primary{padding:0 18px;font-size:16px;}
 /* FV24E: «Alineación auto.» es solo un aviso de lo que vendrá: chico y sin
    competir con «Cancelar». */
 .fv-root .fv-foot .fv-soon-btn{min-height:32px;padding:2px 10px;font-size:11.5px;color:var(--txt3);
@@ -329,38 +332,42 @@
 .fv-root .fv-panel-conexion code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--txt);
   background:var(--card3);padding:0 4px;border-radius:4px;}
 
-/* ---------- estados sin partido cargado ---------- */
-.fv-root .fv-body-vacio{justify-content:flex-start;}
-.fv-root .fv-vacio-estado{align-items:center;text-align:center;gap:8px;padding:22px 16px;
-  margin:0 auto;max-width:620px;width:100%;}
-.fv-root .fv-vacio-ic{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;
-  background:var(--card3);border:1px solid var(--brd2);color:var(--txt2);}
-.fv-root .fv-vacio-ic svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8;
+/* ---------- estados vacíos (R8, pantalla 16) ----------
+   Tarjeta centrada con ícono Lucide, título y una línea de qué hacer. Los
+   textos se conservan; el estilo usa tokens --fv-* en oscuro y claro. */
+.fv-root .fv-body-vacio{justify-content:center;align-items:center;gap:12px;}
+.fv-root .fv-vacio-estado{align-items:center;text-align:center;gap:8px;padding:24px 20px;
+  margin:0 auto;max-width:480px;width:100%;background:var(--fv-panel);border:1px solid var(--fv-borde);
+  border-radius:14px;color:var(--fv-texto);}
+.fv-root .fv-vacio-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);color:var(--fv-apagado);}
+.fv-root .fv-vacio-ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;
   stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-vacio-ic.gira svg{animation:fv-gira 1.4s linear infinite;}
-.fv-root .fv-vacio-estado h3{justify-content:center;font-size:20px;line-height:1.15;margin:2px 0 0;}
-.fv-root .fv-vacio-estado .fv-txt{max-width:46ch;}
-.fv-root .fv-vacio-estado .fv-nota{flex:none;max-width:46ch;}
+.fv-root .fv-vacio-estado h3{justify-content:center;margin:2px 0 0;font-family:'Barlow',sans-serif;
+  font-weight:700;font-size:18px;letter-spacing:0;line-height:1.2;color:var(--fv-texto);}
+.fv-root .fv-vacio-estado .fv-txt{max-width:46ch;color:var(--fv-apagado);}
+.fv-root .fv-vacio-estado .fv-nota{flex:none;max-width:46ch;color:var(--fv-apagado);}
+.fv-root .fv-vacio-estado .fv-hint{color:var(--fv-apagado);}
 .fv-root .fv-vacio-pie{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:4px;}
 .fv-root .fv-reconectando{display:inline-flex;align-items:center;gap:6px;
   font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.06em;
-  text-transform:uppercase;color:var(--txt3);}
+  text-transform:uppercase;color:var(--fv-apagado);}
 .fv-root .fv-reconectando svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round;animation:fv-gira 1.4s linear infinite;}
-.fv-root .fv-vacio-nota{font-size:12px;color:var(--txt3);}
-.fv-root .fv-tono-off .fv-vacio-ic{color:var(--fv-live);border-color:currentColor;background:rgba(198,67,63,.12);}
-.fv-root .fv-tono-warn .fv-vacio-ic{color:var(--fv-wait);border-color:currentColor;background:rgba(180,121,27,.12);}
-.fv-root .fv-tono-info .fv-vacio-ic{color:var(--txt2);}
+.fv-root .fv-vacio-nota{font-size:12px;color:var(--fv-apagado);}
+.fv-root .fv-tono-off .fv-vacio-ic{color:var(--fv-rojo);border-color:var(--fv-rojo-borde);background:var(--fv-rojo-fondo);}
+.fv-root .fv-tono-warn .fv-vacio-ic{color:var(--fv-oro);border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
+.fv-root .fv-tono-info .fv-vacio-ic{color:var(--fv-oro);border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
 .fv-root .fv-vacio-estado .fv-error{text-align:center;}
 @keyframes fv-gira{to{transform:rotate(360deg)}}
 
 /* ---------- aviso de solo lectura (partido que no es del presidente) ---------- */
-.fv-root .fv-aviso-equipo{flex-direction:row;align-items:flex-start;gap:12px;border-color:var(--gold-b);}
-.fv-root .fv-aviso-ic{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;
-  background:var(--card3);border:1px solid var(--brd2);color:var(--gold);}
-.fv-root .fv-aviso-ic .icn{width:20px;height:20px;}
-.fv-root .fv-aviso-t{display:flex;flex-direction:column;gap:4px;min-width:0;}
-.fv-root .fv-aviso-t h3{justify-content:flex-start;font-size:17px;}
+.fv-root .fv-aviso-equipo{flex-direction:column;align-items:center;text-align:center;gap:8px;
+  border-color:var(--fv-oro-borde);background:var(--fv-panel);margin:0 auto;}
+.fv-root .fv-aviso-ic{width:46px;height:46px;border-radius:12px;}
+.fv-root .fv-aviso-t{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;}
+.fv-root .fv-aviso-t h3{justify-content:center;font-size:18px;}
 
 /* ---------- estado del partido ---------- */
 .fv-root .fv-momento{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--txt2);}
@@ -822,25 +829,48 @@
 .fv-root .fv-pos-op[disabled]{opacity:.45;cursor:not-allowed;}
 .fv-root .fv-info-dorsal{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;letter-spacing:.04em;
   color:var(--fv-oro);}
-.fv-root .fv-pedido-contador{width:100%;min-height:62px;display:flex;align-items:center;gap:10px;padding:8px 12px;
-  border:1px solid var(--brd);border-radius:10px;background:var(--card3);color:var(--txt);text-align:left;cursor:pointer;}
-.fv-root .fv-pedido-contador:hover,.fv-root .fv-pedido-contador:focus-visible{border-color:var(--gold-b);outline:2px solid var(--gold-b);outline-offset:1px;}
-.fv-root .fv-pedido-contador span:first-child{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:50%;
-  background:var(--gold);color:var(--ep-on-gold,#0C0F14);font-family:'Bebas Neue',Impact,sans-serif;font-size:22px;}
-.fv-root .fv-pedido-contador span:nth-child(2){flex:1;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;}
-.fv-root .fv-pedido-contador svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;}
-.fv-root .fv-pedido-velo{position:fixed;inset:0;z-index:160;display:grid;place-items:center;padding:20px;background:rgba(5,8,12,.68);}
-.fv-root .fv-pedido-dialog{width:min(560px,100%);max-height:min(82vh,720px);overflow:auto;display:flex;flex-direction:column;gap:12px;
-  padding:16px;border:1px solid var(--brd2);border-radius:16px;background:var(--card);color:var(--txt);box-shadow:0 24px 70px rgba(0,0,0,.5);}
-.fv-root .fv-pedido-dialog header,.fv-root .fv-pedido-dialog footer{display:flex;align-items:center;gap:8px;}
-.fv-root .fv-pedido-dialog header{justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--brd);}
-.fv-root .fv-pedido-dialog header h3{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-size:21px;font-weight:400;}
-.fv-root .fv-pedido-dialog header span{color:var(--txt2);font-size:13px;}
-.fv-root .fv-pedido-dialog h4{margin:4px 0;color:var(--txt2);font-family:'Barlow Condensed',sans-serif;font-size:14px;}
-.fv-root .fv-pedido-dialog footer{justify-content:flex-end;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--brd);}
-.fv-root .fv-pedido-cerrar{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--brd);border-radius:50%;
-  background:transparent;color:var(--txt2);cursor:pointer;}
-.fv-root .fv-pedido-cerrar .icn{width:18px;height:18px;}
+.fv-root .fv-pedido-contador{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;
+  border:1px solid var(--fv-borde);border-radius:10px;background:var(--fv-caja);color:var(--fv-apagado);
+  font-family:'Barlow',sans-serif;font-size:14px;text-align:left;cursor:pointer;}
+.fv-root .fv-pedido-contador:hover,.fv-root .fv-pedido-contador:focus-visible{border-color:var(--fv-oro-borde);
+  outline:2px solid var(--fv-oro);outline-offset:1px;}
+.fv-root .fv-pedido-contador[aria-expanded="true"]{border-color:var(--fv-oro-borde);}
+.fv-root .fv-pedido-contador[disabled]{opacity:.55;cursor:not-allowed;}
+.fv-root .fv-pedido-contador-ico{flex:none;display:inline-flex;align-items:center;color:var(--fv-oro);}
+.fv-root .fv-pedido-contador-ico .icn{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-pedido-contador[disabled] .fv-pedido-contador-ico{color:var(--fv-apagado);}
+.fv-root .fv-pedido-contador-txt{flex:none;display:inline-flex;align-items:baseline;gap:5px;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;
+  color:var(--fv-texto);white-space:nowrap;}
+.fv-root .fv-pedido-contador .fv-pedido-n{font-size:20px;color:var(--fv-oro);}
+.fv-root .fv-pedido-contador[disabled] .fv-pedido-n{color:var(--fv-apagado);}
+.fv-root .fv-pedido-ultimo{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-weight:600;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-pedido-chev{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
+.fv-root .fv-pedido-contador[aria-expanded="true"] .fv-pedido-chev{transform:rotate(180deg);}
+.fv-root .fv-pedido-fondo[hidden],.fv-root .fv-pedido-pop[hidden]{display:none !important;}
+.fv-root .fv-pedido-fondo{position:fixed;inset:0;z-index:150;background:transparent;pointer-events:none;}
+.fv-root .fv-pedido-pop{position:absolute;left:16px;right:auto;bottom:calc(100% + 8px);z-index:160;
+  width:min(520px,calc(100% - 32px));max-height:min(50vh,360px);overflow:auto;display:flex;flex-direction:column;gap:8px;
+  padding:12px;border:1px solid var(--fv-oro-borde);border-radius:14px;background:var(--fv-cab);color:var(--fv-texto);
+  box-shadow:0 18px 40px rgba(0,0,0,.35);}
+.fv-root .fv-pedido-pop-cab{display:flex;align-items:center;gap:8px;}
+.fv-root .fv-pedido-pop-rotulo{flex:1 1 auto;min-width:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-oro);}
+.fv-root .fv-pedido-pop-estado{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
+  letter-spacing:.04em;color:var(--fv-apagado);}
+.fv-root .fv-pedido-pop .fv-ol{margin:0;}
+.fv-root .fv-pedido-pop .fv-ol li{background:var(--fv-caja);border-color:var(--fv-borde);color:var(--fv-texto);}
+.fv-root .fv-pedido-pop .fv-pedido-sub{color:var(--fv-apagado);}
+.fv-root .fv-pedido-cerrar{flex:none;width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--fv-borde);
+  border-radius:50%;background:var(--fv-boton);color:var(--fv-apagado);cursor:pointer;}
+.fv-root .fv-pedido-cerrar:hover,.fv-root .fv-pedido-cerrar:focus-visible{border-color:var(--fv-oro-borde);color:var(--fv-oro);outline:none;}
+.fv-root .fv-pedido-cerrar .icn{width:16px;height:16px;}
+.fv-root .fv-foot-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
+.fv-root .fv-foot-meta .fv-msg{flex:1 1 auto;min-width:0;}
+.fv-root .fv-foot-meta .fv-cambios{flex:none;justify-content:center;}
 .fv-root .fv-tabla-wrap{overflow-x:auto;}
 .fv-root .fv-kick{width:100%;border-collapse:collapse;font-family:'Barlow Condensed',sans-serif;font-weight:600;
   font-size:12.5px;color:var(--txt);}
@@ -848,31 +878,23 @@
 .fv-root .fv-kick td{padding:3px;border-top:1px solid var(--brd);text-align:center;}
 .fv-root .fv-kick td.nm{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;}
 .fv-root .fv-kick input{accent-color:var(--gold);width:18px;height:18px;margin:0 auto;display:block;cursor:pointer;}
-.fv-root .fv-pedido .fv-acts{margin-top:2px;}
-/* FV27: tarjeta Pedido en orden: título, total, fila de botones (sin el par de
-   abajo), lista de cambios con alto máximo y scroll propio. Los botones quedan
-   visibles sin desplazar la tarjeta. */
-.fv-root .fv-pedido{display:flex;flex-direction:column;gap:8px;}
-.fv-root .fv-pedido-acciones{margin:0;}
-.fv-root .fv-pedido-lista{display:flex;flex-direction:column;gap:8px;max-height:min(34vh,260px);overflow:auto;padding-right:2px;}
+/* R8: el pie concentra contador, detalle desplegable y botones; no hay
+   tarjeta de pedido debajo de la cancha. */
+.fv-root .fv-pedido-deshacer{flex:none;}
+.fv-root .fv-pedido-cancelar{flex:none;color:var(--fv-apagado);}
+.fv-root .fv-pedido-enviar{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;}
 
 /* ---------- pedido en vivo ---------- */
 .fv-root .fv-ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
 .fv-root .fv-ol li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:42px;
-  padding:6px 6px 6px 12px;border-radius:10px;background:var(--card3);border:1px solid var(--brd);
-  font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;color:var(--txt);}
+  padding:6px 6px 6px 12px;border-radius:10px;background:var(--fv-caja);border:1px solid var(--fv-borde);
+  font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;color:var(--fv-texto);}
 .fv-root .fv-ol li span{min-width:0;overflow-wrap:anywhere;}
-.fv-root .fv-ol li.wait{border-color:rgba(180,121,27,.55);}
-/* FV22: el pedido es compacto y va arriba: una línea por cambio. */
-.fv-root .fv-pedido-resumen{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 10px;border-radius:10px;
-  background:var(--card3);border:1px solid var(--brd);}
-.fv-root .fv-pedido-n{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:26px;line-height:1;color:var(--gold-ink);}
-.fv-root .fv-pedido-resumen>span{flex:1 1 auto;min-width:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;
-  font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--txt2);}
-.fv-root .fv-pedido-ampliar{flex:none;}
+.fv-root .fv-ol li.wait{border-color:var(--fv-wait);}
 .fv-root .fv-pedido-bloque{display:flex;flex-direction:column;gap:4px;min-width:0;}
 .fv-root .fv-pedido-sub{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:1px;
-  text-transform:uppercase;color:var(--txt3);padding:2px 2px 0;}
+  text-transform:uppercase;color:var(--fv-apagado);padding:2px 2px 0;}
+.fv-root .fv-pedido-n{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;line-height:1;color:var(--fv-oro);}
 .fv-root .fv-ol-compacta li{min-height:30px;padding:2px 4px 2px 9px;border-radius:8px;font-size:12.5px;gap:6px;}
 .fv-root .fv-ol-compacta li span{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fv-root .fv-ol-compacta li .fv-x{min-height:44px;padding:2px 8px;font-size:11.5px;}
@@ -890,25 +912,42 @@
 
 /* FV23B · estado del pedido propio en la línea de la cola. */
 .fv-root .fv-pedido-estado{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;min-height:32px;
-  padding:4px 10px;border-radius:999px;border:1px solid var(--brd);background:var(--card3);
-  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.03em;color:var(--txt2);}
-.fv-root .fv-pedido-estado.ok{border-color:var(--fv-ok);color:var(--fv-ok);}
-.fv-root .fv-pedido-estado.wait{border-color:var(--fv-wait);color:var(--fv-wait);}
-.fv-root .fv-pedido-estado.bad{border-color:rgba(198,67,63,.55);color:#E0807C;}
+  padding:4px 10px;border-radius:999px;border:1px solid var(--fv-borde);background:var(--fv-caja);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.03em;color:var(--fv-apagado);}
+.fv-root .fv-pedido-estado.ok{border-color:var(--fv-verde-borde);color:var(--fv-verde);background:var(--fv-verde-fondo);}
+.fv-root .fv-pedido-estado.wait{border-color:var(--fv-oro-borde);color:var(--fv-oro);background:var(--fv-oro-fondo);}
+.fv-root .fv-pedido-estado.bad{border-color:var(--fv-rojo-borde);color:var(--fv-rojo);background:var(--fv-rojo-fondo);}
 .fv-root .fv-pedido-estado b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;line-height:1;color:inherit;}
 .fv-root .fv-pedido-estado .fv-x{min-height:32px;padding:2px 8px;font-size:11.5px;}
-/* FV23B · aviso del admin con los pedidos pendientes (arriba del panel). */
-.fv-root .fv-pedidos-admin{border-color:var(--gold-b);}
-.fv-root .fv-pedidos-admin h3{display:flex;align-items:center;gap:8px;}
-.fv-root .fv-pedido-admin{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;
-  border:1px solid var(--brd);background:var(--card3);}
-.fv-root .fv-pedido-admin.vencido{opacity:.75;border-style:dashed;}
+/* R8 · pedidos pendientes del admin: una tarjeta por pedido, con la lista de
+   cambios visible (siglas de posición con el color de su línea) y los mismos
+   handlers de aprobar / rechazar / ver cambios. */
+.fv-root .fv-pedidos-admin{border-color:var(--fv-oro-borde);background:var(--fv-panel);}
+.fv-root .fv-pedidos-admin h3{display:flex;align-items:center;gap:8px;color:var(--fv-texto);}
+.fv-root .fv-pedidos-admin .fv-hint{color:var(--fv-apagado);}
+.fv-root .fv-pedido-admin{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);min-width:0;}
+.fv-root .fv-pedido-admin.vencido{opacity:.8;border-style:dashed;}
 .fv-root .fv-pedido-admin-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;color:var(--txt);}
-.fv-root .fv-pedido-admin-cab b{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:var(--gold-ink);}
-.fv-root .fv-pedido-admin .fv-pedido-resta{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;color:var(--fv-wait);}
-.fv-root .fv-pedidos-cambios{margin-top:2px;}
-.fv-root .fv-pedidos-cambios li{min-height:26px;font-size:12px;}
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-pedido-admin-cab .fv-pedido-admin-eq{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:var(--fv-oro-texto);}
+.fv-root .fv-pedido-admin-hora{flex:none;font-weight:600;color:var(--fv-apagado);}
+.fv-root .fv-pedido-admin .fv-pedido-resta{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;color:var(--fv-oro);}
+.fv-root .fv-pedido-admin.vencido .fv-pedido-resta{color:var(--fv-rojo);}
+.fv-root .fv-pedido-admin-aviso{display:flex;align-items:flex-start;gap:6px;margin:0;padding:6px 8px;border-radius:8px;
+  background:var(--fv-rojo-fondo);border:1px solid var(--fv-rojo-borde);color:var(--fv-rojo);
+  font-size:12px;line-height:1.35;font-weight:600;}
+.fv-root .fv-pedido-admin-aviso svg{flex:none;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-pedido-admin-acciones{justify-content:flex-start;}
+.fv-root .fv-pedido-admin-acciones .ep-btn{height:38px;padding:0 12px;font-size:13px;}
+.fv-root .fv-pedidos-cambios{margin:0;max-height:92px;overflow:auto;padding-right:2px;}
+.fv-root .fv-pedido-admin.abierto .fv-pedidos-cambios{max-height:none;overflow:visible;}
+.fv-root .fv-pedidos-cambios li{min-height:28px;padding:3px 8px;font-size:12.5px;gap:6px;background:var(--fv-panel);}
+.fv-root .fv-pedidos-cambios li span{flex:1 1 auto;white-space:normal;overflow-wrap:anywhere;line-height:1.35;}
+.fv-root .fv-cambio-sigla{display:inline-flex;align-items:center;justify-content:center;min-width:0;width:auto;
+  margin:0 1px;padding:1px 5px;border-radius:5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:11.5px;line-height:1.15;vertical-align:baseline;}
 
 /* ---------- Alineación dentro del menú (FV19) ---------- */
 .fv-root .fv-esq-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;}
@@ -935,24 +974,17 @@
   /* R4: el menú conserva la rejilla 3×2 también en el teléfono (la miga
      reemplaza el menú al entrar en un submenú). */
   .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
-  .fv-root .fv-foot{display:none;}
+  .fv-root .fv-pie-fila{flex-wrap:wrap;}
+  .fv-root .fv-pedido-contador{flex:1 1 100%;order:-1;}
+  .fv-root .fv-pedido-deshacer,.fv-root .fv-pedido-enviar{flex:1 1 auto;padding:0 10px;font-size:14px;}
+  .fv-root .fv-pedido-cancelar{flex:none;padding:0 10px;font-size:13px;}
+  .fv-root .fv-pedido-pop{left:10px;right:10px;width:auto;}
   .fv-root .fv-capas{gap:3px;}
   .fv-root .fv-capas button{min-height:44px;padding:3px 8px;font-size:10.5px;}
   .fv-root .fv-crest{font-size:11px;gap:6px;}
   .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
   .fv-root .fv-info-slot:has(.fv-info-vacio){display:none;}
   .fv-root .fv-info-vacio{font-size:11.5px;}
-  .fv-root .fv-pedido{display:none;}
-  .fv-root .fv-queuebar{display:flex;align-items:center;gap:8px;padding:4px 2px 0;flex-wrap:wrap;}
-  .fv-root .fv-queuebar .fv-cambios{flex:1 1 100%;justify-content:center;}
-  .fv-root .fv-queuebar.fv-queue-solo{flex-wrap:nowrap;}
-  .fv-root .fv-queue-open{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:5px;min-height:44px;padding:0 8px;
-    border:1px solid var(--brd);border-radius:10px;background:var(--card3);color:var(--txt);cursor:pointer;
-    font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.03em;
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .fv-root .fv-queue-open b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:19px;line-height:1;color:var(--gold-ink);}
-  .fv-root .fv-queue-cambios{display:none;}
-  .fv-root .fv-queue-reset,.fv-root .fv-queue-send{flex:none;min-height:44px;padding:0 8px;font-size:11.5px;gap:4px;}
 }
 @media (max-width: 600px){
   .fv-root .fv-plantel{gap:6px;}
@@ -984,11 +1016,17 @@
 @media (max-width: 859.98px){
   .fv-root .fv-velo{padding:0;align-items:stretch;}
   .fv-root .fv-modal{max-width:none;max-height:none;height:100vh;border:none;border-radius:0;}
-  /* FV9: en línea (pestaña del Tool) el alto lo pone el contenido y el pie va
-     debajo; con 100vh el pie tapaba la cancha. */
-  .fv-root.fv-inline .fv-modal{height:auto;min-height:0;}
+  /* R8: en línea (pestaña del Tool) en el teléfono también es una pantalla
+     fija a todo el viewport con el cuerpo desplazándose por dentro y el pie
+     siempre visible (igual que la ventana del presidente). */
+  .fv-root.fv-inline{position:fixed;inset:0;z-index:1200;width:100vw;max-width:none;margin:0;
+    background:var(--fv-fondo);overflow:hidden;}
+  .fv-root.fv-inline .fv-modal{width:100vw;max-width:none;height:100vh;max-height:none;min-height:0;margin:0;
+    border:0;border-radius:0;overflow:hidden;background:var(--fv-fondo);}
+  .fv-root.fv-inline .fv-body{overflow-y:auto;overflow-x:hidden;min-height:0;}
   @supports (height: 100dvh){
     .fv-root .fv-modal{height:100dvh;}
+    .fv-root.fv-inline .fv-modal{height:100dvh;}
   }
   .fv-root .fv-hd{padding:10px 12px;gap:8px;}
   .fv-root .fv-hd-t{gap:8px;flex:1 1 140px;}
@@ -1208,7 +1246,10 @@
   .fv-root.fv-inline .fv-modal-inline{max-width:1180px;border:1px solid var(--fv-borde);border-radius:var(--rl);background:var(--fv-fondo);}
 }
 @media (max-width: 768px){
-  .fv-root.fv-inline{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);}
+  /* R8: en el teléfono la vista en línea del admin es pantalla completa fija
+     (igual que el overlay del presidente), sin desplazar la página de fondo. */
+  .fv-root.fv-inline{position:fixed;inset:0;width:100vw;max-width:none;margin:0;z-index:1200;
+    background:var(--fv-fondo);overflow:hidden;}
   .fv-root.fv-inline .fv-modal{width:100%;max-width:none;margin:0;}
   .fv-root.fv-inline .fv-modal-inline{max-width:none;border:none;border-radius:0;background:transparent;}
 }
