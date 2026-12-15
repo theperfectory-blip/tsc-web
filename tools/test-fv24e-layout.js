@@ -143,6 +143,8 @@ const ctxEstado = {
   momentoActual: function(){ return 'previa'; },
   puedeEditar: function(){ return true; },
   puedeEscribir: function(){ return true; },
+  hayPartido: function(){ return true; },
+  bloqueadoPorPedido: function(){ return false; },
   esc: function(v){ return String(v == null ? '' : v); },
   escA: function(v){ return String(v == null ? '' : v); },
   // FV25: esta prueba cubre la línea del admin (puente); no hay lectura publicada.
@@ -153,13 +155,14 @@ const ctxEstado = {
 };
 vm.createContext(ctxEstado);
 vm.runInContext(extraer('function detalleEstado(', 'function avisoEquipoHTML(')
-  + '\nthis.estado = estadoLineaHTML;', ctxEstado);
+  + '\nthis.estado = estadoLineaHTML; this.chip = estadoChipHTML;', ctxEstado);
 const linea = ctxEstado.estado();
 assert.match(linea, /class="fv-estado-linea"/, 'FV24E · los avisos son una sola línea');
 assert.match(linea, /fv-dot ok/, 'FV24E · arranca con el punto de conexión');
 assert.match(linea, /<b class="fv-estado-mom">Previa<\/b>/, 'FV24E · muestra el momento del partido');
 assert.match(linea, /alineación abierta/, 'FV24E · muestra el indicador del juego');
-assert.match(linea, /fv-chip ok">Se aplica ya/, 'FV24E · muestra cómo se aplica');
+// R1: «Se aplica ya» pasó de la línea de estado al chip de la cabecera.
+assert.match(ctxEstado.chip(), /fv-chip-estado ok">Se aplica ya/, 'FV24E · muestra cómo se aplica en el chip de la cabecera');
 assert.match(linea, /title="Conectado al juego\. Antes del partido/, 'FV24E · el texto largo va en el title');
 assert.doesNotMatch(linea, /<section/, 'FV24E · ya no hay tarjeta de estado');
 ctxEstado.D.conexion = 'sin-conexion';
@@ -168,8 +171,10 @@ const lineaError = ctxEstado.estado();
 assert.match(lineaError, /fv-dot off/, 'FV24E · sin conexión el punto queda apagado');
 assert.match(lineaError, /puente apagado/, 'FV24E · el error sigue a la vista');
 
-// FV38: el aviso de cambio va antes de la línea compacta (vacío si no hay aviso).
-assert.match(js, /\+ \(esDefecto\(\) \? '' : avisoCambioHTML\(\) \+ estadoLineaHTML\(\)\)/, 'FV24E · el panel usa la línea compacta');
+// FV38/R1: la línea de estado va en la cabecera y el aviso de cambio ocupa
+// una franja a todo el ancho debajo de ella (vacío si no hay aviso).
+assert.match(js, /\+ \(esDefecto\(\) \? '' : estadoLineaHTML\(\)\)/, 'R1 · el panel usa la línea compacta en la cabecera');
+assert.match(js, /\+ cabecera\s*\+ \(esDefecto\(\) \? '' : avisoCambioHTML\(\)\)/, 'R1 · el aviso de cambio va bajo la cabecera, fuera del cuerpo');
 assert.doesNotMatch(js, /conexionHTML\(\)|estadoHTML\(\)/, 'FV24E · se retiraron las dos tarjetas altas');
 assert.match(css, /\.fv-root \.fv-estado-linea\{[^}]*min-height:30px/, 'FV24E · la línea mide ~30 px');
 assert.match(css, /\.fv-root \.fv-estado-det\{[^}]*white-space:nowrap/, 'FV24E · los indicadores no parten la línea');

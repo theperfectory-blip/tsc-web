@@ -488,6 +488,7 @@ const D = {
   lecturaPublicar: null,    // FV40: lectura que publica el admin (sigue al juego, no al panel)
   esperandoPublicacion: false, // FV40: el presidente espera la alineación nueva de Luis
   firmasPublicadas: null,   // FV25: firmas publicadas junto con esa lectura (el pedido las usa)
+  ultimaConsultaEn: 0,      // R1: hora local de la última respuesta válida del puente (solo para el texto de edad del admin)
 };
 let _timer = 0;
 let _consultando = false;
@@ -2646,30 +2647,56 @@ function detalleEstado(){
   if (D.st.balonEnJuego) partes.push('balón en juego');
   return partes.length ? partes.join(' · ') : 'sin indicadores activos';
 }
-/* FV24E: «Conectado al juego» y «Estado del partido» eran dos tarjetas altas
-   sobre la cancha. Ahora son una sola línea compacta: punto de conexión +
-   momento + indicadores + cómo se aplica. El texto largo (qué significa el
-   momento) queda en el `title`, para no empujar la cancha fuera de 800×600. */
+/* FV24E/R1: una sola línea de estado bajo el título de la cabecera:
+   punto de conexión + momento + indicadores + frescura. El chip de estado
+   (SE APLICA YA, En espera, Solo lectura…) vive aparte a la derecha de la
+   cabecera (estadoChipHTML). El texto largo (qué significa el momento) queda
+   en el `title`. */
 function estadoLineaHTML(){
   const mom = momentoActual();
   const t = TEXTO_MOMENTO[mom] || null;
-  const editable = puedeEditar();
-  const chip = !editable ? 'ro' : (puedeEscribir() ? 'ok' : 'wait');
-  const chipTxt = !editable ? 'Solo lectura' : (puedeEscribir() ? 'Se aplica ya' : 'En espera');
   const clase = vivoDesactualizada() ? 'warn' : (D.conexion === 'ok' ? 'ok' : (D.conexion === 'sin-conexion' ? 'off' : 'warn'));
   const conTxt = D.conexion === 'ok' ? 'Conectado al juego'
     : D.conexion === 'sin-conexion' ? 'Sin conexión con el juego' : 'Conectando con el juego';
   const detalle = detalleEstado();
   const largo = conTxt + '. ' + (t ? t.txt : 'Conéctate al puente para ver el estado.')
     + (detalle ? ' ' + detalle + '.' : '');
+  let lectura = '';
+  if (usaLecturaPublicada() && !esDefecto()){
+    lectura = lecturaPublicadaHTML();
+  } else if (!esDefecto() && D.conexion === 'ok'){
+    const base = Number(D.ultimaConsultaEn || 0);
+    if (base > 0){
+      const s = Math.max(0, Math.floor((Date.now() - base) / 1000));
+      lectura = '<span class="fv-estado-edad">Actualizado hace ' + s + ' s</span>';
+    }
+  }
   return '<div class="fv-estado-linea" title="' + escA(largo) + '">'
     + '<span class="fv-dot ' + clase + '" aria-hidden="true"></span>'
     + '<b class="fv-estado-mom">' + esc(t ? t.reloj : '—') + '</b>'
     + (detalle ? '<span class="fv-estado-sep" aria-hidden="true">·</span><span class="fv-estado-det">' + esc(detalle) + '</span>' : '')
-    + '<span class="fv-chip ' + chip + '">' + esc(chipTxt) + '</span>'
-    + (usaLecturaPublicada() && !esDefecto() ? lecturaPublicadaHTML() : '')
+    + (lectura ? '<span class="fv-estado-sep" aria-hidden="true">·</span>' + lectura : '')
     + (D.conexion === 'sin-conexion' && D.error ? '<span class="fv-error">' + esc(D.error) + '</span>' : '')
     + '</div>';
+}
+/* R1: chip único de estado a la derecha de la cabecera. Mismo estilo de chip
+   para todos los estados; el texto se conserva del diseño anterior. */
+function estadoChipHTML(){
+  const conPartido = hayPartido();
+  if (esDefecto()){
+    if (!conPartido) return '';
+    const chip = puedeEscribir() ? 'ok' : 'wait';
+    return '<span class="fv-chip fv-chip-estado ' + chip + '">' + (puedeEscribir() ? 'Por confirmar' : 'En espera') + '</span>';
+  }
+  if (!conPartido) return '';
+  const editable = puedeEditar();
+  const bloqueado = bloqueadoPorPedido();
+  if (editable){
+    const chip = puedeEscribir() ? 'ok' : 'wait';
+    return '<span class="fv-chip fv-chip-estado ' + chip + '">' + (puedeEscribir() ? 'Se aplica ya' : 'En espera') + '</span>';
+  }
+  if (bloqueado) return '<span class="fv-chip fv-chip-estado wait">Esperando a Luis</span>';
+  return '<span class="fv-chip fv-chip-estado ro">Solo lectura</span>';
 }
 /* FV5: aviso de solo lectura cuando el partido no es del equipo del
    presidente (o no hay sesión). No se dibuja el pedido ni los botones de
@@ -2732,8 +2759,10 @@ function pedidoHTML(){
   const escribible = puedeEscribir();
   const estado = esDefecto() ? 'Se envía al confirmar'
     : (bloq ? 'Esperando a Luis' : (escribible ? 'Se aplica ya' : 'En espera'));
-  // FV23B: el presidente «Envía» (a Luis); el admin sigue mandando directo.
-  const accion = esDefecto() ? 'Confirmar' : (esAdmin() ? 'Enviar al juego' : 'Enviar');
+  // FV23B/R1: mismo texto de envío para admin y presidente. El admin manda
+  // directo al juego y el presidente manda el pedido a Luis; la diferencia
+  // de permisos está en lo que pasa al enviar, no en la etiqueta del botón.
+  const accion = esDefecto() ? 'Confirmar' : 'Enviar';
   const claseEstado = esDefecto() ? 'ok' : (bloq ? 'wait' : (escribible ? 'ok' : 'wait'));
   const estadoLinea = esDefecto() ? '' : pedidoEstadoHTML();
   const pendientes = D.order.length
@@ -2810,7 +2839,24 @@ function rivalCardHTML(){
 function nombreDeEquipo(m){
   if (!m) return 'Equipo';
   if (D.mio === m && esMiEquipo(m) && D.nombrePropio) return D.nombrePropio;
-  return m.lado === 'local' ? 'Equipo local' : 'Equipo visitante';
+  if (D.rival === m && D.nombreRival) return D.nombreRival;
+  // R1: el nombre real también para el admin (que no tiene plantel propio
+  // cargado en Mejoras): se resuelve por la plantilla publicada o por el club
+  // PES5 vinculado en `teams`. Nunca se muestra «Equipo local/visitante».
+  const resolver = (typeof PES5_PLANTILLA !== 'undefined' && PES5_PLANTILLA && typeof PES5_PLANTILLA.resolverPlantillaRival === 'function')
+    ? PES5_PLANTILLA.resolverPlantillaRival(m, D.equiposTsc, D.plantillasPublicadas)
+    : null;
+  if (resolver && resolver.team && resolver.team.name) return String(resolver.team.name);
+  if (m.pes5ClubIdx != null){
+    const lista = Array.isArray(D.equiposTsc) ? D.equiposTsc : [];
+    const club = lista.filter(function(t){
+      return t && t.pes5ClubIdx != null && Number(t.pes5ClubIdx) === Number(m.pes5ClubIdx);
+    });
+    if (club.length === 1 && club[0].name) return String(club[0].name);
+  }
+  const propio = D.equipoPropio || D.nombrePropio;
+  if (D.mio === m && propio) return propio;
+  return 'Equipo';
 }
 /* El plantel propio reconoce su lado aunque el partido sea local o visitante.
    Para el presidente, si ninguno de los dos lados coincide con su plantel, se
@@ -2852,20 +2898,18 @@ function panelHTML(){
   const conPartido = hayPartido();
   const editable = conPartido && puedeEditar();
   const bloqueado = conPartido && bloqueadoPorPedido();
-  const chip = puedeEscribir() ? 'ok' : 'wait';
+  const titulo = (m ? esc(nombreDeEquipo(m)) + ' · ' : '') + (esDefecto() ? 'Formación' : 'Formación en vivo');
   const cabecera = '<div class="fv-hd">'
-    + '<div class="fv-hd-t">' + ICONO.shield + '<h2>' + (esDefecto() ? 'Formación' : 'Formación en vivo') + (conPartido && m ? ' · ' + esc(nombreDeEquipo(m)) : '') + '</h2></div>'
+    + '<div class="fv-hd-t">' + ICONO.shield
+    + '<div class="fv-hd-txt"><h2>' + titulo + '</h2>'
+    + (esDefecto() ? '' : estadoLineaHTML())
+    + '</div></div>'
     + '<div class="fv-hd-chips">'
-    + (conPartido && !esDefecto() ? '<span class="fv-chip live">En vivo</span>' : '')
-    + (conPartido ? (editable
-      ? '<span class="fv-chip ' + chip + '">' + (esDefecto() ? 'Por confirmar' : (puedeEscribir() ? 'Se aplica ya' : 'En espera')) + '</span>'
-      : (bloqueado
-        ? '<span class="fv-chip wait">Esperando a Luis</span>'
-        : '<span class="fv-chip ro">Solo lectura</span>')) : '')
+    + estadoChipHTML()
     + (conPartido && !esDefecto() && D.inline ? '<label class="fv-lado">Edito <select class="fv-sel" data-onchange="fvLado(this.value)">'
       + '<option value="local"' + (D.lado === 'local' ? ' selected' : '') + '>Local</option>'
       + '<option value="visitante"' + (D.lado === 'visitante' ? ' selected' : '') + '>Visitante</option></select></label>' : '')
-    + (!esDefecto() && puedeConfigurarConexion() ? '<button type="button" class="fv-gear" data-onclick="fvConexionPanel()" aria-label="Conexión" title="Conexión" aria-expanded="' + (!!D.panelConexion) + '">' + ICONO.engranaje + '<span>Conexión</span></button>' : '')
+    + (!esDefecto() && puedeConfigurarConexion() ? '<button type="button" class="fv-gear" data-onclick="fvConexionPanel()" aria-label="Conexión con el puente" title="Conexión con el puente" aria-expanded="' + (!!D.panelConexion) + '">' + ICONO.engranaje + '</button>' : '')
     + '</div>'
     + '<button type="button" class="fv-cerrar" data-onclick="fvCerrar()" aria-label="Cerrar">' + ICONO.cerrar + '</button>'
     + '</div>';
@@ -2889,7 +2933,6 @@ function panelHTML(){
         : '');
     cuerpo = '<div class="fv-body">'
       + panel
-      + (esDefecto() ? '' : avisoCambioHTML() + estadoLineaHTML())
       + (editable || bloqueado ? '' : avisoEquipoHTML())
       + (esDefecto() ? '' : pedidosAdminHTML())
       + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
@@ -2913,7 +2956,9 @@ function panelHTML(){
     cuerpo = '<div class="fv-body fv-body-vacio">' + panel + estadoVacioHTML() + '</div>';
   }
   const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esDefecto() ? 'Formación' : 'Formación en vivo') + '">'
-    + cabecera + cuerpo + pie + '</div>' + avisoVivoHTML();
+    + cabecera
+    + (esDefecto() ? '' : avisoCambioHTML())
+    + cuerpo + pie + '</div>' + avisoVivoHTML();
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }
@@ -3358,7 +3403,8 @@ function comprobarHuella(huella){
 function avisoCambioHTML(){
   if (!D.avisoCambio) return '';
   return '<div class="fv-aviso-cambio" role="alert">'
-    + '<span class="fv-aviso-cambio-txt">' + ICONO.recargar + '<span>' + (D.esperandoPublicacion ? 'Esperando la alineación nueva de Luis…' : 'Luis cambió la formación en el juego') + '</span></span>'
+    + '<span class="fv-aviso-cambio-ico" aria-hidden="true">' + ICONO.alerta + '</span>'
+    + '<span class="fv-aviso-cambio-txt">' + (D.esperandoPublicacion ? 'Esperando la alineación nueva de Luis…' : 'Luis cambió la formación en el juego') + '</span>'
     + '<button type="button" class="fv-aviso-cambio-btn" data-onclick="fvRecargarCambio()">' + ICONO.recargar + 'Recargar</button>'
     + '</div>';
 }
@@ -3812,8 +3858,18 @@ function textoEdad(){
 }
 /* Refresca solo el texto «Actualizado hace N s» sin repintar el panel. */
 function refrescarEdad(){
-  if (!D.host || !D.host.querySelectorAll || esDefecto() || !usaLecturaPublicada()) return;
-  D.host.querySelectorAll('.fv-estado-edad').forEach(function(n){ n.textContent = textoEdad(); });
+  if (!D.host || !D.host.querySelectorAll || esDefecto()) return;
+  if (usaLecturaPublicada()){
+    D.host.querySelectorAll('.fv-estado-edad').forEach(function(n){ n.textContent = textoEdad(); });
+    return;
+  }
+  // R1: el admin también muestra «Actualizado hace N s» con su última
+  // respuesta válida del puente (se refresca en cada sondeo).
+  const base = Number(D.ultimaConsultaEn || 0);
+  if (!base) return;
+  const s = Math.max(0, Math.floor((Date.now() - base) / 1000));
+  const txt = 'Actualizado hace ' + s + ' s';
+  D.host.querySelectorAll('.fv-estado-edad').forEach(function(n){ n.textContent = txt; });
 }
 /* FV25B: lo llama el temporizador cada segundo. Si vivoDesactualizada() cambió
    de valor (p. ej. a los 15 s sin latido), repinta: el chip y el bloqueo de
@@ -4069,7 +4125,10 @@ async function consultar(forzar, soloEstado){
   let respuesta = false;
   try {
     const r = await pedirFuente('/estado');
-    if (r.ok !== false) D.estadoCrudo = r;   // FV25: lo que publica el admin
+    if (r.ok !== false){
+      D.estadoCrudo = r;   // FV25: lo que publica el admin
+      D.ultimaConsultaEn = Date.now();   // R1: solo para «Actualizado hace N s» del admin
+    }
     if (r.ok === false){
       D.conexion = 'sin-conexion';
       D.error = (r.errores || []).join(' · ') || 'el puente devolvió un error';

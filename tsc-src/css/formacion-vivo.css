@@ -31,6 +31,8 @@
   --fv-rojo:#FF8A80;
   --fv-rojo-fondo:#3A1416;
   --fv-rojo-borde:#7A2A2D;
+  --fv-rojo-boton:#D93D3D;
+  --fv-rojo-boton-texto:#FFFFFF;
   --fv-verde:#4FD08E;
   --fv-verde-fondo:#12261C;
   --fv-verde-borde:#2C6B4A;
@@ -75,6 +77,8 @@
   --fv-rojo:#B42318;
   --fv-rojo-fondo:#FDECEA;
   --fv-rojo-borde:#F2B8B5;
+  --fv-rojo-boton:#B42318;
+  --fv-rojo-boton-texto:#FFFFFF;
   --fv-verde:#17784A;
   --fv-verde-fondo:#E8F7EF;
   --fv-verde-borde:#9ED7B8;
@@ -91,10 +95,12 @@
 }
 .fv-root *,.fv-root *::before,.fv-root *::after{box-sizing:border-box;}
 
-/* Esqueleto: raíz (cabecera / cuerpo en dos columnas / pie). En R0 solo se
-   aplican los tokens y el ancho común; el contenido de cada pantalla no cambia. */
+/* Esqueleto: raíz (cabecera / cuerpo en dos columnas / pie). R1: admin
+   (inline) y presidente (overlay) comparten exactamente la misma tarjeta y el
+   mismo ancho disponible de su contenedor, hasta 1180 px. */
 .fv-root.fv-inline{display:block;}
-.fv-root.fv-inline .fv-modal-inline{max-width:1180px;margin:0 auto;max-height:none;border:none;border-radius:0;background:transparent;overflow:visible;}
+.fv-root.fv-inline .fv-modal-inline{width:100%;max-width:1180px;margin:0 auto;max-height:none;
+  border:1px solid var(--fv-borde);border-radius:var(--rl);background:var(--fv-fondo);overflow:visible;}
 .fv-root.fv-inline .fv-body{overflow:visible;}
 .fv-root .fv-modal{background:var(--fv-fondo);border-color:var(--fv-borde);color:var(--fv-texto);}
 .fv-root .fv-hd{background:var(--fv-cab);border-bottom-color:var(--fv-borde);}
@@ -106,14 +112,14 @@
 #page-pes5-admin .fv-root .icn{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
 #page-pes5-admin .fv-root .fv-hd-t .icn{width:20px;height:20px;}
 #page-pes5-admin .fv-root .fv-cerrar .icn{width:20px;height:20px;}
-#page-pes5-admin .fv-root .fv-gear .icn{width:15px;height:15px;}
+#page-pes5-admin .fv-root .fv-gear .icn{width:18px;height:18px;}
 #page-pes5-admin .fv-root .fv-h3-t .icn{width:17px;height:17px;}
 #page-pes5-admin .fv-root .fv-aviso-ic .icn{width:20px;height:20px;}
 #page-pes5-admin .fv-root .fv-crest .icn{width:16px;height:16px;}
 #page-pes5-admin .fv-root .fv-ficha-cerrar .icn{width:18px;height:18px;}
 #page-pes5-admin .fv-root .fv-pedido-cerrar .icn{width:18px;height:18px;}
-#page-pes5-admin .fv-root .fv-aviso-cambio-txt .icn,
-#page-pes5-admin .fv-root .fv-aviso-cambio-btn .icn{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-aviso-cambio-ico svg{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-aviso-cambio-btn .icn{width:16px;height:16px;}
 
 /* ---------- botón «Estrategia» del editor de mejoras ---------- */
 .ep-root .ep-acc.live{border-color:rgba(198,67,63,.45);}
@@ -122,21 +128,27 @@
   background:#C6433F;box-shadow:0 0 0 2px rgba(198,67,63,.22);}
 
 /* ---------- ventana ---------- */
-.fv-root .fv-velo{padding:16px;}.fv-root .fv-modal{position:relative;display:flex;flex-direction:column;width:100%;max-width:1180px;
+.fv-root .fv-velo{padding:16px;}
+.fv-root .fv-modal{position:relative;display:flex;flex-direction:column;width:100%;max-width:1180px;
   height:min(92vh,960px);max-height:92vh;
   background:var(--fv-fondo);border:1px solid var(--fv-borde);border-radius:var(--rl);overflow:hidden;color:var(--fv-texto);
   box-shadow:0 24px 70px rgba(0,0,0,.5);}
-.fv-root .fv-hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--fv-borde);background:var(--fv-cab);}
-.fv-root .fv-hd-t{display:flex;align-items:center;gap:8px;min-width:0;}
-.fv-root .fv-hd-t h2{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.05em;
-  color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.fv-root .fv-hd-t .icn{width:20px;height:20px;color:var(--gold);}
-.fv-root .fv-hd-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;}
+/* R1 · cabecera única del prototipo: escudo + título Bebas Neue + estado
+   debajo; a la derecha chip de estado, selector de lado (admin), engranaje
+   de conexión (solo admin) y cerrar. */
+.fv-root .fv-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;
+  border-bottom:1px solid var(--fv-borde);background:var(--fv-cab);}
+.fv-root .fv-hd-t{display:flex;align-items:center;gap:12px;flex:1 1 220px;min-width:0;}
+.fv-root .fv-hd-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto;}
+.fv-root .fv-hd-t h2{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:24px;
+  letter-spacing:.04em;line-height:1;color:var(--fv-texto);white-space:normal;overflow-wrap:anywhere;}
+.fv-root .fv-hd-t .icn{width:20px;height:20px;flex:none;color:var(--fv-oro);}
+.fv-root .fv-hd-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;}
 .fv-root .fv-lado{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
-  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);}
-.fv-root .fv-cerrar{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;margin-left:4px;
-  background:none;border:0;border-radius:50%;color:var(--txt2);cursor:pointer;}
-.fv-root .fv-cerrar:hover,.fv-root .fv-cerrar:focus-visible{color:var(--txt);outline:none;}
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-cerrar{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;margin-left:0;
+  border:1px solid var(--fv-borde);border-radius:10px;background:var(--fv-boton);color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-cerrar:hover,.fv-root .fv-cerrar:focus-visible{color:var(--fv-oro);border-color:var(--fv-oro-borde);outline:none;}
 .fv-root .fv-cerrar .icn{width:20px;height:20px;}
 .fv-root .fv-body{flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:contain;padding:12px 16px;
   display:flex;flex-direction:column;gap:10px;}
@@ -236,14 +248,16 @@
 
 /* ---------- chips y avisos ---------- */
 .fv-root{--fv-ok:#3EA36B;--fv-wait:#B4791B;--fv-live:#C6433F;--fv-line:#9FE7F5;}
-:root[data-theme="light"] .fv-root{--fv-ok:#166F42;--fv-wait:#8A5A00;--fv-live:#B3261E;--fv-line:#1E7C90;}
+:root[data-theme="light"] .fv-root,.fv-root[data-tema="claro"]{--fv-ok:#166F42;--fv-wait:#8A5A00;--fv-live:#B3261E;--fv-line:#1E7C90;}
 .fv-root .fv-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:3px 10px;border-radius:999px;
-  border:1px solid currentColor;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
-  letter-spacing:.08em;text-transform:uppercase;color:var(--txt2);}
-.fv-root .fv-chip.live{color:var(--fv-live);}
-.fv-root .fv-chip.ok{color:var(--fv-ok);}
-.fv-root .fv-chip.wait{color:var(--fv-wait);}
-.fv-root .fv-chip.ro{color:var(--txt2);}
+  border:1px solid var(--fv-borde);background:var(--fv-caja);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-chip.live{color:var(--fv-rojo);border-color:var(--fv-rojo-borde);background:var(--fv-rojo-fondo);}
+.fv-root .fv-chip.ok{color:var(--fv-verde);border-color:var(--fv-verde-borde);background:var(--fv-verde-fondo);}
+.fv-root .fv-chip.wait{color:var(--fv-oro);border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
+.fv-root .fv-chip.ro{color:var(--fv-apagado);border-color:var(--fv-borde);background:var(--fv-caja);}
+.fv-root .fv-hd-chips .fv-chip{font-size:13px;padding:5px 10px;letter-spacing:.06em;}
 .fv-root .fv-msg{display:block;font-size:12.5px;line-height:1.4;color:var(--fv-ok);}
 .fv-root .fv-msg.wait{color:var(--fv-wait);}
 .fv-root .fv-vacio{font-size:12.5px;color:var(--txt3);}
@@ -255,19 +269,23 @@
    cancha: punto, momento, indicadores y modo de aplicación. El texto largo va
    en el `title`, así la cancha entra sin desplazar en 800×600. */
 .fv-root .fv-estado-linea{flex:none;display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;
-  padding:3px 12px;background:var(--card2);border:1px solid var(--brd);border-radius:999px;
-  font-size:12.5px;color:var(--txt2);}
+  padding:3px 12px;background:var(--fv-caja);border:1px solid var(--fv-borde);border-radius:999px;
+  font-size:12.5px;color:var(--fv-apagado);}
+.fv-root .fv-hd .fv-estado-linea{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:0;padding:0;
+  background:none;border:0;border-radius:0;font-size:13px;line-height:1.25;color:var(--fv-apagado);}
 .fv-root .fv-estado-linea .fv-dot{flex:none;}
 .fv-root .fv-estado-mom{flex:none;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;
-  letter-spacing:.05em;text-transform:uppercase;color:var(--txt);}
-.fv-root .fv-estado-sep{flex:none;color:var(--txt3);}
+  letter-spacing:.05em;text-transform:uppercase;color:var(--fv-texto);}
+.fv-root .fv-estado-sep{flex:none;color:var(--fv-apagado);}
 .fv-root .fv-estado-det{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-estado-edad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fv-root .fv-estado-linea .fv-chip{flex:none;margin-left:auto;padding:1px 8px;font-size:10.5px;}
+.fv-root .fv-hd .fv-estado-linea .fv-chip{margin-left:0;}
 .fv-root .fv-estado-linea .fv-error{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.fv-root .fv-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--txt3);}
-.fv-root .fv-dot.ok{background:var(--fv-ok);animation:fv-pulso 1.8s infinite;}
-.fv-root .fv-dot.warn{background:var(--fv-wait);}
-.fv-root .fv-dot.off{background:var(--fv-live);}
+.fv-root .fv-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--fv-apagado);}
+.fv-root .fv-dot.ok{background:var(--fv-verde);animation:fv-pulso 1.8s infinite;}
+.fv-root .fv-dot.warn{background:var(--fv-oro);}
+.fv-root .fv-dot.off{background:var(--fv-rojo);}
 @keyframes fv-pulso{0%{box-shadow:0 0 0 0 rgba(62,163,107,.5)}70%{box-shadow:0 0 0 6px rgba(62,163,107,0)}100%{box-shadow:0 0 0 0 rgba(62,163,107,0)}}
 .fv-root .fv-url-lbl{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;
   font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);min-width:0;}
@@ -277,12 +295,11 @@
 .fv-root .fv-nota{flex:1 1 220px;min-width:0;font-size:11.5px;color:var(--txt3);}
 
 /* ---------- botón de engranaje y panel de conexión (solo admin) ---------- */
-.fv-root .fv-gear{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:999px;
-  border:1px solid var(--brd2);background:var(--card3);color:var(--txt2);cursor:pointer;
-  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;}
-.fv-root .fv-gear:hover,.fv-root .fv-gear:focus-visible,.fv-root .fv-gear[aria-expanded="true"]{color:var(--txt);
-  border-color:var(--gold-b);outline:none;}
-.fv-root .fv-gear .icn{width:15px;height:15px;}
+.fv-root .fv-gear{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  padding:0;border-radius:10px;border:1px solid var(--fv-borde);background:var(--fv-boton);color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-gear:hover,.fv-root .fv-gear:focus-visible,.fv-root .fv-gear[aria-expanded="true"]{color:var(--fv-oro);
+  border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-gear .icn{width:18px;height:18px;}
 .fv-root .fv-h3-t{display:inline-flex;align-items:center;gap:8px;}
 .fv-root .fv-h3-t .icn{width:17px;height:17px;color:var(--gold);}
 .fv-root .fv-panel-conexion{border-color:var(--gold-b);}
@@ -779,12 +796,17 @@
   @supports (height: 100dvh){
     .fv-root .fv-modal{height:100dvh;}
   }
-  .fv-root .fv-hd{padding:10px 12px;}
-  .fv-root .fv-hd-t h2{font-size:18px;white-space:normal;}
-  /* FV24C: el estado ya está en la tarjeta del pedido; los chips de la
-     cabecera robaban una fila entera en el teléfono. El engranaje y el
-     selector de lado siguen a la vista. */
+  .fv-root .fv-hd{padding:10px 12px;gap:8px;}
+  .fv-root .fv-hd-t{gap:8px;flex:1 1 140px;}
+  .fv-root .fv-hd-t h2{font-size:20px;white-space:normal;}
+  .fv-root .fv-hd-chips{gap:6px;}
+  /* FV24C: los chips de la cabecera no roban una fila entera en el teléfono.
+     R1: el chip de estado (SE APLICA YA / En espera / Solo lectura) sí queda
+     visible y se acomoda al costado, como en el prototipo móvil. */
   .fv-root .fv-hd-chips .fv-chip{display:none;}
+  .fv-root .fv-hd-chips .fv-chip.fv-chip-estado{display:inline-flex;}
+  .fv-root .fv-hd .fv-estado-linea{font-size:12px;gap:5px;}
+  .fv-root .fv-hd .fv-estado-det{display:inline;overflow:visible;white-space:normal;}
   .fv-root .fv-body{padding:8px 10px;}
   .fv-root .fv-body>.fv-estado-linea{min-height:0;padding:2px 10px;font-size:11.5px;}
   .fv-root .fv-estado-det{display:none;}
@@ -899,17 +921,24 @@
   .fv-root .fv-card-cancha .ep-pitch-field{touch-action:none;}
 }
 
-/* ---------- FV38: aviso «Luis cambió la formación en el juego» ---------- */
-.fv-root .fv-aviso-cambio{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
-  background:#b3261e;color:#fff;border-radius:10px;padding:10px 14px;margin:0 0 8px;font-weight:700;font-size:14px;}
-.fv-root .fv-aviso-cambio-txt{display:inline-flex;align-items:center;gap:8px;min-width:0;}
-.fv-root .fv-aviso-cambio-txt .icn,
-.fv-root .fv-aviso-cambio-btn .icn{flex:none;width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;
+/* ---------- FV38/R1: franja roja «Luis cambió la formación en el juego» ----------
+   Va a todo el ancho bajo la cabecera (fuera del cuerpo con padding), con
+   ícono de alerta y botón rojo «Recargar». */
+.fv-root .fv-aviso-cambio{flex:none;display:flex;align-items:center;gap:10px;width:100%;
+  padding:10px 20px;background:var(--fv-rojo-fondo);color:var(--fv-rojo);
+  border-bottom:1px solid var(--fv-rojo-borde);font-size:14px;line-height:1.3;}
+.fv-root .fv-aviso-cambio-ico{display:inline-flex;align-items:center;flex:none;}
+.fv-root .fv-aviso-cambio-ico svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;
   stroke-linecap:round;stroke-linejoin:round;}
-.fv-root .fv-aviso-cambio-btn{min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:#fff;color:#b3261e;
+.fv-root .fv-aviso-cambio-txt{flex:1 1 auto;min-width:0;font-weight:700;}
+.fv-root .fv-aviso-cambio-btn{flex:none;height:36px;padding:0 12px;border-radius:9px;border:0;
+  background:var(--fv-rojo-boton);color:var(--fv-rojo-boton-texto);
   font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.fv-root .fv-aviso-cambio-btn:hover,.fv-root .fv-aviso-cambio-btn:focus-visible{opacity:.92;outline:2px solid var(--fv-rojo);outline-offset:1px;}
+.fv-root .fv-aviso-cambio-btn .icn{flex:none;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
 @media (max-width:520px){
-  .fv-root .fv-aviso-cambio{flex-direction:column;align-items:stretch;}
+  .fv-root .fv-aviso-cambio{padding:10px 12px;flex-wrap:wrap;}
   .fv-root .fv-aviso-cambio-btn{width:100%;}
 }
 
@@ -930,19 +959,24 @@
   .fv-root .fv-pitchcol,.fv-root .fv-panelcol{width:100%;min-width:0;}
   .fv-root .fv-pitchcol{overflow:visible;}
 }
-/* R0: admin (inline dentro de la Tool) y presidente (overlay) con el mismo
-   ancho. En escritorio el ancho útil de la Tool con el sidebar de 200 px es
-   100vw - 268px (200 sidebar + 18×2 de #main + 16×2 de .pt-shell); ese es el
-   tope compartido, sin superar 1180 px. En ≤ 768 px el sidebar es cajón y el
-   contenido ya está centrado: el root inline ocupa el ancho del viewport. */
-@media (min-width: 769px){
-  .fv-root .fv-modal{max-width:min(1180px, calc(100vw - 268px));}
-  .fv-root.fv-inline .fv-modal{width:100%;max-width:min(1180px, calc(100vw - 268px));margin:0 auto;border:1px solid var(--fv-borde);border-radius:var(--rl);}
-}
+/* R1 · ancho: cada vista usa todo el ancho disponible de su contenedor hasta
+   1180 px (sin el tope artificial 100vw - 268px de R0, que angostaba al
+   presidente en Mejoras, donde no hay sidebar). Overlay: 100% del velo
+   (padding 16 px por lado) con máximo 1180. Inline: 100% de #pt-tabcontent
+   (viewport - sidebar 200 - 36 de #main - 32 de .pt-shell) con máximo 1180.
+   A igual ancho disponible, las dos vistas son idénticas. */
+.fv-root .fv-modal{max-width:1180px;}
+.fv-root.fv-inline .fv-modal{width:100%;max-width:1180px;margin:0 auto;}
 @media (min-width: 769px) and (max-width: 859.98px){
-  .fv-root .fv-modal{max-width:calc(100vw - 268px);}
+  /* 769–859.98: se conserva la tarjeta del modal de escritorio (el bloque
+     FV24C de ≤859.98 la volvía pantalla completa) y las dos columnas. */
+  .fv-root .fv-velo{padding:16px;align-items:center;}
+  .fv-root .fv-modal{max-width:1180px;max-height:92vh;height:min(92vh,960px);border:1px solid var(--fv-borde);border-radius:var(--rl);}
+  .fv-root.fv-inline .fv-modal{height:min(92vh,960px);max-height:92vh;}
+  .fv-root.fv-inline .fv-modal-inline{max-width:1180px;border:1px solid var(--fv-borde);border-radius:var(--rl);background:var(--fv-fondo);}
 }
 @media (max-width: 768px){
   .fv-root.fv-inline{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);}
   .fv-root.fv-inline .fv-modal{width:100%;max-width:none;margin:0;}
+  .fv-root.fv-inline .fv-modal-inline{max-width:none;border:none;border-radius:0;background:transparent;}
 }
