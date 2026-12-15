@@ -70,11 +70,12 @@ de en vivo y del borrador por defecto.
 - Se aplica con el mismo flujo de los pedidos de Luis: un pedido a la vez, en el orden de llegada.
 - El marcaje no necesita re-mapeo: va por casilla, como en el juego.
 
-## Decisiones pendientes de Jimbo
-1. Al detectar el partido en vivo, ¿se aplica solo o Luis lo confirma con un clic? (propuesta: un clic,
-   con el resumen de lo que entra y lo que se saltó).
-2. ¿El presidente puede editar el pedido programado hasta que Luis lo aplique, o se congela al cargar el
-   partido? (propuesta: editable hasta que se aplica).
+## Decisiones de Jimbo (2026-12-14)
+1. **Siempre lo confirma Luis** con un clic al cargar el partido, viendo el resumen de lo que entra y lo
+   que se saltó. Nunca se aplica solo.
+2. **Editable mientras el partido no esté en vivo.** Cuando la web detecta el partido en vivo, desaparecen
+   «Próximo partido» y «Por defecto»: solo queda En vivo (tampoco se puede editar la formación por
+   defecto en ese momento). El pedido programado queda esperando la confirmación de Luis.
 
 ## Slices
 | Slice | Contenido |
