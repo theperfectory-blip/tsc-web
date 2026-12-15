@@ -24,7 +24,7 @@ const leerJs = (n) => fs.readFileSync(path.join(RAIZ, 'tsc-src', 'js', n), 'utf8
 /* La prueba necesita las funciones internas: se exponen solo en el contexto de
    prueba (la copia en memoria del archivo; el archivo del repo no cambia). */
 const fuente = leerJs('formacion-vivo.js');
-const ANCLA = 'return {\n  abrir: abrir,\n  cerrar: cerrar,';
+const ANCLA = 'return {\n  abrir: abrir,';
 assert.equal(fuente.split(ANCLA).length - 1, 1, 'se encuentra el punto de exportación');
 const fuenteProbe = fuente.replace(ANCLA, 'return {\n  __t: { consultar, leer, arrancarRemoto, pararRemoto, enviar, enviarPedido, aplicar, '
   + 'estadoBotonAhora, vivoDesactualizada, REMOTO, D, aplicarPublicado, publicarVivo, consultarBoton, pedirFuente, abrir, cerrar, montarPanel, vigilarFrescura, pintar },\n  abrir: abrir,\n  cerrar: cerrar,');

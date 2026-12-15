@@ -51,6 +51,7 @@ function crearContexto(jugadores, mio, opciones){
     totalCambiosDe: function(){ return 3; },
     enPartido: function(){ return !!op.enPartido; },
     esDefecto: function(){ return !!op.defecto; },
+    esProgramado: function(){ return false; },
     puedeEditar: function(){ return true; },
     capturarPuntos: function(){ return []; },
     msg: function(t, w){ ctx.__msgs.push({ t: t, w: !!w }); ctx.D.msg = { t: t, w: !!w }; },

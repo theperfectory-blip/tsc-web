@@ -982,6 +982,7 @@ function renderPlantillaTab(){
         <optgroup label="Equipos TSC vinculados">${optVinc}</optgroup>
         <optgroup label="Todos los clubes PES5">${optTodos}</optgroup>
       </select>
+      <button type="button" class="btn btn-sm" id="pl-open-formation" data-onclick="ptAbrirFormacionAdmin()" disabled>Formación</button>
     </div>
     <div id="pl-body"></div>
     <div id="pl-writebar"></div>
@@ -1003,6 +1004,8 @@ function renderPlantillaTab(){
     PLANTILLA_ACTUAL = PES5_EDITOR.leerPlantillaCompleta(PLANO, PLANTILLA_INDICE);
     const sel = document.getElementById('pl-team-select');
     if (sel) sel.value = String(PLANTILLA_INDICE);
+    const btnForm = document.getElementById('pl-open-formation');
+    if (btnForm) btnForm.disabled = !equipoTSCActual();
     renderPlantillaBody();
     renderWriteBar();
   }
@@ -1031,6 +1034,8 @@ function onTeamSelectPorIndice(idxStr){
   if (nuevo === null){
     document.getElementById('pl-body').innerHTML = '';
     PLANTILLA_INDICE = null;
+    const btnForm = document.getElementById('pl-open-formation');
+    if (btnForm) btnForm.disabled = true;
     renderWriteBar();
     return;
   }
@@ -1039,6 +1044,8 @@ function onTeamSelectPorIndice(idxStr){
 
 async function onTeamSelect(indiceClub){
   PLANTILLA_INDICE = indiceClub;
+  const btnForm = document.getElementById('pl-open-formation');
+  if (btnForm) btnForm.disabled = !equipoTSCActual();
   PLANTILLA_ACTUAL = PES5_EDITOR.leerPlantillaCompleta(PLANO, indiceClub);
   JUGADOR_SELECCIONADO = null;
   // Slice D.R punto 5c: refrescar lo ya gastado esta temporada por el
@@ -1047,6 +1054,21 @@ async function onTeamSelect(indiceClub){
   await _refrescarGastoTemporadaEquipo(equipoTSCActual());
   renderPlantillaBody();
   renderWriteBar();
+}
+
+async function abrirFormacionAdmin(){
+  const team = equipoTSCActual();
+  if (!team){ showToast('El club seleccionado no está vinculado a un equipo TSC.', 'error'); return; }
+  if (!window.FORMACION_VIVO || typeof window.FORMACION_VIVO.abrirPublicado !== 'function'){
+    showToast('La formación todavía no está disponible en esta página.', 'error'); return;
+  }
+  try {
+    const snap = await firebase.firestore().collection('pes5_plantillas').doc(String(team.id)).get();
+    if (!snap.exists){ showToast('El equipo todavía no tiene una plantilla publicada.', 'error'); return; }
+    if (!await window.FORMACION_VIVO.abrirPublicado(snap.data(), team, team.id)){
+      showToast('La plantilla publicada no incluye una formación usable.', 'error');
+    }
+  } catch(e){ showToast('No se pudo leer la formación publicada: ' + ((e && e.message) || e), 'error'); }
 }
 
 const COLS_ATTR = ['Ataque','Defensa','Equilibrio','Resistencia','Vel. maxima','Aceleracion','Respuesta','Agilidad',
@@ -4319,6 +4341,7 @@ window.ptGuardarTopeExtra = guardarTopeExtra;
 window.ptQuitarTopeExtra = quitarTopeExtra;
 window.ptHabilitarAplicarPedidos = habilitarAplicarPedidos;
 window.ptOnTeamSelectPorIndice = onTeamSelectPorIndice;
+window.ptAbrirFormacionAdmin = abrirFormacionAdmin;
 window.ptPublicarPlantillaDeEquipo = publicarPlantillaDeEquipo;
 window.ptActualizarSaveClick = actualizarSaveClick;
 window.ptPublicarSaveClick = ptPublicarSaveClick;

@@ -460,6 +460,8 @@ const D = {
   partidoProgramado: null,
   datosProgramados: null,
   siguientePartido: false,
+  defectoExterno: false,
+  datosDefectoExterno: null,
   nombresSeq: 0,
   registrosPropios: new Set(),
   equipoPropio: '',
@@ -647,7 +649,7 @@ function estadoBotonDe(d, admin, presidente){
    su plantel publicado; cualquier otro caso queda en solo lectura. FV23B: con
    un pedido pendiente la cola queda bloqueada (solo se puede cancelar). */
 function puedeEditar(){
-  if (esBaseDefecto()) return !!D.mio;
+  if (esBaseDefecto()) return !!D.mio && !D.defectoExterno;
   if (bloqueadoPorPedido()) return false;
   if (!hayPartido()) return false;
   if (esAdmin()) return true;
@@ -670,6 +672,7 @@ function olvidarEquipos(){
   D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
 }
 function puedeEscribir(){
+  if (D.defectoExterno) return false;
   if (esProgramado()) return false;
   if (esDefecto()) return true;
   const st = D.st || {};
@@ -1098,12 +1101,16 @@ function instalarModeloProgramado(datosRival, partido){
   if (!D.rival && D.datosProgramados && D.datosProgramados.rivalName) D.nombreRival = D.datosProgramados.rivalName;
   return true;
 }
-function cargarModeloDefecto(){
+function cargarModeloDefecto(datosExternos){
   const api = apiDefecto();
-  if (!api || typeof api.datos !== 'function') return false;
-  const datos = api.datos();
+  const datosPublicados = datosExternos || D.datosDefectoExterno;
+  const externo = !!datosPublicados;
+  if (!externo && (!api || typeof api.datos !== 'function')) return false;
+  const datos = externo ? datosPublicados : api.datos();
   const modelo = modeloDefectoDe(datos);
   if (!modelo) return false;
+  D.defectoExterno = externo;
+  D.datosDefectoExterno = externo ? datos : null;
   D.fuente = 'defecto';
   D.conexion = 'defecto';
   D.st = { partidoCargado: true, partidoEmpezado: false, alineacionAbierta: true, puedeEscribir: true };
@@ -1801,7 +1808,8 @@ function previewCapaHTML(m, v){
     const pos = 'left:' + x + '%;top:' + y + '%';
     let out = '<span class="fv-prev-prof fv-prev-ficha" style="' + pos + '">'
       + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
-    if (pt.cond != null && typeof condMini === 'function') out += condMini(pt.cond, pos, pt.sem);
+    if (esProgramado()) out += condDesconocidaHTML(pos, null, true);
+    else if (pt.cond != null && typeof condMini === 'function') out += condMini(pt.cond, pos, pt.sem);
     return out;
   };
   if (p.tipo === 'flecha' && m.slots[p.casilla]){
@@ -3028,6 +3036,12 @@ function estadoChipHTML(){
    presidente (o no hay sesión). No se dibuja el pedido ni los botones de
    edición, y la cancha y la lista quedan de lectura. */
 function avisoEquipoHTML(){
+  if (D.defectoExterno && esAdmin()){
+    return '<section class="fv-card fv-vacio-estado fv-aviso-equipo fv-tono-info">'
+      + '<div class="fv-vacio-ic fv-aviso-ic" aria-hidden="true">' + ICONO.shield + '</div>'
+      + '<div class="fv-aviso-t"><h3>Formación publicada</h3><p class="fv-txt">Vista de solo lectura. Para editar el juego, abre En vivo.</p></div>'
+      + '</section>';
+  }
   const presidente = esPresidente();
   const titulo = presidente ? 'Este partido no es de tu equipo' : 'Solo lectura';
   const txt = presidente
@@ -4749,6 +4763,8 @@ function reiniciar(){
   D.canchaFirma = null;
   D.nombrePropio = ''; D.equipoPropio = '';
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
+  D.defectoExterno = false;
+  D.datosDefectoExterno = null;
 }
 async function abrir(opciones){
   if (D.abierto) return;
@@ -4768,9 +4784,9 @@ async function abrir(opciones){
   document.documentElement.classList.add('ep-lock');
   enganchar();
   if (opciones && opciones.fuente === 'defecto'){
-    if (!cargarModeloDefecto()){
+    if (!cargarModeloDefecto(opciones.datosDefecto || null)){
       D.abierto = false; document.documentElement.classList.remove('ep-lock'); host.innerHTML = ''; D.host = null;
-      const api = apiDefecto(); if (api && typeof api.cerrar === 'function') api.cerrar();
+      const api = apiDefecto(); if (!opciones.datosDefecto && api && typeof api.cerrar === 'function') api.cerrar();
       return;
     }
     const auth = typeof AUTH !== 'undefined' ? AUTH : null;
@@ -4815,7 +4831,7 @@ function cerrar(){
   D.avisoVivo = false;
   D.fuente = 'vivo';
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
-  if (eraDefecto){
+  if (eraDefecto && !D.defectoExterno){
     const api = apiDefecto();
     if (api && typeof api.cerrar === 'function') api.cerrar();
   }
@@ -5488,7 +5504,8 @@ function autoCapaHTML(m, v){
       const clase = 'fv-prev-prof fv-prev-ficha' + (enFoco ? (enFoco.indexOf(c) >= 0 ? ' is-hl' : ' is-dim') : '');
       h += '<span class="' + clase + '" style="' + pos + '">'
         + '<span class="fv-prev-num">' + esc(dorsal) + '</span></span>';
-      if (typeof condMini === 'function' && idx != null && m.cond){
+      if (esProgramado()) h += condDesconocidaHTML(pos, null, true);
+      else if (typeof condMini === 'function' && idx != null && m.cond){
         const cond = m.cond[idx];
         if (cond != null) h += condMini(cond, pos, m.sem ? m.sem[idx] : null);
       }
@@ -6012,6 +6029,12 @@ if (typeof window !== 'undefined' && window.addEventListener){
 
 return {
   abrir: abrir,
+  abrirPublicado: async function(plantilla, equipo, teamId){
+    const datos = datosPublicadosPlantilla(plantilla, equipo);
+    if (!datos) return false;
+    await abrir({ fuente: 'defecto', teamId: teamId, datosDefecto: datos });
+    return true;
+  },
   cerrar: cerrar,
   montar: montarPanel,
   desmontar: desmontarPanel,

@@ -72,6 +72,7 @@ const ctx = {
   num: (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; },
   filaLateral: (lat) => Math.max(1, Math.min(47, Math.round(1 + (Number(lat) - 6) * 46 / 93))),
   esDefecto: () => false,
+  esProgramado: () => false,
   util: () => ({ pctX: (x) => x, pctY: (x, y) => y }),
   jugadorDe: (m, indice) => (indice == null ? null : { dorsal: 10 + Number(indice) }),
   dorsalTexto: (j) => (j && j.dorsal != null ? String(j.dorsal) : ''),

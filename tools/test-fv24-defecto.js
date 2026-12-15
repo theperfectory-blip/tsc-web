@@ -12,6 +12,7 @@ const PES5_PLANTILLA = require('../tsc-src/js/pes5-plantilla.js');
 const RAIZ = path.join(__dirname, '..');
 const fuente = fs.readFileSync(path.join(RAIZ, 'tsc-src', 'js', 'mejoras-page.js'), 'utf8');
 const vivo = fs.readFileSync(path.join(RAIZ, 'tsc-src', 'js', 'formacion-vivo.js'), 'utf8');
+const tool = fs.readFileSync(path.join(RAIZ, 'tsc-src', 'js', 'pes5-tool.js'), 'utf8');
 const css = fs.readFileSync(path.join(RAIZ, 'tsc-src', 'css', 'formacion-vivo.css'), 'utf8');
 
 function extraer(inicio, fin){
@@ -115,6 +116,11 @@ assert.match(fuente, /window\.FORMACION_VIVO\.abrir\(\{ fuente: 'defecto' \}\)/,
 
 /* Layout fijo y vista previa. */
 assert.match(vivo, /function rutaHTML\(/, 'FV24 · ruta del menú con Volver');
+assert.match(vivo, /abrirPublicado:\s*async function\(plantilla, equipo, teamId\)/, 'P1ADM · la Tool abre la plantilla publicada sin montar el editor de presidente');
+assert.match(vivo, /function cargarModeloDefecto\(datosExternos\)/, 'P1ADM · el modelo admin acepta la plantilla publicada');
+assert.match(vivo, /if \(D\.defectoExterno\) return false;/, 'P1ADM · la copia publicada abierta desde la Tool es de solo lectura');
+assert.match(tool, /id="pl-open-formation"[\s\S]{0,150}ptAbrirFormacionAdmin\(\)/, 'P1ADM · Plantilla abre la formación publicada del club');
+assert.match(tool, /window\.ptAbrirFormacionAdmin = abrirFormacionAdmin/, 'P1ADM · el botón de la Tool está conectado');
 assert.match(vivo, /aria-current="true"/, 'FV24 · el menú activo lleva aria-current');
 assert.match(vivo, /data-fvprev=/, 'FV24 · opciones con vista previa');
 assert.match(vivo, /function refrescarCancha\(/, 'FV24 · la vista previa repinta la cancha sin mover el panel');
