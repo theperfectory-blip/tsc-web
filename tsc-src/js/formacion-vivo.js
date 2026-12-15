@@ -442,6 +442,7 @@ const D = {
   probado: false,          // el admin ya tocó «Probar» en el panel Conexión
   panelConexion: false,    // panel de URL del puente (solo admin)
   avisoVivo: false,        // FV28: aviso bloqueante (presidente, defecto, equipo en vivo)
+  nombres: false,          // R3: botón «i» de la lista (nombres completos + energía)
   st: null,                // estado que informa el puente
   firma: null,             // JSON del estado, para releer solo cuando cambia algo
   equipos: {},             // {local: modelo, visitante: modelo}
@@ -2408,19 +2409,22 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const deshabilitado = (soloLectura || salio || sinCambios) ? ' disabled' : '';
   const titulo = sinCambios ? ' title="Sin cambios disponibles"' : '';
   const accion = soloLectura ? '' : ' data-onclick="fvFila(this)" data-idx="' + indice + '"';
-  /* FV7: una sola línea — flecha de condición · nombre · posición — centrada
-     verticalmente y con la tarjeta lo más baja posible. La resistencia va
-     como línea fina al pie, sin ocupar una celda. */
+  /* R3: fila compacta del prototipo — número (gris, a la derecha) · cuadrado
+     de condición · nombre · sigla con el color de su línea. Con «i» el nombre
+     se muestra completo y debajo va la barrita de energía de FV35. La
+     resistencia y la lesión siguen como antes (la lesión es la cruz del
+     cuadrado de condición). */
+  const energia = D.nombres ? fatigaListaHTML(m, indice) : '';
   return '<button type="button" class="' + clase + '"' + accion + deshabilitado + titulo + ' aria-pressed="' + (!!armado) + '">'
     + dorsalHTML(jugador)
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
        la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
-       hueco para que los nombres sigan alineados. FV35/FV35B: bajo la flecha va
-       la barra de energía (barrita + número) cuando el byte es < 100. */
-    + (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + fatigaListaHTML(m, indice) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
-    + '<span class="ep-form-subname">' + esc(nombre) + '</span>'
+       hueco para que los nombres sigan alineados. */
+    + (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : ''))
+    + '<span class="fv-fila-txt"><span class="ep-form-subname">' + esc(nombre) + '</span>'
+    + (energia ? '<span class="fv-fila-ener">' + energia + '</span>' : '')
+    + '</span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
-    + staminaHTML(m, indice)
     + delta
     + '</button>';
 }
@@ -2451,16 +2455,21 @@ function listaHTML(m, soloLectura){
   const titulares = m.orden.slice(0, 11).map(function(idx, casilla){ return filaHTML(m, casilla, idx, 'titular', soloLectura); }).join('');
   const suplentes = m.orden.slice(11, 23).map(function(idx, k){ return filaHTML(m, 11 + k, idx, 'suplente', soloLectura); }).join('');
   const reservas = m.orden.slice(23).map(function(idx, k){ return filaHTML(m, 23 + k, idx, 'reserva', soloLectura); }).join('');
-  let h = '<div class="fv-plantel">'
-    + '<div class="fv-plantel-col fv-plantel-tit"><div class="ep-form-grp">Titulares</div>' + titulares + '</div>'
-    + '<div class="fv-plantel-col fv-plantel-sup"><div class="ep-form-grp">Suplentes</div>' + suplentes + '</div>'
+  const iconoInfo = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>';
+  const barra = '<div class="fv-plantel-barra">'
+    + '<span class="fv-rotulo">PLANTEL</span>'
+    + '<button type="button" class="fv-btn-info' + (D.nombres ? ' on' : '') + '" data-onclick="fvNombres()" aria-label="Ver nombres completos" aria-pressed="' + (!!D.nombres) + '" title="Ver nombres completos">' + iconoInfo + '</button>'
     + '</div>';
-  h += '<div class="fv-bloque-reservas"><div class="ep-form-grp">Reservas</div>'
+  let h = barra + '<div class="fv-plantel">'
+    + '<div class="fv-plantel-col fv-plantel-tit"><div class="ep-form-grp">TITULARES</div>' + titulares + '</div>'
+    + '<div class="fv-plantel-col fv-plantel-sup"><div class="ep-form-grp">SUPLENTES</div>' + suplentes + '</div>'
+    + '</div>';
+  h += '<div class="fv-bloque-reservas"><div class="ep-form-grp">RESERVAS</div>'
     + (enPartido()
       ? '<p class="fv-hint">Reservas ocultas durante el partido, como en el juego.</p>'
       : reservas || '<p class="fv-hint">El plantel no trae reservas.</p>')
     + '</div>';
-  return '<div class="ep-form-bench fv-bench' + (tieneCondiciones(m) ? '' : ' fv-sin-estado') + '" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
+  return '<div class="ep-form-bench fv-bench' + (tieneCondiciones(m) ? '' : ' fv-sin-estado') + (D.nombres ? ' fv-con-nombres' : '') + '" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
 }
 /* FV29/FV35D: en la ficha, un jugador lesionado (cruz amarilla o roja) muestra
    su flecha con «Lesionado · N semana(s)» / «Lesión larga · N semana(s)». Sin
@@ -2905,6 +2914,25 @@ function asignarLados(){
     });
   }
   D.nombresRival = nombres;
+  /* R3: el admin no tiene plantel propio en el editor; sus jugadores se
+     reconocen con la misma plantilla publicada que resuelve el nombre del
+     equipo, para que la lista se vea igual que la del presidente. */
+  const idsMio = Array.isArray(D.mio && D.mio.ids) ? D.mio.ids : [];
+  const cubreMio = !!D.nombresPropios && idsMio.some(function(id){
+    const r = reg(id);
+    return r != null && D.nombresPropios.has(r);
+  });
+  if (!cubreMio){
+    const propia = PES5_PLANTILLA.resolverPlantillaRival(D.mio, D.equiposTsc, D.plantillasPublicadas);
+    if (propia && propia.plantilla && Array.isArray(propia.plantilla.jugadores)){
+      const propios = new Map();
+      propia.plantilla.jugadores.forEach(function(raw){
+        const id = reg(raw && raw.id);
+        if (id != null && raw && String(raw.name || '').trim()) propios.set(id, jugadorPublicado(raw));
+      });
+      if (propios.size) D.nombresPropios = propios;
+    }
+  }
   // FV18: el nombre del rival sale de su plantilla publicada (equipo TSC que coincide con el partido).
   D.nombreRival = coincidencia && coincidencia.team && coincidencia.team.name ? String(coincidencia.team.name) : '';
   D.nombrePropio = esMiEquipo(D.mio) && D.equipoPropio ? D.equipoPropio : '';
@@ -3007,6 +3035,7 @@ function selectorFocoDe(el){
   if (d.onclick === 'fvPreset(this)' && d.p) return '[data-onclick="fvPreset(this)"][data-p="' + d.p + '"]';
   if (d.onclick === 'fvPunto(this)' && d.slot != null) return '[data-onclick="fvPunto(this)"][data-slot="' + d.slot + '"]';
   if (d.onclick === 'fvFila(this)' && d.idx != null) return '[data-onclick="fvFila(this)"][data-idx="' + d.idx + '"]';
+  if (d.onclick === 'fvNombres()') return '[data-onclick="fvNombres()"]';
   if (d.dir) return '[data-dir="' + d.dir + '"]';
   return null;
 }
@@ -4304,6 +4333,7 @@ function reiniciar(){
   D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
+  D.nombres = false;
   D.modoIntercambio = null;
   D.pedido = null; D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
@@ -4370,6 +4400,7 @@ function cerrar(){
   D.host = null;
   D.equipos = {}; D.mio = null; D.rival = null; D.order = []; D.sent = []; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false;
+  D.nombres = false;
   D.modoIntercambio = null;
   D.nombresSeq++; D.nombresPropios = new Map(); D.nombresRival = new Map();
   D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set(); D.modoAutoPrevio = null;
@@ -4717,6 +4748,10 @@ function fvPunto(el){
   const casilla = Number(el.dataset.slot);
   if (D.modoIntercambio){ elegirDestinoIntercambio(casilla); pintar(); return; }
   tocarTitular(casilla);
+  pintar();
+}
+function fvNombres(){
+  D.nombres = !D.nombres;
   pintar();
 }
 function fvFila(el){
@@ -5409,6 +5444,7 @@ window.fvProbar = fvProbar;
 window.fvUrl = fvUrl;
 window.fvPunto = fvPunto;
 window.fvFila = fvFila;
+window.fvNombres = fvNombres;
 window.fvSelPos = fvSelPos;
 window.fvIntercambiar = fvIntercambiar;
 window.fvRecargarCambio = fvRecargarCambio;
