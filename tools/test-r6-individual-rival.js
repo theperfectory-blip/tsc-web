@@ -263,6 +263,7 @@ const rivalesNombres = { 0: 'Cech', 1: 'V. Gonzalez', 2: 'R. Ferdinand', 3: 'Ram
 const rivalPos = ['PT', 'CT', 'CT', 'DD', 'DI', 'CC', 'CC', 'CDR', 'CIZ', 'DC', 'DC'];
 const RIVAL_CARD = {
   lado: 'visitante',
+  cambiosRestantes: 2,
   orden: Array.from({ length: 24 }, function(_, i){ return i; }),
   slots: rivalPos.map(function(pos, i){
     return { pos: pos, x: i === 0 ? 2 : 10 + i * 3, y: i === 0 ? 24 : 8 + i * 3, prof: 5, lat: 6 };
@@ -276,6 +277,7 @@ const ctxRival = {
   escA: escA,
   util: function(){ return { pctX: function(x){ return x / 49 * 100; }, pctY: function(x, y){ return y / 48 * 100; } }; },
   esquemaTexto: function(){ return '4-4-2'; },
+  enPartido: function(){ return true; },
   SIGLA_LINEA: { PT: 'gk', CT: 'def', CC: 'mid', CDR: 'mid', CIZ: 'mid', DC: 'att' },
   nombreDe: function(m, idx){ return m.nombres && m.nombres[idx] != null ? m.nombres[idx] : ('J' + idx); },
   jugadorDe: function(m, idx){
@@ -298,8 +300,14 @@ vm.runInContext(bloque('function rivalCardHTML(', 'function nombreDeEquipo(') + 
   };
   const html = ctxRival.rivalCardHTML();
   assert.match(html, /<div class="fv-rival">/, 'R6 · rival como contenido del panel');
-  assert.match(html, /<div class="fv-rival-cab"><span class="fv-rival-nombre">Guaraní AF<\/span><span class="fv-rival-esquema" aria-label="Esquema">4-4-2<\/span><\/div>/,
-    'R6 · nombre del rival y chip del esquema');
+  assert.match(html, /<div class="fv-rival-cab"><span class="fv-rival-nombre">Guaraní AF<\/span><span class="fv-rival-esquema" aria-label="Esquema">4-4-2<\/span><span class="fv-rival-cambios"[^>]*>Cambios: <b>2<\/b><\/span><\/div>/,
+    'R6/R7 · nombre del rival, chip del esquema y cambios restantes');
+  assert.match(html, /class="fv-rival-cambios"[^>]*>Cambios: <b>2<\/b><\/span>/,
+    'R7 · vuelven los cambios restantes del rival en la cabecera');
+  const rivalSin = Object.assign({}, RIVAL_CARD, { cambiosRestantes: null });
+  D2.rival = rivalSin;
+  assert.match(ctxRival.rivalCardHTML(), /Cambios: <b>—<\/b>/, 'R7 · sin dato de cambios muestra «—»');
+  D2.rival = RIVAL_CARD;
   assert.match(html, /<div class="fv-rival-mini" role="img" aria-label="Cancha del rival">/, 'R6 · cancha mini con aria-label');
   assert.match(html, /<span class="fv-rm-z fv-rm-def"[^>]*><\/span><span class="fv-rm-z fv-rm-mid"[^>]*><\/span><span class="fv-rm-z fv-rm-att"[^>]*><\/span>/,
     'R6 · tres zonas desde su lado (azul derecha, verde centro, roja izquierda)');

@@ -640,23 +640,45 @@
 .fv-root .fv-fila.ro:hover{border-color:transparent;}
 .fv-root .fv-panel-scroll{scrollbar-width:none;-ms-overflow-style:none;}
 .fv-root .fv-panel-scroll::-webkit-scrollbar{display:none;}
-.fv-root .fv-ficha{margin-top:10px;background:var(--card);border:1px solid var(--brd);border-radius:var(--r);padding:10px 12px;}
-.fv-root .fv-ficha-simple{margin-top:10px;}
-/* FV22: la ficha completa va en un popover fijo: no cambia el alto del panel ni
-   empuja el contenido al elegir un jugador. */
-.fv-root .fv-ficha-pop{position:fixed;z-index:140;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));
-  transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:min(60vh,540px);overflow:auto;
-  padding:12px 44px 12px 12px;border:1px solid var(--gold);border-radius:16px;background:var(--card);
-  box-shadow:0 18px 60px rgba(0,0,0,.6),0 0 0 2px var(--gold-b);}
-.fv-root .fv-ficha-pop .fv-ficha{margin:0;background:transparent;border:0;padding:0;border-radius:0;}
+/* FV22 / R7: la ficha y la comparación se abren en una ventana centrada sobre
+   toda la Formación, con velo oscuro; en celular, a pantalla completa. La
+   cabecera, el promedio y el pie quedan fijos: solo .mc-scroll hace scroll. */
+.fv-root .fv-ficha-velo{position:fixed;inset:0;z-index:900;background:rgba(5,8,12,.55);}
+.fv-root .fv-ficha-pop{position:fixed;z-index:901;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;width:min(640px,calc(100vw - 24px));
+  max-height:min(800px,calc(100dvh - 24px));overflow:hidden;padding:0;
+  background:var(--fv-cab);border:1px solid var(--fv-oro-borde);border-radius:16px;
+  box-shadow:0 24px 60px rgba(0,0,0,.5);color:var(--fv-texto);}
+.fv-root .fv-ficha-pop .fv-ficha{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;
+  margin:0;background:transparent;border:0;border-radius:0;padding:16px 18px 8px;}
 .fv-root .fv-ficha-pop .fv-ficha-simple{margin:0;}
-.fv-root .fv-ficha-cerrar{position:absolute;top:10px;right:10px;z-index:1;display:grid;place-items:center;width:44px;height:44px;
-  padding:0;border:1px solid var(--brd2);border-radius:50%;background:var(--card3);
-  color:var(--txt2);cursor:pointer;}
-.fv-root .fv-ficha-cerrar:hover,.fv-root .fv-ficha-cerrar:focus-visible{color:var(--txt);border-color:var(--gold-b);outline:none;}
+.fv-root .fv-ficha-pop .fv-ficha>.fv-lesion,
+.fv-root .fv-ficha-pop .fv-ficha>.fv-fat{flex:none;margin:0;padding:6px 10px;border-radius:10px;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);}
+.fv-root .fv-ficha-pop .fv-ficha>.fv-lesion{margin-top:-4px;}
+.fv-root .fv-ficha-pop .fv-ficha>.mc-panel{flex:1 1 auto;min-height:0;}
+.fv-root .fv-ficha-pop .fv-ficha>.fv-hint{flex:none;padding:4px 2px;}
+.fv-root .fv-ficha-acciones{flex:none;display:flex;gap:8px;justify-content:flex-end;align-items:center;
+  padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--fv-borde);
+  background:var(--fv-cab);}
+.fv-root .fv-ficha-acciones .ep-btn{min-height:40px;padding:0 14px;border-radius:10px;
+  border:1px solid var(--fv-borde);background:var(--fv-boton);color:var(--fv-texto);font-weight:700;}
+.fv-root .fv-ficha-acciones .ep-btn.primary{background:var(--fv-oro-activo);border-color:var(--fv-oro-activo);
+  color:var(--fv-oro-activo-texto);}
+.fv-root .fv-ficha-acciones .ep-btn:hover,.fv-root .fv-ficha-acciones .ep-btn:focus-visible{opacity:.9;outline:none;}
+.fv-root .fv-ficha-cerrar{position:absolute;top:-14px;right:-14px;z-index:2;display:grid;place-items:center;width:40px;height:40px;
+  padding:0;border:1px solid var(--fv-borde);border-radius:50%;background:var(--fv-cab);
+  color:var(--fv-apagado);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);}
+.fv-root .fv-ficha-cerrar:hover,.fv-root .fv-ficha-cerrar:focus-visible{color:var(--fv-oro);border-color:var(--fv-oro-borde);outline:none;}
 .fv-root .fv-ficha-cerrar .icn{width:18px;height:18px;}
-@media (min-width:900px){
-  .fv-root .fv-ficha-pop{left:auto;right:24px;transform:none;}
+@media (max-width: 767.98px){
+  .fv-root .fv-ficha-velo{padding:0;}
+  .fv-root .fv-ficha-pop{left:0;top:0;transform:none;width:100vw;height:100dvh;max-width:none;max-height:none;
+    border:0;border-radius:0;}
+  .fv-root .fv-ficha-pop .fv-ficha{padding:52px 12px 6px;gap:6px;}
+  .fv-root .fv-ficha-cerrar{top:8px;right:8px;box-shadow:none;}
+  .fv-root .fv-ficha-acciones{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
+  .fv-root .fv-ficha-acciones .ep-btn{flex:1 1 0;min-height:44px;}
 }
 .fv-root .fv-swapbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;
   background:var(--card3);border:1px solid var(--gold-b);font-size:12.5px;color:var(--txt);}
@@ -1340,6 +1362,10 @@
 .fv-root .fv-rival-esquema{flex:none;display:inline-flex;align-items:center;padding:1px 8px;border-radius:7px;
   border:1px solid var(--fv-oro-borde);background:var(--fv-oro-fondo);color:var(--fv-oro-texto);
   font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;letter-spacing:.04em;line-height:1.1;}
+.fv-root .fv-rival-cambios{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-apagado);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.04em;line-height:1.2;}
+.fv-root .fv-rival-cambios b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;line-height:1;color:var(--fv-texto);}
 .fv-root .fv-rival-mini{position:relative;width:100%;height:clamp(140px,30vw,170px);border-radius:10px;
   overflow:hidden;border:2px solid var(--fv-campo-borde);
   background:repeating-linear-gradient(90deg,var(--fv-cesped-a) 0 34px,var(--fv-cesped-b) 34px 68px);}

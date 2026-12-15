@@ -160,8 +160,9 @@ reiniciar();
   assert.ok(f.includes('<span class="mc-n-abbr">Prec. p.c.</span>'), 'la abreviatura sigue ahí');
   assert.ok(f.includes('title="Precisión pase corto"'), 'el título de la etiqueta dice el nombre completo');
   assert.ok(f.includes('<span class="mc-n-full">Resistencia a lesiones</span>'), 'Res. lesión tiene nombre completo');
-  // Datos, Habilidades y Posiciones siguen como estaban.
-  assert.ok(f.includes('>Posiciones<'));
+  // R7: las posiciones pasan a la cabecera (lista con la principal y su estrella).
+  assert.ok(f.includes('aria-label="Posiciones"'), 'R7 · las posiciones siguen en la ficha, en la cabecera');
+  assert.ok(f.includes('mc-poslist'), 'R7 · lista de chips de posiciones en la cabecera');
 }
 {
   // CSS: el completo se muestra con la consulta de contenedor; por defecto, la abreviatura.

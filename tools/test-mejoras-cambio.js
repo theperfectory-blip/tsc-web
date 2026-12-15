@@ -142,15 +142,20 @@ test('htmlPanel: muestra los secundarios y la resistencia a lesiones', () => {
     assert.ok(html.includes(nombre), 'falta el secundario ' + nombre);
   }
   // la lesión A del que sale es la mejor: se resalta a la izquierda
-  const filaLesion = html.slice(html.indexOf('Res. lesión') - 260, html.indexOf('Res. lesión'));
+  const finLesion = html.indexOf('</div>', html.indexOf('Res. lesión'));
+  const filaLesion = html.slice(html.lastIndexOf('<div class="mc-row', finLesion), finLesion);
   assert.ok(filaLesion.includes('mc-val mc-val-out mc-best'));
   assert.ok(filaLesion.includes('>A<'));
+  assert.ok(filaLesion.includes('mc-bar mc-bar-out mc-bar-best'), 'R7 · la barra del ganador va resaltada');
 });
 
-test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha)', () => {
+test('htmlPanel: posiciones en las tarjetas de cada lado (sale a la izquierda, entra a la derecha)', () => {
   const html = panel(jugador({ positions: { CB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true }, primaryPos: 'CF' }), OP);
-  const { izq, der } = mitades(html, 'Posiciones');
+  const head = html.slice(html.indexOf('<header class="mc-head">'), html.indexOf('</header>') + 9);
+  const trozos = head.split('class="mc-side mc-side-in"');
+  assert.strictEqual(trozos.length, 2, 'R7 · tarjetas SALE y ENTRA');
+  const izq = trozos[0], der = trozos[1];
   assert.ok(izq.includes('>CT<'), 'la posición del que sale debe quedar a la izquierda (CT = central)');
   assert.ok(!izq.includes('>DC<'), 'la posición del que entra no debe quedar a la izquierda');
   assert.ok(der.includes('>DC<'), 'la posición del que entra debe quedar a la derecha (DC = delantero centro)');
@@ -159,45 +164,50 @@ test('htmlPanel: posiciones a cada lado (sale a la izquierda, entra a la derecha
   assert.ok(html.includes('mc-pos mc-pos-att'));
 });
 
-test('htmlPanel: marca la posición principal en cada mitad', () => {
+test('htmlPanel: marca la posición principal con estrella en cada tarjeta', () => {
   const html = panel(jugador({ positions: { CB: true, SB: true }, primaryPos: 'CB' }),
     jugador({ positions: { CF: true, SS: true }, primaryPos: 'CF' }), OP);
-  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CT'));
-  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">DC'));
+  assert.ok(html.includes('class="mc-pos mc-pos-def mc-pos-main" title="Central · Principal">CT<svg class="mc-pos-mark"'));
+  assert.ok(html.includes('class="mc-pos mc-pos-att mc-pos-main" title="Delantero centro · Principal">DC<svg class="mc-pos-mark"'));
 });
 
-/* FV24B: posiciones y casillas arriba, antes de las estadísticas. */
-test('htmlPanel: posiciones y casilla del cambio arriba, antes de las estadísticas', () => {
+/* FV24B/R7: posiciones y marco dorado compartido en las tarjetas de arriba,
+   sin fila aparte «Sale de / Entra a». */
+test('htmlPanel: posiciones en las tarjetas arriba, sin fila de casillas y con marco dorado si comparten la posición del titular', () => {
   const sale = jugador({ name: 'Sale', positions: { CB: true }, primaryPos: 'CB' });
   const entra = jugador({ name: 'Entra', positions: { CF: true }, primaryPos: 'CF' });
   const html = panel(sale, entra, Object.assign({ casillas: { sale: 'Banca', entra: 'CT' } }, OP));
-  assert.ok(html.includes('mc-casillas'), 'falta la fila compacta de casillas');
-  assert.ok(html.indexOf('mc-casillas') < html.indexOf('Principales'), 'las posiciones van antes de las estadísticas');
-  assert.ok(html.includes('mc-casilla-out') && html.includes('mc-casilla-in'), 'las dos casillas a cada lado');
-  assert.ok(html.includes('>Banca<'), 'el que sale va a la banca');
-  assert.ok(html.includes('>CT<'), 'el que entra ocupa la casilla del titular');
+  assert.ok(!html.includes('mc-casillas') && !html.includes('mc-casilla-slot'), 'R7 · sin fila aparte Sale de / Entra a');
+  assert.ok(html.indexOf('mc-head') < html.indexOf('Estadísticas'), 'R7 · las posiciones van en la cabecera, antes de las estadísticas');
+  assert.ok(html.includes('>CT<') && html.includes('>DC<'), 'el que entra ocupa la casilla del titular');
   assert.ok(html.includes('mc-pos mc-pos-def'), 'los chips usan el color de su línea (def)');
   assert.ok(html.includes('mc-pos mc-pos-att'), 'los chips usan el color de su línea (att)');
+  assert.ok(!html.includes('mc-pos-shared'), 'R7 · si no comparten la posición de la casilla, ninguna lleva marco dorado');
   assert.match(html, /mc-outpos[^>]*>Fuera de posición: Entra no juega de CT/,
     'avisa cuando el que entra no tiene la posición de la casilla');
 });
 
-test('htmlPanel: sin aviso si el que entra cubre la casilla del titular', () => {
+test('htmlPanel: marco dorado en las dos tarjetas cuando comparten la posición de la casilla del titular', () => {
   const sale = jugador({ name: 'Sale', positions: { CB: true }, primaryPos: 'CB' });
   const entra = jugador({ name: 'Entra', positions: { CB: true, SB: true }, primaryPos: 'SB' });
   const html = panel(sale, entra, Object.assign({ casillas: { sale: 'Banca', entra: 'CT' } }, OP));
-  assert.ok(html.includes('mc-casillas'));
+  assert.ok(!html.includes('mc-casillas'), 'R7 · sin fila aparte de casillas');
   assert.ok(!html.includes('Fuera de posición'), 'no avisa si tiene la posición');
+  assert.strictEqual((html.match(/mc-pos-shared/g) || []).length, 2, 'R7 · marco dorado en las dos tarjetas');
+  assert.match(html, /mc-pos mc-pos-def mc-pos-main mc-pos-shared" title="Central · Principal · la comparte el que entra"/,
+    'R7 · la tarjeta SALE marca la posición compartida');
+  assert.match(html, /mc-pos mc-pos-def mc-pos-shared" title="Central · misma posición que el titular">CT/,
+    'R7 · la tarjeta ENTRA marca la misma posición (secundaria)');
 });
 
-test('htmlPanel: intercambio entre titulares con las dos casillas y sus avisos', () => {
+test('htmlPanel: intercambio entre titulares con avisos y sin fila de casillas', () => {
   const a = jugador({ name: 'A', positions: { CB: true }, primaryPos: 'CB' });
   const b = jugador({ name: 'B', positions: { CF: true }, primaryPos: 'CF' });
   const html = panel(a, b, Object.assign({ casillas: { sale: 'DC', entra: 'CT' } }, OP));
-  assert.ok(html.includes('>DC<') && html.includes('>CT<'), 'muestra la casilla que ocupa cada uno');
+  assert.ok(!html.includes('mc-casillas'), 'R7 · sin fila de casillas');
   assert.match(html, /Fuera de posición: B no juega de CT/, 'B avisa al entrar a CT');
   assert.match(html, /Fuera de posición: A no juega de DC/, 'A avisa al entrar a DC');
-  assert.ok(html.indexOf('mc-casillas') < html.indexOf('Principales'), 'sigue arriba de las estadísticas');
+  assert.ok(html.indexOf('mc-head') < html.indexOf('Estadísticas'), 'sigue arriba de las estadísticas');
 });
 
 test('htmlPanel: sin casillas no dibuja la fila (compatibilidad con la Tool)', () => {
@@ -249,10 +259,12 @@ test('htmlPanel: no es una hoja ni un panel flotante (sin velo ni dialog)', () =
 test('htmlFicha: las mismas piezas que la comparación, con un jugador a todo el ancho', () => {
   const f = ficha(jugador({ name: 'Uno', base: 75, stats: { atk: 90 },
     sec: { inj: 'B', cons: 6, cond: 5, wff: 3, wfa: 2 } }));
-  // FV39: una sola lista de estadísticas (sin Principales / Secundarios).
-  for (const titulo of ['Estadísticas', 'Datos', 'Posiciones']) {
+  // FV39/R7: una sola lista de estadísticas (sin Principales / Secundarios);
+  // las posiciones viven en la cabecera.
+  for (const titulo of ['Estadísticas', 'Datos']) {
     assert.ok(f.includes('>' + titulo + '<'), 'falta la sección ' + titulo);
   }
+  assert.ok(f.includes('aria-label="Posiciones"') && f.includes('mc-poslist'), 'R7 · posiciones en la cabecera');
   assert.ok(f.includes('Ataque'));
   assert.ok(f.includes('Res. lesión'));
   assert.ok(f.includes('Regularidad en el juego'));

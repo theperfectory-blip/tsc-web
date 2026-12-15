@@ -2517,7 +2517,7 @@ function menuHTML(soloRival){
   // R4: el menú de 6 es el inicio; al entrar en un submenú queda solo la miga
   // (que arma rutaHTML) y su contenido, como el prototipo.
   const barra = menu ? '' : '<div class="fv-menu-bar" role="group" aria-label="Menú del juego">' + items + '</div>';
-  return barra + '<div class="fv-panel-scroll">' + cuerpo + fichaHTML() + '</div>';
+  return barra + '<div class="fv-panel-scroll">' + cuerpo + '</div>';
 }
 
 /* ---------- lista ---------- */
@@ -2656,30 +2656,39 @@ function fichaHTML(){
   if (!m) return '';
   const MC = window.MEJORAS_CAMBIO;
   let contenido = '';
+  let acciones = '';
+  let esComparacion = false;
+  let simple = false;
+  const botonesCmp = '<button type="button" class="ep-btn" data-onclick="fvCmpVolver()">Volver</button>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvCmpConfirmar()">Confirmar</button>';
   if (D.cmp && D.cmp.tipo === 'intercambio'){
+    esComparacion = true;
     const a = D.cmp.a, b = D.cmp.b;
     const sale = jugadorDe(m, m.orden[a]);
     const entra = jugadorDe(m, m.orden[b]);
-    /* FV24B: los dos son titulares; cada uno ocupa la casilla del otro. Las
-       posiciones van arriba y avisan si alguno queda fuera de sitio. */
+    /* FV24B: los dos son titulares; cada uno ocupa la casilla del otro.
+       R7: se conserva el modo neutro en dorado con «PASA A <sigla>». */
     const casillas = { sale: m.slots[b].pos, entra: m.slots[a].pos };
     if (MC && sale && entra && sale.stats && entra.stats){
-      contenido = '<div class="fv-ficha">' + MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas }) + '</div>';
+      contenido = MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas });
+      acciones = botonesCmp;
     } else {
-      contenido = '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">Intercambia <b>' + esc(sale ? sale.name : '—') + '</b> con <b>' + esc(entra ? entra.name : '—') + '</b>.</p>'
-        + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCmpVolver()">Elegir otro</button>'
-        + '<button type="button" class="ep-btn primary" data-onclick="fvCmpConfirmar()">Intercambiar</button></div></div>';
+      simple = true;
+      contenido = '<p class="fv-hint">Intercambia <b>' + esc(sale ? sale.name : '—') + '</b> con <b>' + esc(entra ? entra.name : '—') + '</b>.</p>';
+      acciones = botonesCmp;
     }
   } else if (D.cmp){
+    esComparacion = true;
     const sale = jugadorDe(m, m.orden[D.cmp.casilla]);
     const entra = jugadorDe(m, D.cmp.entra);
     const casillas = { sale: 'Banca', entra: m.slots[D.cmp.casilla].pos };
     if (MC && sale && entra && sale.stats && entra.stats){
-      contenido = '<div class="fv-ficha">' + MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas }) + '</div>';
+      contenido = MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas });
+      acciones = botonesCmp;
     } else {
-      contenido = '<div class="fv-ficha fv-ficha-simple"><p class="fv-hint">Entra <b>' + esc(entra ? entra.name : '—') + '</b> por <b>' + esc(sale ? sale.name : '—') + '</b>.</p>'
-        + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvCmpVolver()">Elegir otro</button>'
-        + '<button type="button" class="ep-btn primary" data-onclick="fvCmpConfirmar()">Hacer el cambio</button></div></div>';
+      simple = true;
+      contenido = '<p class="fv-hint">Entra <b>' + esc(entra ? entra.name : '—') + '</b> por <b>' + esc(sale ? sale.name : '—') + '</b>.</p>';
+      acciones = botonesCmp;
     }
   } else if (D.ver != null){
     const p = jugadorDe(m, D.ver);
@@ -2688,16 +2697,23 @@ function fichaHTML(){
     const rol = (c >= 0 && c <= 10) ? 'sale' : 'entra';
     // FV36: sin «Toca otro jugador…» en la ficha (solo se conserva la ayuda de banca).
     const ayuda = D.banca != null ? 'Toca un titular para que entre en su lugar.' : '';
-    if (MC && p.stats) contenido = '<div class="fv-ficha">' + lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + MC.htmlFicha(p, { ayuda: ayuda, rol: rol }) + '</div>';
-    else contenido = '<div class="fv-ficha fv-ficha-simple">' + lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + '<p class="fv-hint">' + esc(p.name) + '</p></div>';
+    if (MC && p.stats) contenido = lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + MC.htmlFicha(p, { ayuda: ayuda, rol: rol });
+    else {
+      simple = true;
+      contenido = lesionFichaHTML(m, D.ver) + fatigaFichaHTML(m, D.ver) + '<p class="fv-hint">' + esc(p.name) + '</p>';
+    }
   }
   if (!contenido) return '';
-  // FV22: la ficha va superpuesta (popover fijo) para que elegir un jugador no
-  // empuje el contenido ni obligue a desplazar la página. Se cierra con la X,
-  // con Escape o eligiendo otro jugador.
-  return '<div class="fv-ficha-pop" role="dialog" aria-label="Ficha del jugador">'
+  // FV22/R7: ventana centrada sobre toda la Formación con velo oscuro (en
+  // celular, a pantalla completa). Cabecera y promedio fijos; solo la lista
+  // central hace scroll; el pie Volver / Confirmar queda fijo abajo. Se cierra
+  // con la X, con Escape o eligiendo otro jugador.
+  return '<div class="fv-ficha-velo" aria-hidden="true"></div>'
+    + '<div class="fv-ficha-pop' + (esComparacion ? ' fv-ficha-cmp' : '') + '" role="dialog" aria-label="' + (esComparacion ? 'Comparar antes de cambiar' : 'Ficha del jugador') + '">'
     + '<button type="button" class="fv-ficha-cerrar" data-onclick="fvFichaCerrar()" aria-label="Cerrar ficha">' + ICONO.cerrar + '</button>'
-    + contenido + '</div>';
+    + '<div class="fv-ficha' + (simple ? ' fv-ficha-simple' : '') + '">' + contenido + '</div>'
+    + (acciones ? '<div class="fv-ficha-acciones">' + acciones + '</div>' : '')
+    + '</div>';
 }
 function swapbarHTML(){
   if (D.cmp || D.menu) return '';
@@ -3021,10 +3037,15 @@ function rivalCardHTML(){
       + '<span class="fv-rival-por' + (por === '—' ? ' sin' : '') + '">' + esc(por) + '</span>'
       + '</div>';
   });
+  /* R7: se recuperan los cambios restantes del rival que R6 dejó fuera. */
+  const cambiosRival = (typeof enPartido === 'function' ? enPartido() : true)
+    ? (R.cambiosRestantes == null ? '—' : R.cambiosRestantes)
+    : '—';
   return '<div class="fv-rival">'
     + '<div class="fv-rival-cab">'
     + '<span class="fv-rival-nombre">' + esc(D.nombreRival || 'Equipo rival') + '</span>'
     + '<span class="fv-rival-esquema" aria-label="Esquema">' + esc(esquema) + '</span>'
+    + '<span class="fv-rival-cambios" title="Cambios restantes del rival">Cambios: <b>' + esc(cambiosRival) + '</b></span>'
     + '</div>'
     + '<div class="fv-rival-mini" role="img" aria-label="Cancha del rival">'
     + '<span class="fv-rm-z fv-rm-def" aria-hidden="true"></span>'
@@ -3150,7 +3171,7 @@ function panelHTML(){
     // R5: Alineación auto. vive dentro del submenú Alineación (esquemaSubHTML),
     // ya no reemplaza al panel de menús.
     const columnaPanel = intercambiando
-      ? (D.cmp ? fichaHTML() : '<section class="fv-card fv-menu-card fv-menu-libre"><p class="fv-hint">Elige en la cancha con quién intercambiar. Esc o «Cancelar» para salir sin cambios.</p></section>')
+      ? '<section class="fv-card fv-menu-card fv-menu-libre"><p class="fv-hint">Elige en la cancha con quién intercambiar. Esc o «Cancelar» para salir sin cambios.</p></section>'
       : ((editable || soloRival)
         ? '<section class="fv-card fv-menu-card">'
           + ((editable || D.menu) ? rutaHTML() : '')
@@ -3182,10 +3203,12 @@ function panelHTML(){
     // estado claro (y el panel de conexión, si el admin lo abrió).
     cuerpo = '<div class="fv-body fv-body-vacio">' + panel + estadoVacioHTML() + '</div>';
   }
+  /* R7: la ficha/comparación ya no vive dentro del panel angosto: se abre como
+     ventana centrada con velo sobre toda la Formación. */
   const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esDefecto() ? 'Formación' : 'Formación en vivo') + '">'
     + cabecera
     + (esDefecto() ? '' : avisoCambioHTML())
-    + cuerpo + pie + '</div>' + avisoVivoHTML();
+    + cuerpo + pie + '</div>' + fichaHTML() + avisoVivoHTML();
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }

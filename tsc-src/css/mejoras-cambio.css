@@ -1,15 +1,16 @@
 /* ============================================================
-   Comparar antes de cambiar — tarjeta EN LÍNEA (slice CMP2).
+   Comparar antes de cambiar — ficha y comparación (R7).
    Prefijo mc-. Acompaña a js/mejoras-cambio.js.
 
-   Ya no es una hoja inferior ni un panel lateral: se monta dentro del
-   modal de formación (#ep-form-stats), debajo de la banca y las reservas,
-   como parte del flujo de la página (la página se alarga; la cancha nunca
-   queda tapada). En celular y en escritorio es lo mismo.
+   R7: ventana centrada de la Formación (el envoltorio fv-ficha-* vive en
+   formacion-vivo.css). Aquí van las piezas del panel: tarjetas SALE / ENTRA
+   con identidad y posiciones, promedio fijo, una sola lista de Estadísticas
+   (23 + 8) con nombre completo, Datos y Habilidades. Solo .mc-scroll hace
+   scroll dentro de la ventana; cabecera, promedio y pie quedan fijos.
 
-   Colores: variables propias con respaldo en css/variables.css; el tema
-   claro se redefine con :root[data-theme="light"], igual que
-   css/mejoras-editor.css.
+   Colores: variables mc-* mapeadas a los tokens --fv-* del rediseño cuando el
+   panel vive dentro de .fv-root (Formación), con respaldo para el editor.
+   El tema claro cambia solo con los tokens --fv-* (y con data-theme light).
    ============================================================ */
 
 :root{
@@ -17,7 +18,16 @@
   --mc-track:rgba(255,255,255,0.08);
   --mc-up:#46D98A;
   --mc-down:#FF6B6B;
+  --mc-up-bg:rgba(70,217,138,.14);
+  --mc-down-bg:rgba(255,107,107,.14);
+  --mc-up-brd:rgba(70,217,138,.45);
+  --mc-down-brd:rgba(255,107,107,.45);
+  --mc-gold:#E2B54A;
+  --mc-gold-bg:rgba(201,168,76,0.18);
+  --mc-gold-brd:rgba(201,168,76,0.45);
   --mc-eq:var(--txt2,#8B8F9A);
+  --mc-text:var(--txt,#F0EDE6);
+  --mc-muted:var(--txt2,#8B8F9A);
   --mc-best-bg:rgba(201,168,76,0.18);
   --mc-best-txt:var(--gold-hi,#E8D48B);
   --mc-chip:rgba(255,255,255,0.05);
@@ -25,12 +35,23 @@
   --mc-pos-def:var(--linea-def,#8DB6DA);
   --mc-pos-mid:var(--linea-mid,#5FCB8B);
   --mc-pos-att:var(--linea-att,#E39A72);
+  --mc-pos-gk-bg:rgba(224,184,76,.16);
+  --mc-pos-def-bg:rgba(141,182,218,.16);
+  --mc-pos-mid-bg:rgba(95,203,139,.16);
+  --mc-pos-att-bg:rgba(227,154,114,.16);
 }
 :root[data-theme="light"]{
   --mc-panel-line:rgba(0,0,0,0.15);
   --mc-track:rgba(0,0,0,0.09);
   --mc-up:#166F42;
   --mc-down:#B3261E;
+  --mc-up-bg:#E8F7EF;
+  --mc-down-bg:#FDECEA;
+  --mc-up-brd:#9ED7B8;
+  --mc-down-brd:#F2B8B5;
+  --mc-gold:#B8861B;
+  --mc-gold-bg:#FBF3DF;
+  --mc-gold-brd:#D9B45A;
   --mc-best-bg:rgba(201,168,76,0.22);
   --mc-best-txt:#6E5416;
   --mc-chip:rgba(0,0,0,0.04);
@@ -38,73 +59,198 @@
   --mc-pos-def:#2F5F8A;
   --mc-pos-mid:#1F7A4A;
   --mc-pos-att:#A4522A;
+  --mc-pos-gk-bg:#F6E7B0;
+  --mc-pos-def-bg:#D9E7F6;
+  --mc-pos-mid-bg:#DDF1DD;
+  --mc-pos-att-bg:#F8E0D2;
 }
 
-/* ---------- tarjeta en línea ---------- */
+/* Dentro de la Formación (oscuro y claro) los tokens del rediseño mandan. */
+.fv-root{
+  --mc-panel-line:var(--fv-borde);
+  --mc-track:var(--fv-caja);
+  --mc-up:var(--fv-verde);
+  --mc-down:var(--fv-rojo);
+  --mc-up-bg:var(--fv-verde-fondo);
+  --mc-down-bg:var(--fv-rojo-fondo);
+  --mc-up-brd:var(--fv-verde-borde);
+  --mc-down-brd:var(--fv-rojo-borde);
+  --mc-gold:var(--fv-oro);
+  --mc-gold-bg:var(--fv-oro-fondo);
+  --mc-gold-brd:var(--fv-oro-borde);
+  --mc-eq:var(--fv-apagado);
+  --mc-text:var(--fv-texto);
+  --mc-muted:var(--fv-apagado);
+  --mc-best-bg:var(--fv-oro-fondo);
+  --mc-best-txt:var(--fv-oro-texto);
+  --mc-chip:var(--fv-caja);
+  --mc-pos-gk:var(--fv-sig-gk-texto);
+  --mc-pos-def:var(--fv-sig-def-texto);
+  --mc-pos-mid:var(--fv-sig-mid-texto);
+  --mc-pos-att:var(--fv-sig-att-texto);
+  --mc-pos-gk-bg:var(--fv-sig-gk-fondo);
+  --mc-pos-def-bg:var(--fv-sig-def-fondo);
+  --mc-pos-mid-bg:var(--fv-sig-mid-fondo);
+  --mc-pos-att-bg:var(--fv-sig-att-fondo);
+}
+
+/* ---------- panel ---------- */
 .mc-panel,.mc-panel *{box-sizing:border-box;}
 .mc-panel{
   position:relative;width:100%;min-width:0;
-  display:flex;flex-direction:column;gap:6px;
-  color:var(--txt,#F0EDE6);
+  display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:6px;
+  color:var(--mc-text);
   text-align:left;
 }
 
-/* ---------- encabezado en 3 columnas (comparación) ---------- */
-.mc-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;}
-.mc-side{display:flex;flex-direction:column;min-width:0;gap:1px;}
-.mc-side-out{align-items:flex-start;text-align:left;}
-.mc-side-in{align-items:flex-end;text-align:right;}
-.mc-tag{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;
-  letter-spacing:1.4px;text-transform:uppercase;}
+/* Solo esta zona hace scroll dentro de la ventana de comparación/ficha. */
+.mc-scroll{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:5px;
+  padding:6px 2px 4px;border-top:1px solid var(--mc-panel-line);
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.mc-scroll::-webkit-scrollbar{display:none;}
+
+/* ---------- cabecera: dos tarjetas con identidad y posiciones ---------- */
+.mc-head{
+  flex:none;display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);
+  gap:10px;align-items:center;min-width:0;
+}
+.mc-side{
+  display:flex;flex-direction:column;gap:3px;min-width:0;
+  padding:10px 12px;border-radius:12px;
+}
+.mc-side-out{
+  align-items:flex-end;text-align:right;
+  background:var(--mc-down-bg);border:1px solid var(--mc-down-brd);
+}
+.mc-side-in{
+  align-items:flex-start;text-align:left;
+  background:var(--mc-up-bg);border:1px solid var(--mc-up-brd);
+}
+.mc-tag{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;
+  letter-spacing:.08em;text-transform:uppercase;line-height:1.1;
+}
 .mc-side-out .mc-tag{color:var(--mc-down);}
 .mc-side-in .mc-tag{color:var(--mc-up);}
-.mc-name{max-width:100%;font-family:'Bebas Neue',sans-serif;font-size:20px;line-height:1.05;
-  letter-spacing:0.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.mc-meta{max-width:100%;font-family:'Barlow Condensed',sans-serif;font-weight:600;
-  font-size:12px;letter-spacing:0.4px;color:var(--txt2,#8B8F9A);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.mc-swap{width:34px;height:34px;display:flex;align-items:center;justify-content:center;
-  border-radius:50%;background:var(--mc-chip);color:var(--txt2,#8B8F9A);}
-.mc-swap svg{width:18px;height:18px;}
+.mc-name{
+  max-width:100%;font-family:'Barlow',sans-serif;font-weight:700;font-size:17px;
+  line-height:1.15;color:var(--mc-text);overflow-wrap:anywhere;
+}
+.mc-meta{
+  max-width:100%;font-family:'Barlow Condensed',sans-serif;font-weight:600;
+  font-size:12.5px;letter-spacing:.3px;color:var(--mc-muted);
+  overflow-wrap:anywhere;
+}
+/* La sigla y el dorsal dentro de la línea de identidad van como texto. */
+.mc-meta .mc-fpos,.mc-meta .mc-fdorsal{
+  display:inline;padding:0;min-width:0;height:auto;border:0;border-radius:0;
+  background:none;font:inherit;letter-spacing:inherit;color:inherit;
+}
+.mc-swap{
+  width:38px;height:38px;display:flex;align-items:center;justify-content:center;
+  color:var(--mc-gold);
+}
+.mc-swap svg{width:22px;height:22px;}
 
-/* ---------- pastilla de diferencia ---------- */
-.mc-deltaline{display:flex;justify-content:center;padding:2px 0 4px;}
-.mc-delta{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;
-  letter-spacing:0.3px;padding:2px 9px;border-radius:999px;background:var(--mc-chip);}
+/* ---------- posiciones ---------- */
+.mc-list{display:flex;flex-wrap:wrap;gap:3px;margin:0;padding:0;list-style:none;min-width:0;}
+.mc-poslist{margin-top:4px;gap:4px;}
+.mc-side-out .mc-poslist{justify-content:flex-end;}
+.mc-half-in .mc-list{justify-content:flex-end;}
+.mc-pos{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10.5px;
+  letter-spacing:.4px;line-height:1;padding:2px 5px;border-radius:4px;
+  background:var(--mc-chip);border:1px solid transparent;
+}
+.mc-pos-gk{color:var(--mc-pos-gk);background:var(--mc-pos-gk-bg);border-color:transparent;}
+.mc-pos-def{color:var(--mc-pos-def);background:var(--mc-pos-def-bg);border-color:transparent;}
+.mc-pos-mid{color:var(--mc-pos-mid);background:var(--mc-pos-mid-bg);border-color:transparent;}
+.mc-pos-att{color:var(--mc-pos-att);background:var(--mc-pos-att-bg);border-color:transparent;}
+.mc-pos-main{font-weight:700;}
+.mc-pos-mark{width:10px;height:10px;flex:none;}
+/* R7: marco dorado en la posición compartida de la casilla del titular. */
+.mc-pos-shared{outline:2px solid var(--mc-gold);outline-offset:1px;}
+.mc-head .mc-pos,.mc-fhead .mc-pos{padding:4px 7px;font-size:13px;border-radius:6px;min-height:26px;}
+.mc-head .mc-pos-mark,.mc-fhead .mc-pos-mark{width:11px;height:11px;}
+
+/* ---------- promedio fijo y aviso ---------- */
+.mc-deltaline{
+  flex:none;display:flex;justify-content:center;align-items:center;gap:8px;
+  padding:0;font-family:'Barlow',sans-serif;font-size:13px;color:var(--mc-muted);
+}
+.mc-deltaline-lbl{font-size:13px;color:var(--mc-muted);}
+.mc-delta{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;
+  letter-spacing:.3px;padding:2px 9px;border-radius:999px;background:var(--mc-chip);
+}
 .mc-delta.mc-up{color:var(--mc-up);}
 .mc-delta.mc-down{color:var(--mc-down);}
 .mc-delta.mc-eq{color:var(--mc-eq);}
+.mc-cmp .mc-deltaline .mc-delta{
+  font-family:'Bebas Neue',sans-serif;font-weight:400;font-size:22px;line-height:1;
+  letter-spacing:.02em;padding:0;background:transparent;
+}
+.mc-outpos{
+  flex:none;margin:0;padding:4px 8px;border:1px solid var(--mc-down);border-radius:6px;
+  font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;
+  letter-spacing:.3px;color:var(--mc-down);background:var(--mc-down-bg);
+}
 
 /* ---------- títulos chicos y filas ---------- */
 .mc-grp{display:flex;flex-direction:column;gap:3px;min-width:0;}
-.mc-grp-hd{margin:6px 0 1px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
-  font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--txt3,#555A66);}
+.mc-grp-hd{
+  margin:4px 0 1px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-gold);
+}
 .mc-stats{display:flex;flex-direction:column;gap:2px;min-width:0;}
-.mc-row{display:grid;align-items:center;
-  grid-template-columns:34px minmax(0,1fr) minmax(96px,34%) minmax(0,1fr) 34px;
-  gap:6px;min-height:21px;}
-.mc-row-sm{min-height:19px;}
-.mc-row-data .mc-lbl{color:var(--txt2,#8B8F9A);}
+.mc-row{
+  display:grid;align-items:center;
+  grid-template-columns:44px minmax(0,1fr) minmax(150px,34%) minmax(0,1fr) 44px;
+  gap:8px;min-height:22px;
+}
+.mc-row-sm{min-height:20px;}
+.mc-row-data .mc-lbl{color:var(--mc-muted);}
+.mc-row-data .mc-val-out{color:var(--mc-muted);}
+.mc-row-data .mc-val-in{color:var(--mc-muted);}
 .mc-spacer{min-width:0;}
-.mc-val{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;
+.mc-val{
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;
   line-height:1;padding:2px 4px;border-radius:5px;background:transparent;
-  font-variant-numeric:tabular-nums;}
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+}
 .mc-val-out{color:var(--mc-down);text-align:right;}
 .mc-val-in{color:var(--mc-up);text-align:left;}
 .mc-val.mc-best{background:var(--mc-best-bg);color:var(--mc-best-txt);}
-.mc-lbl{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;
-  letter-spacing:0.4px;color:var(--txt2,#8B8F9A);text-align:center;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* R7: en la comparación el valor apagado queda neutro y el mejor se resalta
+   con el color de su lado (rojo si gana el que sale / pierde el que entra,
+   verde si gana el que entra). El modo intercambio los pasa a dorado. */
+.mc-cmp .mc-val-out,.mc-cmp .mc-val-in{color:var(--mc-muted);}
+.mc-cmp .mc-val-out.mc-best{background:var(--mc-down-bg);color:var(--mc-down);}
+.mc-cmp .mc-val-in.mc-best{background:var(--mc-up-bg);color:var(--mc-up);}
+.mc-lbl{
+  font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12.5px;
+  letter-spacing:.3px;color:var(--mc-muted);text-align:center;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
 
-.mc-bar{position:relative;display:flex;height:6px;border-radius:999px;
-  background:var(--mc-track);overflow:hidden;}
-.mc-bar i{display:block;height:100%;border-radius:999px;}
+.mc-bar{
+  position:relative;display:flex;height:7px;border-radius:3px;
+  background:var(--mc-track);overflow:hidden;
+}
+.mc-bar i{display:block;height:100%;border-radius:3px;}
 .mc-bar-out{justify-content:flex-end;}
 .mc-bar-out i{background:var(--mc-down);}
 .mc-bar-in{justify-content:flex-start;}
 .mc-bar-in i{background:var(--mc-up);}
+.mc-cmp .mc-bar-out i,.mc-cmp .mc-bar-in i{background:var(--mc-muted);opacity:.4;}
+.mc-cmp .mc-bar-out.mc-bar-best i{background:var(--mc-down);opacity:1;}
+.mc-cmp .mc-bar-in.mc-bar-best i{background:var(--mc-up);opacity:1;}
 
-/* ---------- dos mitades (habilidades y posiciones) ---------- */
+/* ---------- dos mitades (habilidades) ---------- */
 .mc-halves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0;}
 .mc-half{display:flex;flex-direction:column;gap:3px;min-width:0;}
 .mc-half-out{align-items:flex-start;text-align:left;}
@@ -113,58 +259,25 @@
   letter-spacing:1px;text-transform:uppercase;}
 .mc-pl-out{color:var(--mc-down);}
 .mc-pl-in{color:var(--mc-up);}
-.mc-list{display:flex;flex-wrap:wrap;gap:3px;margin:0;padding:0;list-style:none;min-width:0;}
-.mc-half-in .mc-list{justify-content:flex-end;}
-.mc-pos{display:inline-flex;align-items:center;gap:3px;
-  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10.5px;
-  letter-spacing:0.4px;line-height:1;padding:2px 5px;border-radius:4px;
-  background:var(--mc-chip);border:1px solid transparent;}
-.mc-pos-gk{color:var(--mc-pos-gk);border-color:currentColor;}
-.mc-pos-def{color:var(--mc-pos-def);border-color:currentColor;}
-.mc-pos-mid{color:var(--mc-pos-mid);border-color:currentColor;}
-.mc-pos-att{color:var(--mc-pos-att);border-color:currentColor;}
-.mc-pos-main{background:var(--mc-best-bg);}
-.mc-pos-mark{width:10px;height:10px;flex:none;}
-
-/* FV24B: posiciones y casillas arriba de la comparación. Chips con el color
-   de su línea (mc-pos-* → --linea-*, las mismas del editor). */
-.mc-casillas{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;
-  align-items:center;padding:5px 8px;border:1px solid var(--mc-panel-line);border-radius:8px;
-  background:var(--mc-chip);}
-.mc-casilla{display:flex;flex-direction:column;gap:2px;min-width:0;}
-.mc-casilla-in{align-items:flex-end;text-align:right;}
-.mc-casilla-tag{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:10px;
-  letter-spacing:1px;text-transform:uppercase;}
-.mc-casilla-out .mc-casilla-tag{color:var(--mc-down);}
-.mc-casilla-in .mc-casilla-tag{color:var(--mc-up);}
-.mc-casilla-slot{font-family:'Bebas Neue',sans-serif;font-size:19px;line-height:1;
-  letter-spacing:.5px;color:var(--txt,#F0EDE6);}
-.mc-casilla-in .mc-casilla-slot{text-align:right;}
-.mc-poslist{margin-top:1px;}
-.mc-casilla-in .mc-poslist{justify-content:flex-end;}
-.mc-casillas-arrow{color:var(--txt3,#555A66);font-size:13px;line-height:1;}
-.mc-outpos{margin:0;padding:4px 8px;border:1px solid var(--mc-down);border-radius:6px;
+.mc-hab{
   font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:11.5px;
-  letter-spacing:.3px;color:var(--mc-down);}
-.mc-hab{font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:10.5px;
-  letter-spacing:0.3px;line-height:1.1;padding:2px 5px;border-radius:4px;
-  background:var(--mc-chip);color:var(--txt,#F0EDE6);}
-.mc-none{font-size:12px;color:var(--txt3,#555A66);}
+  letter-spacing:.3px;line-height:1.1;padding:3px 8px;border-radius:999px;
+  background:var(--mc-chip);border:1px solid var(--mc-panel-line);color:var(--mc-text);
+}
+.mc-none{font-size:12px;color:var(--mc-muted);}
 
-/* ---------- ficha de un solo jugador (mismas piezas, todo el ancho) ---------- */
-.mc-fhead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
-.mc-fid{display:flex;flex-direction:column;min-width:0;gap:1px;}
-.mc-fname{font-family:'Bebas Neue',sans-serif;font-size:20px;line-height:1.05;
-  letter-spacing:0.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.mc-fsub{display:flex;align-items:center;flex-wrap:wrap;gap:6px;
-  font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:12px;
-  letter-spacing:0.4px;color:var(--txt2,#8B8F9A);}
-.mc-fpos{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:21px;
-  border-radius:5px;background:var(--mc-chip);font-family:'Barlow Condensed',sans-serif;
-  font-weight:700;font-size:12px;letter-spacing:0.5px;}
-.mc-fdorsal{font-family:'Bebas Neue',sans-serif;font-size:15px;color:var(--txt,#F0EDE6);}
-.mc-ftag{color:var(--txt3,#555A66);}
-.mc-ayuda{margin-top:2px;font-size:12px;line-height:1.35;color:var(--gold,#C9A84C);}
+/* ---------- ficha de un solo jugador (una columna) ---------- */
+.mc-fhead{
+  flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+  padding:10px 12px;border-radius:12px;
+  background:var(--mc-gold-bg);border:1px solid var(--mc-gold-brd);
+}
+.mc-fid{display:flex;flex-direction:column;min-width:0;gap:3px;}
+.mc-fname{
+  font-family:'Barlow',sans-serif;font-weight:700;font-size:18px;line-height:1.15;
+  color:var(--mc-text);overflow-wrap:anywhere;
+}
+.mc-ayuda{flex:none;margin:2px 2px 0;font-size:12px;line-height:1.35;color:var(--mc-gold);}
 
 /* La ficha usa las mismas filas que la comparación, pero con un solo jugador:
    etiqueta a la izquierda, barra a todo el ancho (de izquierda a derecha) y
@@ -172,45 +285,52 @@
 .mc-ficha .mc-row{grid-template-columns:minmax(88px,30%) minmax(0,1fr) 62px;gap:8px;}
 .mc-ficha .mc-lbl{text-align:left;}
 .mc-ficha .mc-val{text-align:right;}
+.mc-ficha .mc-val-out{color:var(--mc-down);}
+.mc-ficha .mc-val-in{color:var(--mc-up);}
 .mc-ficha .mc-bar-out{justify-content:flex-start;}
-.mc-ficha .mc-row-data .mc-spacer{height:6px;border-radius:999px;
+.mc-ficha .mc-bar-out i{background:var(--mc-down);opacity:1;}
+.mc-ficha .mc-bar-in i{background:var(--mc-up);opacity:1;}
+.mc-ficha .mc-row-data .mc-spacer{height:7px;border-radius:3px;
   background:var(--mc-track);opacity:.55;}
 
 /* FV39: nombre completo de la estadística si la lista de la ficha tiene ancho para
    él (consulta de contenedor, 480 px); si no, la abreviatura. El título de la
-   etiqueta siempre dice el nombre completo. */
+   etiqueta siempre dice el nombre completo. En la comparación el centro
+   siempre muestra el nombre completo. */
 .mc-stats-ficha{container-type:inline-size;}
 .mc-n-full{display:none;}
 .mc-n-abbr{display:inline;}
+.mc-stats-cmp .mc-n-full{display:inline;}
+.mc-stats-cmp .mc-n-abbr{display:none;}
 @container (min-width: 480px){
   .mc-n-full{display:inline;}
   .mc-n-abbr{display:none;}
   .mc-ficha .mc-row{grid-template-columns:minmax(150px,38%) minmax(0,1fr) 62px;}
 }
 
-/* Color del rol, igual que en la comparación: el titular del 11 (el que
-   saldría) va en rojo y el suplente o reserva (el que entraría) en verde. */
+/* Color del rol en la ficha individual: Jimbo pidió dorado; rojo y verde
+   quedan solo para la comparación (sale / entra). */
 .mc-ficha-sale .mc-fname,
 .mc-ficha-sale .mc-fpos,
 .mc-ficha-sale .mc-fdorsal,
-.mc-ficha-sale .mc-delta{color:var(--mc-down);}
+.mc-ficha-sale .mc-delta{color:var(--mc-gold);}
 .mc-ficha-entra .mc-fname,
 .mc-ficha-entra .mc-fpos,
 .mc-ficha-entra .mc-fdorsal,
-.mc-ficha-entra .mc-delta{color:var(--mc-up);}
+.mc-ficha-entra .mc-delta{color:var(--mc-gold);}
 
-/* ---------- acciones (al final de la tarjeta, dentro del flujo) ---------- */
+/* ---------- acciones (compatibilidad con el componente anterior) ---------- */
 .mc-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:7px;
   border-top:1px solid var(--mc-panel-line);}
 .mc-btn{min-height:44px;padding:0 10px;border-radius:var(--rl,10px);cursor:pointer;
   font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13.5px;
   letter-spacing:0.6px;text-transform:uppercase;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis;
-  background:var(--card3,#222838);color:var(--txt,#F0EDE6);
+  background:var(--card3,#222838);color:var(--mc-text);
   border:1px solid var(--mc-panel-line);
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
 .mc-btn:hover{filter:brightness(1.08);}
-.mc-btn:focus-visible{outline:2px solid var(--focus-ring,var(--gold,#C9A84C));outline-offset:2px;}
+.mc-btn:focus-visible{outline:2px solid var(--focus-ring,var(--mc-gold));outline-offset:2px;}
 .mc-btn-go{background:var(--green,#25A864);border-color:transparent;color:#06120B;}
 .mc-btn[disabled]{opacity:.45;pointer-events:none;cursor:not-allowed;}
 
@@ -223,9 +343,28 @@
 
 /* Jimbo: con un solo jugador elegido la ficha va en AMARILLO (titular o banca).
    Rojo y verde quedan solo para la comparacion (sale / entra). */
-.mc-ficha{--mc-down:#F2C94C;--mc-up:#F2C94C;}
-:root[data-theme="light"] .mc-ficha{--mc-down:#8A6D12;--mc-up:#8A6D12;}
+.mc-ficha{--mc-down:var(--mc-gold);--mc-up:var(--mc-gold);}
 
 /* modo «intercambio» (dos titulares que cambian de lugar): ni rojo ni verde. Las barras, los
-   números, las etiquetas y la diferencia van en dorado; el mayor de cada fila sigue resaltado. */
-.mc-cmp-neutral{--mc-up:var(--gold,#C9A84C);--mc-down:var(--gold,#C9A84C);--mc-eq:var(--gold,#C9A84C);}
+   numeros, las etiquetas y la diferencia van en dorado; el mayor de cada fila sigue resaltado. */
+.mc-cmp-neutral{
+  --mc-up:var(--mc-gold);--mc-down:var(--mc-gold);--mc-eq:var(--mc-gold);
+  --mc-up-bg:var(--mc-gold-bg);--mc-down-bg:var(--mc-gold-bg);
+  --mc-up-brd:var(--mc-gold-brd);--mc-down-brd:var(--mc-gold-brd);
+}
+
+/* R7 · móvil: comparación a todo el ancho; nombres completos y filas espejadas
+   con menos ancho fijo para que las barras sigan siendo visibles. */
+@media (max-width: 479.98px){
+  .mc-head{grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:6px;}
+  .mc-swap{width:28px;height:28px;}
+  .mc-swap svg{width:18px;height:18px;}
+  .mc-side{padding:8px 9px;}
+  .mc-name{font-size:15px;}
+  .mc-meta{font-size:11.5px;}
+  .mc-head .mc-pos,.mc-fhead .mc-pos{padding:3px 5px;font-size:11.5px;min-height:24px;}
+  .mc-row{grid-template-columns:38px minmax(0,1fr) minmax(126px,46%) minmax(0,1fr) 38px;gap:5px;}
+  .mc-val{font-size:13px;padding:1px 2px;}
+  .mc-lbl{font-size:11.5px;letter-spacing:.1px;}
+  .mc-grp-hd{font-size:11.5px;}
+}

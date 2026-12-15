@@ -225,9 +225,10 @@ function _pct(v, max){
 }
 
 /* Barra de un atributo: ancho según su escala y color según el lado.
-   «out» = rojo (el que sale), «in» = verde (el que entra). */
-function _barra(lado, pct){
-  return '<span class="mc-bar mc-bar-' + lado + '" aria-hidden="true">'
+   «out» = rojo (el que sale), «in» = verde (el que entra). R7: en la
+   comparación solo la barra del mejor de la fila lleva el color fuerte. */
+function _barra(lado, pct, mejor){
+  return '<span class="mc-bar mc-bar-' + lado + (mejor ? ' mc-bar-best' : '') + '" aria-hidden="true">'
     + '<i style="width:' + pct.toFixed(1) + '%"></i></span>';
 }
 
@@ -239,9 +240,11 @@ function _grupo(titulo, contenido, clase){
     + '</section>';
 }
 
-/* Una fila comparada: valor del que sale, barra hacia la izquierda, nombre al
-   centro, barra hacia la derecha y valor del que entra. Se resalta el mayor
-   (en las lesiones, la letra que protege más). */
+/* Una fila comparada: valor del que sale, barra hacia la izquierda, nombre
+   completo al centro, barra hacia la derecha y valor del que entra. Se resalta
+   el mejor de la fila (en las lesiones, la letra que protege más): rojo donde
+   pierde el que entra y verde donde gana. La barra y el valor del ganador
+   llevan el color fuerte; el resto queda apagado. */
 function _fila(atr, sale, entra){
   const max = atr.max == null ? 99 : atr.max;
   const a = _valor(sale, atr);
@@ -256,9 +259,9 @@ function _fila(atr, sale, entra){
   const clase = atr.max == null || atr.max === 99 ? 'mc-row' : 'mc-row mc-row-sm';
   return '<div class="' + clase + '">'
     + '<span class="mc-val mc-val-out' + bestA + '">' + escHtml(_txt(a)) + '</span>'
-    + _barra('out', _pct(a, max))
-    + '<span class="mc-lbl">' + escHtml(atr.l) + '</span>'
-    + _barra('in', _pct(b, max))
+    + _barra('out', _pct(a, max), !!bestA)
+    + _etiquetaEstadistica(atr)
+    + _barra('in', _pct(b, max), !!bestB)
     + '<span class="mc-val mc-val-in' + bestB + '">' + escHtml(_txt(b)) + '</span>'
     + '</div>';
 }
@@ -316,6 +319,15 @@ function _posiciones(jugador){
   return out;
 }
 
+/* Posiciones en el orden de la ficha: la principal primero y después las
+   secundarias marcadas (sin repetir la principal). */
+function _posicionesOrdenadas(jugador){
+  if (!jugador) return [];
+  const principal = POSICIONES.find(p => p.k === jugador.primaryPos) || null;
+  const otras = _posiciones(jugador).filter(p => !principal || p.k !== principal.k);
+  return (principal ? [principal] : []).concat(otras);
+}
+
 /* PLAYERS-CHIPS: chips de TODAS las posiciones habilitadas del jugador para la cabecera del editor: la principal
    primero (marcada como en la ficha) y luego las secundarias, con la misma píldora y la sigla del juego. */
 function htmlChipsPosicionesPrincipal(jugador){
@@ -340,13 +352,44 @@ function _sigla(codigo){
   const tabla = (typeof window !== 'undefined' && window.PES5_PLANTILLA && window.PES5_PLANTILLA.SIGLA_JUEGO) || null;
   return (tabla && tabla[codigo]) || codigo || '—';
 }
-function _chipsPosiciones(jugador){
-  const pos = _posiciones(jugador);
+/* R7: claves del editor que corresponden a una casilla del titular. Si la
+   casilla coincide con una sigla visible (CC, CT…), se marca esa posición; si
+   es una casilla compuesta (CIZ, DI…) se usan las posiciones que cubre. */
+function _clavesDeCasilla(casilla){
+  const c = String(casilla == null ? '' : casilla).trim().toUpperCase();
+  if (!c || c === 'BANCA') return [];
+  const exactas = POSICIONES.filter(p => p.k === c || p.j === c).map(p => p.k);
+  if (exactas.length) return exactas;
+  return (POSICIONES_CASILLA[c] || []).slice();
+}
+function _tienePosicion(jugador, k){
+  if (!jugador) return false;
+  if (jugador.primaryPos === k) return true;
+  return !!(jugador.positions && jugador.positions[k]);
+}
+/* Si los dos jugadores comparten la posición de la casilla del titular (la que
+   ocupa el que entra en un cambio normal), esa posición se resalta en las dos
+   tarjetas; si no la comparten, ninguna. */
+function _clavesCompartidas(sale, entra, casillas){
+  if (!sale || !entra || !casillas) return [];
+  const cruda = casillas.entra && String(casillas.entra).toUpperCase() !== 'BANCA'
+    ? casillas.entra : casillas.sale;
+  const claves = _clavesDeCasilla(cruda);
+  if (!claves.length) return [];
+  const cubre = j => claves.some(k => _tienePosicion(j, k));
+  return (cubre(sale) && cubre(entra)) ? claves : [];
+}
+function _chipsPosiciones(jugador, op){
+  const pos = _posicionesOrdenadas(jugador);
   if (!pos.length) return '<li class="mc-none">—</li>';
+  const o = op || {};
   return pos.map(p => {
-    const principal = jugador && jugador.primaryPos === p.k;
-    return '<li class="mc-pos mc-pos-' + p.linea + (principal ? ' mc-pos-main' : '') + '"'
-      + ' title="' + escAttr(p.l + (principal ? ' · Principal' : '')) + '">'
+    const principal = !!jugador && jugador.primaryPos === p.k;
+    const comparte = !!(o.compartida && o.clavesComp && o.clavesComp.indexOf(p.k) >= 0);
+    let title = p.l + (principal ? ' · Principal' : '');
+    if (comparte) title += o.rol === 'entra' ? ' · misma posición que el titular' : ' · la comparte el que entra';
+    return '<li class="mc-pos mc-pos-' + p.linea + (principal ? ' mc-pos-main' : '') + (comparte ? ' mc-pos-shared' : '') + '"'
+      + ' title="' + escAttr(title) + '">'
       + escHtml(_sigla(p.k)) + (principal ? SVG_ESTRELLA : '')
       + '</li>';
   }).join('');
@@ -375,55 +418,48 @@ function _juegaDe(jugador, sigla){
   return !!jugador.primaryPos && validas.indexOf(jugador.primaryPos) >= 0;
 }
 
-/* Fila compacta de posiciones y casillas (FV24B): cada jugador con sus chips
-   (la principal marcada) y la casilla que va a ocupar. Los avisos de fuera de
-   posición quedan a la vista, sin bloquear el cambio. */
-function _casillas(sale, entra, casillas){
-  if (!casillas) return '';
-  const bloque = (jugador, clase, casilla, rol) => {
-    const sigla = casilla == null || casilla === '' ? 'Banca' : String(casilla);
-    return '<div class="mc-casilla mc-casilla-' + clase + '">'
-      + '<span class="mc-casilla-tag">' + escHtml(rol) + '</span>'
-      + '<span class="mc-casilla-slot">' + escHtml(sigla) + '</span>'
-      + '<ul class="mc-list mc-poslist">' + _chipsPosiciones(jugador) + '</ul>'
-      + '</div>';
-  };
+/* R7: avisos de fuera de posición (sin la antigua fila «Sale de / Entra a»:
+   las posiciones viven en las tarjetas de arriba). */
+function _avisosFueraDePosicion(sale, entra, casillas){
+  if (!casillas) return [];
   const avisos = [];
-  if (!_juegaDe(entra, casillas.entra) && entra) {
+  if (entra && !_juegaDe(entra, casillas.entra)) {
     avisos.push('Fuera de posición: ' + entra.name + ' no juega de ' + casillas.entra);
   }
-  if (casillas.sale !== 'Banca' && !_juegaDe(sale, casillas.sale) && sale) {
+  if (casillas.sale !== 'Banca' && sale && !_juegaDe(sale, casillas.sale)) {
     avisos.push('Fuera de posición: ' + sale.name + ' no juega de ' + casillas.sale);
   }
-  return '<div class="mc-casillas" aria-label="Posiciones y casillas del cambio">'
-    + bloque(sale, 'out', casillas.sale, 'Sale')
-    + '<span class="mc-casillas-arrow" aria-hidden="true">→</span>'
-    + bloque(entra, 'in', casillas.entra, 'Entra')
-    + '</div>'
-    + (avisos.length ? '<p class="mc-outpos" role="status">' + avisos.map(escHtml).join(' · ') + '</p>' : '');
+  return avisos;
 }
 
-/* Etiqueta de posición para el encabezado: usa la del editor si viene; si no,
-   el nombre largo de la posición principal. */
+/* Línea de identidad del jugador: #dorsal · sigla · edad · pie. */
 function _metaJugador(jugador){
   if (!jugador) return '—';
-  let pos = '';
-  if (jugador.tag) pos = String(jugador.tag);
-  else {
-    const p = POSICIONES.find(x => x.k === jugador.primaryPos);
-    pos = p ? p.l : '';
+  const partes = [];
+  if (jugador.dorsal != null && jugador.dorsal !== ''){
+    partes.push('<span class="mc-fdorsal">#' + escHtml(String(jugador.dorsal)) + '</span>');
   }
-  const dorsal = jugador.dorsal == null || jugador.dorsal === '' ? '' : ' · #' + jugador.dorsal;
-  return pos + dorsal;
+  const prin = POSICIONES.find(x => x.k === jugador.primaryPos) || null;
+  if (prin){
+    partes.push('<span class="mc-fpos mc-pos-' + prin.linea + '">' + escHtml(_sigla(prin.k)) + '</span>');
+  }
+  if (jugador.age != null && jugador.age !== ''){
+    partes.push(escHtml(String(jugador.age)) + ' años');
+  }
+  if (jugador.foot != null && jugador.foot !== ''){
+    partes.push(escHtml(String(jugador.foot)));
+  }
+  return partes.length ? partes.join(' · ') : '—';
 }
 
-/* Columna del encabezado (SALE o ENTRA). */
-function _lado(jugador, clase, rotulo){
+/* Tarjeta del encabezado (SALE o ENTRA / PASA A <sigla>). */
+function _lado(jugador, clase, rotulo, op){
   const nombre = jugador && jugador.name != null ? String(jugador.name) : '—';
   return '<div class="mc-side mc-side-' + clase + '">'
     + '<span class="mc-tag">' + escHtml(rotulo) + '</span>'
     + '<span class="mc-name">' + escHtml(nombre) + '</span>'
-    + '<span class="mc-meta">' + escHtml(_metaJugador(jugador)) + '</span>'
+    + '<span class="mc-meta">' + _metaJugador(jugador) + '</span>'
+    + '<ul class="mc-list mc-poslist" aria-label="Posiciones">' + _chipsPosiciones(jugador, op) + '</ul>'
     + '</div>';
 }
 
@@ -465,34 +501,24 @@ function _dosMitades(titulo, out, entra, op){
 
 /* ---------- ficha de un solo jugador ---------- */
 
-/* Encabezado de la ficha: nombre, posición principal, dorsal y etiqueta, más el
-   promedio a la derecha. El color del rol lo pone la clase mc-ficha-sale /
-   mc-ficha-entra del contenedor (CSS). */
+/* Encabezado de la ficha de un solo jugador (R7): tarjeta con nombre,
+   identidad #dorsal · sigla · edad · pie, chips de posiciones y promedio. */
 function _fichaHead(p){
-  const prin = POSICIONES.find(x => x.k === p.primaryPos) || null;
-  const linea = prin ? prin.linea : 'mid';
-  const cod = _sigla(prin ? prin.k : p.primaryPos);
-  const dorsal = p.dorsal == null || p.dorsal === '' ? ''
-    : '<span class="mc-fdorsal">#' + escHtml(p.dorsal) + '</span>';
   return '<header class="mc-fhead">'
     + '<div class="mc-fid">'
       + '<span class="mc-fname">' + escHtml(p.name) + '</span>'
-      + '<span class="mc-fsub"><span class="mc-fpos mc-pos-' + linea + '">' + escHtml(cod) + '</span>' + dorsal
-        + '<span class="mc-ftag">' + escHtml(p.tag || (prin ? prin.l : '')) + '</span></span>'
+      + '<span class="mc-meta">' + _metaJugador(p) + '</span>'
+      + '<ul class="mc-list mc-poslist" aria-label="Posiciones">' + _chipsPosiciones(p) + '</ul>'
     + '</div>'
     + '<span class="mc-delta mc-eq" title="Promedio de atributos">' + promedio(p) + '</span>'
     + '</header>';
 }
 
-/* HTML de la ficha de un solo jugador: las MISMAS piezas que la comparación
-   (filas, títulos chicos, chips), con un jugador ocupando todo el ancho: la
-   barra va de izquierda a derecha y el valor queda a la derecha.
-   opciones = { rol:'sale'|'entra', ayuda:'…' }.
-     rol 'sale'  titular del 11, el que saldría → rojo.
-     rol 'entra' suplente o reserva, el que entraría → verde.
-   Muestra TODO lo que tiene el editor: principales, secundarios y
-   parámetros 1–8, resistencia a lesiones, habilidades que posee, posiciones
-   con la principal marcada y, si están, altura, edad y pie. */
+/* HTML de la ficha de un solo jugador: mismo estilo que la comparación en una
+   columna (tarjeta arriba, lista de estadísticas con nombre completo y
+   deslizamiento interno, datos y habilidades). opciones = { rol, ayuda }.
+     rol 'sale'  titular del 11, el que saldría.
+     rol 'entra' suplente o reserva, el que entraría. */
 function htmlFicha(jugador, opciones){
   const op = opciones || {};
   const p = jugador || null;
@@ -503,38 +529,36 @@ function htmlFicha(jugador, opciones){
   /* FV39: una sola lista de estadísticas (sin Principales / Secundarios). */
   const estadisticas = PRINCIPALES.concat(SECUNDARIOS).map(a => _filaUnica(a, p, lado)).join('');
   const hab = _chipsHabilidades(p);
-  const pos = _chipsPosiciones(p);
   const datos = _datos(p);
   const ayuda = _ayuda(op);
 
-  /* FV28: las posiciones van arriba del todo, justo después del encabezado y
-     antes de la ayuda, las estadísticas y las habilidades. */
   return '<section class="mc-panel mc-ficha mc-ficha-' + rol + '" aria-label="Ficha del jugador">'
     + _fichaHead(p)
-    + _grupo('Posiciones', '<ul class="mc-list">' + pos + '</ul>', 'mc-grp-listas')
     + (ayuda ? '<div class="mc-ayuda">' + escHtml(ayuda) + '</div>' : '')
-    + _grupo('Estadísticas', '<div class="mc-stats mc-stats-ficha">' + estadisticas + '</div>')
-    + (datos.length
-        ? _grupo('Datos', '<div class="mc-stats">'
-          + datos.map(d => _filaDato(d.l, d.v)).join('') + '</div>')
-        : '')
-    + (hab
-        ? _grupo('Habilidades', '<ul class="mc-list">' + hab + '</ul>', 'mc-grp-listas')
-        : '')
+    + '<div class="mc-scroll">'
+      + _grupo('Estadísticas', '<div class="mc-stats mc-stats-ficha">' + estadisticas + '</div>')
+      + (datos.length
+          ? _grupo('Datos', '<div class="mc-stats">'
+            + datos.map(d => _filaDato(d.l, d.v)).join('') + '</div>')
+          : '')
+      + (hab
+          ? _grupo('Habilidades', '<ul class="mc-list">' + hab + '</ul>', 'mc-grp-listas')
+          : '')
+    + '</div>'
     + '</section>';
 }
 
 /* ---------- comparación ---------- */
 
-/* HTML de la comparación. Sin botones: «Elegir otro» y «Hacer cambio» van en el pie del modal
-   de formación (mejoras-page.js). opciones se acepta por compatibilidad y no se usa. En la tarjeta, todo lo del que sale va a la izquierda (rojo) y
-   todo lo del que entra a la derecha (verde), también las posiciones y habilidades
-   de abajo. */
+/* HTML de la comparación (R7). Sin botones: «Volver» y «Confirmar» viven en el
+   pie fijo de la ventana (formacion-vivo.js). Arriba, fijas, las dos tarjetas
+   SALE / ENTRA (o PASA A <sigla> en dorado para intercambio) con nombre,
+   identidad, posiciones y estrella en la principal; si comparten la posición
+   de la casilla del titular, queda con marco dorado en las dos. Debajo el
+   promedio y el aviso de fuera de posición; solo hace scroll la sección
+   Estadísticas (23 + 8 seguidas), Datos y Habilidades. */
 function htmlPanel(sale, entra, opciones){
   const op = opciones || {};
-  /* modo «intercambio» (dos titulares que cambian de lugar): sin rojo ni verde, todo en dorado, y cada
-     lado dice a qué posición pasa: opciones.pasaA = { sale: sigla del lugar del otro, entra: idem }.
-     Sin ese modo (por defecto) el panel es el de siempre: SALE en rojo y ENTRA en verde. */
   const intercambio = op.modo === 'intercambio';
   const rotSale = intercambio && op.pasaA && op.pasaA.sale ? 'PASA A ' + op.pasaA.sale : 'SALE';
   const rotEntra = intercambio && op.pasaA && op.pasaA.entra ? 'PASA A ' + op.pasaA.entra : 'ENTRA';
@@ -543,14 +567,21 @@ function htmlPanel(sale, entra, opciones){
     return htmlFicha(uno, Object.assign({}, op, { rol: sale ? 'sale' : 'entra' }));
   }
 
-  const principales = _filas(PRINCIPALES, sale, entra);
-  const secundarios = _filas(SECUNDARIOS, sale, entra);
+  const clavesComp = _clavesCompartidas(sale, entra, op.casillas);
+  const compartida = clavesComp.length > 0;
+  const opSale = { clavesComp: clavesComp, compartida: compartida, rol: 'sale' };
+  const opEntra = { clavesComp: clavesComp, compartida: compartida, rol: 'entra' };
+
+  /* R7: una sola lista con las 23 principales y los 8 secundarios seguidos. */
+  const estadisticas = PRINCIPALES.concat(SECUNDARIOS).map(a => _fila(a, sale, entra)).join('');
   const habSale = _chipsHabilidades(sale);
   const habEntra = _chipsHabilidades(entra);
+  const avisos = _avisosFueraDePosicion(sale, entra, op.casillas);
 
   /* Filas de datos que no se comparan con barra (altura, edad, pie, banda): el
      valor del que sale queda en la columna izquierda y el del que entra en la
-     derecha. Solo las etiquetas que trae alguno de los dos. */
+     derecha, alineados con los valores de las estadísticas. Solo las etiquetas
+     que trae alguno de los dos. */
   const etiquetasDatos = [];
   for (const j of [sale, entra]){
     for (const d of _datos(j)){
@@ -573,25 +604,25 @@ function htmlPanel(sale, entra, opciones){
 
   return '<section class="mc-panel mc-cmp' + (intercambio ? ' mc-cmp-neutral' : '') + '" role="region" aria-label="Comparar antes de cambiar">'
     + '<header class="mc-head">'
-      + _lado(sale, 'out', rotSale)
+      + _lado(sale, 'out', rotSale, opSale)
       + '<div class="mc-swap" aria-hidden="true">'
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         + '<path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/>'
         + '</svg>'
       + '</div>'
-      + _lado(entra, 'in', rotEntra)
+      + _lado(entra, 'in', rotEntra, opEntra)
     + '</header>'
-    + '<div class="mc-deltaline">' + htmlDelta(sale, entra) + '</div>'
-    + _casillas(sale, entra, op.casillas)
-    + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')
-    + _grupo('Secundarios', '<div class="mc-stats">' + secundarios + '</div>')
-    + (filasDatos.length
-        ? _grupo('Datos', '<div class="mc-stats">' + filasDatos.join('') + '</div>')
-        : '')
-    + (habSale || habEntra
-        ? _dosMitades('Habilidades', habSale, habEntra, { etiquetas:true })
-        : '')
-    + _dosMitades('Posiciones', _chipsPosiciones(sale), _chipsPosiciones(entra), { etiquetas:true })
+    + '<div class="mc-deltaline"><span class="mc-deltaline-lbl">Promedio</span>' + htmlDelta(sale, entra) + '</div>'
+    + (avisos.length ? '<p class="mc-outpos" role="status">' + avisos.map(escHtml).join(' · ') + '</p>' : '')
+    + '<div class="mc-scroll">'
+      + _grupo('Estadísticas', '<div class="mc-stats mc-stats-cmp">' + estadisticas + '</div>')
+      + (filasDatos.length
+          ? _grupo('Datos', '<div class="mc-stats">' + filasDatos.join('') + '</div>')
+          : '')
+      + (habSale || habEntra
+          ? _dosMitades('Habilidades', habSale, habEntra, { etiquetas:false })
+          : '')
+    + '</div>'
     + '</section>';
 }
 
