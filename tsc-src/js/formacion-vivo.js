@@ -1711,12 +1711,20 @@ const CAPAS = [['pos', 'Posición'], ['ataque', 'Ataque'], ['defensa', 'Defensa'
 function capasHTML(){
   // FV36: «Intercambiar» es el 5.º chip; no es una capa, así que va aparte.
   const puede = D.sel != null || enModoIntercambio();
+  const enDefecto = typeof esDefecto === 'function' && esDefecto();
+  const iconos = {
+    pos: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>',
+    ataque: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M9 5h10v10"/></svg>',
+    defensa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+    marcaje: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>'
+  };
   return '<div class="fv-capas" role="group" aria-label="Qué dibujar en la cancha (por defecto, el estado)">'
-    + CAPAS.map(function(c){
-      return '<button type="button" data-onclick="fvCapa(this)" data-c="' + c[0] + '" aria-pressed="' + (D.capa === c[0]) + '">' + c[1] + '</button>';
+    + CAPAS.filter(function(c){ return !(enDefecto && c[0] === 'marcaje'); }).map(function(c){
+      return '<button type="button" data-onclick="fvCapa(this)" data-c="' + c[0] + '" aria-pressed="' + (D.capa === c[0]) + '">' + iconos[c[0]] + c[1] + '</button>';
     }).join('')
     + '<button type="button" class="fv-capa-swap" data-onclick="fvIntercambiar()" aria-pressed="' + enModoIntercambio() + '"'
-    + (puede ? '' : ' disabled') + '>Intercambiar</button>'
+    + (puede ? '' : ' disabled') + '>' + iconos.swap + 'Intercambiar</button>'
     + '</div>';
 }
 function esquemaTexto(m){
@@ -1744,19 +1752,27 @@ function posInfoHTML(){
   }
   const i = D.sel, s = m.slots[i];
   const opciones = u ? u.opcionesPosicion(m.slots, i, i === 0) : [];
-  const sel = i === 0
-    ? '<span class="ep-pitch-possel fv-possel-fijo">PT</span>'
-    : '<select class="ep-pitch-possel" data-onchange="fvSelPos(this.value)" aria-label="Posición">'
-      + opciones.map(function(o){
-        var motivo = o.motivo === 'formacion' ? ' (no en esta formación)' : ' (ocupada)';
-        return '<option value="' + escA(o.pos) + '"' + (o.pos === s.pos ? ' selected' : '') + (o.disponible ? '' : ' disabled') + '>' + esc(o.pos) + (o.disponible ? '' : motivo) + '</option>';
-      }).join('') + '</select>';
   const dorsal = dorsalTexto(jugadorDe(m, m.orden[i]));
-  return '<div class="fv-info-slot"><div class="ep-pitch-info fv-info-sel">'
-    + '<div class="ep-pitch-info-name">' + esc(nombreDe(m, m.orden[i]))
-    + (dorsal ? ' <span class="fv-info-dorsal">#' + esc(dorsal) + '</span>' : '')
-    + ' <span class="fv-badge">' + esc(s.pos) + '</span></div>'
-    + '<div class="ep-pitch-posrow"><span class="ep-pitch-info-zone">Posición</span>' + sel + '</div>'
+  const anterior = m.orden[i === 0 ? Math.min(10, m.orden.length - 1) : i - 1];
+  const siguiente = m.orden[i === 10 ? 0 : i + 1];
+  const chevronIzq = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  const chevronDer = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  const chevronAbajo = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  const posiciones = '<div class="fv-pos-lista" role="listbox" aria-label="Posiciones posibles">'
+    + opciones.map(function(o){
+      const actual = o.pos === s.pos;
+      const motivo = o.motivo === 'formacion' ? 'No en esta formación' : (o.motivo === 'ocupada' ? 'Ocupada' : '');
+      return '<button type="button" class="fv-pos-op' + (actual ? ' on' : '') + '" role="option" aria-selected="' + actual + '"'
+        + (o.disponible ? '' : ' disabled')
+        + (motivo ? ' title="' + escA(motivo) + '"' : '')
+        + ' data-onclick="fvSelPos(this.dataset.pos)" data-pos="' + escA(o.pos) + '">' + esc(o.pos) + '</button>';
+    }).join('') + '</div>';
+  return '<div class="fv-info-slot fv-info-jugador"><div class="ep-pitch-info fv-info-sel fv-jugador-linea">'
+    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(anterior) + '" aria-label="Jugador anterior">' + chevronIzq + '</button>'
+    + '<span class="fv-jugador-nombre">' + esc(nombreDe(m, m.orden[i])) + '</span>'
+    + (dorsal ? '<span class="fv-jugador-dorsal fv-info-dorsal">#' + esc(dorsal) + '</span>' : '')
+    + '<details class="fv-possel" aria-label="Posición"><summary class="fv-poschip" aria-label="Posición">' + esc(s.pos) + chevronAbajo + '</summary>' + posiciones + '</details>'
+    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(siguiente) + '" aria-label="Jugador siguiente">' + chevronDer + '</button>'
     + '</div></div>';
 }
 function moverACasilla(casilla, x, y){
@@ -2741,7 +2757,7 @@ function canchaCardHTML(editable){
   const vertical = esVertical();
   const ed = editable !== false;
   return '<section class="fv-card fv-card-cancha">'
-    + '<div class="fv-crest">' + ICONO.shield + '<span>' + esc(nombreDeEquipo(m)) + ' · Alineación</span>'
+    + '<div class="fv-crest"><span>' + esc(nombreDeEquipo(m)) + ' · ALINEACIÓN</span>'
     + '<span class="fv-lineup">' + esc(esquemaTexto(m)) + '</span>'
     + '</div>'
     + capasHTML()

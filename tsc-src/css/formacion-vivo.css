@@ -56,6 +56,17 @@
   --fv-sig-def-fondo:#1C3554; --fv-sig-def-texto:#8DB6DA;
   --fv-sig-mid-fondo:#1B3F27; --fv-sig-mid-texto:#A6E3A1;
   --fv-sig-att-fondo:#4A2618; --fv-sig-att-texto:#F5B17A;
+  /* R2 · cancha, capas y tarjeta del jugador */
+  --fv-oro-activo:#E2B54A;
+  --fv-oro-activo-texto:#1A1405;
+  --fv-zona-def:rgba(55,115,205,.5);
+  --fv-zona-mid:rgba(70,185,95,.42);
+  --fv-zona-att:rgba(215,70,55,.5);
+  --fv-campo-linea:rgba(255,255,255,.72);
+  --fv-campo-borde:#D9DEE5;
+  --fv-cesped-a:#2F6B3F;
+  --fv-cesped-b:#2A6139;
+  --fv-sombra-panel:rgba(0,0,0,.35);
   box-sizing:border-box;
   color:var(--fv-texto);
   font-family:'Barlow',sans-serif;
@@ -92,6 +103,16 @@
   --fv-sig-def-fondo:#D9E7F6; --fv-sig-def-texto:#1E4F86;
   --fv-sig-mid-fondo:#DDF1DD; --fv-sig-mid-texto:#1F6B2E;
   --fv-sig-att-fondo:#F8E0D2; --fv-sig-att-texto:#8A3B12;
+  --fv-oro-activo:#E2B54A;
+  --fv-oro-activo-texto:#1A1405;
+  --fv-zona-def:rgba(55,115,205,.5);
+  --fv-zona-mid:rgba(70,185,95,.42);
+  --fv-zona-att:rgba(215,70,55,.5);
+  --fv-campo-linea:rgba(255,255,255,.72);
+  --fv-campo-borde:#D9DEE5;
+  --fv-cesped-a:#2F6B3F;
+  --fv-cesped-b:#2A6139;
+  --fv-sombra-panel:rgba(0,0,0,.35);
 }
 .fv-root *,.fv-root *::before,.fv-root *::after{box-sizing:border-box;}
 
@@ -181,7 +202,7 @@
 /* FV24D: la tarjeta de la cancha mide lo que mide su contenido. Las capas y la
    cancha van pegadas, y el aviso (o la ficha) queda en una línea compacta
    encima de «Pedido», sin el hueco de 96 px de FV22. */
-.fv-root .fv-pitchcol .fv-card-cancha{flex:none;overflow:visible;justify-content:flex-start;gap:5px;}
+.fv-root .fv-pitchcol .fv-card-cancha{flex:none;overflow:visible;justify-content:flex-start;gap:5px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;}
 .fv-root .fv-pitchcol .fv-cancha{display:block;min-height:0;overflow:visible;}
 .fv-root .fv-pitchcol .fv-card-cancha .ep-pitch-field{width:100%;}
 .fv-root .fv-panelcol{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;}
@@ -346,11 +367,17 @@
 .fv-root .fv-momento b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:19px;letter-spacing:.04em;color:var(--txt);}
 
 /* ---------- cancha ---------- */
-.fv-root .fv-crest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:'Barlow Condensed',sans-serif;
-  font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold-ink);}
-.fv-root .fv-crest .icn{width:16px;height:16px;color:var(--gold);}
-.fv-root .fv-lineup{display:inline-block;padding:0 8px;border-radius:4px;background:var(--card3);border:1px solid var(--gold-b);
-  font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;letter-spacing:.05em;color:var(--gold-ink);}
+/* R2 · rótulo + chip del esquema (prototipo: Barlow Condensed apagado y
+   Bebas Neue dorado) */
+.fv-root .fv-crest{display:flex;align-items:center;gap:10px;min-height:28px;min-width:0;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-crest>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-crest .icn{width:16px;height:16px;color:var(--fv-oro);}
+.fv-root .fv-lineup{flex:none;display:inline-flex;align-items:center;padding:1px 9px;border-radius:8px;
+  background:var(--fv-oro-fondo);border:1px solid var(--fv-oro-borde);
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;line-height:1.05;
+  letter-spacing:.04em;color:var(--fv-oro-texto);}
 .fv-root .fv-crest .fv-sum{margin-left:auto;}
 /* FV9: margen interno para que la flecha salga de la cancha sin tocar el borde
    de la pantalla (y sin scroll horizontal en móvil). Las flechas se miden en
@@ -359,13 +386,47 @@
    hueco entre las capas y la cancha; las flechas siguen visibles). */
 .fv-root .fv-cancha{padding:2.5% 6% 2%;min-width:0;}
 .fv-root .fv-cancha.vert{padding:6px 6% 0;}
-.fv-root .fv-capas{display:flex;flex-wrap:wrap;gap:4px;}
-.fv-root .fv-capas button{min-height:44px;padding:4px 12px;border-radius:999px;border:1px solid var(--brd);background:var(--card3);
-  color:var(--txt2);cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
-  letter-spacing:.05em;text-transform:uppercase;}
-.fv-root .fv-capas button[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold,#0C0F14);}
+/* R2 · control segmentado pegado sobre la cancha: Posición/Ataque/Defensa/
+   Marcaje (solo en vivo) + Intercambiar, con icono y texto; activo en dorado. */
+.fv-root .fv-capas{display:flex;flex-wrap:nowrap;gap:3px;padding:4px;background:var(--fv-panel);
+  border:1px solid var(--fv-borde);border-radius:12px;min-width:0;}
+.fv-root .fv-capas button{flex:1 1 0;min-width:0;min-height:36px;height:36px;padding:0 4px;border-radius:9px;
+  border:0;background:transparent;color:var(--fv-apagado);cursor:pointer;display:inline-flex;align-items:center;
+  justify-content:center;gap:5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14.5px;
+  letter-spacing:0;text-transform:none;white-space:nowrap;line-height:1;}
+.fv-root .fv-capas button svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;
+  stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-capas button[aria-pressed="true"]{background:var(--fv-oro-activo);border-color:var(--fv-oro-activo);
+  color:var(--fv-oro-activo-texto);}
 .fv-root .fv-capas button:disabled{opacity:.45;cursor:not-allowed;}
 .fv-root .fv-possel-fijo{display:inline-flex;align-items:center;min-height:28px;opacity:.85;}
+/* R2 · cancha del prototipo: cesped rayado, tres zonas por tercio más opacas
+   (azul defensa, verde medio, roja ataque), líneas, áreas grandes y chicas y
+   semicírculo en ambas áreas. Proporción 560:361 horizontal y 361:560 vertical. */
+.fv-root .ep-pitch-field{aspect-ratio:560/361;border:2px solid var(--fv-campo-borde);border-radius:12px;
+  background:repeating-linear-gradient(90deg,var(--fv-cesped-a) 0 10%,var(--fv-cesped-b) 10% 20%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.35);}
+.fv-root .ep-pitch-field::after{background:none;}
+.fv-root .ep-pitch-field>.ep-pitch-zone:nth-child(1){background:var(--fv-zona-def)!important;}
+.fv-root .ep-pitch-field>.ep-pitch-zone:nth-child(2){background:var(--fv-zona-mid)!important;}
+.fv-root .ep-pitch-field>.ep-pitch-zone:nth-child(3){background:var(--fv-zona-att)!important;}
+.fv-root .ep-pitch-halfline{background:var(--fv-campo-linea);}
+.fv-root .ep-pitch-circle{border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-box{border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-box::before{content:'';position:absolute;top:50%;transform:translateY(-50%);
+  width:38.46%;height:40%;border:2px solid var(--fv-campo-linea);pointer-events:none;}
+.fv-root .ep-pitch-box.left::before{left:0;border-left:none;}
+.fv-root .ep-pitch-box.right::before{right:0;border-right:none;}
+.fv-root .ep-pitch-goal{border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-arc{border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-field.vertical{aspect-ratio:361/560;
+  background:repeating-linear-gradient(180deg,var(--fv-cesped-a) 0 10%,var(--fv-cesped-b) 10% 20%);}
+.fv-root .ep-pitch-field.vertical .ep-pitch-box::before{left:50%;right:auto;top:auto;transform:translate(-50%,-50%);
+  width:40%;height:38.46%;border:2px solid var(--fv-campo-linea);}
+.fv-root .ep-pitch-field.vertical .ep-pitch-box.left::before{top:auto;bottom:0;transform:translate(-50%,0);
+  border-bottom:none;border-left:2px solid var(--fv-campo-linea);border-right:2px solid var(--fv-campo-linea);border-top:2px solid var(--fv-campo-linea);}
+.fv-root .ep-pitch-field.vertical .ep-pitch-box.right::before{top:0;bottom:auto;transform:translate(-50%,0);
+  border-top:none;border-left:2px solid var(--fv-campo-linea);border-right:2px solid var(--fv-campo-linea);border-bottom:2px solid var(--fv-campo-linea);}
 .fv-root .fv-mini .ep-pitch-dot{width:3.2%;cursor:default;pointer-events:none;}
 .fv-root .ep-pitch-dot.ro{cursor:default;pointer-events:none;}
 .fv-root .fv-mini .ep-pitch-dot.rv{background:#E05A55;}
@@ -619,20 +680,49 @@
 /* FV24D: ficha/aviso compacto pegado a la cancha (alto según contenido). El
    aviso vacío es una sola línea chica; la ficha del jugador elegido conserva
    sus datos sin reservar 96 px cuando no hay nada que mostrar. */
-.fv-root .fv-info-slot{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:hidden;}
+.fv-root .fv-info-slot{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:visible;position:relative;}
 .fv-root .fv-info-slot .ep-pitch-info{width:100%;margin-top:0;padding:5px 8px;gap:6px;}
 .fv-root .fv-info-slot .ep-pitch-info-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;}
-.fv-root .fv-info-slot .ep-pitch-info.fv-info-sel .ep-pitch-info-name{grid-column:1;grid-row:1;}
-.fv-root .fv-info-slot .ep-pitch-info.fv-info-sel .ep-pitch-posrow{grid-column:2;grid-row:1;justify-content:flex-end;}
-.fv-root .fv-info-vacio{margin:0;display:block;height:auto;min-height:0;color:var(--txt3);line-height:1.25;}
+.fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;
+  min-height:52px;padding:8px 10px;}
+.fv-root .fv-info-vacio{margin:0;display:block;height:auto;min-height:0;color:var(--fv-apagado);line-height:1.25;}
 .fv-root .fv-info-vacio.fv-info-aviso{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.fv-root .ep-pitch-info.fv-info-sel{background:var(--gold-l);border:1px solid var(--gold);border-left:4px solid var(--gold);
-  box-shadow:0 0 0 2px var(--gold-b),0 10px 26px rgba(0,0,0,.32);}
-:root[data-theme="light"] .fv-root .ep-pitch-info.fv-info-sel{background:#F6EFD8;border-color:var(--gold);
-  box-shadow:0 0 0 2px var(--gold-b),0 8px 20px rgba(90,70,20,.18);}
+/* R2 · tarjeta del jugador en una línea (estilo FORM-LOTE): jugador anterior,
+   nombre, #dorsal, chip de posición con lista y jugador siguiente. */
+.fv-root .ep-pitch-info.fv-info-sel{background:var(--fv-oro-fondo);border:1px solid var(--fv-oro-borde);
+  border-left:1px solid var(--fv-oro-borde);border-radius:12px;box-shadow:none;min-width:0;}
+.fv-root .fv-jugador-paso{flex:none;width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:9px;
+  border:1px solid var(--fv-borde);background:var(--fv-boton);color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-jugador-paso:hover,.fv-root .fv-jugador-paso:focus-visible{border-color:var(--fv-oro-borde);color:var(--fv-oro);outline:none;}
+.fv-root .fv-jugador-paso svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-jugador-nombre{flex:1 1 auto;min-width:0;font-weight:700;font-size:16px;line-height:1.2;color:var(--fv-texto);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.fv-root .fv-jugador-linea .fv-jugador-dorsal{flex:none;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;
+  font-size:20px;line-height:1;letter-spacing:.04em;color:var(--fv-oro);}
+.fv-root .fv-possel{position:relative;flex:none;}
+.fv-root .fv-possel summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:36px;
+  padding:0 10px;border-radius:9px;border:1px solid var(--fv-oro-borde);background:var(--fv-panel);
+  color:var(--fv-oro-texto);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;line-height:1;
+  user-select:none;}
+.fv-root .fv-possel summary::-webkit-details-marker{display:none;}
+.fv-root .fv-possel summary::marker{content:'';}
+.fv-root .fv-possel summary svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-possel summary:hover,.fv-root .fv-possel summary:focus-visible,
+.fv-root .fv-possel[open] summary{border-color:var(--fv-oro);outline:none;}
+.fv-root .fv-pos-lista{position:absolute;right:0;bottom:calc(100% + 4px);z-index:20;display:grid;
+  grid-template-columns:repeat(2,minmax(84px,1fr));gap:4px;padding:6px;border:1px solid var(--fv-borde);
+  border-radius:12px;background:var(--fv-panel);box-shadow:0 12px 30px var(--fv-sombra-panel);}
+.fv-root .fv-pos-op{display:flex;align-items:center;height:34px;padding:0 10px;border-radius:8px;
+  border:1px solid transparent;background:var(--fv-caja);color:var(--fv-texto);cursor:pointer;text-align:left;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;}
+.fv-root .fv-pos-op:hover,.fv-root .fv-pos-op:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-pos-op.on,.fv-root .fv-pos-op[aria-selected="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-pos-op[disabled]{opacity:.45;cursor:not-allowed;}
 .fv-root .fv-info-dorsal{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;letter-spacing:.04em;
-  color:var(--gold-ink);}
+  color:var(--fv-oro);}
 .fv-root .fv-pedido-contador{width:100%;min-height:62px;display:flex;align-items:center;gap:10px;padding:8px 12px;
   border:1px solid var(--brd);border-radius:10px;background:var(--card3);color:var(--txt);text-align:left;cursor:pointer;}
 .fv-root .fv-pedido-contador:hover,.fv-root .fv-pedido-contador:focus-visible{border-color:var(--gold-b);outline:2px solid var(--gold-b);outline-offset:1px;}
@@ -785,6 +875,15 @@
   .fv-root .fv-esq-vars{grid-template-columns:repeat(auto-fit,minmax(56px,1fr));}
   .fv-root .fv-capa .fv-arr{transform-origin:50% 50%;}
   .fv-root .fv-sig{font-size:13px;}
+  /* R2 · control segmentado y tarjeta del jugador a 375 px */
+  .fv-root .fv-capas{gap:2px;padding:3px;}
+  .fv-root .fv-capas button{height:44px;min-height:44px;padding:0 2px;font-size:10.5px;gap:3px;}
+  .fv-root .fv-capas button svg{width:13px;height:13px;}
+  .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{gap:6px;padding:6px 8px;min-height:48px;}
+  .fv-root .fv-jugador-paso{width:36px;height:36px;}
+  .fv-root .fv-jugador-nombre{font-size:14px;}
+  .fv-root .fv-jugador-linea .fv-jugador-dorsal{font-size:18px;}
+  .fv-root .fv-possel summary{height:34px;padding:0 8px;font-size:15px;}
 }
 /* teléfono: el panel ocupa la pantalla, como los modales del editor */
 @media (max-width: 859.98px){
@@ -812,20 +911,26 @@
   .fv-root .fv-estado-det{display:none;}
   .fv-root .fv-body:not(.fv-body-vacio)>.fv-aviso-equipo{margin:0;}
   .fv-root .fv-pitchcol{gap:6px;}
-  .fv-root .fv-pitchcol .fv-card-cancha{padding:6px 6px 2px;gap:4px;}
+  .fv-root .fv-pitchcol .fv-card-cancha{padding:0;gap:8px;}
   .fv-root .fv-pitchcol .fv-crest{font-size:10.5px;gap:5px;}
+  .fv-root .fv-pitchcol .fv-lineup{font-size:17px;padding:0 8px;}
   /* FV24C: cancha vertical a todo el ancho y con el alto pedido (45 % del alto
      visible). El campo se estira a lo ancho; los puntos y el dorsal crecen para
      seguir siendo legibles. */
   .fv-root .fv-cancha.vert{width:100%;padding:2px 0 0;}
   .fv-root .fv-cancha.vert>.ep-pitch-field.vertical{height:var(--campo-h,45dvh);width:100%;max-width:100%;margin:0 auto;}
+  /* R2: mantiene la proporción vertical del prototipo (361:560) a todo el ancho. */
+  .fv-root .fv-cancha.vert>.ep-pitch-field.vertical{height:auto;aspect-ratio:361/560;}
   .fv-root #fv-pitch-dots .ep-pitch-dot{width:5.8%;}
   .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(9px,2.7vw,12px);}
   .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
-  .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;}
+  .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{gap:6px;}
   /* FV24C: con el panel del jugador abierto, su ficha de la cancha es
      redundante; se oculta para que el panel tenga alto para su scroll. */
   .fv-root .fv-work-menu .fv-info-slot{display:none;}
+  /* R2: la tarjeta del jugador (nombre, dorsal, chip de posición) sí queda
+     visible en el teléfono: es el único control para cambiar la posición. */
+  .fv-root .fv-work-menu .fv-info-slot.fv-info-jugador{display:flex;}
   .fv-root .fv-queuebar{padding:2px 0 0;}
   .fv-root .fv-menu-card{padding:6px;gap:6px;}
   .fv-root .fv-menu-card .fv-panel-scroll{margin-top:0;}
@@ -979,4 +1084,13 @@
   .fv-root.fv-inline{width:100vw;max-width:none;margin-left:calc(50% - 50vw);margin-right:calc(50% - 50vw);}
   .fv-root.fv-inline .fv-modal{width:100%;max-width:none;margin:0;}
   .fv-root.fv-inline .fv-modal-inline{max-width:none;border:none;border-radius:0;background:transparent;}
+}
+/* R2 · pantallas grandes (1920): la cancha crece con su columna. El prototipo
+   grande mide ~900 px de ancho a 1920; en media pantalla se queda en ~560. */
+@media (min-width: 1500px){
+  .fv-root .fv-modal{max-width:1600px;}
+  .fv-root.fv-inline .fv-modal,
+  .fv-root.fv-inline .fv-modal-inline{max-width:1600px;}
+  #page-pes5-admin .pt-shell:has(.fv-root.fv-inline){max-width:1660px;}
+  .fv-root .fv-work{grid-template-columns:minmax(0,2.1fr) minmax(360px,1fr);}
 }

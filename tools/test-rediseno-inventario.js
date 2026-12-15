@@ -23,8 +23,18 @@ const JS = path.join(RAIZ, 'tsc-src', 'js');
 const FIXTURE = path.join(__dirname, 'fixtures', 'rediseno-inventario.json');
 
 /* Tabla de reemplazos declarados: pantalla -> { handlerViejo: handlerNuevo }.
-   Vacía en R0. */
-const REEMPLAZOS = {};
+   Un reemplazo puede ser el nombre de la función nueva (mismo atributo) o
+   { attr, fn } cuando además cambia el tipo de evento (R2: el selector de
+   posición de posInfoHTML pasa de data-onchange a la lista del chip con
+   data-onclick). Vacía hasta R2. */
+const REEMPLAZOS = {
+  '2_cancha_capas': {
+    fvSelPos: { attr: 'data-onclick', fn: 'fvSelPos' },
+  },
+  '3_tarjeta_jugador': {
+    fvSelPos: { attr: 'data-onclick', fn: 'fvSelPos' },
+  },
+};
 
 function leerJs(nombre){ return fs.readFileSync(path.join(JS, nombre), 'utf8'); }
 
@@ -762,8 +772,10 @@ async function generar(ctx){
       total++;
       const clave = h.attr + '|' + h.fn;
       if (presentes.has(clave)) continue;
-      const nuevo = reemplazos[h.fn];
-      if (nuevo && presentes.has(h.attr + '|' + nuevo)) continue;
+      let nuevo = reemplazos[h.fn];
+      let attrNuevo = h.attr;
+      if (nuevo && typeof nuevo === 'object'){ attrNuevo = nuevo.attr || h.attr; nuevo = nuevo.fn; }
+      if (nuevo && presentes.has(attrNuevo + '|' + nuevo)) continue;
       fallos.push(id + ': desapareció ' + h.attr + ' → ' + h.fn + ' (' + (h.ejemplos || []).join(', ') + ')');
     }
   }

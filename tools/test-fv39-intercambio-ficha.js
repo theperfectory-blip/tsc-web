@@ -90,7 +90,7 @@ reiniciar();
   assert.equal(chipX(con), null, 'con el modo activo no aparece ninguna X');
   assert.equal((con.match(/<button/g) || []).length, 5, 'siguen siendo cuatro capas y el chip');
   assert.match(con, /class="fv-capa-swap"[^>]*aria-pressed="true"/, 'el chip queda activo');
-  assert.match(con, /class="fv-capa-swap"[^>]*>Intercambiar<\/button>/, 'el chip conserva su texto');
+  assert.match(con, /class="fv-capa-swap"[^>]*><svg[\s\S]*?<\/svg>Intercambiar<\/button>/, 'el chip conserva su texto');
   T.fvIntercambiar();
   assert.equal(D.modoIntercambio, null, 'tocar el chip con el modo activo sale del modo');
   assert.match(T.capasHTML(), /class="fv-capa-swap"[^>]*aria-pressed="false"/, 'el chip vuelve a apagarse');
