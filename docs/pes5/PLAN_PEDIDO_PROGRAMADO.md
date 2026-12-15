@@ -32,18 +32,34 @@ de en vivo y del borrador por defecto.
 - **Cansancio y lesiones:** pendiente de investigar si se pueden leer antes del partido (memoria con la
   copa cargada o archivos de copa en `save/folder2`). Si no, igual que las flechas.
 
-## Marcaje personal: mapeo exacto
+## Marcaje personal: por casilla, igual que el juego (Jimbo, 2026-12-14)
 - En el juego el rival marcado se guarda **por casilla del rival** (`+153..163`, 255 = ninguno; espejo en
-  `rec+265..275` y `c2+60..70`), no por jugador. El pedido programado guarda las dos cosas:
-  `{ casillaRival, registroRival }` (el jugador elegido) y el tipo (hombre normal / agresivo).
-- Al cargar el partido, antes de escribir:
-  - si en esa casilla del rival está el mismo jugador → se escribe la casilla tal cual;
-  - si el rival lo movió a otra casilla de titular → se escribe **la casilla nueva** (la marca sigue al
-    jugador elegido);
-  - si ya no es titular → esa marca no se escribe, queda marcada como «no aplicada: <jugador> no es
-    titular» para el presidente y para Luis.
-- Mismas casillas, mismas tablas y mismo orden de escritura que el marcaje en vivo de hoy (FV28/FV36),
-  por lo que en el juego queda exactamente igual que si se hubiera hecho en vivo.
+  `rec+265..275` y `c2+60..70`). La marca es de la casilla: si el rival cambia al jugador de esa casilla,
+  la marca pasa al que entra; si lo mueve, la marca se queda en la casilla. Solo se deshace si la cambia
+  el presidente o Luis.
+- El pedido programado guarda **solo la casilla del rival** y el tipo (hombre normal / agresivo), y se
+  escribe tal cual al cargar el partido, con las mismas tablas y el mismo orden que el marcaje en vivo de
+  hoy (FV28/FV36). El nombre del jugador que hoy ocupa esa casilla se guarda solo para mostrarlo.
+- Si al cargar el partido en esa casilla hay otro jugador, se escribe igual y se avisa en el resumen
+  («Marca a la casilla DC: ahora es <jugador>»).
+
+## Dónde va en la UI: el mismo botón «Formación»
+- El botón sigue siendo uno solo y en el mismo lugar (hoy ya cambia entre por defecto y en vivo).
+- Con partido en vivo: abre En vivo, como hoy.
+- Sin partido en vivo: abre la Formación con un selector arriba **«Próximo partido vs <Rival> | Por
+  defecto»**. Por defecto entra en «Próximo partido» si el calendario tiene uno; si no hay próximo
+  partido, solo existe «Por defecto» y el selector no aparece.
+- Las dos opciones usan el mismo diseño del rediseño; cambian la cabecera, el chip (PROGRAMADO / BORRADOR)
+  y lo disponible (Marcaje y Rival solo en Próximo partido).
+
+## Calendario → rival → datos
+- La Formación (presidente y Tool PES5) consulta el **calendario de la web** (`matches` vía `db.js`, la
+  misma fuente que usa `calendar.js`): el próximo partido sin resultado del equipo, por fecha/jornada.
+  De ahí sale el rival (id de equipo).
+- Con el id del rival se lee su plantilla publicada (`pes5_plantillas/<id>`): formación por defecto,
+  alineación, posición de cada jugador y sus estadísticas. Con eso se dibuja la cancha del rival y la
+  lista «Marca a».
+- Si el rival no es un equipo TSC con plantilla publicada, no hay marcaje programado (se avisa).
 
 ## Cómo se aplica sin conflictos
 - El pedido guarda **cambios** (operaciones), no una foto completa: se aplican sobre lo que haya al cargar.
@@ -52,6 +68,7 @@ de en vivo y del borrador por defecto.
 - Se reutiliza el rechazo de pedidos armados sobre una plantilla vieja (2.0-6.H) para detectar si Luis
   cambió la formación por defecto entre medio, y en ese caso se re-basa sobre la nueva.
 - Se aplica con el mismo flujo de los pedidos de Luis: un pedido a la vez, en el orden de llegada.
+- El marcaje no necesita re-mapeo: va por casilla, como en el juego.
 
 ## Decisiones pendientes de Jimbo
 1. Al detectar el partido en vivo, ¿se aplica solo o Luis lo confirma con un clic? (propuesta: un clic,
@@ -62,7 +79,7 @@ de en vivo y del borrador por defecto.
 ## Slices
 | Slice | Contenido |
 |---|---|
-| P1 | Modo «Próximo partido»: detección del próximo partido, fuente propia + rival desde plantillas publicadas, cabecera y chip |
+| P1 | Selector «Próximo partido / Por defecto» en el botón Formación; próximo partido desde el calendario; propio + rival desde plantillas publicadas; cabecera y chip |
 | P2 | Pedido programado en Firestore (reglas: solo agregar, tests de reglas), edición/cancelación |
-| P3 | Aplicación al cargar el partido: validación, re-mapeo del marcaje, resumen y confirmación de Luis |
+| P3 | Aplicación al cargar el partido: validación, resumen y confirmación de Luis |
 | P4 | (si la investigación da resultado) cansancio y lesiones antes del partido |
