@@ -39,9 +39,22 @@ const REEMPLAZOS = {
      pedido y fvCiclo despacha el grupo «estrategia» hacia fvEstrategiaCiclo. */
   '4_menu_ruta': {
     fvEstrategia: { attr: 'data-onclick', fn: 'fvCiclo' },
+    /* R5: la rejilla de esquemas va siempre visible (sin «Volver») y
+       Alineación auto. se abre con sus dos desplegables (fvAutoCalcular). */
+    fvEsqVolver: { attr: 'data-onclick', fn: 'fvEsqEsquema' },
+    fvAutoAbrir: { attr: 'data-onclick', fn: 'fvAutoCalcular' },
+  },
+  '5_alineacion_esquemas': {
+    fvEsqVolver: { attr: 'data-onclick', fn: 'fvEsqEsquema' },
+    fvAutoAbrir: { attr: 'data-onclick', fn: 'fvAutoCalcular' },
   },
   '7_ajustes_estrategia': {
     fvEstrategia: { attr: 'data-onclick', fn: 'fvCiclo' },
+  },
+  /* R5: el menú de Alineación auto. pasa a dos desplegables dentro de la
+     caja; «Volver» de la vista vacía se reemplaza por los mismos botones. */
+  '15_alineacion_auto': {
+    fvAutoAbrir: { attr: 'data-onclick', fn: 'fvAutoCalcular' },
   },
 };
 

@@ -18,7 +18,9 @@ assert(/function tocarTitular\(casilla\)[\s\S]{0,500}abrirIndividual\(casilla\)/
 
 // 2) «Esquema» ya no está en la barra de abajo
 assert(!/>Esquema</.test(src) && !/fvEsquema\(/.test(src), 'no queda el botón «Esquema» ni su handler');
-assert(/function esquemaSubHTML\(\)[\s\S]{0,1800}data-onclick="fvAutoAbrir\(\)"[^>]*>Alineación auto\.<\/button>/.test(src), 'FV46C: «Alineación auto.» está dentro del submenú Alineación');
+// R5: Alineación auto. vive dentro del submenú Alineación como caja con dos
+// desplegables (reemplaza al botón «Alineación auto.» de FV46C).
+assert(/function esquemaSubHTML\(\)[\s\S]{0,2400}autoPanelHTML\(\)/.test(src) && /function autoPanelHTML\(\)[\s\S]{0,2400}Toca una opción para ver los cambios que haría\. Solo una abierta a la vez\./.test(src), 'R5: Alineación auto. está dentro del submenú Alineación con sus dos desplegables');
 
 // 3) Submenú: lista de esquemas, variantes del elegido y «Volver»
 assert(/function esquemaSubHTML\(/.test(src) && /aria-label="Volver a la lista de esquemas"/.test(plantilla), "submenú Alineación con Volver (selector compartido)");

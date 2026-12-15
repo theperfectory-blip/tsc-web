@@ -273,7 +273,9 @@ prueba('sin voseo en el texto nuevo (módulo y panel de Alineación auto.)', () 
   const fuente = fs.readFileSync(path.join(JS, 'alineacion-auto.js'), 'utf8');
   assert.equal(VOSEO.exec(fuente), null, 'módulo: ' + (VOSEO.exec(fuente) || [''])[0]);
   assert.equal(VOSEO.exec(bloqueVivo), null, 'panel: ' + (VOSEO.exec(bloqueVivo) || [''])[0]);
-  assert.ok(/puedes desmarcar/.test(bloqueVivo), 'el texto del menú dice «puedes desmarcar»');
+  // R5: la nota de la caja reemplaza al antiguo «puedes desmarcar».
+  assert.ok(/Toca una opción para ver los cambios que haría\. Solo una abierta a la vez\./.test(bloqueVivo),
+    'el texto de la caja dice «Solo una abierta a la vez»');
 });
 
 prueba('arquero: con la habilidad de portero (sec.gk) el nivel en PT usa sus pesos', () => {

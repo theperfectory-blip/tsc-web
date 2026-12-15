@@ -45,6 +45,7 @@ function crearContexto(jugadores, mio, opciones){
     __pintar: 0, __refresco: 0, __msgs: [],
     ICONO: { cerrar: '<svg></svg>' },
     esc: esc, escA: esc,
+    condMini: function(c, pos){ return c == null ? '' : '<span class="fv-dotcond c' + c + '" style="' + pos + '"></span>'; },
     jugadorDe: function(m, i){ return jugadores[i] || { name: 'Jugador #' + i, stats: null, positions: {} }; },
     nombreDe: function(m, i){ const j = jugadores[i]; return j ? j.name : '—'; },
     totalCambiosDe: function(){ return 3; },
@@ -133,7 +134,9 @@ prueba('«Mejor once» arma la vista previa con un motivo por cambio y botón co
   assert.ok(ctx.D.auto.cambios.length >= 1, 'hay cambios propuestos');
   const html = ctx.autoPanelHTML();
   assert.equal((html.match(/class="fv-auto-motivo"/g) || []).length, ctx.D.auto.cambios.length, 'un motivo por cambio');
-  assert.ok(html.includes('Aplicar (' + ctx.D.auto.cambios.length + ')'), 'el botón cuenta los marcados');
+  // R5: el botón dice «Aplicar N cambios» (o «Aplicar 1 cambio»).
+  const n = ctx.D.auto.cambios.length;
+  assert.ok(html.includes('Aplicar ' + n + (n === 1 ? ' cambio' : ' cambios')), 'el botón cuenta los marcados');
   assert.ok(html.includes('type="checkbox"'), 'casillas para desmarcar');
 });
 
@@ -158,7 +161,8 @@ prueba('desmarcar cambia el conteo del botón y el que no está marcado no se ap
   const total = ctx.D.auto.cambios.length;
   ctx.fvAutoMarcar({ dataset: { i: '0' }, checked: false });
   assert.equal(ctx.D.auto.marcados[0], false);
-  assert.equal(ctx.__boton.textContent, 'Aplicar (' + (total - 1) + ')');
+  const restantes = total - 1;
+  assert.equal(ctx.__boton.textContent, 'Aplicar ' + restantes + (restantes === 1 ? ' cambio' : ' cambios'));
 });
 
 prueba('aplicar: solo los marcados, cada op como pedido normal; luego la vista se cierra', () => {
@@ -219,14 +223,18 @@ prueba('en partido: como máximo los cambios que quedan', () => {
   assert.ok(entradas <= 1, 'como mucho un cambio: ' + entradas);
 });
 
-prueba('el panel dice «puedes desmarcar» y cada ítem muestra cabecera y una línea por movimiento', () => {
+prueba('la caja indica los dos desplegables y cada ítem muestra cabecera y una línea por movimiento', () => {
   const { fx, p } = cargar('prometeus.json', 1);
   const { jugadores, mio } = mioDe(fx, p, false);
   const ctx = crearContexto(jugadores, mio);
   ctx.fvAutoAbrir();
   ctx.fvAutoCalcular('mejor');
   ctx.fvAutoAbrir();
-  assert.ok(ctx.autoPanelHTML().includes('puedes desmarcar'), 'el menú dice «puedes desmarcar»');
+  // R5: la nota de la caja reemplaza al antiguo «puedes desmarcar».
+  const cerrado = ctx.autoPanelHTML();
+  assert.ok(cerrado.includes('Toca una opción para ver los cambios que haría. Solo una abierta a la vez.'), 'nota de la caja');
+  assert.ok(cerrado.includes('Acomodar titulares') && cerrado.includes('mismos 11')
+    && cerrado.includes('Mejor once') && cerrado.includes('con suplentes'), 'dos desplegables con su resumen');
   ctx.fvAutoCalcular('mejor');
   const html = ctx.autoPanelHTML();
   assert.ok(!/podés|querés|tenés/.test(html), 'sin voseo en la vista');
@@ -317,9 +325,59 @@ prueba('FV30D: en la formación en vivo «Alineación auto.» sí abre y calcula
   assert.equal(ctx.D.auto.fase, 'menu', 'abre el menú en vivo');
 });
 
-prueba('FV46C: el botón de Alineación auto. está dentro del submenú Alineación y el panel se cierra en defecto', () => {
-  assert.match(vivo, /function esquemaSubHTML\(\)[\s\S]{0,1800}class="ep-btn fv-auto-btn" data-onclick="fvAutoAbrir\(\)"/,
-    'FV46C: el botón vive en el submenú Alineación');
+prueba('R5: solo una propuesta abierta a la vez; abrir la otra cierra y descarta la primera', () => {
+  const { fx, p } = cargar('chapulines.json', 1);
+  const { jugadores, mio } = mioDe(fx, p, false);
+  const ctx = crearContexto(jugadores, mio);
+  // Cerrados: no hay estado ni vista previa, y el HTML no muestra cambios.
+  assert.equal(ctx.D.auto, null, 'arranca cerrado');
+  assert.equal(ctx.autoCapaHTML(ctx.D.mio, false), '', 'cerrado no dibuja fichas');
+  const cerrado = ctx.autoPanelHTML();
+  assert.ok(!cerrado.includes('type="checkbox"') && !cerrado.includes('fv-auto-aplicar'), 'cerrado no muestra cambios');
+  ctx.fvAutoCalcular('mejor');
+  assert.equal(ctx.D.auto.modo, 'mejor', 'abre Mejor once');
+  assert.ok(ctx.D.auto.cambios.length >= 1, 'Mejor once propone cambios en esta alineación');
+  const cambiosA = ctx.D.auto.cambios;
+  ctx.fvAutoMarcar({ dataset: { i: '0' }, checked: false });
+  assert.equal(ctx.D.auto.marcados[0], false, 'marca local de Mejor once');
+  const htmlA = ctx.autoPanelHTML();
+  assert.equal((htmlA.match(/aria-expanded="true"/g) || []).length, 1, 'solo un desplegable abierto');
+  ctx.fvAutoCalcular('acomodar');
+  assert.equal(ctx.D.auto.modo, 'acomodar', 'abre Acomodar');
+  assert.notEqual(ctx.D.auto.cambios, cambiosA, 'descarta las propuestas anteriores');
+  assert.ok((ctx.D.auto.marcados || []).every(Boolean), 'la nueva propuesta arranca toda marcada');
+  const html = ctx.autoPanelHTML();
+  assert.equal((html.match(/aria-expanded="true"/g) || []).length, 1, 'solo un desplegable abierto');
+  assert.ok(html.includes('Mejor once') && html.includes('Acomodar titulares'));
+  // Pulsar la opción abierta la cierra y descarta todo.
+  ctx.fvAutoCalcular('acomodar');
+  assert.equal(ctx.D.auto, null, 'pulsar la abierta la cierra');
+  assert.equal(ctx.autoCapaHTML(ctx.D.mio, false), '', 'al cerrar no queda vista previa');
+});
+
+prueba('R5: en Alineación la cancha muestra las 11 fichas doradas del once propuesto con su condición', () => {
+  const { fx, p } = cargar('chapulines.json', 1);
+  const { jugadores, mio } = mioDe(fx, p, false);
+  const ctx = crearContexto(jugadores, mio);
+  ctx.D.menu = 'alineacion';
+  mio.slots.forEach((s, i) => { s.x = 10 + i * 3; s.y = 20 + i * 2; });
+  ctx.fvAutoCalcular('mejor');
+  assert.equal(ctx.D.auto.fase, 'vista');
+  const html = ctx.autoCapaHTML(ctx.D.mio, false);
+  assert.equal((html.match(/fv-prev-ficha/g) || []).length, 11, 'once fichas de la propuesta abierta');
+  assert.ok(html.includes('fv-dotcond'), 'cada ficha conserva sus flechas de condición');
+  ctx.fvAutoResaltar({ dataset: { i: '0' } });
+  const foco = ctx.autoCapaHTML(ctx.D.mio, false);
+  assert.ok((foco.match(/is-dim/g) || []).length > 0, 'al resaltar un ítem el resto se atenúa');
+  assert.doesNotMatch(foco, /fv-prev-dot/, 'no reaparece el círculo punteado viejo');
+});
+
+prueba('R5/FV46C: la caja de Alineación auto. vive dentro del submenú Alineación y pintar lo cierra en defecto', () => {
+  // R5: reemplaza el botón «Alineación auto.» de FV46C por la caja integrada.
+  assert.match(vivo, /function esquemaSubHTML\(\)[\s\S]{0,2400}autoPanelHTML\(\)/,
+    'la caja vive en el submenú Alineación');
+  assert.match(vivo, /function autoPanelHTML\(\)[\s\S]{0,2400}Toca una opción para ver los cambios que haría\. Solo una abierta a la vez\./,
+    'nota de la caja');
   assert.ok(vivo.includes('if (esDefecto() && D.auto) D.auto = null;'), 'pintar cierra D.auto en defecto');
   const reglas = fs.readFileSync(path.join(JS, 'alineacion-auto.js'), 'utf8');
   assert.ok(reglas.includes('el estado es el del partido en vivo'), 'el texto de reglas aclara la fuente en vivo');

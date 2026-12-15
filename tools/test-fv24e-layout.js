@@ -185,8 +185,10 @@ assert.match(css, /\.fv-root \.fv-estado-det\{[^}]*white-space:nowrap/, 'FV24E �
 assert.match(css, /\.fv-root \.fv-estado-linea \.fv-chip\{[^}]*margin-left:auto/, 'FV24E · el chip cierra la línea');
 
 /* ---------- 7. «Alineación auto.» dentro del submenú Alineación (FV46C) ---------- */
-assert.match(js, /function esquemaSubHTML\(\)[\s\S]{0,1800}fv-auto-btn[^>]*data-onclick="fvAutoAbrir\(\)"[^>]*>Alineación auto\.<\/button>/,
-  'FV46C · Alineación auto. vive dentro del submenú Alineación');
+// R5: el botón suelto «Alineación auto.» (FV46C) se reemplaza por la caja con
+// sus dos desplegables dentro de esquemaSubHTML.
+assert.match(js, /function esquemaSubHTML\(\)[\s\S]{0,2400}autoPanelHTML\(\)/,
+  'R5 · Alineación auto. vive dentro del submenú Alineación');
 assert.doesNotMatch(js.slice(js.indexOf('pie = editable ?'), js.indexOf('} else {', js.indexOf('pie = editable ?'))),
   /fvAutoAbrir\(\)/, 'FV46C · Alineación auto. ya no está en el pie');
 assert.match(css, /\.fv-root \.fv-foot \.fv-soon-btn\{min-height:32px[^}]*font-size:11\.5px/, 'FV24E · el aviso del pie es chico');
