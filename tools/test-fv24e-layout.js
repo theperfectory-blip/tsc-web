@@ -205,7 +205,11 @@ assert.match(js, /function esquemaSubHTML\(\)[\s\S]{0,2400}autoPanelHTML\(\)/,
   'R5 · Alineación auto. vive dentro del submenú Alineación');
 assert.doesNotMatch(js.slice(js.indexOf('pie = editable ?'), js.indexOf('} else {', js.indexOf('pie = editable ?'))),
   /fvAutoAbrir\(\)/, 'FV46C · Alineación auto. ya no está en el pie');
-assert.match(css, /\.fv-root \.fv-foot \.fv-soon-btn\{min-height:32px[^}]*font-size:11\.5px/, 'FV24E · el aviso del pie es chico');
+// R9: el antiguo aviso chico del pie (.fv-soon-btn) quedó muerto al sacar
+// «Alineación auto.» del pie (R5); se reemplaza por la caja vigente.
+assert.ok(!css.includes('.fv-soon-btn'), 'R9 · sin CSS muerto del aviso viejo del pie (.fv-soon-btn)');
+assert.match(css, /\.fv-root \.fv-auto-box\{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;/,
+  'R9 · Alineación auto. vive en su caja .fv-auto-box');
 assert.match(css, /\.fv-root \.fv-rival\{display:flex;flex-direction:column;gap:8px;min-width:0;\}/,
   'FV24E · el contenido del rival se apila dentro del panel');
 

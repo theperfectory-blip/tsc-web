@@ -173,6 +173,8 @@
 .fv-root .fv-hd-t h2{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:24px;
   letter-spacing:.04em;line-height:1;color:var(--fv-texto);white-space:normal;overflow-wrap:anywhere;}
 .fv-root .fv-hd-t .icn{width:20px;height:20px;flex:none;color:var(--fv-oro);}
+/* R9: subtítulo de la formación por defecto (mismo lugar que la línea de estado en vivo). */
+.fv-root .fv-hd-sub{margin:0;font-size:13px;line-height:1.25;color:var(--fv-apagado);}
 .fv-root .fv-hd-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;}
 .fv-root .fv-lado{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
   font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
@@ -185,19 +187,9 @@
 .fv-root .fv-foot{position:relative;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;
   padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--fv-borde);background:var(--fv-cab);}
 .fv-root .fv-pie-fila{display:flex;align-items:center;gap:8px;min-width:0;}
-.fv-root .fv-foot-sp{flex:1 1 auto;}
 .fv-root .fv-foot .ep-btn{min-width:0;height:44px;padding:0 12px;font-family:'Barlow Condensed',sans-serif;
   font-weight:700;font-size:15px;border-radius:10px;}
 .fv-root .fv-foot .ep-btn.primary{padding:0 18px;font-size:16px;}
-/* FV24E: «Alineación auto.» es solo un aviso de lo que vendrá: chico y sin
-   competir con «Cancelar». */
-.fv-root .fv-foot .fv-soon-btn{min-height:32px;padding:2px 10px;font-size:11.5px;color:var(--txt3);
-  border-color:var(--brd);background:transparent;}
-.fv-root .fv-foot .fv-soon-btn:hover{border-color:var(--brd);}
-.fv-root .fv-soon-btn small{font-family:'Barlow Condensed',sans-serif;font-size:10px;letter-spacing:.08em;
-  text-transform:uppercase;color:var(--txt3);}
-.fv-root .fv-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:12px;align-items:start;}
-.fv-root .fv-col{display:flex;flex-direction:column;gap:12px;min-width:0;}
 
 /* ---------- FV24: pantalla fija (cancha siempre visible) ----------
    PC: cancha + cola a la izquierda, panel de menús a la derecha. La página no
@@ -221,8 +213,6 @@
 .fv-root .fv-menu-card{display:flex;flex-direction:column;flex:1 0 0;flex-shrink:0;min-height:0;overflow:hidden;padding:10px;}
 .fv-root .fv-panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
 .fv-root .fv-menu-card .fv-panel-scroll{margin-top:8px;}
-.fv-root .fv-queuewrap{flex:none;min-width:0;}
-.fv-root .fv-queuebar{display:none;}
 .fv-root .fv-prevcapa{position:absolute;inset:0;z-index:6;pointer-events:none;}
 /* FV42: misma regla de tamaño que .ep-pitch-dot (6.8 % del ancho de la cancha;
    ídem en vertical). El número va fuera del flujo para que su alto no estire la
@@ -264,10 +254,6 @@
 .fv-root .fv-sum{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
   font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2);}
 .fv-root .fv-sum b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;letter-spacing:.04em;color:var(--gold-ink);}
-.fv-root .fv-badge{display:inline-block;padding:0 6px;border-radius:4px;background:var(--card3);border:1px solid var(--brd2);
-  font-family:'Bebas Neue',Impact,sans-serif;font-size:13px;letter-spacing:.06em;color:var(--gold-ink);}
-.fv-root .fv-grp{padding:4px 0 0;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
-  letter-spacing:1.2px;text-transform:uppercase;color:var(--txt3);}
 .fv-root .fv-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
 
 /* ---------- chips y avisos ---------- */
@@ -369,10 +355,6 @@
 .fv-root .fv-aviso-t{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;}
 .fv-root .fv-aviso-t h3{justify-content:center;font-size:18px;}
 
-/* ---------- estado del partido ---------- */
-.fv-root .fv-momento{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--txt2);}
-.fv-root .fv-momento b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:19px;letter-spacing:.04em;color:var(--txt);}
-
 /* ---------- cancha ---------- */
 /* R2 · rótulo + chip del esquema (prototipo: Barlow Condensed apagado y
    Bebas Neue dorado) */
@@ -406,7 +388,6 @@
 .fv-root .fv-capas button[aria-pressed="true"]{background:var(--fv-oro-activo);border-color:var(--fv-oro-activo);
   color:var(--fv-oro-activo-texto);}
 .fv-root .fv-capas button:disabled{opacity:.45;cursor:not-allowed;}
-.fv-root .fv-possel-fijo{display:inline-flex;align-items:center;min-height:28px;opacity:.85;}
 /* R2 · cancha del prototipo: cesped rayado, tres zonas por tercio más opacas
    (azul defensa, verde medio, roja ataque), líneas, áreas grandes y chicas y
    semicírculo en ambas áreas. Proporción 560:361 horizontal y 361:560 vertical. */
@@ -561,7 +542,6 @@
 .fv-root .fv-fila .fv-st i{display:block;height:100%;background:linear-gradient(180deg,#7BE35A,#2E9E2A);}
 .fv-root .fv-fila .fv-st.md i{background:linear-gradient(180deg,#F2D24A,#C9A21E);}
 .fv-root .fv-fila .fv-st.lo i{background:linear-gradient(180deg,#F26B4A,#C0391E);}
-.fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:26px minmax(0,1fr) 36px;}
 .fv-root .fv-fila.queued .ep-form-subname::after{content:' · en cola';color:var(--fv-wait);font-size:.82em;}
 .fv-root .fv-fila.salio{opacity:.42;cursor:not-allowed;}
 .fv-root .fv-fila.salio .ep-form-subname::after{content:' · salió';color:var(--txt3);font-size:.82em;}
@@ -788,7 +768,6 @@
    sus datos sin reservar 96 px cuando no hay nada que mostrar. */
 .fv-root .fv-info-slot{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:visible;position:relative;}
 .fv-root .fv-info-slot .ep-pitch-info{width:100%;margin-top:0;padding:5px 8px;gap:6px;}
-.fv-root .fv-info-slot .ep-pitch-info-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;
   min-height:52px;padding:8px 10px;}
 .fv-root .fv-info-vacio{margin:0;display:block;height:auto;min-height:0;color:var(--fv-apagado);line-height:1.25;}
@@ -871,13 +850,6 @@
 .fv-root .fv-foot-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
 .fv-root .fv-foot-meta .fv-msg{flex:1 1 auto;min-width:0;}
 .fv-root .fv-foot-meta .fv-cambios{flex:none;justify-content:center;}
-.fv-root .fv-tabla-wrap{overflow-x:auto;}
-.fv-root .fv-kick{width:100%;border-collapse:collapse;font-family:'Barlow Condensed',sans-serif;font-weight:600;
-  font-size:12.5px;color:var(--txt);}
-.fv-root .fv-kick th{font-size:10.5px;letter-spacing:.06em;color:var(--txt3);padding:3px;text-transform:uppercase;}
-.fv-root .fv-kick td{padding:3px;border-top:1px solid var(--brd);text-align:center;}
-.fv-root .fv-kick td.nm{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;}
-.fv-root .fv-kick input{accent-color:var(--gold);width:18px;height:18px;margin:0 auto;display:block;cursor:pointer;}
 /* R8: el pie concentra contador, detalle desplegable y botones; no hay
    tarjeta de pedido debajo de la cancha. */
 .fv-root .fv-pedido-deshacer{flex:none;}
@@ -962,9 +934,6 @@
 .fv-root .fv-esq-var.on{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold,#0C0F14);}
 
 /* ---------- adaptación ---------- */
-@media (max-width: 1100px){
-  .fv-root .fv-grid{grid-template-columns:1fr;}
-}
 @media (max-width: 899.98px){
   .fv-root .fv-work{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);}
   /* FV24C: en el teléfono la cancha y la línea de la cola ocupan su alto
@@ -995,7 +964,6 @@
   .fv-root .fv-fresh{width:9px;}
   .fv-root .fv-fat-num{font-size:9px;}
   .fv-root .fv-fila .ep-form-cod{height:20px;font-size:11.5px;}
-  .fv-root .fv-bench .ep-form-subbtn.fv-fila-rival{grid-template-columns:24px minmax(0,1fr) 32px;}
   .fv-root .fv-url{width:150px;}
   .fv-root .fv-foot .ep-btn{flex:1 1 auto;}
   .fv-root .fv-esq-lista{grid-template-columns:repeat(2,minmax(0,1fr));}
@@ -1064,14 +1032,8 @@
   /* R2: la tarjeta del jugador (nombre, dorsal, chip de posición) sí queda
      visible en el teléfono: es el único control para cambiar la posición. */
   .fv-root .fv-work-menu .fv-info-slot.fv-info-jugador{display:flex;}
-  .fv-root .fv-queuebar{padding:2px 0 0;}
   .fv-root .fv-menu-card{padding:6px;gap:6px;}
   .fv-root .fv-menu-card .fv-panel-scroll{margin-top:0;}
-  /* FV30C: en el teléfono el panel tiene poco alto. La tarjeta de la alineación
-     auto. se desplaza entera y su lista conserva el alto natural (tope 50 vh)
-     en vez de encogerse a unos pocos píxeles. */
-  .fv-root .fv-auto-card{overflow-y:auto;overscroll-behavior:contain;}
-  .fv-root .fv-auto-card .fv-auto-lista{flex:none;}
   .fv-root .fv-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
 }
 @media (max-width: 359.98px){
@@ -1108,9 +1070,6 @@
 
 /* FV30 / R5: Alineación auto. dentro de Alineación (caja, dos desplegables,
    vista previa con motivos y dorsal). Tokens --fv-* (oscuro y claro). */
-.fv-root .fv-auto-card{display:flex;flex-direction:column;gap:10px;}
-.fv-root .fv-auto-head{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.fv-root .fv-auto-head h3{margin:0;font-size:15px;font-weight:700;}
 .fv-root .fv-auto-box{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;
   background:var(--fv-caja);border:1px solid var(--fv-borde);min-width:0;}
 .fv-root .fv-auto-box-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--fv-texto);}
@@ -1134,9 +1093,6 @@
   stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-auto-toggle[aria-expanded="true"] svg{transform:rotate(180deg);}
 .fv-root .fv-auto-body{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px;}
-.fv-root .fv-auto-opciones{display:grid;gap:6px;justify-items:start;}
-.fv-root .fv-auto-opciones .ep-btn{width:100%;}
-.fv-root .fv-auto-desc{margin:0 0 8px;font-size:12px;color:var(--fv-apagado);}
 .fv-root .fv-auto-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:50vh;overflow:auto;}
 .fv-root .fv-auto-item label{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:start;font-size:13px;line-height:1.4;cursor:pointer;}
 .fv-root .fv-auto-item input{width:18px;height:18px;margin-top:2px;accent-color:var(--fv-oro-activo);}
@@ -1158,9 +1114,6 @@
 /* FV46A: en la vista previa de Config. rápida el punto real que cambia de
    posición se atenúa; el que no cambia queda normal. */
 .fv-root .ep-pitch-dot.is-dim-prev{opacity:.35;}
-/* FV46C / R5: «Alineación auto.» dentro del submenú Alineación. */
-.fv-root .fv-auto-seccion{padding-top:8px;border-top:1px solid var(--fv-borde);}
-.fv-root .fv-auto-seccion .fv-auto-btn{width:100%;min-height:44px;}
 /* FV36: el punto real queda oculto bajo la ficha amarilla de la vista previa. */
 .fv-root .ep-pitch-dot.fv-tapado{visibility:hidden;}
 
@@ -1182,12 +1135,8 @@
   .fv-root .fv-pitchcol{overflow:visible;}
   .fv-root .fv-menu-card{flex:none;min-height:auto;overflow:visible;}
   .fv-root .fv-panel-scroll{flex:none;min-height:auto;overflow:visible;}
-  .fv-root .fv-auto-card{flex:none;}
-  /* FV30C: la lista de «Alineación auto.» conserva al menos 400 px de alto. */
-  .fv-root .fv-auto-card .fv-auto-lista{min-height:400px;}
   .fv-root .fv-foot{flex:none;}
   .fv-root .fv-menu-bar{touch-action:pan-x pan-y;}
-  .fv-root .fv-tabla-wrap{touch-action:pan-x pan-y;}
   .fv-root .fv-card-cancha .ep-pitch-field{touch-action:none;}
 }
 

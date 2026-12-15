@@ -383,15 +383,16 @@ prueba('R5/FV46C: la caja de Alineación auto. vive dentro del submenú Alineaci
   assert.ok(reglas.includes('el estado es el del partido en vivo'), 'el texto de reglas aclara la fuente en vivo');
 });
 
-prueba('FV30C: en el teléfono la tarjeta se desplaza y la lista no se encoge', () => {
+prueba('R9: Alineación auto. conserva la lista con su propio scroll y sin la tarjeta vieja', () => {
   const css = fs.readFileSync(path.join(RAIZ, 'tsc-src', 'css', 'formacion-vivo.css'), 'utf8');
-  const ini = css.indexOf('@media (max-width: 899.98px)');
-  const fin = css.indexOf('@media (max-width: 359.98px)');
-  const tarjeta = css.indexOf('.fv-root .fv-auto-card{overflow-y:auto');
-  const lista = css.indexOf('.fv-root .fv-auto-card .fv-auto-lista{flex:none;}');
-  assert.ok(ini > -1 && fin > ini, 'existe el bloque de teléfono');
-  assert.ok(tarjeta > ini && tarjeta < fin, 'la tarjeta desplazable va en el bloque de teléfono');
-  assert.ok(lista > ini && lista < fin, 'la lista sin encoger va en el bloque de teléfono');
+  // R5 reemplazó la tarjeta .fv-auto-card por la caja .fv-auto-box con desplegables;
+  // la lista .fv-auto-lista mantiene su scroll interno (tope 50 vh) y la vieja
+  // clase muerta ya no se queda en el CSS (R9).
+  assert.match(css, /\.fv-root \.fv-auto-box\{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;/,
+    'la caja de Alineación auto. tiene su regla');
+  assert.match(css, /\.fv-root \.fv-auto-lista\{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:50vh;overflow:auto;\}/,
+    'la lista de Alineación auto. conserva su propio scroll');
+  assert.ok(!css.includes('.fv-auto-card'), 'no queda CSS muerto de la tarjeta vieja .fv-auto-card');
 });
 
 console.log('FV30 · ' + pruebas + ' pruebas de UI en verde');

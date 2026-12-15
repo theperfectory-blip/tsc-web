@@ -80,12 +80,15 @@ for (const sel of ['.fv-root .fv-work', '.fv-root .fv-pitchcol', '.fv-root .fv-p
 assert.match(R['.fv-root .fv-work'], /grid-template-rows:auto auto/, 'el grid del trabajo apila sus filas en auto');
 assert.match(R['.fv-root .fv-panel-scroll'], /overflow:visible/, 'la lista del panel no corta su contenido');
 assert.match(R['.fv-root .fv-menu-card'], /overflow:visible/, 'la tarjeta del menú no corta su contenido');
-assert.match(R['.fv-root .fv-auto-card .fv-auto-lista'] || '', /min-height:400px/, 'FV30C: la lista de Alineación auto. ocupa al menos 400 px');
+// R9: la tarjeta vieja .fv-auto-card ya no existe; la lista de Alineación auto.
+// conserva su scroll interno en la regla base (tope 50 vh).
+assert.match(css, /\.fv-root \.fv-auto-lista\{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:50vh;overflow:auto;\}/,
+  'R9: la lista de Alineación auto. conserva su propio scroll (reemplaza FV30C)');
 
 // 4. touch-action: la cancha sigue sin scroll; los scrollers horizontales admiten pan-x.
 assert.match(R['.fv-root .fv-card-cancha .ep-pitch-field'] || '', /touch-action:none/, 'la cancha conserva touch-action:none');
 assert.match(R['.fv-root .fv-menu-bar'] || '', /touch-action:pan-x pan-y/, 'el menú de chips permite el gesto horizontal');
-assert.match(R['.fv-root .fv-tabla-wrap'] || '', /touch-action:pan-x pan-y/, 'las tablas permiten el gesto horizontal');
+assert.ok(!css.includes('fv-tabla-wrap') && !css.includes('fv-kick'), 'R9: sin scrollers horizontales muertos (.fv-tabla-wrap / .fv-kick)');
 assert.ok(!/touch-action/.test(R['.fv-root .fv-pitchcol'] || ''), 'la columna de la cancha no pone touch-action (solo el campo)');
 
 // La cancha del editor sigue con touch-action:none sobre el campo.

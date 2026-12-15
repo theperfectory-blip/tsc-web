@@ -2861,8 +2861,8 @@ function estadoChipHTML(){
   const conPartido = hayPartido();
   if (esDefecto()){
     if (!conPartido) return '';
-    const chip = puedeEscribir() ? 'ok' : 'wait';
-    return '<span class="fv-chip fv-chip-estado ' + chip + '">' + (puedeEscribir() ? 'Por confirmar' : 'En espera') + '</span>';
+    // R9: la formación por defecto no se aplica al partido: su chip dice qué es.
+    return '<span class="fv-chip fv-chip-estado wait">Por defecto</span>';
   }
   if (!conPartido) return '';
   const editable = puedeEditar();
@@ -3142,6 +3142,7 @@ function panelHTML(){
     + '<div class="fv-hd-t">' + ICONO.shield
     + '<div class="fv-hd-txt"><h2>' + titulo + '</h2>'
     + (esDefecto() ? '' : estadoLineaHTML())
+    + (esDefecto() ? '<p class="fv-hd-sub">Sin partido: se guarda como borrador y se publica con el save</p>' : '')
     + '</div></div>'
     + '<div class="fv-hd-chips">'
     + estadoChipHTML()
@@ -3202,7 +3203,9 @@ function panelHTML(){
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }
 /* Alineación dentro del menú del juego (FV19; R5: rejilla de esquemas y
-   variantes del prototipo + Alineación auto. dentro del submenú). */
+   variantes del prototipo + Alineación auto. dentro del submenú).
+   R9/FV30D: en la formación por defecto «Alineación auto.» no abre, no calcula
+   y no aplica; no se muestra una caja que no responde. */
 function esquemaSubHTML(){
   const m = D.mio;
   const cat = D.variantes;
@@ -3240,7 +3243,7 @@ function esquemaSubHTML(){
       h += '<span class="fv-rotulo">VARIANTES</span><p class="fv-hint">Elige un esquema para ver sus variantes.</p>';
     }
   }
-  h += autoPanelHTML() + '</div>';
+  h += (typeof esDefecto === 'function' && esDefecto() ? '' : autoPanelHTML()) + '</div>';
   return h;
 }
 function selectorFocoDe(el){
@@ -5163,6 +5166,25 @@ function fvEsqVariante(el){
   // FV27: el toque largo solo abre la vista previa; no aplica la variante.
   if (TOQUE_LARGO.activo){ TOQUE_LARGO.activo = false; return; }
   if (!el || !el.dataset || !puedeEditar()) return;
+  /* R9: al abrir Alineación el esquema activo se deduce del catálogo pero
+     D.esqSel puede estar vacío; clicar una variante sin haber tocado antes un
+     esquema tiene que aplicar esa variante igual que si se hubiera elegido. */
+  const cat = D.variantes;
+  if (D.esqSel == null){
+    let sel = null;
+    const p = String(el.dataset.fvprev || '').split('|');
+    if (p[0] === 'variante' && p[1] != null && p[1] !== ''){
+      const i = Number(p[1]);
+      if (cat && cat.esquemas && cat.esquemas[i]) sel = i;
+    }
+    if (sel == null && cat && cat.esquemas && D.mio && D.mio.slots && PES5_PLANTILLA.esquemaActualDe){
+      const codigos = D.mio.slots.slice(0, 11).map(function(s){ return Number(s && s.codigo); });
+      const siglas = D.mio.slots.slice(0, 11).map(function(s){ return s && s.pos; });
+      const act = PES5_PLANTILLA.esquemaActualDe(cat, codigos, siglas);
+      if (act && cat.esquemas[act.e]) sel = act.e;
+    }
+    D.esqSel = sel == null ? 0 : sel;
+  }
   D.varSel = Number(el.dataset.i);
   // R5: aplicar una variante cambia la formación: la propuesta auto abierta se
   // cierra y se descarta.

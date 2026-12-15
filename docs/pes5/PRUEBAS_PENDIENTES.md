@@ -21,6 +21,10 @@ Marcar con `[x]` lo probado y anotar debajo lo que falle.
 - [ ] R2: cancha grande con zonas y semicírculos, capas segmentadas, tarjeta en una línea con posiciones por zona.
 - [ ] R3: plantel en dos columnas + reservas, «i» con nombres completos y energía.
 - [ ] R4: menú de 6 con miga, Ajustes equipo, Estrategia (sin modo), Lanzador / Capitán.
-- [ ] R5–R9: (se agregan al terminar cada uno).
+- [ ] R5: Alineación con esquemas/variantes en rejilla; Alineación auto. con dos desplegables (uno abierto a la vez); Config. rápida en 2 columnas con resumen.
+- [ ] R6: Config. individual en cajas, cruz sin botón central, «Marca a» siempre visible; Rival con cancha mini espejada y quién lo marca.
+- [ ] R7: comparación en ventana: SALE/ENTRA fijas (estrella, marco dorado si comparten), Estadísticas única con scroll, Volver/Confirmar fijos; Rival con «Cambios: N».
+- [ ] R8: pie con contador (detalle solo al hacer clic), pedidos del admin en tarjetas, estados vacíos.
+- [ ] R9: Formación por defecto con el mismo diseño (chip «Por defecto», sin Marcaje/Rival/Alineación auto./flechas); «Enviar» en por defecto llega a Pedidos de la Tool y se aplica.
 - [ ] Admin y presidente se ven iguales (mismo tamaño de ventana).
 - [ ] Celular (375 px) y tema claro.
