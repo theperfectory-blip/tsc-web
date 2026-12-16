@@ -191,8 +191,10 @@ assert.equal((dobleDiagonal.match(/--fv-offset:1\.050/g) || []).length, 2,
 assert.match(source, /PES5_PLANTILLA\.etiquetaCampoTactica\(campo\)/,
   'el resumen del pedido usa las etiquetas compartidas con la Tool');
 const vivoSource = fs.readFileSync(path.join(__dirname, '..', 'tsc-src', 'js', 'formacion-vivo.js'), 'utf8');
-assert.match(vivoSource, /PES5_PLANTILLA\.flechaDefensaHTML\(s\.act, v\)/,
+assert.match(vivoSource, /PES5_PLANTILLA\.flechaDefensaHTML\(act, v\)/,
   'FC4: En vivo utiliza el mismo SVG y correspondencia de actitud que la formación predeterminada');
+assert.match(vivoSource, /const act = ptVar && ptVar\.act !== undefined \? ptVar\.act : s\.act;/,
+  'FV51: la actitud defensiva sale de la previa de variante o del modelo real');
 assert.match(vivoSource, /PES5_PLANTILLA\.brujulaFlechasHTML\(/, 'la vista única usa la brújula visual compartida');
 assert.doesNotMatch(source + vivoSource, /['"]□['"]|['"]△['"]|['"]○['"]|['"]✕['"]/, 'la vista única usa nombres de texto para los botones');
 assert.doesNotMatch(source + vivoSource, /\bPES5_EDITOR\b/,

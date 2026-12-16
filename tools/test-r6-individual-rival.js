@@ -135,6 +135,7 @@ const ctx = {
 };
 vm.createContext(ctx);
 vm.runInContext([
+  bloque('function marcajeAlHombre(', 'function flechasTrasClic('),
   bloque('function cicloHTML(', 'function ajustesHTML('),
   bloque('function rivalTexto(', 'function individualHTML('),
   bloque('function individualHTML(', 'function lanzadoresHTML('),
@@ -180,7 +181,7 @@ function nombreRival(m, idx){ return m.nombres && m.nombres[idx] ? m.nombres[idx
   const html = T.individualHTML();
   assert.match(html, /<div class="fv-ind-cab"><span class="fv-ind-nombre">Redondo<\/span><span class="fv-ind-dorsal" aria-label="Dorsal 23">#23<\/span><span class="fv-sigla-linea ep-line-mid">CC<\/span><\/div>/,
     'R6 · cabecera con nombre, dorsal dorado y sigla con color de línea');
-  assert.match(html, /data-onchange="fvIndSlot\(this\.value\)"/, 'R6 · conserva el selector de jugador (fvIndSlot)');
+  assert.doesNotMatch(html, /fvIndSlot\(this\.value\)|fv-ind-jugador/, 'FV50 · no hay selector duplicado; navegación sigue por cancha y barra inferior');
   assert.equal((html.match(/<button[^>]*data-onclick="fvFlecha\(this\)"/g) || []).length, 8, 'R6 · ocho flechas en la cruz');
   assert.equal((html.match(/<button[^>]*class="on"[^>]*aria-pressed="true"/g) || []).length, 2, 'R6 · dos flechas activas en dorado');
   assert.match(html, /<span class="fv-centro" aria-hidden="true">23<\/span>/, 'R6 · centro con el dorsal, sin botón y aria-hidden');
@@ -196,7 +197,8 @@ function nombreRival(m, idx){ return m.nombres && m.nombres[idx] ? m.nombres[idx
     'R6 · MARCAJE con ‹ valor › y sus cuatro valores');
   assert.match(html, /<span class="fv-rotulo">MARCA A<\/span><div class="fv-marca-a" role="listbox" aria-label="Marca a">/,
     'R6 · rótulo MARCA A y lista visible debajo');
-  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 4, 'R6 · «Ninguno» primero más los rivales');
+  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 3, 'FV50 · HN excluye al arquero y conserva «Ninguno» + los dos jugadores de campo disponibles');
+  assert.doesNotMatch(html, /data-v="0"/, 'FV50 · el arquero rival no aparece en la lista HN');
   assert.ok(html.indexOf('>Ninguno<') < html.indexOf('>V. Gonzalez<'), 'R6 · «Ninguno» va primero');
   assert.match(html, /class="fv-marca-row on" role="option" aria-selected="true"[^>]*data-v="1">\s*<span class="fv-marca-nombre">V\. Gonzalez<\/span><span class="fv-sigla-linea ep-line-mid">CC<\/span>/,
     'R6 · rival elegido en dorado con su sigla');

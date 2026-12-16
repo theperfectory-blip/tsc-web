@@ -39,6 +39,9 @@ const REEMPLAZOS = {
      pedido y fvCiclo despacha el grupo «estrategia» hacia fvEstrategiaCiclo. */
   '4_menu_ruta': {
     fvEstrategia: { attr: 'data-onclick', fn: 'fvCiclo' },
+    /* FV50: el selector sale del submenú; el punto en cancha abre la ficha y
+       la barra del plantel mantiene fvFila como ruta alternativa. */
+    fvIndSlot: { attr: 'data-onclick', fn: 'fvPunto' },
     /* R5: la rejilla de esquemas va siempre visible (sin «Volver») y
        Alineación auto. se abre con sus dos desplegables (fvAutoCalcular). */
     fvEsqVolver: { attr: 'data-onclick', fn: 'fvEsqEsquema' },
@@ -60,6 +63,9 @@ const REEMPLAZOS = {
      ser una lista visible cuyas filas elige fvRivalElegir. */
   '8_config_individual_rival': {
     fvRivalLista: { attr: 'data-onclick', fn: 'fvRivalElegir' },
+    /* FV50: se reemplaza el selector del panel por selección directa del punto;
+       la barra del plantel sigue disponible con fvFila. */
+    fvIndSlot: { attr: 'data-onclick', fn: 'fvPunto' },
   },
   /* FV49: Líbero deja el desplegable (data-onchange fvLibero) y pasa al mismo
      control ‹ valor › de las demás filas (data-onclick fvCiclo, grupo libero). */
@@ -463,6 +469,9 @@ function pantallas(){
             out.push(llamar(ctx, 'menuHTML', inv.menuHTML, [false]));
             out.push(llamar(ctx, 'rutaHTML', inv.rutaHTML));
           }
+          inv.D.menu = 'individual'; inv.D.indSlot = 5; inv.D.sel = 5;
+          out.push(llamar(ctx, 'canchaCardHTML', inv.canchaCardHTML, [true]));
+          out.push(llamar(ctx, 'listaHTML', inv.listaHTML, [inv.D.mio, false]));
           return out;
         },
       ],
@@ -531,6 +540,8 @@ function pantallas(){
           inv.D.rivalAbierta = true;
           out.push(llamar(ctx, 'individualHTML', inv.individualHTML));
           out.push(llamar(ctx, 'rivalesHTML', inv.rivalesHTML, [inv.D.mio.slots[6]]));
+          out.push(llamar(ctx, 'canchaCardHTML', inv.canchaCardHTML, [true]));
+          out.push(llamar(ctx, 'listaHTML', inv.listaHTML, [inv.D.mio, false]));
           inv.D.indSlot = 0;
           out.push(llamar(ctx, 'individualHTML', inv.individualHTML));
           return out;

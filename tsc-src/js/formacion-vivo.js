@@ -49,6 +49,31 @@ const FLECHA_TXT = PES5_PLANTILLA.TEXTO_FLECHA;
 /* Brújula de Config. individual: 3x3 (el centro es el nombre del jugador). */
 const BRUJULA = PES5_PLANTILLA.BRUJULA_FLECHAS;
 const SIGLA_MARCAJE = ['MR', 'ZN', 'HN', 'HA'];
+function marcajeAlHombre(s){ return !!(s && (s.mark === 2 || s.mark === 3)); }
+/* FV51: en marcaje al hombre el arquero rival no es destino. Se excluye por
+   casilla 0 o porque la posición actual del rival en esa casilla sea PT, sin
+   mover los índices originales. En marcaje por zonas sigue permitido. */
+function rivalElegibleParaMarca(s, casilla, rival){
+  const n = Number(casilla);
+  if (!Number.isInteger(n) || n < 0 || n > 10) return false;
+  if (!marcajeAlHombre(s)) return true;
+  if (n === 0) return false;
+  const R = rival !== undefined ? rival : (typeof D !== 'undefined' && D ? D.rival : null);
+  const slot = R && R.slots ? R.slots[n] : null;
+  if (slot && String(slot.pos || '').toUpperCase() === 'PT') return false;
+  return true;
+}
+/* FV51: conjunto de flechas de ataque que deja un clic: quita la activa o
+   agrega la nueva, desplazando la más antigua si ya había dos. Único cálculo
+   compartido entre fvFlecha y la vista previa. */
+function flechasTrasClic(actuales, dir){
+  const arr = Array.isArray(actuales) ? actuales.slice() : [];
+  const k = arr.indexOf(dir);
+  if (k >= 0){ arr.splice(k, 1); return arr; }
+  if (arr.length >= 2) arr.shift();
+  arr.push(dir);
+  return arr;
+}
 
 const ESTRATEGIAS = PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11);
 const NIVEL = ['Manual', 'Auto def.', 'Normal', 'Auto atq.'];
@@ -470,6 +495,7 @@ const D = {
   sel: null, banca: null, ver: null, cmp: null,
   menu: null, indSlot: null, menuNivel: null,
   prev: null,               // vista previa de una opción sobre la cancha
+  lanzadorDetalle: null,
   modoIntercambio: null,    // FV24B: { casilla } mientras se elige el otro titular
   rivalAbierta: false,      // FV36: la lista «Marca a» del jugador está desplegada
   pedidoAbierto: false,
@@ -1736,14 +1762,34 @@ function moverOverlay(casilla, x, y){
 function capaOcultaPorPrevia(i, capa){
   const p = D.prev;
   if (!p) return false;
+  // En una variante todos los indicadores del jugador viajan a su destino;
+  // la capa base ya los dibuja allí y la ficha previa sustituye al punto.
+  if (p.tipo === 'variante') return false;
   // FV36: la vista previa de marcaje ya no dibuja sigla: no oculta la real.
-  if (p.tipo === 'flecha') return capa === 'ataque' && p.casilla === i;
+  if (p.tipo === 'flecha') return false;
   if (p.tipo === 'rival') return capa === 'marcaje' && p.casilla === i;
   if (p.tipo === 'rapida' && p.plan){
     if (capa === 'defensa') return p.plan.actitud[i] != null;
     if (capa === 'ataque') return Array.isArray(p.plan.flechas[i]);
   }
   return false;
+}
+function puntoCapaPrevio(m, i){
+  const p = D.prev;
+  if (m === D.mio && p && p.tipo === 'variante' && Array.isArray(p.puntos)){
+    const destino = p.puntos.find(function(pt){ return pt.casilla === i; });
+    if (destino) return { x: destino.x, y: destino.y };
+  }
+  const s = m.slots[i];
+  return { x: s.x, y: s.y };
+}
+function posicionCapaPrevia(m, i){
+  const p = D.prev;
+  if (m === D.mio && p && p.tipo === 'variante' && Array.isArray(p.puntos)){
+    const pt = p.puntos.find(function(x){ return x.casilla === i; });
+    if (pt && pt.pos) return pt.pos;
+  }
+  return m.slots[i].pos;
 }
 function capaInteriorHTML(m, v){
   const u = util();
@@ -1754,22 +1800,37 @@ function capaInteriorHTML(m, v){
   // igual que su punto. Las fichas de la vista previa no llevan is-sel.
   const sel = function(i){ return i === D.sel ? ' is-sel' : ''; };
   m.slots.forEach(function(s, i){
-    const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
+    const destino = puntoCapaPrevio(m, i);
+    const x = u.pctX(destino.x, destino.y, v), y = u.pctY(destino.x, destino.y, v);
     const pos = 'left:' + x + '%;top:' + y + '%';
-    if (c === 'ataque' && !capaOcultaPorPrevia(i, 'ataque')) (s.flechas || []).forEach(function(f){
-      const r = PES5_PLANTILLA.vectorFlechaCancha(f, v); if (!r) return;
-      h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], '#FFFFFF', 1.45) + '</span>';
-    });
+    // FV51: la previa de variante usa el resultado real del clic (flechas y
+    // actitud según la fuente), no los valores actuales del modelo.
+    const ptVar = (m === D.mio && D.prev && D.prev.tipo === 'variante' && Array.isArray(D.prev.puntos))
+      ? D.prev.puntos.find(function(pt){ return pt.casilla === i; }) : null;
+    if (c === 'ataque' && !capaOcultaPorPrevia(i, 'ataque')){
+      let flechas = ptVar && Array.isArray(ptVar.flechas) ? ptVar.flechas : (s.flechas || []);
+      if (m === D.mio && D.prev && D.prev.tipo === 'flecha' && D.prev.casilla === i){
+        const res = flechasTrasClic(flechas, D.prev.dir);
+        const eraActiva = flechas.indexOf(D.prev.dir) >= 0;
+        flechas = eraActiva ? res : res.filter(function(f){ return f !== D.prev.dir; });
+      }
+      flechas.forEach(function(f){
+        const r = PES5_PLANTILLA.vectorFlechaCancha(f, v); if (!r) return;
+        h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], '#FFFFFF', 1.45) + '</span>';
+      });
+    }
     if (c === 'defensa' && !capaOcultaPorPrevia(i, 'defensa')){
       // FV5: también el arquero tiene su flecha defensiva (Normal = celeste).
       // FV6: apunta al arco propio: izquierda en horizontal, abajo en vertical.
       // FV9: el largo (Alto/Normal/Bajo) va en diámetros del punto, igual que
       // la flecha de ataque; ya no se acorta en la cancha vertical.
-      h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + PES5_PLANTILLA.flechaDefensaHTML(s.act, v) + '</span>';
+      const act = ptVar && ptVar.act !== undefined ? ptVar.act : s.act;
+      h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + PES5_PLANTILLA.flechaDefensaHTML(act, v) + '</span>';
     }
     if (c === 'pos'){
-      const linea = SIGLA_LINEA[s.pos] || 'mid';
-      h += '<span class="fv-ov fv-sig l-' + linea + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + esc(s.pos) + '</span>';
+      const posActual = posicionCapaPrevia(m, i);
+      const linea = SIGLA_LINEA[posActual] || 'mid';
+      h += '<span class="fv-ov fv-sig l-' + linea + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + esc(posActual) + '</span>';
     }
     if (c === 'marcaje' && i > 0 && !capaOcultaPorPrevia(i, 'marcaje')){
       const mk = Math.max(0, Math.min(3, s.mark));
@@ -1778,18 +1839,22 @@ function capaInteriorHTML(m, v){
   });
   if (c === 'marcaje' && D.rival){
     const R = D.rival;
-    const espejo = function(i){ const s = R.slots[i]; return { x: 49 - s.x, y: 48 - s.y }; };
+    const espejo = function(i){ const s = puntoCapaPrevio(R, i); return { x: 49 - s.x, y: 48 - s.y }; };
     let svg = '';
     m.slots.forEach(function(s, i){
-      if (s.mark < 2 || s.rival == null || !R.slots[s.rival]) return;
+      if (s.mark < 2 || s.rival == null || !rivalElegibleParaMarca(s, s.rival, R) || !R.slots[s.rival]) return;
       if (D.prev && D.prev.tipo === 'rival' && D.prev.casilla === i) return;   // FV34
       const r = espejo(s.rival);
-      svg += '<line data-slot="' + i + '"' + (i === D.sel ? ' class="is-sel"' : '') + ' x1="' + u.pctX(s.x, s.y, v) + '" y1="' + u.pctY(s.x, s.y, v) + '" x2="' + u.pctX(r.x, r.y, v) + '" y2="' + u.pctY(r.x, r.y, v) + '"/>';
+      const propia = puntoCapaPrevio(m, i);
+      svg += '<line data-slot="' + i + '"' + (i === D.sel ? ' class="is-sel"' : '') + ' x1="' + u.pctX(propia.x, propia.y, v) + '" y1="' + u.pctY(propia.x, propia.y, v) + '" x2="' + u.pctX(r.x, r.y, v) + '" y2="' + u.pctY(r.x, r.y, v) + '"/>';
     });
     h += '<svg class="fv-mkline" viewBox="0 0 100 100" preserveAspectRatio="none">' + svg + '</svg>';
     R.slots.forEach(function(s, i){
       const r = espejo(i);
-      h += '<span class="fv-rdot" style="left:' + u.pctX(r.x, r.y, v) + '%;top:' + u.pctY(r.x, r.y, v) + '%" title="' + escA(nombreDe(R, R.orden[i])) + '"></span>';
+      const linea = SIGLA_LINEA[s.pos] || 'mid';
+      const objetivo = m.slots.some(function(j){ return j.mark >= 2 && j.rival === i && rivalElegibleParaMarca(j, i, R); });
+      const siglaRival = s.pos || '—';
+      h += '<span class="fv-rdot ep-line-' + linea + (objetivo ? ' is-target' : '') + '" style="left:' + u.pctX(r.x, r.y, v) + '%;top:' + u.pctY(r.x, r.y, v) + '%" role="img" aria-label="' + escA(nombreDe(R, R.orden[i]) + ', ' + siglaRival) + '" title="' + escA(nombreDe(R, R.orden[i]) + ' · ' + siglaRival) + '"></span>';
     });
   }
   return h;
@@ -1815,16 +1880,25 @@ function previewCapaHTML(m, v){
     else if (pt.cond != null && typeof condMini === 'function') out += condMini(pt.cond, pos, pt.sem);
     return out;
   };
-  if (p.tipo === 'flecha' && m.slots[p.casilla]){
+  if (p.tipo === 'flecha' && m.slots[p.casilla] && m === D.mio){
+    // FV51: se dibuja el resultado del clic. La capa base oculta lo que
+    // saldría o lo que se quita; aquí solo va la candidata nueva, en dorado y
+    // parpadeando en fase con el jugador y sus flechas (is-sel).
+    const s = m.slots[p.casilla];
+    const actuales = Array.isArray(s.flechas) ? s.flechas : [];
+    const res = flechasTrasClic(actuales, p.dir);
+    const agrega = actuales.indexOf(p.dir) < 0 && res.indexOf(p.dir) >= 0;
+    if (!agrega) return '';
     const r = PES5_PLANTILLA.vectorFlechaCancha(p.dir, v);
-    const c = punto(m.slots[p.casilla]);
-    if (r) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
+    const c = punto(s);
+    if (r) h += '<span class="fv-ov is-sel" data-fvprev-slot="' + p.casilla + '" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
   } else if (p.tipo === 'rival' && m.slots[p.casilla] && D.rival && D.rival.slots[p.rival]){
     const c = punto(m.slots[p.casilla]);
     const rs = D.rival.slots[p.rival];
     const r = { x: u.pctX(49 - rs.x, 48 - rs.y, v), y: u.pctY(49 - rs.x, 48 - rs.y, v) };
+    const lineaRival = SIGLA_LINEA[rs.pos] || 'mid';
     h += '<svg class="fv-mkline" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="' + c.x + '" y1="' + c.y + '" x2="' + r.x + '" y2="' + r.y + '"/></svg>'
-      + '<span class="fv-rdot fv-prev-op" style="left:' + r.x + '%;top:' + r.y + '%"></span>';
+      + '<span class="fv-rdot fv-prev-op ep-line-' + lineaRival + '" style="left:' + r.x + '%;top:' + r.y + '%" role="img" aria-label="' + escA(nombreDe(D.rival, D.rival.orden[p.rival]) + ', ' + rs.pos) + '"></span>';
   } else if (p.tipo === 'variante'){
     // FV28: la misma ficha que Config. rápida (.fv-prev-prof: círculo amarillo
     // punteado) con el dorsal dentro. FV36: los 11 titulares.
@@ -1930,11 +2004,15 @@ function posInfoHTML(){
         + ' data-onclick="fvSelPos(this.dataset.pos)" data-pos="' + escA(o.pos) + '">' + esc(o.pos) + '</button>';
     }).join('') + '</div>';
   return '<div class="fv-info-slot fv-info-jugador"><div class="ep-pitch-info fv-info-sel fv-jugador-linea">'
-    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(anterior) + '" aria-label="Jugador anterior">' + chevronIzq + '</button>'
     + '<span class="fv-jugador-nombre">' + esc(nombreDe(m, m.orden[i])) + '</span>'
+    + '<span class="fv-jugador-nav">'
+    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(anterior) + '" aria-label="Jugador anterior">' + chevronIzq + '</button>'
+    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(siguiente) + '" aria-label="Jugador siguiente">' + chevronDer + '</button></span>'
     + (dorsal ? '<span class="fv-jugador-dorsal fv-info-dorsal">#' + esc(dorsal) + '</span>' : '')
-    + '<details class="fv-possel" aria-label="Posición"><summary class="fv-poschip" aria-label="Posición">' + esc(s.pos) + chevronAbajo + '</summary>' + posiciones + '</details>'
-    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(siguiente) + '" aria-label="Jugador siguiente">' + chevronDer + '</button>'
+    + '<details class="fv-possel" aria-label="Posición"><summary class="fv-poschip" aria-label="Posición">' + esc(s.pos) + chevronAbajo + '</summary></details>'
+    // FV51: la lista va como hermano en el flujo, debajo de la fila; se ve
+    // solo con el details abierto (CSS :has). Sin posiciones absolutas.
+    + posiciones
     + '</div></div>';
 }
 function moverACasilla(casilla, x, y){
@@ -2196,6 +2274,36 @@ function destinosVariante(variante){
     };
   });
 }
+/* FV51: resultado único de aplicar una variante, por casilla:
+   { x, y, prof, lat, pos, flechas, act }. En vivo y programado la variante
+   deja sin flechas y con la actitud de la regla; en la fuente defecto solo
+   mueve posiciones y conserva flechas y actitud. Lo comparten aplicarVariante
+   y todas las capas de la vista previa. Función pura: no toca el modelo. */
+function resultadoVariante(m, variante, regla, defecto){
+  const reglaAct = regla || (typeof D !== 'undefined' && D.variantes && D.variantes.reglaActitud) || {};
+  const fuenteDefecto = defecto == null ? (typeof esDefecto === 'function' && esDefecto()) : !!defecto;
+  const destinos = destinosVariante(variante);
+  const out = [];
+  for (let i = 0; i <= 10; i++){
+    const s = m && m.slots ? m.slots[i] : null;
+    const d = destinos[i];
+    if (!s || !d) continue;
+    const pos = d.pos || s.pos;
+    let flechas, act;
+    if (i === 0){
+      flechas = Array.isArray(s.flechas) ? s.flechas.slice() : [];
+      act = s.act;
+    } else if (fuenteDefecto){
+      act = num(s.act) == null ? 1 : s.act;
+      flechas = Array.isArray(s.flechas) ? s.flechas.slice() : [];
+    } else {
+      flechas = [];
+      act = num(reglaAct[pos]) == null ? 1 : num(reglaAct[pos]);
+    }
+    out[i] = { casilla: i, x: d.x, y: d.y, prof: d.prof, lat: d.lat, pos: pos, flechas: flechas, act: act };
+  }
+  return out;
+}
 /* FV27: solo los jugadores que se MUEVEN con la variante (los que ya están en
    su sitio no aparecen). Para la vista previa; no escribe nada. */
 function movimientosVariante(m, variante){
@@ -2217,14 +2325,16 @@ function movimientosVariante(m, variante){
    No escribe nada. */
 function fichasVariante(m, variante){
   if (!m || !m.slots) return [];
-  const destinos = destinosVariante(variante);
+  const resultado = resultadoVariante(m, variante);
   const fichas = [];
-  for (let i = 0; i <= 10 && i < destinos.length; i++){
-    const d = destinos[i];
-    if (!m.slots[i]) continue;
+  for (let i = 0; i <= 10; i++){
+    const r = resultado[i];
+    if (!r || !m.slots[i]) continue;
     const indice = m.orden && m.orden[i] != null ? m.orden[i] : null;
     fichas.push({
-      casilla: i, x: d.x, y: d.y, dorsal: dorsalTexto(jugadorDe(m, indice)),
+      casilla: i, x: r.x, y: r.y, dorsal: dorsalTexto(jugadorDe(m, indice)), pos: r.pos,
+      flechas: Array.isArray(r.flechas) ? r.flechas.slice() : [],
+      act: r.act,
       cond: indice != null && m.cond ? m.cond[indice] : null,
       sem: indice != null && m.sem ? m.sem[indice] : null,
     });
@@ -2242,6 +2352,7 @@ function fichasFormacion(m){
     const indice = m.orden && m.orden[i] != null ? m.orden[i] : null;
     fichas.push({
       casilla: i, x: s.x, y: s.y, dorsal: dorsalTexto(jugadorDe(m, indice)),
+      pos: s.pos, flechas: Array.isArray(s.flechas) ? s.flechas.slice() : [], act: s.act,
       cond: indice != null && m.cond ? m.cond[indice] : null,
       sem: indice != null && m.sem ? m.sem[indice] : null,
     });
@@ -2262,24 +2373,21 @@ function aplicarVariante(){
   if (!cur || !m) return;
   const antes = instantaneaSlots(m);
   const antesBase = Object.assign({}, m.slots.bandasBase || {});
-  const regla = (D.variantes && D.variantes.reglaActitud) || {};
-  const destinos = destinosVariante(cur.variante);
+  const resultado = resultadoVariante(m, cur.variante);
   cur.variante.puestos.forEach(function(p, i){
     const s = m.slots[i];
-    const d = destinos[i];
-    s.prof = d.prof;
-    s.lat = d.lat;
-    s.pos = d.pos || s.pos;
-    s.x = d.x;
-    s.y = d.y;
-    if (i > 0 && !esDefecto()){
-      s.flechas = [];
-      s.act = num(regla[s.pos]) == null ? 1 : num(regla[s.pos]);
-    } else if (i > 0){
-      // La fuente defecto conserva las flechas y la actitud de la táctica
-      // publicada: la variante solo mueve posiciones (como el modal anterior).
-      s.act = num(s.act) == null ? 1 : s.act;
-      s.flechas = Array.isArray(s.flechas) ? s.flechas.slice() : [];
+    const r = resultado[i];
+    if (!s || !r) return;
+    s.prof = r.prof;
+    s.lat = r.lat;
+    s.pos = r.pos || s.pos;
+    s.x = r.x;
+    s.y = r.y;
+    // i === 0: el arquero conserva flechas y actitud; el resto sigue la misma
+    // regla que resultadoVariante (una sola fuente de verdad).
+    if (i > 0){
+      s.flechas = r.flechas.slice();
+      s.act = r.act;
     }
   });
   // FV8: la variante es la que fija la familia de medio por banda de partida.
@@ -2400,10 +2508,12 @@ function rivalTexto(rival, i){
    el clic que elige (fvRivalElegir). */
 function rivalesHTML(s){
   const rival = D.rival;
-  const tiene = !!(rival && s && s.rival != null && rival.slots[s.rival] && rival.orden[s.rival] != null);
+  const rivalElegible = function(i){ return !!(rival && rival.slots[i] && rivalElegibleParaMarca(s, i, rival)); };
+  const tiene = !!(rival && s && s.rival != null && rivalElegible(s.rival) && rival.orden[s.rival] != null);
   const items = ['<li><button type="button" class="fv-marca-row' + (!tiene ? ' on' : '') + '" role="option" aria-selected="' + (!tiene) + '" data-onclick="fvRivalElegir(this)" data-v="">'
     + '<span class="fv-marca-nombre">Ninguno</span></button></li>'];
   if (rival) rival.orden.slice(0, 11).forEach(function(idx, i){
+    if (!rivalElegible(i)) return;
     const pos = rival.slots[i] && rival.slots[i].pos ? rival.slots[i].pos : '';
     const linea = SIGLA_LINEA[pos] || 'mid';
     const on = tiene && s.rival === i;
@@ -2417,10 +2527,7 @@ function rivalesHTML(s){
 function individualHTML(){
   const m = D.mio;
   if (!m) return '';
-  const opciones = m.orden.slice(0, 11).map(function(idx, i){
-    return '<option value="' + i + '"' + (D.indSlot === i ? ' selected' : '') + '>' + esc(nombreDe(m, idx)) + ' · ' + esc(m.slots[i].pos) + '</option>';
-  }).join('');
-  let h = '<div class="fv-linea fv-ind-jugador"><span>Jugador</span><select class="fv-sel" data-onchange="fvIndSlot(this.value)" aria-label="Jugador"><option value="">Elegir…</option>' + opciones + '</select></div>';
+  let h = '';
   if (D.indSlot == null || !m.slots[D.indSlot]){
     h += '<p class="fv-hint">Elige un titular para ver su actitud atacante, su actitud defensiva y su marcaje.</p>';
   } else {
@@ -2460,6 +2567,8 @@ function individualHTML(){
         h += '<p class="fv-aviso-programado" role="status">' + esc((D.nombreRival || 'El rival') + ' no tiene plantilla publicada: no se puede programar marcaje') + '</p>';
       } else if ((s.mark || 0) >= 2){
         h += '<span class="fv-rotulo">MARCA A</span>';
+        if (s.rival != null && !rivalElegibleParaMarca(s, s.rival, D.rival))
+          h += '<p class="fv-hint fv-aviso-objetivo" role="status">El objetivo guardado era el arquero; elige otro</p>';
         h += rivalesHTML(s);
         h += '<p class="fv-hint">Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.</p>';
       }
@@ -2476,6 +2585,55 @@ function lanzadoresHTML(){
   const m = D.mio;
   if (!m) return '';
   const titulares = m.orden.slice(0, 11);
+  const especificacion = {
+    tlc: { campos:[['psf','Precisión falta'],['efe','Efecto'],['pot','Potencia']], titulo:'Tiro libre corto' },
+    tll: { campos:[['psf','Precisión falta'],['pot','Potencia'],['efe','Efecto']], titulo:'Tiro libre largo' },
+    ckl: { campos:[['ppl','Precisión pase largo'],['efe','Efecto'],['vpl','Velocidad pase largo y centros']], titulo:'Córner' },
+    ckr: { campos:[['ppl','Precisión pase largo'],['efe','Efecto'],['vpl','Velocidad pase largo y centros']], titulo:'Córner' },
+    pk: { campos:[['pkKick','Habilidad de penal'],['pre','Precisión de tiro'],['pot','Potencia']], titulo:'Penal' },
+    cap: { campos:[], titulo:'Capitán' },
+  };
+  function statsValor(j, clave){
+    if (!j) return null;
+    if (clave === 'pkKick') return j.abilities && typeof j.abilities.pkKick === 'boolean' ? (j.abilities.pkKick ? 1 : 0) : null;
+    const val = j.stats && j.stats[clave];
+    return val == null || val === '' || !Number.isFinite(Number(val)) ? null : Number(val);
+  }
+  function valorVisible(j, clave){
+    const n = statsValor(j, clave);
+    return n == null ? '—' : (clave === 'pkKick' ? (n ? 'Sí' : 'No') : String(n));
+  }
+  function pieVisible(j){
+    const pie = j && (j.foot || j.favfoot);
+    if (pie === 'Izq.' || pie === 'I') return 'Izq.';
+    if (pie === 'Der.' || pie === 'D') return 'Der.';
+    return 'Pie —';
+  }
+  function candidatosRol(rol){
+    const cfg = especificacion[rol];
+    if (!cfg || !cfg.campos.length) return [];
+    const rows = [];
+    // FV51: el arquero (casilla 0) no se sugiere, pero sigue en el select para
+    // elegirlo a mano. Un titular con datos incompletos solo se excluye a sí
+    // mismo; con menos de 2 candidatos completos no se sugiere nada.
+    titulares.forEach(function(idx, casilla){
+      if (casilla === 0) return;
+      const j = jugadorDe(m, idx);
+      const vals = cfg.campos.map(function(c){ return statsValor(j, c[0]); });
+      if (vals.some(function(v){ return v == null; })) return;
+      rows.push({ idx:idx, j:j, vals:vals });
+    });
+    rows.sort(function(a,b){
+      for (let i=0;i<a.vals.length;i++) if (a.vals[i] !== b.vals[i]) return b.vals[i]-a.vals[i];
+      return 0;
+    });
+    return rows;
+  }
+  function ordenRol(rol){
+    const rows = candidatosRol(rol);
+    if (rows.length < 2 || rows[0].vals.every(function(v,i){ return v === rows[1].vals[i]; })) return null;
+    return { fila: rows[0], filas: rows };
+  }
   const filas = LANZADORES.map(function(c){
     const actual = m.cab.lanzadores ? m.cab.lanzadores[c[0]] : null;
     const enOnce = titulares.indexOf(actual) >= 0;
@@ -2485,15 +2643,59 @@ function lanzadoresHTML(){
     const opciones = titulares.map(function(idx){
       return '<option value="' + idx + '"' + (actual === idx ? ' selected' : '') + '>' + esc(nombreDe(m, idx)) + '</option>';
     }).join('') + fuera;
-    return '<div class="fv-linea fv-fila-ajuste fv-fila-lanzador">'
+    const cfg = especificacion[c[0]];
+    const sugerencia = c[0] === 'cap' ? null : ordenRol(c[0]);
+    const sugerido = sugerencia ? sugerencia.fila : null;
+    let motivoSugerencia = '';
+    if (sugerido && sugerido.idx !== actual){
+      const comparados = sugerencia.filas;
+      let decisivo = 0;
+      while (decisivo < cfg.campos.length && comparados[0].vals[decisivo] === comparados[1].vals[decisivo]) decisivo++;
+      if (decisivo < cfg.campos.length){
+        const campo = cfg.campos[decisivo];
+        const valor = statsValor(sugerido.j, campo[0]);
+        if (campo[0] !== 'pkKick' || valor === 1)
+          motivoSugerencia = 'Sugerencia: ' + esc(nombreDe(m, sugerido.idx)) + ' · Mejor ' + esc(campo[1].toLowerCase()) + ' · ' + esc(valorVisible(sugerido.j, campo[0])
+            + (decisivo ? ' (desempata tras ' + cfg.campos.slice(0, decisivo).map(function(x){return x[1].toLowerCase();}).join(', ') + ')' : ''));
+      }
+    }
+    const abierto = D.lanzadorDetalle && D.lanzadorDetalle.rol === c[0];
+    const candidatoInicial = sugerido && sugerido.idx !== actual ? sugerido.idx : (titulares.find(function(idx){return idx !== actual;}) ?? actual);
+    const candidato = abierto && D.lanzadorDetalle.candidato != null ? Number(D.lanzadorDetalle.candidato) : candidatoInicial;
+    const actualJugador = jugadorDe(m, actual);
+    const candidatoJugador = jugadorDe(m, candidato);
+    const nombreActual = actual != null && actual !== '' ? nombreDe(m, actual) : '—';
+    const nombreCandidato = candidato != null ? nombreDe(m, candidato) : '—';
+    const comparar = abierto ? '<div class="fv-lanzador-comparacion">'
+      + '<label>Comparar con <select data-onchange="fvLanzadorComparar(this)" data-k="' + escA(c[0]) + '" aria-label="Candidato para comparar">' + titulares.map(function(idx){ return '<option value="' + idx + '"' + (idx === candidato ? ' selected' : '') + '>' + esc(nombreDe(m, idx)) + '</option>'; }).join('') + '</select></label>'
+      + '<div class="fv-lanzador-comp-head"><span></span><b>Actual · ' + esc(nombreActual) + '</b><b>Candidato · ' + esc(nombreCandidato) + '</b></div>'
+      + '<div class="fv-lanzador-comp-row"><span>Pie hábil</span><span>' + esc(pieVisible(actualJugador)) + '</span><span>' + esc(pieVisible(candidatoJugador)) + '</span></div>'
+      + cfg.campos.map(function(campo){ return '<div class="fv-lanzador-comp-row"><span>' + esc(campo[1]) + '</span><span>' + esc(valorVisible(actualJugador,campo[0])) + '</span><span>' + esc(valorVisible(candidatoJugador,campo[0])) + '</span></div>'; }).join('')
+      + '</div>' : '';
+    return '<div class="fv-lanzador-bloque' + (abierto ? ' is-open' : '') + '"><div class="fv-linea fv-fila-ajuste fv-fila-lanzador">'
       + '<span class="fv-marca" aria-hidden="true">' + esc(c[3]) + '</span>'
       + '<span class="fv-etq">' + esc(c[2]) + '</span>'
       + '<span class="fv-leader" aria-hidden="true"></span>'
+      + '<span class="fv-lanzador-meta">Pie hábil: ' + esc(pieVisible(actualJugador)) + (cfg.campos.length ? ' · ' + cfg.campos.map(function(campo){return esc(campo[1]) + ' ' + esc(valorVisible(actualJugador,campo[0]));}).join(' · ') : ' · Elección manual') + (motivoSugerencia ? '<span class="fv-lanzador-sugerencia">' + motivoSugerencia + '</span>' : '') + '</span>'
+      + '<button type="button" class="fv-lanzador-ver" data-onclick="fvLanzadorDetalle(this)" data-k="' + escA(c[0]) + '" aria-expanded="' + !!abierto + '">' + (abierto ? 'Cerrar' : 'Comparar') + '</button>'
       + '<select class="fv-sel fv-selector fv-lanzador-sel" data-onchange="fvLanzador(this)" data-k="' + escA(c[0]) + '" aria-label="' + escA(c[2]) + '">'
-      + opciones + '</select></div>';
+      + opciones + '</select></div>' + comparar + '</div>';
   }).join('');
   return '<div class="fv-sub">' + filas
     + '<p class="fv-hint">Solo titulares. Si sale por cambio, el juego le pasa el rol al que entra.</p></div>';
+}
+function fvLanzadorDetalle(el){
+  if (!el || !el.dataset || !LANZADORES.some(function(x){ return x[0] === el.dataset.k; })) return;
+  const rol = el.dataset.k;
+  D.lanzadorDetalle = D.lanzadorDetalle && D.lanzadorDetalle.rol === rol ? null : { rol:rol, candidato:null };
+  pintar();
+}
+function fvLanzadorComparar(el){
+  if (!el || !el.dataset || !D.mio || !D.lanzadorDetalle || D.lanzadorDetalle.rol !== el.dataset.k) return;
+  const candidato = Number(el.value);
+  if (!Number.isInteger(candidato) || D.mio.orden.slice(0, 11).indexOf(candidato) < 0) return;
+  D.lanzadorDetalle.candidato = candidato;
+  pintar();
 }
 function presetTexto(p){
   const partes = [];
@@ -4964,7 +5166,10 @@ function previewDe(el){
   } else if (p[0] === 'campo' && p[1] === 'mark'){
     D.prev = { tipo: p[1], casilla: D.indSlot, valor: Number(p[2]) };
   } else if (p[0] === 'rival'){
-    D.prev = { tipo: 'rival', casilla: Number(p[1]), rival: Number(p[2]) };
+    const slot = Number(p[1]), rivalSlot = Number(p[2]);
+    if (D.mio.slots[slot] && rivalElegibleParaMarca(D.mio.slots[slot], rivalSlot, D.rival))
+      D.prev = { tipo: 'rival', casilla: slot, rival: rivalSlot };
+    else return;
   } else if (p[0] === 'variante'){
     // FV27: vista previa de una variante del menú Alineación: solo los que se
     // mueven. Mismo cálculo que aplica la variante (destinosVariante); no escribe.
@@ -5066,6 +5271,13 @@ function enganchar(){
     if (!D.abierto) return;
     if (e.key === 'Escape'){
       tipOcultar();
+      const posiciones = D.host && D.host.querySelector('.fv-possel[open]');
+      if (posiciones && !D.cmp && !D.pedidoAbierto && !D.panelConexion){
+        posiciones.open = false;
+        posiciones.querySelector('summary').focus();
+        e.preventDefault();
+        return;
+      }
       if (D.pedidoAbierto){ fvPedidoCerrar(); e.preventDefault(); return; }
       if (D.panelConexion){ D.panelConexion = false; pintar(); e.preventDefault(); return; }
       /* FV24B/FV49: en modo intercambio, Esc cierra la comparación y sigue
@@ -5982,12 +6194,7 @@ function fvFlecha(el){
   if (!dir) return;
   const s = m.slots[D.indSlot];
   const antes = (s.flechas || []).slice();
-  const k = s.flechas.indexOf(dir);
-  if (k >= 0) s.flechas.splice(k, 1);
-  else {
-    if (s.flechas.length >= 2) s.flechas.shift();
-    s.flechas.push(dir);
-  }
+  s.flechas = flechasTrasClic(s.flechas, dir);
   D.capa = 'ataque';
   D.menuNivel = 'Actitud atacante';
   D.prev = null;
@@ -6012,7 +6219,7 @@ function fvIndAjuste(clave, delta){
   const nuevo = (antes + (Number(delta) >= 0 ? 1 : -1) + lista.length) % lista.length;
   s[clave] = nuevo;
   const ops = [{ op: 'campo', nombre: clave === 'act' ? 'actitudDefensiva' : 'marcaje', casilla: D.indSlot, valor: nuevo }];
-  if (clave === 'mark' && nuevo >= 2 && s.rival == null && D.rival){
+  if (clave === 'mark' && nuevo >= 2 && (s.rival == null || !rivalElegibleParaMarca(s, s.rival, D.rival)) && D.rival){
     s.rival = 9;
     ops.push({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 9 });
   }
@@ -6055,6 +6262,7 @@ function fvRival(valor){
       [{ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 255 }], clave, null, antes);
   } else {
     const casilla = Number(valor);
+    if (!D.rival || !rivalElegibleParaMarca(s, casilla, D.rival) || !D.rival.slots[casilla]) return;
     s.rival = casilla;
     pedir(nombreDe(m, m.orden[D.indSlot]) + ': marca a ' + (D.rival ? nombreDe(D.rival, D.rival.orden[casilla]) : ('rival ' + (casilla + 1))),
       function(){ s.rival = antes; },
@@ -6070,8 +6278,9 @@ function fvLanzador(el){
   if (!puedeEditar() || !m || !el || !el.dataset) return;
   const clave = el.dataset.k;
   const def = LANZADORES.find(function(l){ return l[0] === clave; });
-  if (!def) return;
+  if (!def){ pintar(); return; }
   const indice = Number(el.value);
+  if (el.value === '' || el.value == null || !Number.isInteger(indice) || m.orden.slice(0, 11).indexOf(indice) < 0){ pintar(); return; }
   const antes = m.cab.lanzadores[clave];
   const capAntes = m.cab.capitan;
   m.cab.lanzadores[clave] = indice;
@@ -6215,6 +6424,8 @@ window.fvRival = fvRival;
 window.fvRivalLista = fvRivalLista;
 window.fvRivalElegir = fvRivalElegir;
 window.fvLanzador = fvLanzador;
+window.fvLanzadorDetalle = fvLanzadorDetalle;
+window.fvLanzadorComparar = fvLanzadorComparar;
 window.fvPreset = fvPreset;
 window.fvLado = fvLado;
 window.fvEnviar = fvEnviar;

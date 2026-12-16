@@ -67,9 +67,15 @@ const CODIGO = [
   'const TOQUE_LARGO = { timer: 0, activo: false, x0: 0, y0: 0 };',
   'let _restaurandoFoco = false;',
   funcion('esFocoVisible'),
+  funcion('marcajeAlHombre'),
+  funcion('rivalElegibleParaMarca'),
+  funcion('flechasTrasClic'),
   funcion('capaOcultaPorPrevia'),
+  funcion('puntoCapaPrevio'),
+  funcion('posicionCapaPrevia'),
   funcion('capaInteriorHTML'),
   funcion('presetTexto'),
+  funcion('resultadoVariante'),
   funcion('fichasFormacion'),
   funcion('previewFormacionVigente'),
   funcion('aplicarVariante'),
@@ -191,13 +197,13 @@ const F = vm.runInContext('({ presetTexto, aplicarVariante, fvEsqVariante, fvInd
   D.prev = null;
   assert.ok(F.capaInteriorHTML(D.mio, v).indexOf(pos3) >= 0, 'sin vista previa la sigla vuelve');
 
-  // (b) flecha de ataque: la flecha real de esa casilla no se duplica debajo.
+  // (b) flecha de ataque: la flecha efectiva se conserva durante la previa.
   reiniciarD();
   D.capa = 'ataque';
   D.mio.slots[2].flechas = ['f0'];
   D.prev = { tipo: 'flecha', casilla: 2, dir: 'f1' };
   const pos2 = 'left:' + D.mio.slots[2].x + '%;top:' + D.mio.slots[2].y + '%';
-  assert.ok(F.capaInteriorHTML(D.mio, v).indexOf(pos2) < 0, 'con vista previa de flecha, la flecha real de la casilla queda oculta');
+  assert.ok(F.capaInteriorHTML(D.mio, v).indexOf(pos2) >= 0, 'con vista previa de flecha, se conserva la flecha efectiva');
   D.prev = null;
   assert.ok(F.capaInteriorHTML(D.mio, v).indexOf(pos2) >= 0, 'sin vista previa la flecha real vuelve');
 

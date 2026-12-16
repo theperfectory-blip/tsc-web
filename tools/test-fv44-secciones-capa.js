@@ -32,6 +32,8 @@ function bloque(inicio){
 }
 
 const codigo = [
+  bloque('function marcajeAlHombre('),
+  bloque('function rivalElegibleParaMarca('),
   bloque('function cicloHTML('),
   bloque('function rivalTexto('),
   bloque('function rivalesHTML('),

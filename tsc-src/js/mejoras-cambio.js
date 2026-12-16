@@ -475,7 +475,7 @@ function _datos(jugador){
   if (jugador.height != null && jugador.height !== '') out.push({ l:'Altura', v: jugador.height + ' cm' });
   if (jugador.age != null && jugador.age !== '') out.push({ l:'Edad', v: jugador.age });
   if (jugador.foot != null && jugador.foot !== '') out.push({ l:'Pie', v: jugador.foot });
-  if (jugador.side != null && jugador.side !== '') out.push({ l:'Banda', v: jugador.side });
+  if (jugador.side != null && jugador.side !== '') out.push({ l:'Banda', v: ({ I:'Izq.', D:'Der.', A:'Ambas' })[jugador.side] || '—' });
   return out;
 }
 

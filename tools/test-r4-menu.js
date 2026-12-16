@@ -173,6 +173,7 @@ const ctxAjustes = {
   D: { mio: null },
   esc: esc, escA: escA,
   nombreDe: function(m, idx){ return m.nombres[idx]; },
+  jugadorDe: function(m, idx){ return m.jugadores && m.jugadores[idx] || { name:m.nombres[idx], foot:'Der.', stats:{psf:70,efe:70,pot:70,ppl:70,vpl:70,pre:70}, abilities:{pkKick:true} }; },
 };
 ctxAjustes.window = ctxAjustes;
 vm.createContext(ctxAjustes);
@@ -266,6 +267,7 @@ const ctxLanz = {
   D: { mio: null },
   esc: esc, escA: escA,
   nombreDe: function(m, idx){ return m.nombres[idx]; },
+  jugadorDe: function(m, idx){ return m.jugadores && m.jugadores[idx] || { name:m.nombres[idx], foot:'Der.', stats:{psf:70,efe:70,pot:70,ppl:70,vpl:70,pre:70}, abilities:{pkKick:true} }; },
 };
 ctxLanz.window = ctxLanz;
 vm.createContext(ctxLanz);
@@ -290,8 +292,9 @@ vm.runInContext(bloque('function lanzadoresHTML(', 'function presetTexto(')
   ['cap', 'ckl', 'ckr', 'tll', 'tlc', 'pk'].forEach(function(k){
     assert.ok(html.indexOf('data-onchange="fvLanzador(this)" data-k="' + k + '"') >= 0, 'R4 · selector de ' + k);
   });
-  assert.equal((html.match(/<div class="fv-linea fv-fila-ajuste fv-fila-lanzador">/g) || []).length, 6,
-    'R4 · seis filas de lanzador');
+  assert.equal((html.match(/class="fv-linea fv-fila-ajuste fv-fila-lanzador"/g) || []).length, 6,
+    'R4 · seis filas de lanzador con detalle responsivo');
+  assert.match(html, /Pie hábil: Der\./, 'R4 · la fila informa el pie hábil del jugador asignado');
   assert.match(html, /<option value="6" selected>Jugador 6<\/option>/, 'R4 · el capitán actual queda marcado');
   const opciones = (html.match(/<option /g) || []).length;
   assert.equal(opciones, 6 * 11, 'R4 · solo los 11 titulares por fila');

@@ -32,9 +32,14 @@ function bloque(inicio){
 }
 
 const codigo = [
+  bloque('function marcajeAlHombre('),
+  bloque('function rivalElegibleParaMarca('),
+  bloque('function flechasTrasClic('),
   bloque('function casillasTapadasPorPrevia('),
   bloque('function puntosCanchaHTML('),
   bloque('function capaOcultaPorPrevia('),
+  bloque('function puntoCapaPrevio('),
+  bloque('function posicionCapaPrevia('),
   bloque('function capaInteriorHTML('),
   bloque('function posInfoHTML('),
 ].join('\n');
@@ -127,7 +132,7 @@ function reiniciar(){
     D.capa = capa;
     D.sel = k;
     // Para la línea de marca: el elegido y otro jugador marcan a un rival.
-    D.mio.slots[k].mark = 2; D.mio.slots[k].rival = 0;
+    D.mio.slots[k].mark = 2; D.mio.slots[k].rival = 1;
     D.mio.slots[2].mark = 2; D.mio.slots[2].rival = 1;
     D.rival = {
       slots: Array.from({ length: 11 }, (_, i) => ({ x: 12 + i * 2, y: 22 + i })),
@@ -156,6 +161,23 @@ function reiniciar(){
     const html = T.capaInteriorHTML(D.mio, false);
     assert.ok(!/\bis-sel\b/.test(html), 'FV44B · sin elegido no hay is-sel en ' + capa);
   }
+}
+
+/* ---------- FV51: HN/HA con rival = 0 (arquero) no dibuja la línea de marca ---------- */
+{
+  reiniciar();
+  D.capa = 'marcaje';
+  D.sel = null;
+  D.mio.slots[4].mark = 2;
+  D.mio.slots[4].rival = 0;
+  D.rival = {
+    slots: Array.from({ length: 11 }, (_, i) => ({ x: 12 + i * 2, y: 22 + i, pos: i === 0 ? 'PT' : 'CC' })),
+    orden: Array.from({ length: 11 }, (_, i) => i),
+    nombres: {},
+  };
+  const html = T.capaInteriorHTML(D.mio, false);
+  assert.ok(!/<line data-slot="4"/.test(html), 'FV51 · HN/HA con rival = 0 no dibuja la línea de marca');
+  assert.match(html, /fv-rdot ep-line-gk/, 'FV51 · el punto del arquero rival conserva su clase propia');
 }
 
 /* ---------- 4. CSS: misma animación que el punto elegido y reduced-motion ---------- */
