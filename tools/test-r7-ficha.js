@@ -143,19 +143,20 @@ function jugador(op){
   assert.strictEqual((html.match(/class="mc-n-full"/g) || []).length, 31, 'R7 · nombre completo en las 31 filas');
   assert.match(html, /<span class="mc-n-full">Precisión saque de falta<\/span>/, 'R7 · nombre completo al centro');
 
-  // Solo .mc-scroll hace scroll y contiene Estadísticas, Datos y Habilidades.
+  // Solo .mc-scroll hace scroll y contiene Estadísticas, Habilidades especiales y Datos.
   const scroll = html.slice(html.indexOf('<div class="mc-scroll">'));
   assert.ok(!/<div class="mc-scroll">[\s\S]*mc-head/.test(scroll), 'R7 · la cabecera queda fuera del scroll');
   assert.ok(!/<div class="mc-scroll">[\s\S]*mc-deltaline/.test(scroll), 'R7 · el promedio queda fuera del scroll');
-  assert.ok(scroll.indexOf('Estadísticas') < scroll.indexOf('>Datos<') && scroll.indexOf('>Datos<') < scroll.indexOf('>Habilidades<'),
-    'R7 · orden Estadísticas → Datos → Habilidades dentro del scroll');
+  assert.ok(scroll.indexOf('Estadísticas') < scroll.indexOf('>Habilidades especiales<')
+    && scroll.indexOf('>Habilidades especiales<') < scroll.indexOf('>Datos<'),
+    'FV49 · orden Estadísticas → Habilidades especiales → Datos dentro del scroll');
   assert.match(html, /<div class="mc-scroll">[\s\S]*class="mc-stats mc-stats-cmp"/, 'R7 · estadísticas dentro de la única zona con scroll');
 
   // Mejor de cada fila: rojo donde pierde el que entra, verde donde gana.
-  const filaAtaque = html.slice(html.indexOf('title="Ataque"') - 240, html.indexOf('title="Ataque"') + 200);
+  const filaAtaque = html.slice(html.indexOf('title="Ataque"') - 260, html.indexOf('title="Ataque"') + 420);
   assert.match(filaAtaque, /class="mc-val mc-val-out mc-best">90</, 'R7 · Ataque 90 vs 60 resalta al que sale (rojo)');
   assert.match(filaAtaque, /class="mc-bar mc-bar-out mc-bar-best"/, 'R7 · barra roja del ganador');
-  const filaDef = html.slice(html.indexOf('title="Defensa"') - 240, html.indexOf('title="Defensa"') + 260);
+  const filaDef = html.slice(html.indexOf('title="Defensa"') - 260, html.indexOf('title="Defensa"') + 420);
   assert.match(filaDef, /class="mc-val mc-val-in mc-best">80</, 'R7 · Defensa 40 vs 80 resalta al que entra (verde)');
   assert.match(filaDef, /class="mc-bar mc-bar-in mc-bar-best"/, 'R7 · barra verde del ganador');
   assert.match(html, /class="mc-val mc-val-out mc-best">A</, 'R7 · lesión A gana a C');
@@ -164,14 +165,14 @@ function jugador(op){
   assert.ok(html.indexOf('mc-val mc-val-out mc-best') < html.indexOf('mc-val mc-val-in mc-best') || true);
 
   // Datos: mismas columnas que las estadísticas, con los valores de cada lado.
-  const datos = html.slice(html.indexOf('>Datos<'), html.indexOf('>Habilidades<'));
+  const datos = html.slice(html.indexOf('>Datos<'));
   assert.strictEqual((datos.match(/class="mc-row mc-row-data"/g) || []).length, 4, 'R7 · Altura, Edad, Pie y Banda');
   assert.match(datos, /<span class="mc-val mc-val-out">178 cm<\/span><span class="mc-spacer" aria-hidden="true"><\/span><span class="mc-lbl">Altura<\/span>/, 'R7 · valor del que sale alineado a la izquierda');
   assert.match(datos, /<span class="mc-lbl">Pie<\/span><span class="mc-spacer" aria-hidden="true"><\/span><span class="mc-val mc-val-in">Izq\.<\/span>/, 'R7 · valor del que entra a la derecha');
 
-  // Habilidades en dos mitades.
+  // Habilidades especiales en dos mitades.
   assert.match(html, /class="mc-halves"[\s\S]*class="mc-half mc-half-out"[\s\S]*Regate|class="mc-halves"[\s\S]*class="mc-half mc-half-out"[\s\S]*Pase/);
-  const habBloque = html.slice(html.indexOf('>Habilidades<'));
+  const habBloque = html.slice(html.indexOf('>Habilidades especiales<'), html.indexOf('>Datos<'));
   assert.ok(habBloque.includes('Regate') && habBloque.includes('Hab. saque largo'), 'R7 · habilidades de los dos lados');
   assert.ok(habBloque.includes('mc-half mc-half-out') && habBloque.includes('mc-half mc-half-in'), 'R7 · dos mitades');
 }
@@ -200,8 +201,9 @@ function jugador(op){
   assert.match(f, /aria-label="Posiciones"[\s\S]*mc-pos-def mc-pos-main" title="Central · Principal">CT<svg class="mc-pos-mark"/,
     'R7 · posiciones en la cabecera con principal y estrella');
   assert.match(f, /<div class="mc-scroll">[\s\S]*<h3 class="mc-grp-hd">Estadísticas<\/h3>/, 'R7 · estadísticas dentro del scroll');
-  assert.ok(f.indexOf('>Estadísticas<') < f.indexOf('>Datos<') && f.indexOf('>Datos<') < f.indexOf('>Habilidades<'),
-    'R7 · Estadísticas → Datos → Habilidades');
+  assert.ok(f.indexOf('>Estadísticas<') < f.indexOf('>Habilidades especiales<')
+    && f.indexOf('>Habilidades especiales<') < f.indexOf('>Datos<'),
+    'FV49 · Estadísticas → Habilidades especiales → Datos');
   assert.ok(!f.includes('mc-halves'), 'R7 · una columna: sin mitades');
   assert.ok(f.includes('<span class="mc-n-full">Resistencia a lesiones</span>'), 'R7 · nombres completos en la ficha');
 }
@@ -225,8 +227,9 @@ function cargarFicha(){
   vm.runInContext(fs.readFileSync(path.join(JS, 'sanitize.js'), 'utf8')
     + '\n' + fs.readFileSync(path.join(JS, 'pes5-plantilla.js'), 'utf8')
     + '\nwindow.PES5_PLANTILLA = PES5_PLANTILLA;\n' + mcJs, ctx, { filename: 'mc.js' });
-  vm.runInContext(bloque(vivo, 'function fichaHTML(', 'function swapbarHTML(')
-    + '\nthis.fichaHTML = fichaHTML;', ctx, { filename: 'fichaHTML.js' });
+  vm.runInContext(bloque(vivo, 'function fichaJugadorHTML(', 'function fichaHTML(')
+    + bloque(vivo, 'function fichaHTML(', 'function swapbarHTML(')
+    + '\nthis.fichaHTML = fichaHTML; this.fichaJugadorHTML = fichaJugadorHTML; this.fichaBancaPanelHTML = fichaBancaPanelHTML;', ctx, { filename: 'fichaHTML.js' });
   return ctx;
 }
 {
@@ -271,23 +274,26 @@ function cargarFicha(){
   assert.match(inter, /data-onclick="fvCmpVolver\(\)">Volver<\/button>/, 'R7 · botón Volver en intercambio');
   assert.match(inter, /data-onclick="fvCmpConfirmar\(\)">Confirmar<\/button>/, 'R7 · botón Confirmar en intercambio');
 
-  // Ficha de un jugador (lesionado y con fatiga): sin pie de confirmar.
+  // Ficha de un suplente (lesionado y con fatiga): FV49 la muestra en el panel,
+  // no como ventana modal encima de la cancha; sin pie de confirmar.
   ctx.D.cmp = null;
   ctx.D.ver = 15;
+  ctx.D.banca = 15;
   m.lesion = true; m.fatiga = true;
-  const ficha = ctx.fichaHTML();
-  assert.match(ficha, /class="fv-ficha-velo"/, 'R7 · ficha individual también con velo');
-  assert.match(ficha, /aria-label="Ficha del jugador"/, 'R7 · diálogo de ficha');
+  assert.equal(ctx.fichaHTML(), '', 'FV49 · la ficha de un suplente ya no es ventana modal');
+  const panelFicha = ctx.fichaBancaPanelHTML();
+  assert.match(panelFicha, /class="fv-sub fv-banca-ficha"/, 'FV49 · la ficha de banca vive en el panel');
+  const ficha = panelFicha;
   assert.match(ficha, /class="fv-lesion"><span>Lesionado · 2 semanas<\/span>/, 'R7 · lesión FV35 conservada');
   assert.match(ficha, /class="fv-fat"><span>Energía 38 %<\/span>/, 'R7 · fatiga FV35 conservada');
   assert.match(ficha, /mc-ficha mc-ficha-entra/, 'R7 · ficha de un solo jugador');
-  assert.match(ficha, /data-onclick="fvFichaCerrar\(\)"/, 'R7 · X de cerrar');
   assert.ok(!ficha.includes('fvCmpConfirmar()'), 'R7 · la ficha individual no tiene pie Confirmar');
 
   // Sin MEJORAS_CAMBIO: ramas simples conservan los mismos botones/handlers.
   const MCv = ctx.MEJORAS_CAMBIO;
   ctx.MEJORAS_CAMBIO = null;
   ctx.D.ver = null;
+  ctx.D.banca = null;
   ctx.D.cmp = { tipo:'cambio', casilla:5, entra:15 };
   const simple = ctx.fichaHTML();
   assert.match(simple, /data-onclick="fvCmpVolver\(\)">Volver<\/button>/, 'R7 · rama simple conserva Volver');

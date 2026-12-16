@@ -1,0 +1,1043 @@
+{
+  "generado": "2026-12-16T02:47:46.705Z",
+  "medidas": [
+    {
+      "role": "pres",
+      "w": 1920,
+      "h": 1080,
+      "theme": "oscuro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 868,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 684
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 925,
+        "dotW": 62.6,
+        "chipW": 36.4,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "45.25pxx140.5px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "pres",
+      "w": 1920,
+      "h": 1080,
+      "theme": "claro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 868,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 684
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 925,
+        "dotW": 62.6,
+        "chipW": 36.4,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "45.25pxx140.5px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "pres",
+      "w": 960,
+      "h": 800,
+      "theme": "oscuro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 1092,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 460
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 429,
+        "dotW": 28.9,
+        "chipW": 16.8,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "20.4844pxx63.875px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "pres",
+      "w": 960,
+      "h": 800,
+      "theme": "claro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 1092,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 460
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 429,
+        "dotW": 28.9,
+        "chipW": 16.8,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "20.4844pxx63.875px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "pres",
+      "w": 375,
+      "h": 812,
+      "theme": "oscuro",
+      "scroll": {
+        "before": {
+          "mobile": true,
+          "max0": 1771,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 2342,
+          "ch": 571
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 355,
+        "dotW": 20.3,
+        "chipW": 11.8,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "82.6406pxx26.5469px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "pres",
+      "w": 375,
+      "h": 812,
+      "theme": "claro",
+      "scroll": {
+        "before": {
+          "mobile": true,
+          "max0": 1771,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 2342,
+          "ch": 571
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 355,
+        "dotW": 20.3,
+        "chipW": 11.8,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "82.6406pxx26.5469px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "admin",
+      "w": 1920,
+      "h": 1080,
+      "theme": "oscuro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 868,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 684
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 925,
+        "dotW": 62.6,
+        "chipW": 36.4,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "45.25pxx140.5px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "admin",
+      "w": 1920,
+      "h": 1080,
+      "theme": "claro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 868,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 684
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 925,
+        "dotW": 62.6,
+        "chipW": 36.4,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "45.25pxx140.5px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "admin",
+      "w": 960,
+      "h": 800,
+      "theme": "oscuro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 1137,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 415
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 285,
+        "dotW": 19.1,
+        "chipW": 11.1,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "13.2656pxx41.5469px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "admin",
+      "w": 960,
+      "h": 800,
+      "theme": "claro",
+      "scroll": {
+        "before": {
+          "mobile": false,
+          "max0": 1137,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 1552,
+          "ch": 415
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 285,
+        "dotW": 19.1,
+        "chipW": 11.1,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "13.2656pxx41.5469px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "admin",
+      "w": 375,
+      "h": 812,
+      "theme": "oscuro",
+      "scroll": {
+        "before": {
+          "mobile": true,
+          "max0": 1783,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 2342,
+          "ch": 559
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 355,
+        "dotW": 20.3,
+        "chipW": 11.8,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "82.6406pxx26.5469px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    },
+    {
+      "role": "admin",
+      "w": 375,
+      "h": 812,
+      "theme": "claro",
+      "scroll": {
+        "before": {
+          "mobile": true,
+          "max0": 1783,
+          "down": 420,
+          "mcTrap": {
+            "ov": "visible",
+            "oy": "auto"
+          },
+          "sh": 2342,
+          "ch": 559
+        },
+        "up": 0
+      },
+      "geo": {
+        "fieldW": 355,
+        "dotW": 20.3,
+        "chipW": 11.8,
+        "ratio": 0.58,
+        "goalsHidden": true,
+        "boxes": 2,
+        "smallArea": "82.6406pxx26.5469px"
+      },
+      "sel": {
+        "dot": "ep-pitch-dot me sel-vivo fv-ind-focus",
+        "chip": "fv-dotcond c2 sel-vivo fv-ind-focus",
+        "animDot": "fv-ind-blink",
+        "animChip": "fv-ind-blink",
+        "botonSuplente": true
+      },
+      "cambiar": {
+        "swapbar": "Cambiar a Leonardo Sosa: elige quién entra CANCELAR",
+        "armado": true,
+        "sel": false
+      },
+      "cmp": {
+        "titles": [
+          "Estadísticas",
+          "Habilidades especiales",
+          "Datos"
+        ],
+        "xInside": true,
+        "xVisible": true,
+        "habChips": 6,
+        "habTips": 6
+      },
+      "tip": "Un valor mas alto favorece las posiciones atacantes.",
+      "fichaPanel": {
+        "pop": false,
+        "banca": true,
+        "pitch": true,
+        "ruta": "#1 Arrieta"
+      },
+      "swapStats": {
+        "panel": true,
+        "name": "Leonardo Sosa",
+        "libre": true
+      },
+      "swapCmp": {
+        "cmp": true,
+        "confirm": true,
+        "modal": false,
+        "btns": [
+          "Volver",
+          "Confirmar"
+        ]
+      },
+      "gap": {
+        "same": true,
+        "previews": 11
+      },
+      "libero": {
+        "row": true,
+        "select": false,
+        "ciclos": [
+          "libero:-1",
+          "libero:1"
+        ],
+        "out": "Samuel"
+      }
+    }
+  ],
+  "errores": [
+    "pres CONSOLE: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "pres PAGEERROR: Identifier 'SAVE_PUBLICADO' has already been declared",
+    "pres PAGEERROR: Identifier 'SAVE_PUBLICADO' has already been declared",
+    "pres PAGEERROR: Identifier 'SAVE_PUBLICADO' has already been declared"
+  ]
+}

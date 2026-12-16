@@ -152,7 +152,7 @@ assert.equal(ctxAplicar.aplicar(), true, 'FV24D · si el puente deja de informar
 assert.equal(ctxAplicar.D.mio.cond, null, 'FV24D · sin condiciones el modelo no guarda huecos');
 
 /* ---------- layout y botones ---------- */
-assert.match(js, /D\.capa === 'estado'[\s\S]*esProgramado\(\) \? condDesconocidaHTML\(posCond, i, true\) : condMini/, 'FV24D · la cancha conserva flechas en defecto y usa el marcador pendiente en programado');
+assert.match(js, /D\.capa === 'estado'[\s\S]*esProgramado\(\) \? condDesconocidaHTML\(posCond, i, true(?:, selCond)?\) : condMini/, 'FV24D · la cancha conserva flechas en defecto y usa el marcador pendiente en programado');
 assert.doesNotMatch(js, /D\.capa === 'estado' && !esDefecto\(\)/, 'FV24D · ya no hay exclusión por fuente');
 
 assert.match(css, /\.fv-root \.fv-info-slot\{height:auto;min-height:0/, 'FV24D · la ficha de la cancha no reserva 96 px');

@@ -414,7 +414,9 @@
   width:38.46%;height:40%;border:2px solid var(--fv-campo-linea);pointer-events:none;}
 .fv-root .ep-pitch-box.left::before{left:0;border-left:none;}
 .fv-root .ep-pitch-box.right::before{right:0;border-right:none;}
-.fv-root .ep-pitch-goal{border-color:var(--fv-campo-linea);}
+/* FV49: la portería/arco se dibujaba dentro de la cancha casi encima del
+   área chica (dos veces). Queda solo el área chica de .ep-pitch-box::before. */
+.fv-root .ep-pitch-goal{display:none;border-color:var(--fv-campo-linea);}
 .fv-root .ep-pitch-arc{border-color:var(--fv-campo-linea);}
 .fv-root .ep-pitch-field.vertical{aspect-ratio:361/560;
   background:repeating-linear-gradient(180deg,var(--fv-cesped-a) 0 10%,var(--fv-cesped-b) 10% 20%);}
@@ -482,9 +484,12 @@
 /* estado (flechas de condición) del juego */
 .fv-root .fv-cond,.ep-root .fv-cond{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;flex:none;}
 .fv-root .fv-cond svg,.ep-root .fv-cond svg{width:16px;height:16px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
-/* FV42: la flecha conserva su tamaño fijo (--fv-diam 12px) también sobre las
-   fichas de la vista previa, dentro de .fv-capa, para medir igual que en el punto. */
-.fv-root .fv-dotcond{--fv-diam:12px;position:absolute;transform:translate(35%,-120%);width:max(14px,calc(var(--fv-diam,12px) * 1.5));height:max(14px,calc(var(--fv-diam,12px) * 1.5));border-radius:3px;
+/* FV49: la flecha/«?» de condición escala con la cancha igual que el punto
+   (proporción fija respecto del círculo del jugador, 6,8 % → 3,95 % del ancho;
+   5,8 % → 3,36 % en vertical). Antes tenía 14 px fijos y a 1080 se metía en el
+   círculo. El desplazamiento es relativo al propio chip, así que conserva la
+   posición arriba a la derecha y fuera del círculo en todos los tamaños. */
+.fv-root .fv-dotcond{position:absolute;transform:translate(35%,-120%);width:3.95%;min-width:8px;aspect-ratio:1/1;height:auto;border-radius:22%;
   z-index:3;pointer-events:none;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond svg{width:70%;height:70%;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
 /* FV18: los colores de la flecha de estado en la cancha son los mismos que en la lista */
@@ -648,7 +653,7 @@
   background:var(--fv-cab);border:1px solid var(--fv-oro-borde);border-radius:16px;
   box-shadow:0 24px 60px rgba(0,0,0,.5);color:var(--fv-texto);}
 .fv-root .fv-ficha-pop .fv-ficha{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;
-  margin:0;background:transparent;border:0;border-radius:0;padding:16px 18px 8px;}
+  margin:0;background:transparent;border:0;border-radius:0;padding:52px 18px 8px;}
 .fv-root .fv-ficha-pop .fv-ficha-simple{margin:0;}
 .fv-root .fv-ficha-pop .fv-ficha>.fv-lesion,
 .fv-root .fv-ficha-pop .fv-ficha>.fv-fat{flex:none;margin:0;padding:6px 10px;border-radius:10px;
@@ -664,7 +669,7 @@
 .fv-root .fv-ficha-acciones .ep-btn.primary{background:var(--fv-oro-activo);border-color:var(--fv-oro-activo);
   color:var(--fv-oro-activo-texto);}
 .fv-root .fv-ficha-acciones .ep-btn:hover,.fv-root .fv-ficha-acciones .ep-btn:focus-visible{opacity:.9;outline:none;}
-.fv-root .fv-ficha-cerrar{position:absolute;top:-14px;right:-14px;z-index:2;display:grid;place-items:center;width:40px;height:40px;
+.fv-root .fv-ficha-cerrar{position:absolute;top:8px;right:8px;z-index:3;display:grid;place-items:center;width:40px;height:40px;
   padding:0;border:1px solid var(--fv-borde);border-radius:50%;background:var(--fv-cab);
   color:var(--fv-apagado);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.35);}
 .fv-root .fv-ficha-cerrar:hover,.fv-root .fv-ficha-cerrar:focus-visible{color:var(--fv-oro);border-color:var(--fv-oro-borde);outline:none;}
@@ -684,8 +689,27 @@
 
 /* ---------- FV24B: intercambiar (solo dos titulares) ---------- */
 .fv-root .fv-menu-libre{justify-content:center;align-items:center;text-align:center;}
+.fv-root .fv-menu-intercambio{justify-content:flex-start;align-items:stretch;text-align:left;}
 .fv-root .fv-panelcol-libre{justify-content:flex-start;}
 .fv-root .fv-ind-ficha{margin-top:4px;padding-top:8px;border-top:1px solid var(--brd);}
+/* FV49: en el panel (no en la ventana modal) la ficha es parte del mismo
+   scroll que el panel. El .mc-scroll interno no debe atrapar la rueda ni el
+   gesto táctil (overscroll-behavior:contain bloqueaba subir al pasar sobre la
+   ficha). */
+.fv-root .fv-menu-card .mc-panel{flex:none;}
+.fv-root .fv-menu-card .mc-scroll{flex:none;min-height:auto;overflow:visible;overscroll-behavior:auto;}
+.fv-root .fv-banca-ficha{display:flex;flex-direction:column;gap:8px;min-height:0;}
+.fv-root .fv-intercambio-panel{display:flex;flex-direction:column;gap:8px;min-height:0;}
+.fv-root .fv-intercambio-panel .mc-panel{flex:none;}
+.fv-root .fv-menu-card .fv-ficha-acciones{padding:10px 0 0;background:transparent;}
+.fv-root .fv-menu-intercambio .fv-intercambio-acciones{flex:none;margin-top:6px;border-top:1px solid var(--fv-borde);}
+.fv-root .fv-ind-acciones{display:flex;flex-wrap:wrap;gap:8px;}
+.fv-root .fv-ind-cambiar{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;
+  padding:0 12px;border-radius:10px;border:1px solid var(--fv-oro-borde);background:var(--fv-oro-fondo);
+  color:var(--fv-oro-texto);font-weight:700;cursor:pointer;}
+.fv-root .fv-ind-cambiar:hover,.fv-root .fv-ind-cambiar:focus-visible{border-color:var(--fv-oro);outline:none;}
+.fv-root .fv-ind-cambiar svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;
+  stroke-linecap:round;stroke-linejoin:round;}
 
 /* ---------- FV24B: cambios restantes junto a la cancha ---------- */
 .fv-root .fv-cambios{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
@@ -768,6 +792,10 @@
    que su punto; los demás jugadores no. */
 .fv-root .fv-ov.is-sel,
 .fv-root .fv-mkline line.is-sel{animation:fv-ind-blink 1s steps(1,end) infinite;}
+/* FV49: el chip de condición (flecha o «?») parpadea junto con el círculo del
+   jugador seleccionado, con la misma animación y timing. */
+.fv-root .fv-dotcond.sel-vivo,
+.fv-root .fv-dotcond.fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
 /* FV22: dorsal dentro del círculo de la cancha. Chico, centrado y legible en
    los colores del punto; el del arquero va oscuro sobre el amarillo. */
 .fv-root .ep-pitch-dot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
@@ -1035,6 +1063,7 @@
   .fv-root .fv-cancha.vert>.ep-pitch-field.vertical{height:auto;aspect-ratio:361/560;}
   .fv-root #fv-pitch-dots .ep-pitch-dot{width:5.8%;}
   .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(9px,2.7vw,12px);}
+  .fv-root .fv-dotcond{width:3.36%;}
   .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
   .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{gap:6px;}
   /* FV24C: con el panel del jugador abierto, su ficha de la cancha es
@@ -1072,6 +1101,8 @@
   .fv-root .ep-pitch-dot.sel-vivo{animation:none;outline:3px solid var(--gold);outline-offset:2px;}
   .fv-root .fv-ov.is-sel,
   .fv-root .fv-mkline line.is-sel{animation:none;}
+  .fv-root .fv-dotcond.sel-vivo,
+  .fv-root .fv-dotcond.fv-ind-focus{animation:none;outline:2px solid var(--gold,var(--fv-oro));outline-offset:1px;}
   .fv-root .fv-ov.is-sel .fv-arr{stroke:var(--gold);}
   .fv-root .fv-sig.is-sel{box-shadow:0 0 0 2px var(--gold);}
   .fv-root .fv-mkline line.is-sel{stroke:var(--gold);}
@@ -1222,6 +1253,14 @@
   #page-pes5-admin .pt-shell:has(.fv-root.fv-inline){max-width:1660px;}
   .fv-root .fv-work{grid-template-columns:minmax(0,2.1fr) minmax(360px,1fr);}
 }
+
+/* ---------- FV49: tooltip de estadísticas y habilidades (Formación) ---------- */
+.fv-mctip{position:fixed;z-index:2000;max-width:280px;padding:8px 10px;border-radius:9px;
+  background:#111824;color:#E6EAF0;border:1px solid #243040;box-shadow:0 10px 28px rgba(0,0,0,.45);
+  font-family:'Barlow',sans-serif;font-size:12px;font-weight:500;line-height:1.35;text-align:left;
+  white-space:normal;pointer-events:none;}
+.fv-mctip[hidden]{display:none!important;}
+:root[data-theme="light"] .fv-mctip{background:#FFFFFF;color:#17202B;border-color:#D8DEE6;}
 
 /* ---------- R4: menú de 6, miga y submenús simples ----------
    Menú inicial en rejilla 3×2 (ícono Lucide arriba, texto abajo). Al abrir un

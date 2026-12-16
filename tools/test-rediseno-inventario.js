@@ -61,6 +61,11 @@ const REEMPLAZOS = {
   '8_config_individual_rival': {
     fvRivalLista: { attr: 'data-onclick', fn: 'fvRivalElegir' },
   },
+  /* FV49: Líbero deja el desplegable (data-onchange fvLibero) y pasa al mismo
+     control ‹ valor › de las demás filas (data-onclick fvCiclo, grupo libero). */
+  '6_ajustes_equipo': {
+    fvLibero: { attr: 'data-onclick', fn: 'fvCiclo' },
+  },
 };
 
 function leerJs(nombre){ return fs.readFileSync(path.join(JS, nombre), 'utf8'); }

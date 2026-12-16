@@ -200,10 +200,10 @@ assert.match(js, /const sem = condicionesDefectoDe\(m, semanasDeEquipos\(equipos
   'FV29 · la fuente defecto arma las semanas con el mismo mecanismo que las condiciones');
 
 /* ---------- cableado en la cancha, la lista y la ficha ---------- */
-assert.match(js, /esProgramado\(\) \? condDesconocidaHTML\(posCond, i, true\) : condMini\(m\.cond \? m\.cond\[idx\] : null, posCond, m\.sem \? m\.sem\[idx\] : null, i\)/,
+assert.match(js, /esProgramado\(\) \? condDesconocidaHTML\(posCond, i, true, selCond\) : condMini\(m\.cond \? m\.cond\[idx\] : null, posCond, m\.sem \? m\.sem\[idx\] : null, i, selCond\)/,
   'FV29 · la cancha pasa las semanas al punto');
 assert.match(js, /condIcono\(cond, semanas\)/, 'FV29 · la lista del plantel pasa las semanas al ícono');
-assert.match(js, /lesionFichaHTML\(m, D\.ver\)/, 'FV29 · la ficha del jugador muestra la lesión');
+assert.match(js, /lesionFichaHTML\(m, indice\)/, 'FV29 · la ficha del jugador (panel) muestra la lesión');
 assert.match(js, /const COND_LESIONADO = 5;/, 'FV29 · la constante del lesionado está declarada');
 assert.match(js, /function lesionFichaHTML\(m, indice\)\{[\s\S]*?esc\(textoCondicion\(i, semanas\)\)/,
   'FV29 · el texto de la ficha se escapa');

@@ -264,6 +264,12 @@
   letter-spacing:.3px;line-height:1.1;padding:3px 8px;border-radius:999px;
   background:var(--mc-chip);border:1px solid var(--mc-panel-line);color:var(--mc-text);
 }
+/* FV49: las estadísticas y habilidades con descripción oficial muestran
+   tooltip (cursor en escritorio; toque largo en táctil). */
+.mc-lbl[data-mctip],.mc-hab[data-mctip]{cursor:help;}
+@media (hover:none){
+  .mc-lbl[data-mctip],.mc-hab[data-mctip]{-webkit-touch-callout:none;user-select:none;}
+}
 .mc-none{font-size:12px;color:var(--mc-muted);}
 
 /* ---------- ficha de un solo jugador (una columna) ---------- */

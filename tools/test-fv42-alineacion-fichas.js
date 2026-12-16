@@ -107,7 +107,7 @@ function modelo(){
   const fin = vivo.indexOf('const soltar = function(){', inicio);
   const arrastreMove = vivo.slice(inicio, fin);
   assert.match(arrastreMove, /moverOverlay\(_arrastre\.casilla, px, py\)/, 'FV42 · pointermove mueve la flecha de estado junto al punto');
-  assert.match(vivo, /esProgramado\(\) \? condDesconocidaHTML\(posCond, i, true\) : condMini\(m\.cond \? m\.cond\[idx\] : null, posCond, m\.sem \? m\.sem\[idx\] : null, i\)/,
+  assert.match(vivo, /esProgramado\(\) \? condDesconocidaHTML\(posCond, i, true(?:, selCond)?\) : condMini\(m\.cond \? m\.cond\[idx\] : null, posCond, m\.sem \? m\.sem\[idx\] : null, i(?:, selCond)?\)/,
     'FV42 · los puntos dibujan su flecha con la casilla');
 }
 
@@ -121,7 +121,8 @@ function modelo(){
   assert.match(css, /\.fv-root \.fv-prev-prof\.fv-prev-ficha \.fv-prev-num\{position:absolute;inset:0;/, 'FV42 · el dorsal no altera la altura de la ficha');
   assert.match(css, /\.fv-root #fv-pitch-dots \.ep-pitch-dot\{width:5\.8%;\}/,
     'FV42 · el punto real en el celular también mide 5.8 %');
-  assert.match(css, /\.fv-root \.fv-dotcond\{--fv-diam:12px;/, 'FV42 · la flecha de la ficha conserva el mismo tamaño que la del punto');
+  assert.match(css, /\.fv-root \.fv-dotcond\{[^}]*width:3\.95%;[^}]*aspect-ratio:1\/1/,
+    'FV49 · la flecha de la ficha escala con la cancha igual que el punto');
 }
 
 /* ---------- 3 líder: Alineación abre con las fichas vigentes ---------- */

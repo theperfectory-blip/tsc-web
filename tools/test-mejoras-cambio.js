@@ -224,21 +224,29 @@ test('htmlPanel: altura, edad y pie del que sale a la izquierda y del que entra 
   assert.strictEqual((html.match(/mc-row mc-row-data/g) || []).length, 3);
 });
 
-test('htmlPanel: sin habilidades no muestra el bloque', () => {
+test('htmlPanel: sin habilidades muestra la sección Habilidades especiales con «Ninguna»', () => {
   const sin = panel(jugador({}), jugador({}), OP);
-  assert.ok(!sin.includes('Habilidades'), 'no debería aparecer el título Habilidades');
+  assert.ok(sin.includes('<h3 class="mc-grp-hd">Habilidades especiales</h3>'),
+    'FV49 · la sección Habilidades especiales siempre está presente');
+  const { izq, der } = mitades(sin, 'Habilidades especiales');
+  assert.ok(izq.includes('>Ninguna<') && der.includes('>Ninguna<'),
+    'FV49 · sin habilidades las dos mitades dicen Ninguna');
   assert.ok(sin.includes('Posiciones'), 'las posiciones sí se muestran');
 });
 
 test('htmlPanel: habilidades del que sale a la izquierda y del que entra a la derecha', () => {
   const html = panel(jugador({ abilities: { dribbling: true } }),
     jugador({ abilities: { passing: true, longThrow: true } }), OP);
-  const { izq, der } = mitades(html, 'Habilidades');
+  const { izq, der } = mitades(html, 'Habilidades especiales');
   assert.ok(izq.includes('Regate'), 'Regate (sale) debe ir a la izquierda');
   assert.ok(!izq.includes('Pase<'), 'Pase (entra) no debe ir a la izquierda');
   assert.ok(der.includes('Pase<'), 'Pase (entra) debe ir a la derecha');
   assert.ok(der.includes('Hab. saque largo'));
   assert.ok(!html.includes('Marcaje'), 'no debe listar habilidades que no tiene');
+  // FV49: la sección va entre Estadísticas y Datos.
+  assert.ok(html.indexOf('>Estadísticas<') < html.indexOf('>Habilidades especiales<')
+    && html.indexOf('>Habilidades especiales<') < html.indexOf('>Datos<'),
+    'FV49 · orden Estadísticas → Habilidades especiales → Datos');
 });
 
 test('htmlPanel: sin botones (van en el pie del modal de formación) y nunca onclick', () => {
@@ -261,7 +269,7 @@ test('htmlFicha: las mismas piezas que la comparación, con un jugador a todo el
     sec: { inj: 'B', cons: 6, cond: 5, wff: 3, wfa: 2 } }));
   // FV39/R7: una sola lista de estadísticas (sin Principales / Secundarios);
   // las posiciones viven en la cabecera.
-  for (const titulo of ['Estadísticas', 'Datos']) {
+  for (const titulo of ['Estadísticas', 'Habilidades especiales', 'Datos']) {
     assert.ok(f.includes('>' + titulo + '<'), 'falta la sección ' + titulo);
   }
   assert.ok(f.includes('aria-label="Posiciones"') && f.includes('mc-poslist'), 'R7 · posiciones en la cabecera');
@@ -279,7 +287,7 @@ test('htmlFicha: las mismas piezas que la comparación, con un jugador a todo el
   assert.ok(f.includes('mc-val mc-val-out'));
   // una sola barra por fila (no dos mitades) y de izquierda a derecha
   assert.strictEqual((f.match(/mc-bar /g) || []).length, 26 + 5);
-  assert.ok(f.includes('<span class="mc-lbl" title="Ataque"><span class="mc-n-full">Ataque</span><span class="mc-n-abbr">Ataque</span></span><span class="mc-bar mc-bar-out"'));
+  assert.ok(f.includes('<span class="mc-lbl" title="Ataque" data-mctip="Un valor mas alto favorece las posiciones atacantes."><span class="mc-n-full">Ataque</span><span class="mc-n-abbr">Ataque</span></span><span class="mc-bar mc-bar-out"'));
   assert.ok(f.includes('width:90.9%'), 'la barra de Ataque (90/99) debe medir 90,9 %');
   assert.ok(!f.includes('mc-actions'), 'sin acciones: no hay cambio que confirmar');
   assert.ok(!f.includes('mc-halves'), 'la ficha no se parte en dos mitades');
@@ -319,15 +327,20 @@ test('htmlFicha: escapa el nombre y el dorsal con HTML', () => {
   assert.ok(d.includes('&lt;img src=x&gt;'));
 });
 
-test('htmlFicha: habilidades solo si tiene y posición principal marcada', () => {
+test('htmlFicha: Habilidades especiales con las del jugador o «Ninguna», y posición principal marcada', () => {
   const con = ficha(jugador({ primaryPos: 'CF', positions: { CF: true, SS: true },
     abilities: { striker: true } }));
-  assert.ok(con.includes('Habilidades'));
+  assert.ok(con.includes('Habilidades especiales'));
   assert.ok(con.includes('Hab. goleadora'));
   assert.ok(con.includes('mc-pos-att mc-pos-main'));
+  assert.ok(con.indexOf('>Estadísticas<') < con.indexOf('>Habilidades especiales<')
+    && con.indexOf('>Habilidades especiales<') < con.indexOf('>Datos<'),
+    'FV49 · en la ficha también va entre Estadísticas y Datos');
 
   const sin = ficha(jugador({}));
-  assert.ok(!sin.includes('Habilidades'), 'sin habilidades no se muestra el bloque');
+  assert.ok(sin.includes('Habilidades especiales'), 'FV49 · la sección siempre está');
+  assert.ok(sin.includes('>Ninguna<'), 'FV49 · sin habilidades dice Ninguna');
+  assert.ok(!sin.includes('Hab. goleadora'), 'no inventa habilidades');
   assert.ok(sin.includes('Posiciones'));
 });
 

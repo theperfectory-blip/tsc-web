@@ -268,9 +268,15 @@ function equipoDeLeer(archivo, lado){
   // No ofrece suplentes ni reservas: solo casillas 0..10.
   sandbox.elegirDestinoIntercambio(15);
   assert.equal(D.cmp, null, 'FV24B · un suplente no es destino del intercambio');
-  // FV39: tocar el segundo titular confirma el intercambio (sin tarjeta de comparación).
+  // FV49: tocar el segundo titular abre la comparación; Confirmar aplica el intercambio.
   sandbox.elegirDestinoIntercambio(4);
-  assert.equal(D.cmp, null, 'FV39 · no queda comparación abierta');
+  assert.equal(D.cmp && D.cmp.tipo, 'intercambio', 'FV49 · tocar el segundo titular abre la comparación');
+  assert.equal(D.cmp && D.cmp.a, 1, 'FV49 · la comparación guarda el origen');
+  assert.equal(D.cmp && D.cmp.b, 4, 'FV49 · la comparación guarda el destino');
+  assert.deepEqual(D.mio.orden, antesOrden, 'FV49 · el intercambio no se aplica hasta Confirmar');
+  assert.equal(D.order.length, 0, 'FV49 · todavía no hay cambio en la cola');
+  sandbox.confirmarIntercambio();
+  assert.equal(D.cmp, null, 'FV39 · al confirmar no queda comparación abierta');
 
   // El intercambio genera el mismo cambio de cola que el de FV22.
   assert.equal(D.mio.orden[1], antesOrden[4], 'FV24B · el jugador del segundo punto va a la primera casilla');

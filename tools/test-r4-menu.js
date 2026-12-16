@@ -202,9 +202,11 @@ vm.runInContext([
     assert.ok(html.indexOf('<span class="fv-etq">' + txt + '</span>') >= 0, 'R4 · fila de ' + txt);
   });
   assert.equal((html.match(/class="fv-linea fv-fila-ajuste/g) || []).length, 7, 'R4 · seis ajustes y Líbero');
-  assert.match(html, /<span class="fv-etq">Líbero<\/span><span class="fv-leader" aria-hidden="true"><\/span><select class="fv-sel fv-selector" data-onchange="fvLibero\(this.value\)" aria-label="Líbero">/,
-    'R4 · Líbero como fila con selector');
-  assert.match(html, /<option value="2" selected>Leonardo<\/option>/, 'R4 · Líbero marca el CT actual');
+  assert.match(html, /<span class="fv-etq">Líbero<\/span><span class="fv-leader" aria-hidden="true"><\/span><span class="fv-ciclo"><button type="button" aria-label="Líbero anterior" data-onclick="fvCiclo\(this\)" data-g="libero" data-d="-1">/,
+    'FV49 · Líbero usa el mismo control ‹ valor › que las demás filas');
+  assert.match(html, /<output>Leonardo<\/output>/, 'R4 · Líbero marca el CT actual');
+  assert.match(html, /data-g="libero" data-d="1"[^>]*>/, 'FV49 · flecha siguiente de Líbero');
+  assert.doesNotMatch(html, /<select[^>]*fvLibero/, 'FV49 · Líbero ya no es un desplegable');
   assert.match(html, /<p class="fv-hint">Solo con sistema Líbero\. Tiene que ser un CT titular\.<\/p>/,
     'R4 · nota de Líbero');
 

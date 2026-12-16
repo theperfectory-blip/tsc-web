@@ -40,45 +40,47 @@
 window.MEJORAS_CAMBIO = (function(){
 'use strict';
 
-/* Atributos principales, en el orden del editor. */
+/* Atributos principales, en el orden del editor. `d` es la descripción
+   oficial del juego, copiada de MAIN_STATS (js/mejoras-page.js). */
 const PRINCIPALES = [
-  { k:'atk', n:'Ataque', l:'Ataque',              src:'stats' },
-  { k:'def', n:'Defensa', l:'Defensa',             src:'stats' },
-  { k:'equ', n:'Equilibrio', l:'Equilibrio',          src:'stats' },
-  { k:'res', n:'Resistencia', l:'Resistencia',         src:'stats' },
-  { k:'vm', n:'Velocidad máxima', l:'Vel. máxima',         src:'stats' },
-  { k:'ace', n:'Aceleración', l:'Aceleración',         src:'stats' },
-  { k:'rsp', n:'Respuesta', l:'Respuesta',           src:'stats' },
-  { k:'agi', n:'Agilidad', l:'Agilidad',            src:'stats' },
-  { k:'pcd', n:'Precisión conducción', l:'Prec. conducción',    src:'stats' },
-  { k:'vcd', n:'Velocidad conducción', l:'Vel. conducción',     src:'stats' },
-  { k:'ppc', n:'Precisión pase corto', l:'Prec. p.c.',          src:'stats' },
-  { k:'vpc', n:'Velocidad pase corto', l:'Vel. p.c.',           src:'stats' },
-  { k:'ppl', n:'Precisión pase largo', l:'Prec. p.l.',          src:'stats' },
-  { k:'vpl', n:'Velocidad pase largo', l:'Vel. p.l.',           src:'stats' },
-  { k:'pre', n:'Precisión', l:'Precisión',           src:'stats' },
-  { k:'pot', n:'Potencia', l:'Potencia',            src:'stats' },
-  { k:'ted', n:'Técnica de disparo', l:'Tec. disp',           src:'stats' },
-  { k:'psf', n:'Precisión saque de falta', l:'Prec. saq. fta.',     src:'stats' },
-  { k:'efe', n:'Efecto', l:'Efecto',              src:'stats' },
-  { k:'cab', n:'Cabezazo', l:'Cabezazo',            src:'stats' },
-  { k:'sal', n:'Salto', l:'Salto',               src:'stats' },
-  { k:'tec', n:'Técnica', l:'Técnica',             src:'stats' },
-  { k:'agr', n:'Agresividad', l:'Agresividad',         src:'stats' },
+  { k:'atk', n:'Ataque', l:'Ataque',              src:'stats', d:'Un valor mas alto favorece las posiciones atacantes.' },
+  { k:'def', n:'Defensa', l:'Defensa',             src:'stats', d:'Un valor mas alto favorece las posiciones defensivas.' },
+  { k:'equ', n:'Equilibrio', l:'Equilibrio',          src:'stats', d:'Indica la resistencia de un jugador ante las cargas del contrario.' },
+  { k:'res', n:'Resistencia', l:'Resistencia',         src:'stats', d:'Si este valor es menor que 1/2, la velocidad y carreras pierden intensidad.' },
+  { k:'vm', n:'Velocidad máxima', l:'Vel. máxima',         src:'stats', d:'Un valor mas alto aumenta la velocidad de carrera.' },
+  { k:'ace', n:'Aceleración', l:'Aceleración',         src:'stats', d:'Rapidez con la que el jugador alcanza su velocidad maxima.' },
+  { k:'rsp', n:'Respuesta', l:'Respuesta',           src:'stats', d:'Un valor mas alto aumenta la sensibilidad hacia balones sueltos y altos.' },
+  { k:'agi', n:'Agilidad', l:'Agilidad',            src:'stats', d:'Cuanto mas alto sea este valor, mayor sera la agilidad del jugador.' },
+  { k:'pcd', n:'Precisión conducción', l:'Prec. conducción',    src:'stats', d:'Mejora la capacidad de posesion del balon del jugador al regatear.' },
+  { k:'vcd', n:'Velocidad conducción', l:'Vel. conducción',     src:'stats', d:'Reduce la diferencia en velocidad entre movimiento normal y regate.' },
+  { k:'ppc', n:'Precisión pase corto', l:'Prec. p.c.',          src:'stats', d:'Aumenta la precision y el exito en pases ras del suelo.' },
+  { k:'vpc', n:'Velocidad pase corto', l:'Vel. p.c.',           src:'stats', d:'Reduce la posibilidad de que el contrario intercepte el pase corto.' },
+  { k:'ppl', n:'Precisión pase largo', l:'Prec. p.l.',          src:'stats', d:'Aumenta la precision y el exito del pase largo.' },
+  { k:'vpl', n:'Velocidad pase largo', l:'Vel. p.l.',           src:'stats', d:'Aumenta la velocidad del pase largo y centros.' },
+  { k:'pre', n:'Precisión', l:'Precisión',           src:'stats', d:'Un valor mas alto aumenta la precision ante el gol.' },
+  { k:'pot', n:'Potencia', l:'Potencia',            src:'stats', d:'Aumenta la potencia del disparo.' },
+  { k:'ted', n:'Técnica de disparo', l:'Tec. disp',           src:'stats', d:'Efectivo al tirar a la porteria desde posiciones dificiles.' },
+  { k:'psf', n:'Precisión saque de falta', l:'Prec. saq. fta.',     src:'stats', d:'Configura los niveles de precision de los saques de falta.' },
+  { k:'efe', n:'Efecto', l:'Efecto',              src:'stats', d:'Un valor mas alto aumenta el efecto curvado de la trayectoria del balon.' },
+  { k:'cab', n:'Cabezazo', l:'Cabezazo',            src:'stats', d:'Determina la capacidad de juego aereo del jugador.' },
+  { k:'sal', n:'Salto', l:'Salto',               src:'stats', d:'Determina la altura de salto del jugador.' },
+  { k:'tec', n:'Técnica', l:'Técnica',             src:'stats', d:'Valores bajos tienden a botar la pelota al atraparla, perdiendo tiempo.' },
+  { k:'agr', n:'Agresividad', l:'Agresividad',         src:'stats', d:'Un valor mas alto aumenta la actitud atacante del jugador.' },
 ];
 
 /* Secundarios del editor (SEC_NEW): los tres de escala 99 y los cuatro
    parámetros 1–8 (regularidad, estabilidad y pie malo), más la resistencia
-   a lesiones (letra A/B/C). «max» fija la escala de la barra y del resaltado. */
+   a lesiones (letra A/B/C). «max» fija la escala de la barra y del resaltado.
+   `d` es la descripción oficial de SEC_NEW (js/mejoras-page.js). */
 const SECUNDARIOS = [
-  { k:'ment', n:'Mentalidad', l:'Mentalidad',              src:'sec', max:99   },
-  { k:'cons', n:'Regularidad en el juego', l:'Regularidad en el juego', src:'sec', max:8    },
-  { k:'gk', n:'Cualidades de portero', l:'Cualidades de portero',   src:'sec', max:99   },
-  { k:'teq', n:'Trabajo en equipo', l:'Trabajo en equipo',       src:'sec', max:99   },
-  { k:'cond', n:'Estabilidad', l:'Estabilidad',             src:'sec', max:8    },
-  { k:'wff', n:'Frecuencia pie malo', l:'Frec. pie malo',          src:'sec', max:8    },
-  { k:'wfa', n:'Precisión pie malo', l:'Prec. pie malo',          src:'sec', max:8    },
-  { k:'inj', n:'Resistencia a lesiones', l:'Res. lesión',             src:'sec', max:'inj' },
+  { k:'ment', n:'Mentalidad', l:'Mentalidad',              src:'sec', max:99, d:'A mas alto, menor efecto de la fatiga; mejora cuando el equipo pierde.' },
+  { k:'cons', n:'Regularidad en el juego', l:'Regularidad en el juego', src:'sec', max:8, d:'Cuanto mas alto, mayor consistencia del jugador.' },
+  { k:'gk', n:'Cualidades de portero', l:'Cualidades de portero',   src:'sec', max:99, d:'Nivel general de las cualidades de guardameta.' },
+  { k:'teq', n:'Trabajo en equipo', l:'Trabajo en equipo',       src:'sec', max:99, d:'Un valor mas alto aumenta las posibilidades de exito del pase.' },
+  { k:'cond', n:'Estabilidad', l:'Estabilidad',             src:'sec', max:8, d:'Mantiene mejor su condicion jugando partidos consecutivos.' },
+  { k:'wff', n:'Frecuencia pie malo', l:'Frec. pie malo',          src:'sec', max:8, d:'Determina cada cuanto usa la pierna no dominante.' },
+  { k:'wfa', n:'Precisión pie malo', l:'Prec. pie malo',          src:'sec', max:8, d:'Determina la precision con la pierna no dominante.' },
+  { k:'inj', n:'Resistencia a lesiones', l:'Res. lesión',             src:'sec', max:'inj', d:'Determina la resistencia del jugador a sufrir lesiones.' },
 ];
 
 /* Atributos que entran en el promedio: los 23 principales + ment/gk/teq.
@@ -123,31 +125,32 @@ const POSICIONES_CASILLA = {
 };
 
 /* Habilidades especiales, en el orden de bits del juego (igual que
-   ALL_ABILITIES en mejoras-page.js). Solo se muestran las que tiene. */
+   ALL_ABILITIES en mejoras-page.js). `d` es la descripción oficial del juego
+   para el tooltip. */
 const HABILIDADES = [
-  { k:'dribbling',       l:'Regate' },
-  { k:'dribbleKeeping',  l:'Habilidades de regate' },
-  { k:'positioning',     l:'Cap. posic.' },
-  { k:'reaction',        l:'Reacción' },
-  { k:'playmaker',       l:'Cap. mando' },
-  { k:'passing',         l:'Pase' },
-  { k:'striker',         l:'Hab. goleadora' },
-  { k:'oneVOneShoot',    l:'Hab. gol. 1 a 1' },
-  { k:'postPlayer',      l:'Hab. jugador poste' },
-  { k:'linePos',         l:'Líneas' },
-  { k:'midRange',        l:'Disparos medios' },
-  { k:'side',            l:'Lado' },
-  { k:'center',          l:'Centro' },
-  { k:'pkKick',          l:'Hab. lanza penaltis' },
-  { k:'oneTouchPass',    l:'Hab. pase 1 toque' },
-  { k:'outside',         l:'Exterior' },
-  { k:'manMarkClose',    l:'Marcar hombre' },
-  { k:'sliding',         l:'Hab. deslizándose' },
-  { k:'manMark',         l:'Marcaje' },
-  { k:'dfLine',          l:'Ctrl. línea defensa' },
-  { k:'pkKeeper',        l:'Hab. portero penaltis' },
-  { k:'oneVOneKeeper',   l:'Hab. port 1 a 1' },
-  { k:'longThrow',       l:'Hab. saque largo' },
+  { k:'dribbling',       l:'Regate', d:'Los jugadores COM favorecen el regate cuando tienen la pelota.' },
+  { k:'dribbleKeeping',  l:'Habilidades de regate', d:'Puede proteger el balon con regates dificiles.' },
+  { k:'positioning',     l:'Cap. posic.', d:'Posiciona bien al jugador al recibir pases y centros.' },
+  { k:'reaction',        l:'Reacción', d:'Mas riesgo de fuera de juego, pero mas oportunidades de gol.' },
+  { k:'playmaker',       l:'Cap. mando', d:'Aumenta la percepcion de la formacion de ataque del equipo.' },
+  { k:'passing',         l:'Pase', d:'Permite pases atrasados casi infalibles que conducen a goles.' },
+  { k:'striker',         l:'Hab. goleadora', d:'Posiciona al jugador en la linea delantera buscando el gol.' },
+  { k:'oneVOneShoot',    l:'Hab. gol. 1 a 1', d:'Mejora la precision del disparo mano a mano ante el portero.' },
+  { k:'postPlayer',      l:'Hab. jugador poste', d:'Mejora la posesion en la boca de la porteria y el pase directo.' },
+  { k:'linePos',         l:'Líneas', d:'Mejora ataque/defensa en la linea de fuera de juego.' },
+  { k:'midRange',        l:'Disparos medios', d:'Mejora la precision y el exito de los disparos desde media distancia.' },
+  { k:'side',            l:'Lado', d:'Mejora el juego en las areas cerca de la linea de banda.' },
+  { k:'center',          l:'Centro', d:'Mejora el juego en las areas centrales.' },
+  { k:'pkKick',          l:'Hab. lanza penaltis', d:'Mejora la precision al lanzar penaltis.' },
+  { k:'oneTouchPass',    l:'Hab. pase 1 toque', d:'Mejora la precision en el juego directo (paredes).' },
+  { k:'outside',         l:'Exterior', d:'Usa la parte externa del pie para golpear el balon.' },
+  { k:'manMarkClose',    l:'Marcar hombre', d:'Mejora la capacidad de marcar de cerca a un rival especifico.' },
+  { k:'sliding',         l:'Hab. deslizándose', d:'Mejora la precision en los cortes (entradas).' },
+  { k:'manMark',         l:'Marcaje', d:'Buena colocacion y capacidad de permanecer con el hombre marcado.' },
+  { k:'dfLine',          l:'Ctrl. línea defensa', d:'Ajusta la linea defensiva para atrapar al rival en fuera de juego.' },
+  { k:'pkKeeper',        l:'Hab. portero penaltis', d:'Mejora la habilidad para detener penaltis.' },
+  { k:'oneVOneKeeper',   l:'Hab. port 1 a 1', d:'Buena respuesta y mayor habilidad para parar 1 contra 1.' },
+  { k:'longThrow',       l:'Hab. saque largo', d:'Aumenta la distancia del saque de banda.' },
 ];
 
 /* ---------- lectura de valores ---------- */
@@ -276,7 +279,8 @@ function _filas(atrs, sale, entra){
    y si no, la abreviatura; el título siempre dice el nombre completo. */
 function _etiquetaEstadistica(atr){
   const completo = atr.n || atr.l;
-  return '<span class="mc-lbl" title="' + escAttr(completo) + '">'
+  const tip = atr.d ? ' data-mctip="' + escAttr(atr.d) + '"' : '';
+  return '<span class="mc-lbl" title="' + escAttr(completo) + '"' + tip + '>'
     + '<span class="mc-n-full">' + escHtml(completo) + '</span>'
     + '<span class="mc-n-abbr">' + escHtml(atr.l) + '</span>'
     + '</span>';
@@ -395,13 +399,14 @@ function _chipsPosiciones(jugador, op){
   }).join('');
 }
 
-/* Chips de las habilidades que tiene ('' si no tiene ninguna). */
+/* Chips de las habilidades que tiene ('' si no tiene ninguna). Cada chip lleva
+   la descripción oficial de la habilidad para el tooltip (data-mctip). */
 function _chipsHabilidades(jugador){
   const tiene = jugador && jugador.abilities ? jugador.abilities : null;
   if (!tiene) return '';
   return HABILIDADES
     .filter(a => tiene[a.k])
-    .map(a => '<li class="mc-hab">' + escHtml(a.l) + '</li>')
+    .map(a => '<li class="mc-hab" data-mctip="' + escAttr(a.d || a.l) + '">' + escHtml(a.l) + '</li>')
     .join('');
 }
 
@@ -537,12 +542,11 @@ function htmlFicha(jugador, opciones){
     + (ayuda ? '<div class="mc-ayuda">' + escHtml(ayuda) + '</div>' : '')
     + '<div class="mc-scroll">'
       + _grupo('Estadísticas', '<div class="mc-stats mc-stats-ficha">' + estadisticas + '</div>')
+      + _grupo('Habilidades especiales',
+          '<ul class="mc-list">' + (hab || '<li class="mc-none">Ninguna</li>') + '</ul>', 'mc-grp-listas')
       + (datos.length
           ? _grupo('Datos', '<div class="mc-stats">'
             + datos.map(d => _filaDato(d.l, d.v)).join('') + '</div>')
-          : '')
-      + (hab
-          ? _grupo('Habilidades', '<ul class="mc-list">' + hab + '</ul>', 'mc-grp-listas')
           : '')
     + '</div>'
     + '</section>';
@@ -616,11 +620,12 @@ function htmlPanel(sale, entra, opciones){
     + (avisos.length ? '<p class="mc-outpos" role="status">' + avisos.map(escHtml).join(' · ') + '</p>' : '')
     + '<div class="mc-scroll">'
       + _grupo('Estadísticas', '<div class="mc-stats mc-stats-cmp">' + estadisticas + '</div>')
+      + _dosMitades('Habilidades especiales',
+          habSale || '<li class="mc-none">Ninguna</li>',
+          habEntra || '<li class="mc-none">Ninguna</li>',
+          { etiquetas:true })
       + (filasDatos.length
           ? _grupo('Datos', '<div class="mc-stats">' + filasDatos.join('') + '</div>')
-          : '')
-      + (habSale || habEntra
-          ? _dosMitades('Habilidades', habSale, habEntra, { etiquetas:false })
           : '')
     + '</div>'
     + '</section>';

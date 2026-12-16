@@ -97,11 +97,17 @@ reiniciar();
 }
 reiniciar();
 {
-  // Tocar otro titular confirma el intercambio (sin comparación intermedia).
+  // FV49: tocar otro titular abre la comparación en el panel; Confirmar aplica el intercambio.
   D.sel = 1;
   const antes = D.mio.orden.slice();
   T.entrarIntercambio(1);
   T.elegirDestinoIntercambio(4);
+  assert.deepEqual(D.mio.orden, antes, 'FV49 · tocar el segundo titular no mueve a nadie todavía');
+  assert.equal(D.cmp && D.cmp.tipo, 'intercambio', 'FV49 · abre la comparación de intercambio');
+  assert.equal(D.cmp && D.cmp.a, 1, 'FV49 · comparación con el jugador de origen');
+  assert.equal(D.cmp && D.cmp.b, 4, 'FV49 · comparación con el jugador destino');
+  assert.equal(llamadas.pedir.length, 0, 'FV49 · sin cambios en la cola hasta Confirmar');
+  T.confirmarIntercambio();
   assert.equal(D.mio.orden[1], antes[4], 'el titular tocado pasa a la casilla de origen');
   assert.equal(D.mio.orden[4], antes[1], 'el de origen pasa a la casilla tocada');
   assert.equal(D.cmp, null, 'no queda comparación abierta');
