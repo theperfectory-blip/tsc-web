@@ -1,0 +1,118 @@
+{
+  "bridge": {
+    "bridgeHits": 22
+  },
+  "log": [
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "POST",
+      "path": "/aplicar"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    }
+  ],
+  "errores": []
+}

@@ -1,0 +1,2795 @@
+{
+  "admin_vivo_1440": {
+    "zonaCentral": {
+      "fuente": "vivo",
+      "vertical": false,
+      "pos": "CC",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 210,
+        "t": 50,
+        "w": 140,
+        "h": 246
+      },
+      "field": {
+        "w": 549,
+        "h": 354
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "zonaBanda": {
+      "fuente": "vivo",
+      "vertical": false,
+      "pos": "DLI",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 175,
+        "t": 15,
+        "w": 210,
+        "h": 105
+      },
+      "field": {
+        "w": 549,
+        "h": 354
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "arrastreZona": {
+      "fuente": "vivo",
+      "vertical": false,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 175,
+        "t": 233,
+        "w": 210,
+        "h": 105
+      },
+      "field": {
+        "w": 549,
+        "h": 354
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "bandaCruzada": {
+      "pos": "DLD",
+      "x": 24,
+      "y": 40,
+      "menu": "individual",
+      "indSlot": 4,
+      "sel": 4,
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": null,
+      "swapbar": false,
+      "indCab": true,
+      "order": [
+        {
+          "txt": "Posición: Óscar Ferreira DLD → CC (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 8,
+              "prof": 24,
+              "lat": 85,
+              "pos": "CC"
+            }
+          ]
+        },
+        {
+          "txt": "Posición: Fernando Arce DLI → DLD (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 4,
+              "prof": 24,
+              "lat": 85,
+              "pos": "DLD",
+              "familia": "dl"
+            }
+          ]
+        }
+      ],
+      "msg": null
+    },
+    "zonaTrasSoltar": {
+      "fuente": "vivo",
+      "vertical": false,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 175,
+        "t": 233,
+        "w": 210,
+        "h": 105
+      },
+      "field": {
+        "w": 549,
+        "h": 354
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "deshacerBanda": {
+      "pos": "DLI",
+      "x": 24,
+      "y": 8,
+      "order": 1
+    },
+    "duplicadoBanda": {
+      "pos": "DLI",
+      "msg": "Ya hay un DLD en la formación: se mantiene DLI.",
+      "menu": "individual",
+      "indSlot": 4,
+      "order": [
+        "Posición: Fernando Arce DLI → DLI (col 24, fila 40)"
+      ]
+    },
+    "ctSobreDi": {
+      "pos": "CT",
+      "x": 9,
+      "y": 8,
+      "diPos": "DI",
+      "diX": 9,
+      "diY": 8,
+      "mismoPunto": true,
+      "menu": "individual",
+      "indSlot": 1,
+      "swapbar": false,
+      "order": [
+        {
+          "txt": "Posición: Leonardo Sosa CT → CT (col 9, fila 8)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 1,
+              "prof": 9,
+              "lat": 20,
+              "pos": "CT"
+            }
+          ]
+        }
+      ]
+    },
+    "zonaCtSobreDi": {
+      "fuente": "vivo",
+      "vertical": false,
+      "pos": "CT",
+      "clase": "fv-zona-nat zn-def",
+      "bg": "rgba(55, 115, 205, 0.5)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 11,
+        "t": 93,
+        "w": 152,
+        "h": 162
+      },
+      "field": {
+        "w": 549,
+        "h": 354
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "cambioSeleccion": {
+      "fuente": "vivo",
+      "modoCambio": {
+        "casilla": 6
+      },
+      "modoIntercambio": null,
+      "banca": null,
+      "sel": 6,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 10,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarCampo": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarPar": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "bancaSeleccion": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 11,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "reservaSeleccion": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 23,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-reserva armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    }
+  },
+  "admin_vivo_375": {
+    "zonaCentral": {
+      "fuente": "vivo",
+      "vertical": true,
+      "pos": "CC",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 51,
+        "t": 199,
+        "w": 247,
+        "h": 141
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "zonaBanda": {
+      "fuente": "vivo",
+      "vertical": true,
+      "pos": "DLI",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 15,
+        "t": 164,
+        "w": 106,
+        "h": 211
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "arrastreZona": {
+      "fuente": "vivo",
+      "vertical": true,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 234,
+        "t": 164,
+        "w": 106,
+        "h": 211
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "bandaCruzada": {
+      "pos": "DLD",
+      "x": 24,
+      "y": 40,
+      "menu": "individual",
+      "indSlot": 4,
+      "sel": 4,
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": null,
+      "swapbar": false,
+      "indCab": true,
+      "order": [
+        {
+          "txt": "Posición: Óscar Ferreira DLD → CC (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 8,
+              "prof": 24,
+              "lat": 85,
+              "pos": "CC"
+            }
+          ]
+        },
+        {
+          "txt": "Posición: Fernando Arce DLI → DLD (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 4,
+              "prof": 24,
+              "lat": 85,
+              "pos": "DLD",
+              "familia": "dl"
+            }
+          ]
+        }
+      ],
+      "msg": null
+    },
+    "zonaTrasSoltar": {
+      "fuente": "vivo",
+      "vertical": true,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 234,
+        "t": 164,
+        "w": 106,
+        "h": 211
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "deshacerBanda": {
+      "pos": "DLI",
+      "x": 24,
+      "y": 8,
+      "order": 1
+    },
+    "duplicadoBanda": {
+      "pos": "DLI",
+      "msg": "Ya hay un DLD en la formación: se mantiene DLI.",
+      "menu": "individual",
+      "indSlot": 4,
+      "order": [
+        "Posición: Fernando Arce DLI → DLI (col 24, fila 40)"
+      ]
+    },
+    "ctSobreDi": {
+      "pos": "CT",
+      "x": 9,
+      "y": 8,
+      "diPos": "DI",
+      "diX": 9,
+      "diY": 8,
+      "mismoPunto": true,
+      "menu": "individual",
+      "indSlot": 1,
+      "swapbar": false,
+      "order": [
+        {
+          "txt": "Posición: Leonardo Sosa CT → CT (col 9, fila 8)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 1,
+              "prof": 9,
+              "lat": 20,
+              "pos": "CT"
+            }
+          ]
+        }
+      ]
+    },
+    "zonaCtSobreDi": {
+      "fuente": "vivo",
+      "vertical": true,
+      "pos": "CT",
+      "clase": "fv-zona-nat zn-def",
+      "bg": "rgba(55, 115, 205, 0.5)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 93,
+        "t": 387,
+        "w": 162,
+        "h": 153
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "cambioSeleccion": {
+      "fuente": "vivo",
+      "modoCambio": {
+        "casilla": 6
+      },
+      "modoIntercambio": null,
+      "banca": null,
+      "sel": 6,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 10,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarCampo": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarPar": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "bancaSeleccion": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 11,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "reservaSeleccion": {
+      "fuente": "vivo",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 23,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-reserva armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    }
+  },
+  "envioAdmin": {
+    "bodies": [
+      {
+        "lado": "local",
+        "ops": [
+          {
+            "op": "mover",
+            "casilla": 8,
+            "prof": 24,
+            "lat": 85,
+            "pos": "CC"
+          },
+          {
+            "op": "mover",
+            "casilla": 4,
+            "prof": 24,
+            "lat": 85,
+            "pos": "DLD",
+            "familia": "dl"
+          }
+        ]
+      }
+    ],
+    "orderAfter": 0
+  },
+  "pres_defecto_1440": {
+    "zonaCentral": {
+      "fuente": "defecto",
+      "vertical": false,
+      "pos": "CC",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 212,
+        "t": 51,
+        "w": 141,
+        "h": 248
+      },
+      "field": {
+        "w": 553,
+        "h": 356
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "zonaBanda": {
+      "fuente": "defecto",
+      "vertical": false,
+      "pos": "DLI",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 176,
+        "t": 15,
+        "w": 212,
+        "h": 106
+      },
+      "field": {
+        "w": 553,
+        "h": 356
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "arrastreZona": {
+      "fuente": "defecto",
+      "vertical": false,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 176,
+        "t": 235,
+        "w": 212,
+        "h": 106
+      },
+      "field": {
+        "w": 553,
+        "h": 356
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "bandaCruzada": {
+      "pos": "DLD",
+      "x": 24,
+      "y": 40,
+      "menu": "individual",
+      "indSlot": 4,
+      "sel": 4,
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": null,
+      "swapbar": false,
+      "indCab": true,
+      "order": [
+        {
+          "txt": "Posición: Óscar Ferreira DLD → CC (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 8,
+              "prof": 24,
+              "lat": 85,
+              "pos": "CC"
+            }
+          ]
+        },
+        {
+          "txt": "Posición: Fernando Arce DLI → DLD (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 4,
+              "prof": 24,
+              "lat": 85,
+              "pos": "DLD",
+              "familia": "dl"
+            }
+          ]
+        }
+      ],
+      "msg": null
+    },
+    "zonaTrasSoltar": {
+      "fuente": "defecto",
+      "vertical": false,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 176,
+        "t": 235,
+        "w": 212,
+        "h": 106
+      },
+      "field": {
+        "w": 553,
+        "h": 356
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "deshacerBanda": {
+      "pos": "DLI",
+      "x": 24,
+      "y": 8,
+      "order": 1
+    },
+    "duplicadoBanda": {
+      "pos": "DLI",
+      "msg": "Ya hay un DLD en la formación: se mantiene DLI.",
+      "menu": "individual",
+      "indSlot": 4,
+      "order": [
+        "Posición: Fernando Arce DLI → DLI (col 24, fila 40)"
+      ]
+    },
+    "ctSobreDi": {
+      "pos": "CT",
+      "x": 9,
+      "y": 8,
+      "diPos": "DI",
+      "diX": 9,
+      "diY": 8,
+      "mismoPunto": true,
+      "menu": "individual",
+      "indSlot": 1,
+      "swapbar": false,
+      "order": [
+        {
+          "txt": "Posición: Leonardo Sosa CT → CT (col 9, fila 8)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 1,
+              "prof": 9,
+              "lat": 20,
+              "pos": "CT"
+            }
+          ]
+        }
+      ]
+    },
+    "zonaCtSobreDi": {
+      "fuente": "defecto",
+      "vertical": false,
+      "pos": "CT",
+      "clase": "fv-zona-nat zn-def",
+      "bg": "rgba(55, 115, 205, 0.5)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 11,
+        "t": 93,
+        "w": 153,
+        "h": 163
+      },
+      "field": {
+        "w": 553,
+        "h": 356
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "cambioSeleccion": {
+      "fuente": "defecto",
+      "modoCambio": {
+        "casilla": 6
+      },
+      "modoIntercambio": null,
+      "banca": null,
+      "sel": 6,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 10,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarCampo": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarPar": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "bancaSeleccion": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 11,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "reservaSeleccion": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 23,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-reserva armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    }
+  },
+  "pres_defecto_375": {
+    "zonaCentral": {
+      "fuente": "defecto",
+      "vertical": true,
+      "pos": "CC",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 51,
+        "t": 199,
+        "w": 247,
+        "h": 141
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "zonaBanda": {
+      "fuente": "defecto",
+      "vertical": true,
+      "pos": "DLI",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 15,
+        "t": 164,
+        "w": 106,
+        "h": 211
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "arrastreZona": {
+      "fuente": "defecto",
+      "vertical": true,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 234,
+        "t": 164,
+        "w": 106,
+        "h": 211
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "bandaCruzada": {
+      "pos": "DLD",
+      "x": 24,
+      "y": 40,
+      "menu": "individual",
+      "indSlot": 4,
+      "sel": 4,
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": null,
+      "swapbar": false,
+      "indCab": true,
+      "order": [
+        {
+          "txt": "Posición: Óscar Ferreira DLD → CC (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 8,
+              "prof": 24,
+              "lat": 85,
+              "pos": "CC"
+            }
+          ]
+        },
+        {
+          "txt": "Posición: Fernando Arce DLI → DLD (col 24, fila 40)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 4,
+              "prof": 24,
+              "lat": 85,
+              "pos": "DLD",
+              "familia": "dl"
+            }
+          ]
+        }
+      ],
+      "msg": null
+    },
+    "zonaTrasSoltar": {
+      "fuente": "defecto",
+      "vertical": true,
+      "pos": "DLD",
+      "clase": "fv-zona-nat zn-mid",
+      "bg": "rgba(70, 185, 95, 0.42)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 234,
+        "t": 164,
+        "w": 106,
+        "h": 211
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "deshacerBanda": {
+      "pos": "DLI",
+      "x": 24,
+      "y": 8,
+      "order": 1
+    },
+    "duplicadoBanda": {
+      "pos": "DLI",
+      "msg": "Ya hay un DLD en la formación: se mantiene DLI.",
+      "menu": "individual",
+      "indSlot": 4,
+      "order": [
+        "Posición: Fernando Arce DLI → DLI (col 24, fila 40)"
+      ]
+    },
+    "ctSobreDi": {
+      "pos": "CT",
+      "x": 9,
+      "y": 8,
+      "diPos": "DI",
+      "diX": 9,
+      "diY": 8,
+      "mismoPunto": true,
+      "menu": "individual",
+      "indSlot": 1,
+      "swapbar": false,
+      "order": [
+        {
+          "txt": "Posición: Leonardo Sosa CT → CT (col 9, fila 8)",
+          "ops": [
+            {
+              "op": "mover",
+              "casilla": 1,
+              "prof": 9,
+              "lat": 20,
+              "pos": "CT"
+            }
+          ]
+        }
+      ]
+    },
+    "zonaCtSobreDi": {
+      "fuente": "defecto",
+      "vertical": true,
+      "pos": "CT",
+      "clase": "fv-zona-nat zn-def",
+      "bg": "rgba(55, 115, 205, 0.5)",
+      "opacity": "0.65",
+      "pointerEvents": "none",
+      "contPointer": "none",
+      "contZ": "2",
+      "dotsZ": "3",
+      "rect": {
+        "l": 93,
+        "t": 387,
+        "w": 162,
+        "h": 153
+      },
+      "field": {
+        "w": 355,
+        "h": 551
+      },
+      "dotStyle": {
+        "vis": "visible",
+        "disp": "flex",
+        "op": "1"
+      }
+    },
+    "cambioSeleccion": {
+      "fuente": "defecto",
+      "modoCambio": {
+        "casilla": 6
+      },
+      "modoIntercambio": null,
+      "banca": null,
+      "sel": 6,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 10,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarCampo": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "intercambiarPar": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": {
+        "casilla": 4
+      },
+      "banca": null,
+      "sel": 4,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": false,
+      "indCab": false,
+      "rowSel": [],
+      "rowTargets": 0,
+      "rowTargetSample": [],
+      "dotSelCount": 1,
+      "dotSel": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(240, 123, 40)",
+          "border": "rgb(255, 255, 255)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "dotTargets": 10,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "bancaSeleccion": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 11,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    },
+    "reservaSeleccion": {
+      "fuente": "defecto",
+      "modoCambio": null,
+      "modoIntercambio": null,
+      "banca": 23,
+      "sel": null,
+      "menu": null,
+      "indSlot": null,
+      "swapbar": true,
+      "indCab": false,
+      "rowSel": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-reserva armado sel-vivo fv-intercambio-sel",
+          "anim": "fv-ind-blink",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.18)",
+          "border": "rgb(240, 123, 40)",
+          "anims": [
+            "fv-ind-blink"
+          ],
+          "kf": [
+            [
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "1"
+              },
+              {
+                "opacity": "0.45"
+              },
+              {
+                "opacity": "0.45"
+              }
+            ]
+          ]
+        }
+      ],
+      "rowTargets": 31,
+      "rowTargetSample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgba(240, 123, 40, 0.06)",
+          "border": "rgba(240, 123, 40, 0.55)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "dotSelCount": 0,
+      "dotSel": [],
+      "dotTargets": 11,
+      "dotTargetSample": [
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino gk",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        },
+        {
+          "cls": "ep-pitch-dot fv-intercambio-destino",
+          "anim": "none",
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "anims": [],
+          "kf": []
+        }
+      ],
+      "allVisible": true
+    }
+  },
+  "erroresConsola": [],
+  "capturas": [
+    "admin_vivo_1440_banca_seleccion.png",
+    "admin_vivo_1440_banda_arrastre.png",
+    "admin_vivo_1440_banda_cruzada.png",
+    "admin_vivo_1440_cambio_seleccion.png",
+    "admin_vivo_1440_ct_sobre_di.png",
+    "admin_vivo_1440_intercambiar_campo.png",
+    "admin_vivo_1440_intercambiar_par.png",
+    "admin_vivo_1440_reserva_seleccion.png",
+    "admin_vivo_1440_zona_banda.png",
+    "admin_vivo_1440_zona_central.png",
+    "admin_vivo_375_banca_seleccion.png",
+    "admin_vivo_375_banca_seleccion_panel.png",
+    "admin_vivo_375_banda_arrastre.png",
+    "admin_vivo_375_banda_cruzada.png",
+    "admin_vivo_375_banda_cruzada_panel.png",
+    "admin_vivo_375_cambio_seleccion.png",
+    "admin_vivo_375_cambio_seleccion_panel.png",
+    "admin_vivo_375_ct_sobre_di.png",
+    "admin_vivo_375_intercambiar_campo.png",
+    "admin_vivo_375_intercambiar_campo_panel.png",
+    "admin_vivo_375_intercambiar_par.png",
+    "admin_vivo_375_reserva_seleccion.png",
+    "admin_vivo_375_reserva_seleccion_panel.png",
+    "admin_vivo_375_zona_banda.png",
+    "admin_vivo_375_zona_central.png",
+    "pres_defecto_1440_banca_seleccion.png",
+    "pres_defecto_1440_banda_arrastre.png",
+    "pres_defecto_1440_banda_cruzada.png",
+    "pres_defecto_1440_cambio_seleccion.png",
+    "pres_defecto_1440_ct_sobre_di.png",
+    "pres_defecto_1440_intercambiar_campo.png",
+    "pres_defecto_1440_intercambiar_par.png",
+    "pres_defecto_1440_reserva_seleccion.png",
+    "pres_defecto_1440_zona_banda.png",
+    "pres_defecto_1440_zona_central.png",
+    "pres_defecto_375_banca_seleccion.png",
+    "pres_defecto_375_banca_seleccion_panel.png",
+    "pres_defecto_375_banda_arrastre.png",
+    "pres_defecto_375_banda_cruzada.png",
+    "pres_defecto_375_banda_cruzada_panel.png",
+    "pres_defecto_375_cambio_seleccion.png",
+    "pres_defecto_375_cambio_seleccion_panel.png",
+    "pres_defecto_375_ct_sobre_di.png",
+    "pres_defecto_375_intercambiar_campo.png",
+    "pres_defecto_375_intercambiar_campo_panel.png",
+    "pres_defecto_375_intercambiar_par.png",
+    "pres_defecto_375_reserva_seleccion.png",
+    "pres_defecto_375_reserva_seleccion_panel.png",
+    "pres_defecto_375_zona_banda.png",
+    "pres_defecto_375_zona_central.png"
+  ],
+  "bridge": {
+    "hits": 22
+  }
+}

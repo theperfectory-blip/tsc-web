@@ -162,15 +162,17 @@ function confirmar(ctxObj){
   const htmlOrigen = T.filaHTML(D.mio, 1, 1, 'titular', false);
   const htmlDestino = T.filaHTML(D.mio, 4, 4, 'titular', false);
   assert.match(htmlOrigen, /armado sel-vivo/, 'FV53B1 · el titular de origen conserva la marca dorada');
-  assert.doesNotMatch(htmlOrigen, /fv-intercambio-sel/, 'FV53B1 · el origen no se marca como destino');
-  assert.match(htmlDestino, /class="[^"]*fv-intercambio-sel/, 'FV53B1 · otro titular de la lista es destino visible');
+  assert.match(htmlOrigen, /fv-intercambio-sel/, 'FV54 · el titular de origen es el único con el naranja parpadeante');
+  assert.doesNotMatch(htmlOrigen, /fv-intercambio-destino/, 'FV54 · el origen no se marca como destino');
+  assert.match(htmlDestino, /class="[^"]*fv-intercambio-destino/, 'FV54 · otro titular de la lista es destino visible y estático');
+  assert.doesNotMatch(htmlDestino, /fv-intercambio-sel/, 'FV54 · el destino no parpadea');
   assert.match(htmlDestino, /^<button type="button"/, 'FV53B1 · el destino es un botón accesible');
   assert.doesNotMatch(htmlDestino, /\bdisabled\b/, 'FV53B1 · el destino está habilitado');
   assert.match(htmlDestino, /aria-pressed="false"/, 'FV53B1 · el destino no se confunde con el elegido');
   const titulos = Array.from(D.mio.orden.slice(0, 11)).filter(function(_, i){ return i !== 1; });
   const marcados = titulos.filter(function(_, k){
     const casilla = k < 1 ? k : k + 1;
-    return /fv-intercambio-sel/.test(T.filaHTML(D.mio, casilla, D.mio.orden[casilla], 'titular', false));
+    return /fv-intercambio-destino/.test(T.filaHTML(D.mio, casilla, D.mio.orden[casilla], 'titular', false));
   });
   assert.equal(marcados.length, 10, 'FV53B1 · los otros 10 titulares se marcan como destinos');
   // Tocar el segundo titular de la lista abre el intercambio sin aplicar nada.
@@ -236,8 +238,10 @@ function confirmar(ctxObj){
   c.T.fvIntercambiar();
   assert.deepEqual(JSON.parse(JSON.stringify(c.D.modoIntercambio)), { casilla: 2 },
     'FV53B1 · el botón Intercambiar entra al modo de siempre');
-  assert.match(c.T.filaHTML(c.D.mio, 4, 4, 'titular', false), /fv-intercambio-sel/,
+  assert.match(c.T.filaHTML(c.D.mio, 4, 4, 'titular', false), /fv-intercambio-destino/,
     'FV53B1 · en modo Intercambiar los demás titulares también se marcan como destinos');
+  assert.doesNotMatch(c.T.filaHTML(c.D.mio, 4, 4, 'titular', false), /fv-intercambio-sel/,
+    'FV54 · en modo Intercambiar solo el titular elegido parpadea');
   c.T.fvPunto(punto(4));
   assert.deepEqual(JSON.parse(JSON.stringify(c.D.cmp)), { tipo: 'intercambio', a: 2, b: 4 },
     'FV53B1 · cancha→cancha sigue abriendo la comparación');
@@ -438,7 +442,7 @@ function confirmar(ctxObj){
     assert.equal(c.D.mio.orden[4], 2, 'FV53B1 · ' + esc.rol + '/' + esc.fuente + ' aplica el otro lado');
     assert.equal(c.pintados[c.pintados.length - 1].bloquear, true,
       'FV53B1 · ' + esc.rol + '/' + esc.fuente + ' usa la animación con bloqueo');
-    assert.match(htmlObjetivo, /fv-intercambio-sel/,
+    assert.match(htmlObjetivo, /fv-intercambio-destino/,
       'FV53B1 · ' + esc.rol + '/' + esc.fuente + ' marca los destinos en el plantel');
     resultados.push({
       html: htmlObjetivo, ops: p.ops, orden: c.D.mio.orden.slice(), txt: p.txt,
@@ -503,8 +507,8 @@ function confirmar(ctxObj){
   assert.match(vivo, /window\.fvCambiarPorSuplente = fvCambiarPorSuplente;/,
     'FV53B1 · handler expuesto');
   assert.ok(!/Cambiar por suplente/.test(vivo), 'FV53B1 · sin el rótulo viejo en la UI');
-  assert.match(cssVivo, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.fv-intercambio-sel\{background:rgba\(240,123,40,\.18\);/,
-    'FV53B1 · los destinos de la lista usan el naranja parpadeante de FV52B');
+  assert.match(cssVivo, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.fv-intercambio-destino\{background:rgba\(240,123,40,\.06\);\s*border-color:rgba\(240,123,40,\.55\);\}/,
+    'FV54 · los destinos de la lista usan un resalte naranja fijo sin animación');
   assert.match(cssVivo, /prefers-reduced-motion: reduce[\s\S]{0,400}\.fv-intercambio-sel\{animation:none;/,
     'FV53B1 · los destinos respetan movimiento reducido');
   assert.match(vivo, /if \(D\.modoCambio\)\{\s*D\.modoCambio = null; D\.sel = null; D\.banca = null; D\.cmp = null; D\.ver = null;/,

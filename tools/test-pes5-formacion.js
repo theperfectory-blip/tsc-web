@@ -647,7 +647,7 @@ let bufferCompleto;
   const respuestaTardiaTrasCerrar = staleSandbox.vigente(4);
   assert(!respuestaTardiaTrasCambio && !respuestaTardiaTrasCerrar, 'FV14X · una respuesta vieja no actualiza nombres tras cambio de rival ni cierre');
   assert(vivo.includes("const origen = _pedidoFocus;") && vivo.includes("D.host.querySelector('.fv-pedido-contador')") && vivo.includes('fvPedidoCerrar(); e.preventDefault();'), 'FV14X · Escape cierra el diálogo y devuelve foco al contador tras repintar');
-  assert(css.includes('animation:fv-ind-blink 1s steps(1,end)') && css.includes('opacity:0') && !css.includes('brightness(') && !css.includes('scale('), 'FV14XX · el punto se apaga por opacidad sin cambiar color ni escala');
+  assert(css.includes('animation:fv-ind-blink 1s steps(1,end)') && css.includes('@keyframes fv-ind-blink{0%,49%{opacity:1}50%,100%{opacity:.45}}') && !/@keyframes fv-ind-blink\{[^}]*opacity:0(?![.\d])/.test(css) && !css.includes('brightness(') && !css.includes('scale('), 'FV54 · el punto parpadea sin desaparecer (sin opacity:0) ni cambiar color ni escala');
   assert(css.includes('@media (prefers-reduced-motion: reduce)') && css.includes('.fv-root .fv-ind-focus{animation:none;outline:'), 'FV14X · movimiento reducido mantiene una marca estática');
   const startSync = vivo.indexOf('function sincronizarModoAuto(m){');
   const endSync = vivo.indexOf('\nfunction fvIndSlot(', startSync);

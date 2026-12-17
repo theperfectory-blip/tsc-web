@@ -609,7 +609,7 @@ function pitchFieldHTML(opts){
             <div class="ep-pitch-arc right"></div>
             <div class="ep-pitch-goal left"></div>
             <div class="ep-pitch-goal right"></div>
-            ${o.pos ? `<div id="${pref}-pitch-pos" style="position:absolute;inset:0;z-index:2;pointer-events:none;"></div>` : ''}
+            ${o.pos ? `<div id="${pref}-pitch-pos" style="position:absolute;inset:0;z-index:2;pointer-events:none;">${o.posHTML || ''}</div>` : ''}
             ${o.dots ? `<div id="${pref}-pitch-dots" style="position:absolute;inset:0;z-index:3;">${o.dots}</div>` : ''}
             ${o.capas || ''}
             ${o.prev || ''}
@@ -3859,14 +3859,27 @@ function puedeAsignarEn(draft, pos, slot){
   if (PITCH_POS_BANDA.has(pos) && otros.some(s => s.pos === pos)) return false;
   return true;
 }
-/* FV8: posición que le corresponde a un jugador al moverlo. El juego NO cambia
-   la posición al mover: un medio por banda conserva su sigla dentro del
-   mediocampo (nunca pasa de CIZ a DLI ni al revés). Al cruzar a otra franja
-   manda la geometría, igual que antes, pero la familia de banda sale de la
-   formación. */
+/* FV54: ¿el punto (x, y) de la grilla cae dentro del rectángulo de `pos`? */
+function enZonaPosicion(pos, x, y){
+  const z = PITCH_POS_ZONAS[pos];
+  if (!z) return false;
+  return x >= z.d[0] && x <= z.d[1] && y >= z.l[0] && y <= z.l[1];
+}
+/* FV54: posición que le corresponde a un jugador al moverlo.
+   - Las posiciones centrales (todo lo que no está en PITCH_POS_BANDA) no
+     tienen restricción: se pueden soltar en cualquier lugar y conservan su
+     sigla (un CT sobre un DI sigue siendo CT).
+   - Las de banda (DI, DD, DLI, DLD, CIZ, CDR, EI, ED) tienen su rectángulo:
+     dentro del propio conservan la sigla; fuera toman la posición del
+     rectángulo donde se sueltan (el espejo izquierda/derecha usa la familia
+     de medio por banda de la formación). Si caen en el centro (sin rectángulo
+     de banda), toman la posición central de esa zona (posicionEn; DLI/DLD no
+     entran ahí). Es la regla de Jimbo de FV54. */
 function posicionAlMover(draft, slot, x, y){
   if (!slot) return null;
-  if (SIGLA_FAMILIA_BANDA[slot.pos] && pitchThird(x) === 'mid') return slot.pos;
+  const actual = String(slot.pos || '').toUpperCase();
+  if (!PITCH_POS_BANDA.has(actual)) return slot.pos;
+  if (enZonaPosicion(actual, x, y)) return slot.pos;
   const geo = posicionEn(x, y) || slot.pos;
   const familia = SIGLA_FAMILIA_BANDA[geo];
   if (!familia) return geo;
@@ -5290,6 +5303,7 @@ iniciarPagina();
 const VIVO_UTIL = {
   COLS: PITCH_COLS, ROWS: PITCH_ROWS,
   ZONAS: PITCH_ZONES,
+  POS_ZONAS: PITCH_POS_ZONAS, POS_ZONA_COLOR: PITCH_POS_COLOR,
   pctX: pitchPctXEn, pctY: pitchPctYEn, rect: pitchRectGrillaEn,
   celdaDesdeCampo: celdaDesdeCampo,
   filaLateral: _filaLateral, latDeFila: pitchLatDeFila,
@@ -5302,6 +5316,7 @@ const VIVO_UTIL = {
   opcionesPosicion: opcionesPosicionEn,
   // FV8: medio por banda (CIZ/CDR o DLI/DLD según la formación de partida).
   posicionAlMover: posicionAlMover,
+  enZonaPosicion: enZonaPosicion,
   modoBandas: modoBandas,
   bandasBaseDe: bandasBaseDe,
   fijarBandasBase: fijarBandasBase,

@@ -277,17 +277,26 @@ const ARR = ['arriba','arriba-dcha','derecha','abajo-dcha','abajo','abajo-izq','
   T.elegirDestinoIntercambio(0);
   assert.equal(D.cmp.b, 6, 'el arquero no reemplaza al segundo');
   assert.ok(llamadas.msg.some((x) => /arquero/i.test(x.t)), 'avisa que el arquero no se cambia');
-  // Con dos elegidos, ambos puntos parpadean en naranja hasta Confirmar/Volver.
+  // FV54: con dos elegidos solo el seleccionado (origen) parpadea en naranja;
+  // el segundo y los demás titulares válidos son destinos con resalte fijo.
   D.modoIntercambio = { casilla: 1 };
   D.cmp = { tipo: 'intercambio', a: 1, b: 6 };
   D.sel = 1; D.menu = null; D.capa = 'estado'; D.prev = null;
   const htmlPuntos = T.puntosCanchaHTML(m, { vertical: false });
   const conClase = (htmlPuntos.match(/fv-intercambio-sel/g) || []).length;
-  assert.equal(conClase, 2, 'los dos jugadores del intercambio tienen la clase naranja');
-  assert.match(cssVivo, /\.fv-root \.ep-pitch-dot\.fv-intercambio-sel[\s\S]{0,260}animation:fv-ind-blink 1s steps\(1,end\) infinite;/, 'ambos parpadean en naranja en fase');
+  assert.equal(conClase, 1, 'solo el jugador seleccionado tiene la clase naranja parpadeante');
+  assert.match(htmlPuntos, /class="[^"]*fv-intercambio-sel[^"]*"[^>]*data-slot="1"/, 'el origen es el elegido que parpadea');
+  const conDestino = (htmlPuntos.match(/fv-intercambio-destino/g) || []).length;
+  assert.equal(conDestino, 10, 'los otros 10 titulares son destinos estáticos');
+  assert.match(htmlPuntos, /class="[^"]*fv-intercambio-destino[^"]*"[^>]*data-slot="6"/, 'el segundo es destino estático');
+  assert.match(cssVivo, /\.fv-root \.ep-pitch-dot\.fv-intercambio-sel[\s\S]{0,260}animation:fv-ind-blink 1s steps\(1,end\) infinite;/, 'el elegido parpadea en naranja');
+  assert.match(cssVivo, /\.fv-root \.ep-pitch-dot\.fv-intercambio-destino\{outline:2px solid rgba\(240,123,40,\.72\);outline-offset:2px;\}/, 'el destino tiene resalte fijo sin animación');
   assert.match(cssVivo, /prefers-reduced-motion: reduce[\s\S]{0,400}\.ep-pitch-dot\.fv-intercambio-sel\{animation:none;/, 'respeta movimiento reducido');
   D.cmp = null;
-  assert.doesNotMatch(T.puntosCanchaHTML(m, { vertical: false }), /fv-intercambio-sel/, 'al volver/cancelar cesa el naranja doble');
+  const sinCmp = T.puntosCanchaHTML(m, { vertical: false });
+  assert.equal((sinCmp.match(/fv-intercambio-sel/g) || []).length, 1, 'sin comparación sigue parpadeando solo el origen');
+  D.modoIntercambio = null; D.sel = null;
+  assert.doesNotMatch(T.puntosCanchaHTML(m, { vertical: false }), /fv-intercambio-(sel|destino)/, 'al volver/cancelar cesa el naranja');
   // Confirmar actualiza la comparación/orden y sale del modo.
   D.cmp = { tipo: 'intercambio', a: 1, b: 6 };
   D.modoIntercambio = { casilla: 1 };

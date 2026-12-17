@@ -1593,8 +1593,12 @@ function familiaDelMovimiento(m, s){
   const familia = u.FAMILIA_BANDA[s.pos];
   if (!banda || !familia) return null;
   const base = m.slots.bandasBase ? m.slots.bandasBase[banda] : null;
-  const viva = m.slots.bandasVivas ? m.slots.bandasVivas[banda] : null;
-  if (!base || !viva || base === viva) return null;
+  if (!base) return null;
+  // FV54: al mover una sigla de banda (por ejemplo DLI → DLD al cruzar al
+  // carril derecho) se declara la familia de partida aunque la última lectura
+  // todavía la viera: el puente acepta la declaración si la banda ya no tiene
+  // familia y, si coincide, aplica su regla normal. Así el lote de varios
+  // movimientos seguidos no falla al quitar y reponer el medio de esa banda.
   return base;
 }
 /* Movimientos del mismo jugador = un solo renglón (se deshacen juntos). */
@@ -1835,9 +1839,10 @@ function claseFichaPrevia(m, i, pv){
   if (!m || m !== D.mio || !pv || !pv.chip) return '';
   const yo = D.sel === i;
   const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
-  const swapPar = !!(cmpInt && (i === cmpInt.a || i === cmpInt.b));
+  const swapSel = !!(cmpInt && i === cmpInt.a);
+  const swapTarget = !!(cmpInt && i === cmpInt.b && !swapSel);
   const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
-  return [yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
+  return [yo ? 'me sel-vivo' : '', swapSel ? 'fv-intercambio-sel' : '', swapTarget ? 'fv-intercambio-destino' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
 }
 /* FV53: separación perpendicular entre dos flechas que apuntan casi igual. */
 const FLECHA_LADO_D = 0.62;
@@ -1880,6 +1885,15 @@ function puntosCanchaHTML(m, o){
   // clase compartida (is-dim-prev) en variante y Config. rápida; su chip de
   // condición y sus marcas pasan a la ficha dorada del destino.
   const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
+  /* FV54: en modo Intercambiar o «Cambiar o intercambiar» solo el jugador
+     elegido parpadea en naranja; los demás titulares son destinos válidos con
+     un resalte fijo, sin animación. En la comparación el segundo es destino. */
+  const selectorSwap = D.modoIntercambio ? D.modoIntercambio.casilla
+    : (D.modoCambio && D.modoCambio.casilla != null ? D.modoCambio.casilla
+      : (cmpInt ? cmpInt.a : null));
+  // FV54: con un suplente/reserva elegido (FV52B) los titulares también son
+  // destinos válidos (comparación de cambio): resalte fijo, sin animación.
+  const bancaTarget = D.banca != null && !D.cmp;
   return m.slots.map(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const idx = m.orden[i];
@@ -1887,7 +1901,9 @@ function puntosCanchaHTML(m, o){
     const viejo = !!(pv && pv.mueve);
     const enChip = !!(pv && pv.chip);
     const yo = D.sel === i && !enChip;
-    const swapPar = !!(cmpInt && (i === cmpInt.a || i === cmpInt.b)) && !enChip;
+    const swapSel = selectorSwap != null && i === selectorSwap && !enChip;
+    const swapTarget = ((selectorSwap != null && i !== selectorSwap) || bancaTarget) && !enChip;
+    const swapPar = !!cmpInt && (i === cmpInt.a || i === cmpInt.b);
     const nombre = nombreDe(m, idx);
     const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
     const etiqueta = nombre + ', ' + pos;
@@ -1901,10 +1917,12 @@ function puntosCanchaHTML(m, o){
       ? (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond))
       : '';
     const condVisible = enChip ? '' : cond;
+    const marcaSwap = swapSel ? ' fv-intercambio-sel'
+      : ((swapTarget || (swapPar && !swapSel)) ? ' fv-intercambio-destino' : '');
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + (swapPar ? ' fv-intercambio-sel' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + condVisible;
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + marcaSwap + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + condVisible;
     }
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', marcaSwap.trim(), focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
     return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
   }).join('');
 }
@@ -1918,6 +1936,7 @@ function canchaHTML(m, opciones){
     : '<div class="fv-capa">' + capaInteriorHTML(m, v) + previewCapaHTML(m, v) + '</div>';
   return u.cancha({
     vertical: v, pref: o.pref || 'fv', dots: puntos, capas: capas, prev: o.prev || '',
+    pos: !(o.mini || o.rival), posHTML: (o.mini || o.rival) ? '' : zonaNaturalHTML(m, v),
     clase: o.mini ? 'fv-mini' : '', alto: o.alto,
   });
 }
@@ -1963,6 +1982,32 @@ function moverOverlay(casilla, x, y){
     marca.style.top = y + '%';
   });
   ajustarFlechas(host);
+}
+/* FV54 · zona natural del jugador seleccionado. El rectángulo sale de
+   PITCH_POS_ZONAS (la misma tabla de la grilla que usa el editor) y de
+   pitchRectGrillaEn para respetar la cancha horizontal y la vertical. Va en
+   la capa inferior (#fv-pitch-pos, z-index 2) debajo de los puntos y sin
+   capturar clics. Las posiciones centrales también muestran su zona; el
+   portero (PT) no tiene rectángulo en la tabla y no dibuja nada. */
+function zonaNaturalHTML(m, v, casilla){
+  const u = util();
+  if (!u || !u.POS_ZONAS || !u.rect || !m || m !== D.mio) return '';
+  const i = casilla != null ? casilla : D.sel;
+  if (i == null || !m.slots || !m.slots[i]) return '';
+  const pos = String(m.slots[i].pos || '').toUpperCase();
+  const z = u.POS_ZONAS[pos];
+  if (!z) return '';
+  const r = u.rect(z.d[0], z.d[1], z.l[0], z.l[1], v);
+  const linea = SIGLA_LINEA[pos] || 'mid';
+  const familia = linea === 'def' ? 'def' : (linea === 'att' ? 'att' : 'mid');
+  return '<div class="fv-zona-nat zn-' + familia + '" aria-hidden="true" data-fvzona="' + escA(pos) + '"'
+    + ' style="left:' + r.left + '%;top:' + r.top + '%;width:' + r.width + '%;height:' + r.height + '%;"></div>';
+}
+function refrescarZonaNatural(){
+  const host = D.host;
+  if (!host || !host.querySelector || !D.mio) return;
+  const cont = host.querySelector('#fv-pitch-pos');
+  if (cont) cont.innerHTML = zonaNaturalHTML(D.mio, esVertical());
 }
 /* Capas que dibuja el juego sobre la cancha según el submenú. Devuelve el
    contenido (sin el contenedor .fv-capa) para poder refrescar solo la cancha
@@ -2174,6 +2219,7 @@ function refrescarCancha(){
   if (dots) dots.innerHTML = puntosCanchaHTML(D.mio, { vertical: v, soloLectura: !puedeEditar() });
   const capa = host.querySelector('.fv-capa');
   if (capa) capa.innerHTML = capaInteriorHTML(D.mio, v) + previewCapaHTML(D.mio, v);
+  refrescarZonaNatural();
   ajustarFlechas(host);
 }
 const CAPAS = [['pos', 'Posición'], ['ataque', 'Ataque'], ['defensa', 'Defensa'], ['marcaje', 'Marcaje']];
@@ -2255,22 +2301,42 @@ function moverACasilla(casilla, x, y){
   const u = util(), m = D.mio;
   if (!u || !m || casilla === 0) return false;
   const s = m.slots[casilla];
+  if (!s) return false;
   const nx = Math.max(2, Math.min(47, Math.round(x)));
   const ny = Math.max(1, Math.min(47, Math.round(y)));
-  // FV8: el arrastre conserva la sigla dentro de la franja (un DLI sigue
-  // siendo DLI al cruzar la mitad, como en el juego) y la familia de medio por
-  // banda la decide la formación, no la geometría.
-  const pos = (u.posicionAlMover ? u.posicionAlMover(m.slots, s, nx, ny) : (u.posicionEn(nx, ny) || s.pos));
-  let elegida = pos;
-  if (!u.puedeAsignar(m.slots, elegida, s)){
-    const alternativas = (u.opcionesPosicion ? u.opcionesPosicion(m.slots, casilla, false) : [])
-      .filter(function(o){ return o.disponible; })
-      .map(function(o){ return o.pos; });
-    const libre = alternativas.find(function(p){ return u.puedeAsignar(m.slots, p, s); });
-    if (!libre) return false;
-    elegida = libre;
+  /* FV54: la regla de zona (rectángulo de la sigla actual; las centrales sin
+     restricción; las de banda toman la sigla del rectángulo donde caen) vive
+     en posicionAlMover. Si el cambio de sigla no se puede asignar (duplicado
+     de banda, línea completa o familia de banda), se conserva la sigla actual
+     y se avisa; nunca se elige otra posición por geometría a escondidas. */
+  const arrastrando = typeof _arrastre !== 'undefined' && _arrastre && _arrastre.activo;
+  const codigoPrevio = (arrastrando && _arrastre.antes && _arrastre.antes.pos) ? _arrastre.antes.pos : s.pos;
+  /* En un arrastre la regla de zona se calcula SIEMPRE desde la sigla con la
+     que empezó el jugador: si no, al pasar por el centro un DLI se volvería CC
+     (las centrales conservan su sigla) y ya no llegaría a DLD en la otra banda. */
+  const slotOrigen = (arrastrando && codigoPrevio && codigoPrevio !== s.pos)
+    ? Object.assign({}, s, { pos: codigoPrevio }) : s;
+  const pos = (u.posicionAlMover ? u.posicionAlMover(m.slots, slotOrigen, nx, ny) : (u.posicionEn(nx, ny) || codigoPrevio));
+  let elegida = (pos || codigoPrevio || '').toUpperCase();
+  let aviso = null;
+  if (elegida !== s.pos){
+    const puede = !u.puedeAsignar || u.puedeAsignar(m.slots, elegida, s);
+    if (!puede){
+      const esBanda = !!(u.BANDA && u.BANDA.has && u.BANDA.has(elegida));
+      aviso = esBanda
+        ? 'Ya hay un ' + elegida + ' en la formación: se mantiene ' + codigoPrevio + '.'
+        : 'Esa posición no cabe en la formación: se mantiene ' + codigoPrevio + '.';
+      elegida = codigoPrevio;
+    }
   }
   s.x = nx; s.y = ny; s.prof = nx; s.lat = latDeFila(ny); s.pos = elegida;
+  // Durante el arrastre el aviso se muestra al soltar (evita repetirlo en
+  // cada pointermove); en teclado o llamadas directas se muestra al instante.
+  if (arrastrando) _arrastre.aviso = aviso;
+  else {
+    D.avisoMov = aviso;
+    if (aviso) msg(aviso, true);
+  }
   return true;
 }
 /* FV24B: tocar un punto (o su fila del plantel) abre la configuración
@@ -3245,15 +3311,23 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const salio = D.salidos.indexOf(indice) >= 0;
   const bancaSel = !soloLectura && !enOnce && D.banca === indice;
   const armado = !soloLectura && ((D.sel != null && enOnce && casilla === D.sel) || bancaSel);
-  /* FV53B1: con un titular elegido (modo Intercambiar o «Cambiar o
-     intercambiar») los demás titulares son destinos válidos y usan el mismo
-     naranja parpadeante del intercambio/FV52B; en la comparación, el par. */
+  /* FV53B1/FV54: con un titular elegido (modo Intercambiar o «Cambiar o
+     intercambiar») solo ese titular parpadea en naranja; los demás titulares
+     son destinos válidos con un resalte fijo, sin animación. En la comparación
+     el seleccionado es el origen (a) y el segundo (b) es destino estático.
+     En FV52B el suplente/reserva elegido parpadea y el resto de banca/reservas
+     válidos queda como destino fijo. */
   const selectorSwap = D.modoIntercambio ? D.modoIntercambio.casilla
     : (D.modoCambio && D.modoCambio.casilla != null ? D.modoCambio.casilla : null);
   const objetivoSwap = !soloLectura && enOnce && !salio && selectorSwap != null && casilla !== selectorSwap;
-  const parSwap = !!(D.cmp && D.cmp.tipo === 'intercambio' && enOnce && (D.cmp.a === casilla || D.cmp.b === casilla));
+  const parSel = !!(D.cmp && D.cmp.tipo === 'intercambio' && enOnce && D.cmp.a === casilla);
+  const parTarget = !!(D.cmp && D.cmp.tipo === 'intercambio' && enOnce && D.cmp.b === casilla && D.cmp.b !== D.cmp.a);
+  const exchangeSel = !soloLectura && enOnce && ((selectorSwap != null && casilla === selectorSwap) || parSel);
+  const bancaObjetivo = !soloLectura && D.banca != null && !D.cmp && !bancaSel && !salio
+    && !(enPartido() && casilla > 22);
   const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado sel-vivo' : '',
-    bancaSel ? 'fv-intercambio-sel' : '', (objetivoSwap || parSwap) ? 'fv-intercambio-sel' : '', D.ver === indice ? 'ver' : '',
+    (bancaSel || exchangeSel) ? 'fv-intercambio-sel' : '',
+    (objetivoSwap || parTarget || bancaObjetivo) ? 'fv-intercambio-destino' : '', D.ver === indice ? 'ver' : '',
     enCola ? 'queued' : '', salio ? 'salio' : '', soloLectura ? 'ro' : ''].filter(Boolean).join(' ');
   const delta = (!soloLectura && D.sel != null && seccion !== 'titular' && !salio) ? deltaHTML(m, D.sel, indice) : '';
   const cond = m.cond ? m.cond[indice] : null;
@@ -3466,7 +3540,11 @@ function swapbarHTML(){
   const m = D.mio;
   if (!m) return '';
   if (D.banca != null) return '<div class="fv-swapbar"><span>' + esc(nombreDe(m, D.banca)) + ': elige titular o compañero de banca</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
-  if (D.sel != null) return '<div class="fv-swapbar"><span>Cambiar a ' + esc(nombreDe(m, m.orden[D.sel])) + ': elige quién entra o un titular para intercambiar</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
+  // FV54: la barra de «Cambiar a …» pertenece solo al flujo de «Cambiar o
+  // intercambiar» (D.modoCambio). Un jugador seleccionado normal (Config.
+  // individual o recién soltado tras un arrastre) no es una espera de cambio.
+  if (D.modoCambio && D.modoCambio.casilla != null && D.sel === D.modoCambio.casilla)
+    return '<div class="fv-swapbar"><span>Cambiar a ' + esc(nombreDe(m, m.orden[D.sel])) + ': elige quién entra o un titular para intercambiar</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
   return '';
 }
 
@@ -5835,8 +5913,13 @@ function enganchar(){
     const dx = v ? -paso[1] : paso[0];
     const dy = v ? paso[0] : paso[1];
     const antes = { prof: s.prof, lat: s.lat, pos: s.pos, x: s.x, y: s.y };
-    if (!moverACasilla(D.sel, s.x + dx, s.y + dy)) return;
-    registrarMovimiento(D.sel, antes);
+    const casilla = D.sel;
+    if (!moverACasilla(casilla, s.x + dx, s.y + dy)) return;
+    D.modoCambio = null; D.modoIntercambio = null; D.banca = null;
+    registrarMovimiento(casilla, antes);
+    const avisoMov = D.avisoMov; D.avisoMov = null;
+    if (avisoMov) msg(avisoMov, true);
+    abrirIndividual(casilla);
     pintar();
   });
   document.addEventListener('pointerdown', function(e){
@@ -5861,6 +5944,8 @@ function enganchar(){
       _arrastre.activo = true;
       D.sel = _arrastre.casilla;
       D.ver = null;
+      // FV54: arrastrar cancela cualquier espera de cambio/intercambio/banca.
+      D.modoCambio = null; D.modoIntercambio = null; D.banca = null;
       _arrastre.punto.classList.add('me', 'dragging');
     }
     if (e.cancelable) e.preventDefault();
@@ -5875,6 +5960,7 @@ function enganchar(){
     _arrastre.punto.style.left = px + '%';
     _arrastre.punto.style.top = py + '%';
     moverOverlay(_arrastre.casilla, px, py);
+    refrescarZonaNatural();
   });
   const soltar = function(){
     if (!_arrastre) return;
@@ -5884,7 +5970,12 @@ function enganchar(){
     D.arrastrado = true;              // el clic que sigue no vuelve a elegir
     setTimeout(function(){ D.arrastrado = false; }, 0);
     _clicPendiente = Date.now() + MS_CLIC_TRAS_ARRASTRE;   // FV36: y no abre la ficha
+    D.modoCambio = null; D.modoIntercambio = null; D.banca = null;
     registrarMovimiento(a.casilla, a.antes);
+    if (a.aviso) msg(a.aviso, true);
+    // FV54: al soltar se abre la Config. individual del jugador movido; el
+    // aviso de cambiar/intercambiar solo existe con D.modoCambio.
+    abrirIndividual(a.casilla);
     pintar();
   };
   document.addEventListener('pointerup', soltar);

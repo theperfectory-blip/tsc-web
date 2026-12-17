@@ -441,6 +441,14 @@
 /* Zona de toque de los puntos: el punto se ve de ~12 px y el área de ~44 px
    (el pseudo-elemento es parte del botón, así que también recibe el toque). */
 .fv-root #fv-pitch-dots .ep-pitch-dot::before{content:'';position:absolute;inset:-9px;border-radius:50%;}
+/* FV54 · zona natural del jugador seleccionado: rectángulo translúcido de la
+   misma familia que las franjas de línea, debajo de los puntos y sin bloquear
+   clics. El drag la actualiza en vivo desde #fv-pitch-pos. */
+.fv-root .fv-zona-nat{position:absolute;box-sizing:border-box;pointer-events:none;border-radius:3px;
+  border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);opacity:.65;}
+.fv-root .fv-zona-nat.zn-def{background:var(--fv-zona-def);}
+.fv-root .fv-zona-nat.zn-mid{background:var(--fv-zona-mid);}
+.fv-root .fv-zona-nat.zn-att{background:var(--fv-zona-att);}
 
 /* capas dibujadas sobre la cancha, como las muestra el juego.
    FV9: sin `overflow:hidden`. Todo lo que se dibuja sobre los jugadores
@@ -777,12 +785,16 @@
   border:2px solid var(--fv-blanco);font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;line-height:1;
   text-align:center;pointer-events:none;cursor:default;}
 .fv-root .fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
-@keyframes fv-ind-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
-/* FV52: los dos jugadores del intercambio parpadean en naranja hasta Confirmar/Volver. */
+/* FV54: el parpadeo nunca oculta filas ni puntos: alterna entre dos estados
+   visibles. Solo lo lleva el jugador seleccionado. */
+@keyframes fv-ind-blink{0%,49%{opacity:1}50%,100%{opacity:.45}}
+/* FV52/FV54: el jugador seleccionado del intercambio parpadea en naranja; el
+   resto de destinos válidos usa un resalte fijo sin animación. */
 .fv-root .ep-pitch-dot.fv-intercambio-sel,
 .fv-root .ep-pitch-dot.gk.fv-intercambio-sel{background:#f07b28;border:2px solid #fff;z-index:2;
   box-shadow:0 0 0 4px rgba(240,123,40,.3),0 1px 3px rgba(0,0,0,.5);
   animation:fv-ind-blink 1s steps(1,end) infinite;}
+.fv-root .ep-pitch-dot.fv-intercambio-destino{outline:2px solid rgba(240,123,40,.72);outline-offset:2px;}
 /* FV22: el jugador elegido parpadea en la lista y en la cancha con la misma
    animación de Config. individual. El selector de la fila y el del círculo
    suben la especificidad para ganarle a los estilos de la tarjeta. */
@@ -792,6 +804,10 @@
    parpadeante del intercambio. */
 .fv-root .fv-bench .ep-form-subbtn.fv-fila.fv-intercambio-sel{background:rgba(240,123,40,.18);
   border-color:#f07b28;box-shadow:0 0 0 2px rgba(240,123,40,.3);animation:fv-ind-blink 1s steps(1,end) infinite;}
+/* FV54: destinos válidos de intercambio/cambio: borde naranja fino y fijo,
+   sin animación. */
+.fv-root .fv-bench .ep-form-subbtn.fv-fila.fv-intercambio-destino{background:rgba(240,123,40,.06);
+  border-color:rgba(240,123,40,.55);}
 /* FV44B: la marca del elegido en la capa activa parpadea con la misma regla
    que su punto; los demás jugadores no. */
 .fv-root .fv-ov.is-sel,
