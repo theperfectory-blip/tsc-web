@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfiles de FK TUPADRE (PES5)</title>
+<style>
+:root{
+  --bg:#0b0f14;--panel:#121921;--panel2:#18222d;--line:#263241;--text:#e5ebf2;--muted:#8a97a8;
+  --teal:#2dd4bf;--teal-soft:rgba(45,212,191,.16);--slate:#4b5b6e;--slate-txt:#a9b6c6;
+  --sus:#7dd3fc;--real:#f0abfc;--nw:170px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.ic{flex:none;vertical-align:middle}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+header.top{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#101820,var(--bg));padding:26px 0 22px}
+h1{margin:2px 0 8px;font-size:26px;letter-spacing:.2px}
+h2{font-size:18px;margin:0}
+h3{font-size:15px;margin:18px 0 8px}
+.sub{color:var(--muted)}
+.intro{max-width:900px;color:#c3ccd8;margin:12px 0 0}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0;max-width:900px}
+.kpis{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-width:150px}
+.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px}
+nav.jump{position:sticky;top:0;z-index:20;background:rgba(11,15,20,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.jump .wrap{display:flex;gap:4px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.jump a{color:var(--muted);text-decoration:none;padding:6px 10px;border-radius:8px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center}
+nav.jump a:hover,nav.jump a:focus-visible{color:var(--text);background:var(--panel2);outline:none}
+section{margin-top:34px;scroll-margin-top:60px}
+.sec-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.sec-h .ic{color:var(--teal)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin:12px 0}
+.search{position:relative;flex:1 1 260px;max-width:380px}
+.search input{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px 12px 9px 36px;font:inherit}
+.search input:focus{outline:2px solid var(--teal);outline-offset:1px}
+.search .ic{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.fgroup{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fgroup .lbl{color:var(--muted);font-size:12px;margin-right:4px;text-transform:uppercase;letter-spacing:.06em}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.chip:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.chip[aria-pressed="true"]{background:var(--teal-soft);border-color:var(--teal);color:var(--teal)}
+.chip .n{color:var(--muted);margin-left:5px;font-size:12px}
+.chip[aria-pressed="true"] .n{color:var(--teal)}
+.count{color:var(--muted);font-size:13px;margin:4px 0 10px}
+.tbl-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:72vh}
+table{border-collapse:separate;border-spacing:0;width:100%}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+thead th{position:sticky;top:0;background:var(--panel2);z-index:2;font-weight:600;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.sortbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:inherit;font:inherit;text-transform:inherit;letter-spacing:inherit}
+.sortbtn:focus-visible{outline:2px solid var(--teal);border-radius:4px}
+.sortbtn .ic{opacity:.4}
+.sortbtn[data-active="1"]{color:var(--text)}
+.sortbtn[data-active="1"] .ic{opacity:1;color:var(--teal)}
+th.num,td.num{text-align:center;font-variant-numeric:tabular-nums}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:#152030}
+tbody tr:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.pname{font-weight:600}
+.dors{color:var(--muted);font-size:12px}
+.pos{display:inline-block;margin-right:4px;padding:1px 6px;border:1px solid var(--line);border-radius:5px;font-size:12px;background:var(--panel2);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.t-base{color:var(--slate-txt)}
+.t-sus{color:var(--sus);border-color:#1e4a63}
+.t-real{color:var(--real);border-color:#5b2a63}
+.alt{color:var(--muted)}
+.n80{font-weight:700;color:var(--teal)}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:13px;color:var(--text);margin:8px 0 12px}
+.legend span{display:inline-flex;align-items:center}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;flex:none}
+/* matriz */
+.mx th,.mx td{text-align:center;padding:6px 8px;font-size:13px}
+.mx th:first-child,.mx td:first-child{text-align:left}
+.mx thead th{font-size:12px}
+.mx td svg{color:var(--teal)}
+.mx td.mreg{background:var(--teal-soft);box-shadow:inset 0 0 0 1px var(--teal)}
+.mx tr.grp th{background:#0f1721;text-align:left;color:var(--teal);font-size:13px;text-transform:none;letter-spacing:0;position:sticky;left:0}
+.stick{position:sticky;left:0;background:var(--panel);z-index:1}
+#tbl th:first-child,#tbl td:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+#tbl thead th:first-child{z-index:4;background:var(--panel2)}
+thead th.stick{z-index:3;background:var(--panel2)}
+/* habilidades */
+.stars{color:var(--teal);white-space:nowrap}
+.stars .ic{vertical-align:-2px;margin-right:1px}
+.hab th,.hab td{text-align:center;padding:6px 6px;font-size:13px}
+.hab th:first-child,.hab td:first-child{text-align:left}
+.hab thead th{vertical-align:bottom;height:150px;padding:6px 4px;font-size:11px;text-transform:none;letter-spacing:0;color:var(--text)}
+.hab .vt{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block;white-space:nowrap}
+.hab td.on{color:var(--teal)}
+.hab td.on .ic{color:var(--teal)}
+.hab tbody tr:hover td.on{background:var(--teal-soft)}
+/* calor */
+.heat{border-collapse:collapse;width:auto}
+.heat th,.heat td{border:1px solid #0b0f14;padding:0;white-space:nowrap}
+.heat thead th{position:sticky;top:0;z-index:2;background:var(--panel2);text-transform:none;letter-spacing:0;font-size:11px;padding:6px 2px;text-align:center;color:var(--text)}
+.heat td.hc{width:46px;min-width:46px;height:32px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+.heat td.hn{position:sticky;left:0;z-index:1;background:var(--panel);min-width:var(--nw);padding:0 10px;text-align:left;font-weight:600;font-size:13px;border-bottom:1px solid var(--line)}
+.heat td.hp{position:sticky;left:var(--nw);z-index:1;background:var(--panel);min-width:58px;padding:0 8px;font-size:12px;color:var(--muted);text-align:center;border-bottom:1px solid var(--line)}
+.heat thead th.hn,.heat thead th.hp{z-index:3;left:0}
+.heat thead th.hp{left:var(--nw)}
+.heat tbody tr{cursor:pointer}
+.heat tbody tr:focus-visible{outline:2px solid var(--teal)}
+.heat td.hc:hover{outline:2px solid #fff;outline-offset:-2px}
+/* tabla abreviaturas */
+.abbr-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.abbr-grid table th,.abbr-grid table td{white-space:normal;font-size:13px}
+.abbr-grid thead th{position:static}
+.abbr-grid td:first-child{font-weight:600;width:130px;color:var(--teal)}
+/* detalle */
+.overlay{position:fixed;inset:0;background:#05080c;display:flex;align-items:flex-start;justify-content:center;padding:4vh 12px;z-index:1000;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+body.is-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
+.overlay[hidden]{display:none}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(940px,100%);padding:0;position:relative}
+.mbar{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);padding:14px 22px;border-bottom:1px solid var(--line);border-radius:14px 14px 0 0}
+.mbar-t{color:var(--muted);font-size:13px}
+.xbtn{display:inline-flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:8px;min-height:42px;padding:8px 14px;font:inherit;cursor:pointer}
+.xbtn:hover{border-color:var(--teal)}
+#mbody{padding:0 22px 26px}
+.xbtn:focus-visible{outline:2px solid var(--teal)}
+.mhead{padding-top:18px}
+.mhead h2{font-size:24px;margin-top:6px}
+.info{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:14px 0 4px}
+.info div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.info span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.info b{font-weight:600}
+.pchip{display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-size:13px}
+.pchip.reg{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px}
+.brow{display:grid;grid-template-columns:200px 1fr 38px;align-items:center;gap:10px;font-size:13px}
+.bl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bl b{color:var(--muted);font-weight:600;display:inline-block;width:46px}
+.bt{position:relative;height:12px;background:#0c1219;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bf{position:absolute;left:0;top:0;bottom:0;border-radius:6px}
+.bt::after{content:"";position:absolute;left:80%;top:0;bottom:0;width:1px;background:rgba(229,235,242,.55)}
+.sub-bars .bt::after{left:84.5%}
+.brow.hi .bf{background:var(--teal)}
+.brow.hi .bv{color:var(--teal);font-weight:700}
+.brow.lo .bf{background:var(--slate)}
+.brow.lo .bv{color:var(--slate-txt)}
+.brow.sh .bf{background:#f5a524}
+.brow.sh .bv{color:#fbbf24;font-weight:700}
+.brow.sl .bf{background:#7c4dd6}
+.brow.sl .bv{color:#c4b5fd}
+.rules{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px;max-width:900px;font-size:13px;color:#c3ccd8}
+.rules li{display:flex;gap:10px;align-items:flex-start}
+.rules .sw{margin-top:3px}
+.bv{text-align:right;font-variant-numeric:tabular-nums}
+footer{margin-top:40px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:860px){
+  .grid2,.abbr-grid{grid-template-columns:1fr}
+  h1{font-size:22px}
+  .brow{grid-template-columns:150px 1fr 34px}
+}
+@media (max-width:640px){
+  :root{--nw:128px}
+  body{font-size:15px}
+  .wrap{padding:0 12px}
+  .grid2{grid-template-columns:1fr}
+  .brow{grid-template-columns:118px 1fr 32px;font-size:14px}
+  .search{max-width:none;flex-basis:100%}
+  .toolbar{gap:10px}
+  .fgroup{width:100%}
+  .chip{font-size:14px;padding:6px 12px}
+  .tbl-wrap table th,.tbl-wrap table td{font-size:14px;padding:9px 10px}
+  .pos{font-size:13px}
+  .legend{font-size:14px}
+  .kpi{min-width:0;flex:1 1 140px}
+  .overlay{padding:0;align-items:stretch;background:var(--bg)}
+  .modal{width:100%;min-height:100vh;border-radius:0;border:0;background:var(--panel)}
+  .mbar{padding:12px 14px;border-radius:0;background:var(--panel)}
+  #mbody{padding:0 14px 28px;background:var(--panel)}
+  .info{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+  .info div{padding:7px 8px}
+  .info b{font-size:14px}
+  .mhead h2{font-size:21px}
+  .pchip{font-size:14px}
+}
+@media (max-width:380px){
+  h1{font-size:20px}
+  .xbtn{padding:8px 12px}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="sub">Club 42 · FK TUPADRE · PES5</div>
+    <h1>Perfiles de FK TUPADRE (PES5)</h1>
+    <p class="intro">Presentación de los 29 jugadores de la plantilla con datos neutros, leídos del save de opciones. Las estadísticas van de 0 a 99. En los jugadores de base 79/80, cada estadística quedó en 80 si el jugador tenía 80 o más en ella, y en 79 si tenía menos. Los suscriptores y los reales o mejorados tienen otros valores, que se muestran tal cual están en el save.</p>
+    <ul class="rules" aria-label="Cómo leer los valores">
+      <li><i class="sw" style="background:var(--teal)"></i><span>Base 79/80: 80 o más es fuerte (teal) y 79 es débil (gris).</span></li>
+      <li><i class="sw" style="background:#f5a524"></i><span>Suscriptores: 85 es fuerte (ámbar) y 84 es débil (violeta). Todos sus valores están en 84 o 85.</span></li>
+      <li><i class="sw" style="background:var(--slate)"></i><span>Reales o mejorados: valores continuos de 0 a 99, sin el corte de 79/80.</span></li>
+    </ul>
+    <p class="note">Esta página solo presenta datos. No incluye valoraciones, pesos, rankings ni recomendaciones. Extracción: 11/12/2026.</p>
+    <div class="kpis" id="kpis"></div>
+  </div>
+</header>
+
+<nav class="jump" aria-label="Secciones">
+  <div class="wrap">
+    <a href="#tabla"><span data-ic="users" data-size="16"></span>Tabla</a>
+    <a href="#matriz"><span data-ic="grid" data-size="16"></span>Matriz de posiciones</a>
+    <a href="#habilidades"><span data-ic="star" data-size="16"></span>Habilidades</a>
+    <a href="#calor"><span data-ic="chart" data-size="16"></span>Mapa de calor</a>
+    <a href="#abreviaturas"><span data-ic="book" data-size="16"></span>Abreviaturas</a>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <section id="tabla">
+    <div class="sec-h"><span data-ic="users" data-size="20"></span><h2>Tabla de jugadores</h2></div>
+    <p class="sub" style="margin:0">Clic en una cabecera para ordenar. Clic en una fila para abrir el detalle con las 26 estadísticas.</p>
+    <div class="toolbar">
+      <div class="search">
+        <span data-ic="search" data-size="16"></span>
+        <input type="search" id="q" placeholder="Buscar jugador" aria-label="Buscar jugador por nombre" autocomplete="off">
+      </div>
+      <div class="fgroup" id="fpos" role="group" aria-label="Filtrar por posición registrada"></div>
+      <div class="fgroup" id="ftype" role="group" aria-label="Filtrar por tipo"></div>
+    </div>
+    <div class="count" id="count" aria-live="polite"></div>
+    <div class="tbl-wrap">
+      <table id="tbl">
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="matriz">
+    <div class="sec-h"><span data-ic="grid" data-size="20"></span><h2>Matriz de jugador por posición</h2></div>
+    <p class="sub" style="margin:0">Agrupado por posición registrada. La marca indica las posiciones en las que el jugador puede jugar; el recuadro resaltado es la posición registrada.</p>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--teal-soft);box-shadow:inset 0 0 0 1px var(--teal)"></span>Posición registrada</span>
+      <span><span data-ic="check" data-size="14" style="color:var(--teal);margin-right:6px"></span>Puede jugar en esa posición</span>
+    </div>
+    <div class="tbl-wrap" id="mx-wrap"></div>
+  </section>
+
+  <section id="habilidades">
+    <div class="sec-h"><span data-ic="star" data-size="20"></span><h2>Habilidades especiales</h2></div>
+    <p class="sub" style="margin:0">Cada columna es una habilidad posible. La estrella marca las que tiene cada jugador; las celdas vacías muestran lo que le falta.</p>
+    <div class="tbl-wrap" id="hab-wrap" style="margin-top:12px"></div>
+  </section>
+
+  <section id="calor">
+    <div class="sec-h"><span data-ic="chart" data-size="20"></span><h2>Mapa de calor: jugadores por estadística</h2></div>
+    <p class="sub" style="margin:0">Cada celda muestra el valor de la estadística (0 a 99). El color distingue 80 o más, 70 a 79 y 69 o menos, y la intensidad crece con el valor. Clic en una fila para abrir el detalle.</p>
+    <div class="legend">
+      <span><i class="sw" style="background:#0f4d45"></i>Base y reales: 80 o más (verde azulado, más claro = más alto)</span>
+      <span><i class="sw" style="background:#2f3a48"></i>Base y reales: 70 a 79</span>
+      <span><i class="sw" style="background:#5c1e2c"></i>Base y reales: 69 o menos</span>
+      <span><i class="sw" style="background:#f5a524"></i>Suscriptor: 85 (fuerte)</span>
+      <span><i class="sw" style="background:#7c4dd6"></i>Suscriptor: 84 (base)</span>
+    </div>
+    <div class="tbl-wrap" id="heat-wrap"></div>
+  </section>
+
+  <section id="abreviaturas">
+    <div class="sec-h"><span data-ic="book" data-size="20"></span><h2>Abreviaturas y posiciones</h2></div>
+    <div class="abbr-grid" style="margin-top:12px">
+      <div class="panel">
+        <h3 style="margin-top:0">Estadísticas (26)</h3>
+        <div class="tbl-wrap" style="max-height:none"><table id="abbr-stats"></table></div>
+      </div>
+      <div>
+        <div class="panel">
+          <h3 style="margin-top:0">Otros campos</h3>
+          <div class="tbl-wrap" style="max-height:none"><table>
+            <tbody>
+              <tr><td>Reg.</td><td>Regularidad en el juego (escala 1 a 8).</td></tr>
+              <tr><td>Estab.</td><td>Estabilidad (escala 1 a 8).</td></tr>
+              <tr><td>Pie malo</td><td>Precisión / frecuencia con el pie malo.</td></tr>
+              <tr><td>Res. lesiones</td><td>Resistencia a lesiones: A, B o C.</td></tr>
+              <tr><td>Stats 80+</td><td>Estadísticas (de 26) con valor 80 o más.</td></tr>
+              <tr><td>Pos. registrada</td><td>Posición con la que está registrado el jugador.</td></tr>
+              <tr><td>Alternativas</td><td>Otras posiciones en las que puede jugar, además de la registrada.</td></tr>
+            </tbody>
+          </table></div>
+          <p class="note" style="margin-top:10px">En PES5, Estabilidad corresponde a Condition/Form (forma entre partidos) y Regularidad en el juego a Consistency. La estadística Resistencia (0 a 99) no es lo mismo que Resistencia a lesiones (A, B o C).</p>
+        </div>
+        <div class="panel" style="margin-top:14px">
+          <h3 style="margin-top:0">Posiciones</h3>
+          <div class="tbl-wrap" style="max-height:none"><table id="abbr-pos"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>Datos neutros del club 42 (FK TUPADRE), extraídos del save de opciones el 11/12/2026. Página generada a partir del documento PERFILES_FKT.md y de su copia en JSON.</footer>
+</main>
+
+<div class="overlay" id="ov" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mtitle">
+    <div class="mbar">
+      <span class="mbar-t">Detalle del jugador</span>
+      <button type="button" class="xbtn" id="xbtn" aria-label="Cerrar detalle"><span data-ic="x" data-size="18"></span>Cerrar</button>
+    </div>
+    <div id="mbody"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var D = {"stats":[{"key":"Ataque","name":"Ataque","abbr":"Ata"},{"key":"Defensa","name":"Defensa","abbr":"Def"},{"key":"Equilibrio","name":"Equilibrio","abbr":"Equ"},{"key":"Resistencia","name":"Resistencia","abbr":"Res"},{"key":"Vel. maxima","name":"Vel. máxima","abbr":"VMax"},{"key":"Aceleracion","name":"Aceleración","abbr":"Acel"},{"key":"Respuesta","name":"Respuesta","abbr":"Resp"},{"key":"Agilidad","name":"Agilidad","abbr":"Agi"},{"key":"Prec. conduccion","name":"Prec. conducción","abbr":"PCond"},{"key":"Vel. conduccion","name":"Vel. conducción","abbr":"VCond"},{"key":"Prec. pase corto","name":"Prec. pase corto","abbr":"PPC"},{"key":"Vel. pase corto","name":"Vel. pase corto","abbr":"VPC"},{"key":"Prec. pase largo","name":"Prec. pase largo","abbr":"PPL"},{"key":"Vel. pase largo","name":"Vel. pase largo","abbr":"VPL"},{"key":"Precision","name":"Precisión","abbr":"Prec"},{"key":"Potencia","name":"Potencia","abbr":"Pot"},{"key":"Tecnica de disparo","name":"Técnica de disparo","abbr":"TDisp"},{"key":"Prec. saq. falta","name":"Prec. saq. falta","abbr":"Falta"},{"key":"Efecto","name":"Efecto","abbr":"Efe"},{"key":"Cabezazo","name":"Cabezazo","abbr":"Cab"},{"key":"Salto","name":"Salto","abbr":"Salto"},{"key":"Tecnica","name":"Técnica","abbr":"Tec"},{"key":"Agresividad","name":"Agresividad","abbr":"Agre"},{"key":"Mentalidad","name":"Mentalidad","abbr":"Ment"},{"key":"Cualidades de portero","name":"Cualidades de portero","abbr":"Port"},{"key":"Trabajo en equipo","name":"Trabajo en equipo","abbr":"TEq"}],"abil":["Regate","Hab. regate","Cap. posic.","Reaccion","Cap. mando","Pase","Hab. goleadora","Hab. gol. 1 a 1","Hab. jugador poste","Lineas","Disparos medios","Lado","Centro","Hab. lanza penaltis","Hab. pase 1 toque","Exterior","Marcar hombre","Hab. deslizandose","Marcaje","Control linea defensa","Hab. portero penaltis","Hab. portero 1 a 1","Hab. saque largo"],"posOrder":["PT","CT","CAR","MCD","LAT","MC","VOL","MP","EXT","SD","DC","LIB"],"posNames":{"PT":"Portero","CT":"Central","CAR":"Carrilero","MCD":"Centrocampista defensivo (MCD)","LAT":"Lateral","MC":"Centrocampista central (MC)","VOL":"Volante","MP":"Mediapunta","EXT":"Extremo","SD":"Segundo delantero (SD)","DC":"Delantero centro (DC)","LIB":"Libero"},"players":[{"id":2386,"rosterIdx":0,"dorsal":1,"nombre":"$SergioJaude","tipo":"suscriptor","edad":31,"altura":191,"peso":91,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"B","posReg":"PT","alt":[],"jug":["PT"],"habilidades":[],"v":[84,85,85,84,84,84,85,84,84,84,84,84,84,84,84,85,84,84,84,84,85,84,84,84,85,84],"n80":26},{"id":1002,"rosterIdx":1,"dorsal":3,"nombre":"$Yunifantino","tipo":"suscriptor","edad":29,"altura":186,"peso":73,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"B","posReg":"CT","alt":[],"jug":["CT"],"habilidades":[],"v":[84,85,85,85,84,84,84,84,84,84,84,84,84,84,84,84,84,84,84,85,85,85,84,84,84,84],"n80":26},{"id":2397,"rosterIdx":2,"dorsal":23,"nombre":"Paul Sheaffer","tipo":"base_79_80","edad":25,"altura":191,"peso":85,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"CT","alt":[],"jug":["CT"],"habilidades":[],"v":[79,79,80,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":2},{"id":991,"rosterIdx":3,"dorsal":4,"nombre":"Michael Saylor","tipo":"base_79_80","edad":26,"altura":182,"peso":78,"pie":"Derecho","banda":"Derecha","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"CT","alt":["CAR"],"jug":["CT","CAR"],"habilidades":[],"v":[79,79,80,80,80,79,80,79,79,79,79,79,79,79,79,79,79,79,79,79,80,79,79,79,79,79],"n80":5},{"id":2388,"rosterIdx":4,"dorsal":13,"nombre":"Kurosawa","tipo":"base_79_80","edad":28,"altura":177,"peso":79,"pie":"Izquierdo","banda":"Izquierda","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"CAR","alt":["MP"],"jug":["CAR","MP"],"habilidades":[],"v":[79,79,79,80,79,79,79,79,80,79,80,79,80,79,79,79,79,79,80,79,79,80,80,79,79,79],"n80":7},{"id":2389,"rosterIdx":5,"dorsal":28,"nombre":"$Harureadytoon","tipo":"suscriptor","edad":31,"altura":186,"peso":82,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"B","posReg":"MCD","alt":["CT"],"jug":["CT","MCD"],"habilidades":[],"v":[84,85,85,85,84,84,85,84,84,84,84,84,85,84,84,85,84,84,84,84,84,85,84,85,84,85],"n80":26},{"id":2387,"rosterIdx":6,"dorsal":25,"nombre":"Chiqui Tapia","tipo":"base_79_80","edad":31,"altura":176,"peso":74,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"VOL","alt":["CAR","LAT","MP"],"jug":["CAR","LAT","VOL","MP"],"habilidades":[],"v":[80,79,79,80,79,79,79,79,80,79,80,79,80,80,80,80,79,80,80,79,79,80,79,79,79,80],"n80":12},{"id":2402,"rosterIdx":7,"dorsal":19,"nombre":"Chino Rios","tipo":"base_79_80","edad":24,"altura":186,"peso":72,"pie":"Izquierdo","banda":"Izquierda","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"VOL","alt":["CAR","MCD","LAT","MP"],"jug":["CAR","MCD","LAT","VOL","MP"],"habilidades":[],"v":[79,79,80,80,79,80,79,79,80,80,80,79,80,79,79,80,79,79,79,79,79,79,79,79,79,79],"n80":8},{"id":2390,"rosterIdx":8,"dorsal":10,"nombre":"Sasel","tipo":"base_79_80","edad":26,"altura":180,"peso":81,"pie":"Derecho","banda":"Derecha","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"EXT","alt":["VOL"],"jug":["VOL","EXT"],"habilidades":[],"v":[79,79,79,80,80,80,79,80,80,80,79,79,79,80,79,80,79,79,79,79,79,79,80,79,79,79],"n80":9},{"id":700,"rosterIdx":9,"dorsal":12,"nombre":"Dario Amodei","tipo":"base_79_80","edad":26,"altura":179,"peso":75,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"DC","alt":["MP","SD"],"jug":["MP","SD","DC"],"habilidades":[],"v":[80,79,79,80,80,80,79,80,80,80,79,79,79,79,80,79,80,79,79,79,80,80,80,79,79,79],"n80":12},{"id":2392,"rosterIdx":10,"dorsal":9,"nombre":"$JeffreyEpstein","tipo":"suscriptor","edad":24,"altura":205,"peso":79,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"B","posReg":"DC","alt":[],"jug":["DC"],"habilidades":[],"v":[85,84,85,84,84,85,85,84,85,84,84,84,84,84,85,85,84,84,84,85,85,85,84,84,84,84],"n80":26},{"id":2393,"rosterIdx":11,"dorsal":20,"nombre":"Pablo Milad","tipo":"base_79_80","edad":24,"altura":194,"peso":91,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"PT","alt":[],"jug":["PT"],"habilidades":[],"v":[79,79,80,79,79,79,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":2},{"id":164,"rosterIdx":12,"dorsal":11,"nombre":"Hyypiä","tipo":"real_o_mejorado","edad":32,"altura":192,"peso":85,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":5,"frecuencia":5},"regularidad":8,"estabilidad":6,"resistenciaLesiones":"A","posReg":"CT","alt":[],"jug":["CT"],"habilidades":["Marcaje","Control linea defensa"],"v":[58,88,93,77,70,72,75,70,69,61,70,73,68,68,66,84,76,61,57,88,82,72,50,85,50,84],"n80":7},{"id":2396,"rosterIdx":13,"dorsal":5,"nombre":"Liberty Prime","tipo":"base_79_80","edad":31,"altura":184,"peso":87,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"CT","alt":[],"jug":["CT"],"habilidades":[],"v":[79,80,80,79,79,79,80,79,79,79,79,79,80,79,79,80,79,79,79,80,79,79,79,80,79,80],"n80":8},{"id":2398,"rosterIdx":14,"dorsal":26,"nombre":"Dum","tipo":"base_79_80","edad":19,"altura":187,"peso":83,"pie":"Izquierdo","banda":"Izquierda","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"CAR","alt":["LAT"],"jug":["CAR","LAT"],"habilidades":[],"v":[79,79,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":1},{"id":2400,"rosterIdx":15,"dorsal":17,"nombre":"Mr. House","tipo":"base_79_80","edad":24,"altura":183,"peso":77,"pie":"Derecho","banda":"Derecha","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"VOL","alt":["CAR","LAT"],"jug":["CAR","LAT","VOL"],"habilidades":[],"v":[79,79,79,80,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":2},{"id":2399,"rosterIdx":16,"dorsal":27,"nombre":"Nakane","tipo":"base_79_80","edad":18,"altura":173,"peso":72,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"MC","alt":["MCD","VOL"],"jug":["MCD","MC","VOL"],"habilidades":[],"v":[79,79,79,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":1},{"id":2391,"rosterIdx":17,"dorsal":7,"nombre":"René Orozco","tipo":"base_79_80","edad":20,"altura":177,"peso":62,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"VOL","alt":["MP","EXT"],"jug":["VOL","MP","EXT"],"habilidades":[],"v":[79,79,79,79,80,79,79,80,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":3},{"id":4601,"rosterIdx":18,"dorsal":87,"nombre":"M. Laudrup","tipo":"real_o_mejorado","edad":28,"altura":183,"peso":75,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":7,"frecuencia":7},"regularidad":7,"estabilidad":5,"resistenciaLesiones":"A","posReg":"MP","alt":["SD"],"jug":["MP","SD"],"habilidades":["Regate","Cap. mando","Exterior"],"v":[88,52,85,83,84,90,85,83,96,86,95,86,89,87,87,85,86,80,84,76,75,93,79,80,50,80],"n80":21},{"id":3359,"rosterIdx":19,"dorsal":2,"nombre":"Kaiji","tipo":"base_79_80","edad":22,"altura":183,"peso":82,"pie":"Derecho","banda":"Izquierda","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"DC","alt":["EXT"],"jug":["EXT","DC"],"habilidades":[],"v":[79,79,79,79,80,80,80,80,79,79,79,79,79,79,80,80,79,79,79,79,79,80,80,79,79,79],"n80":8},{"id":1380,"rosterIdx":20,"dorsal":15,"nombre":"Keegan","tipo":"real_o_mejorado","edad":27,"altura":169,"peso":68,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":5,"frecuencia":5},"regularidad":7,"estabilidad":5,"resistenciaLesiones":"B","posReg":"DC","alt":["MP","EXT","SD"],"jug":["MP","EXT","SD","DC"],"habilidades":["Regate","Hab. regate","Pase","Hab. goleadora","Lado","Exterior"],"v":[96,35,88,87,82,90,80,90,94,81,83,76,81,78,88,84,82,80,78,88,86,90,83,82,50,85],"n80":21},{"id":4585,"rosterIdx":21,"dorsal":71,"nombre":"Batistuta","tipo":"real_o_mejorado","edad":30,"altura":185,"peso":73,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":5,"frecuencia":4},"regularidad":7,"estabilidad":7,"resistenciaLesiones":"A","posReg":"DC","alt":[],"jug":["DC"],"habilidades":["Cap. posic.","Hab. goleadora","Lineas","Disparos medios","Centro","Hab. pase 1 toque"],"v":[98,24,92,78,80,82,95,75,75,78,72,76,68,78,93,98,96,86,87,91,85,82,90,87,50,71],"n80":15},{"id":2409,"rosterIdx":22,"dorsal":40,"nombre":"Pepe the Frog","tipo":"base_79_80","edad":20,"altura":176,"peso":76,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"EXT","alt":["VOL"],"jug":["VOL","EXT"],"habilidades":[],"v":[79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":0},{"id":2394,"rosterIdx":23,"dorsal":22,"nombre":"Adler","tipo":"base_79_80","edad":20,"altura":189,"peso":80,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"PT","alt":[],"jug":["PT"],"habilidades":[],"v":[79,79,80,79,79,79,80,79,79,79,79,79,79,79,79,79,79,79,79,79,80,79,79,79,79,79],"n80":3},{"id":2395,"rosterIdx":24,"dorsal":29,"nombre":"Akagi","tipo":"base_79_80","edad":21,"altura":187,"peso":78,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"CT","alt":[],"jug":["CT"],"habilidades":[],"v":[79,79,80,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,80,79,79,79,79,79],"n80":3},{"id":2405,"rosterIdx":25,"dorsal":44,"nombre":"Pastor Soto","tipo":"base_79_80","edad":23,"altura":180,"peso":82,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"CT","alt":[],"jug":["CT"],"habilidades":[],"v":[79,79,80,80,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,80,79,79,79,79,79],"n80":3},{"id":423,"rosterIdx":26,"dorsal":8,"nombre":"Tonegawa","tipo":"base_79_80","edad":29,"altura":180,"peso":73,"pie":"Izquierdo","banda":"Izquierda","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"VOL","alt":[],"jug":["VOL"],"habilidades":[],"v":[79,79,80,80,79,80,79,80,79,80,79,79,80,80,79,80,79,79,79,79,79,80,80,79,79,79],"n80":10},{"id":2403,"rosterIdx":27,"dorsal":6,"nombre":"Rolfes","tipo":"base_79_80","edad":22,"altura":189,"peso":79,"pie":"Izquierdo","banda":"Izquierda","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"VOL","alt":["CAR","LAT"],"jug":["CAR","LAT","VOL"],"habilidades":[],"v":[79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":0},{"id":2408,"rosterIdx":28,"dorsal":14,"nombre":"Jensen Huang","tipo":"base_79_80","edad":18,"altura":185,"peso":74,"pie":"Derecho","banda":"Ambas","pieMalo":{"precision":4,"frecuencia":4},"regularidad":4,"estabilidad":4,"resistenciaLesiones":"C","posReg":"DC","alt":["SD"],"jug":["SD","DC"],"habilidades":[],"v":[79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79,79],"n80":0}]};
+  var P = D.players, ST = D.stats, POS_ORDER = D.posOrder, POS_NAME = D.posNames;
+  var TYPE = {base_79_80: 'Base 79/80', suscriptor: 'Suscriptor', real_o_mejorado: 'Real o mejorado'};
+  var TYPE_ORDER = {base_79_80: 0, suscriptor: 1, real_o_mejorado: 2};
+  var TYPE_CLS = {base_79_80: 't-base', suscriptor: 't-sus', real_o_mejorado: 't-real'};
+  var ORDERED = P.slice().sort(function (a, b) {
+    return (POS_ORDER.indexOf(a.posReg) - POS_ORDER.indexOf(b.posReg)) || (a.rosterIdx - b.rosterIdx);
+  });
+
+  var PATHS = {
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    up: '<path d="m18 15-6-6-6 6"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    sort: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    chart: '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
+    book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>'
+  };
+
+  function ic(name, size) {
+    var s = size || 18;
+    return '<svg class="ic" xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s +
+      '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      PATHS[name] + '</svg>';
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+  }
+  function norm(s) {
+    return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+  function posTag(a) {
+    return '<span class="pos" title="' + esc(POS_NAME[a] || a) + '">' + esc(a) + '</span>';
+  }
+  /* Fuertes: 80 o más en base y reales; 85 en suscriptores */
+  function strong(p) {
+    if (p.tipo !== 'suscriptor') return p.n80;
+    return p.v.filter(function (x) { return x === 85; }).length;
+  }
+  function byId(id) {
+    for (var i = 0; i < P.length; i++) if (P[i].id === id) return P[i];
+    return null;
+  }
+
+  /* Escala de color del mapa de calor */
+  function cellColor(v, tipo) {
+    if (tipo === 'suscriptor') {
+      if (v === 85) return {bg: '#f5a524', fg: '#1a1204'};
+      if (v === 84) return {bg: '#7c4dd6', fg: '#ffffff'};
+    }
+    var h, s, l;
+    if (v >= 80) { h = 170; s = 62; l = 20 + Math.min(1, (v - 80) / 19) * 34; }
+    else if (v >= 70) { h = 215; s = 14; l = 18 + ((v - 70) / 9) * 16; }
+    else { h = 352; s = 52; l = 22 + Math.min(1, (70 - v) / 60) * 22; }
+    return {bg: 'hsl(' + h + ',' + s + '%,' + l.toFixed(1) + '%)', fg: l > 48 ? '#06120f' : '#e5ebf2'};
+  }
+
+  /* Cabecera: totales */
+  function renderKpis() {
+    var base = P.filter(function (p) { return p.tipo === 'base_79_80'; }).length;
+    var sus = P.filter(function (p) { return p.tipo === 'suscriptor'; }).length;
+    var real = P.filter(function (p) { return p.tipo === 'real_o_mejorado'; }).length;
+    var items = [[P.length, 'jugadores'], [base, 'base 79/80'], [sus, 'suscriptores'], [real, 'reales o mejorados'], [ST.length, 'estadísticas por jugador']];
+    document.getElementById('kpis').innerHTML = items.map(function (it) {
+      return '<div class="kpi"><b>' + it[0] + '</b><span>' + esc(it[1]) + '</span></div>';
+    }).join('');
+  }
+
+  /* Tabla principal */
+  var COLS = [
+    {k: 'nombre', l: 'Jugador', v: function (p) { return norm(p.nombre); }},
+    {k: 'hab', l: 'Habilidades', v: function (p) { return p.habilidades.length; }, num: 1},
+    {k: 'posReg', l: 'Pos. registrada', v: function (p) { return POS_ORDER.indexOf(p.posReg); }, num: 1},
+    {k: 'alt', l: 'Posiciones alternativas', v: function (p) { return p.alt.join(' '); }},
+    {k: 'altura', l: 'Altura', v: function (p) { return p.altura; }, num: 1},
+    {k: 'pie', l: 'Pie hábil', v: function (p) { return p.pie; }},
+    {k: 'pm', l: 'Pie malo (prec. / frec.)', v: function (p) { return p.pieMalo.precision * 10 + p.pieMalo.frecuencia; }, num: 1},
+    {k: 'reg', l: 'Regularidad', v: function (p) { return p.regularidad; }, num: 1},
+    {k: 'est', l: 'Estabilidad', v: function (p) { return p.estabilidad; }, num: 1},
+    {k: 'les', l: 'Resist. lesiones', v: function (p) { return p.resistenciaLesiones; }, num: 1},
+    {k: 'tipo', l: 'Tipo', v: function (p) { return TYPE_ORDER[p.tipo]; }},
+    {k: 'n80', l: 'Fuertes (80+ / 85)', v: function (p) { return strong(p); }, num: 1}
+  ];
+  var S = {q: '', pos: 'all', type: 'all', sk: 'nombre', sd: 1};
+
+  function filtered() {
+    var q = norm(S.q.trim());
+    var col = COLS.filter(function (c) { return c.k === S.sk; })[0];
+    return P.filter(function (p) {
+      return (S.pos === 'all' || p.posReg === S.pos) &&
+             (S.type === 'all' || p.tipo === S.type) &&
+             (!q || norm(p.nombre).indexOf(q) >= 0);
+    }).sort(function (a, b) {
+      var x = col.v(a), y = col.v(b);
+      var r = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x).localeCompare(String(y), 'es', {numeric: true});
+      if (!r) r = norm(a.nombre).localeCompare(norm(b.nombre), 'es');
+      return r * S.sd;
+    });
+  }
+
+  function cell(c, p) {
+    switch (c.k) {
+      case 'nombre': return '<td><div class="pname">' + esc(p.nombre) + '</div><div class="dors">Dorsal ' + p.dorsal + '</div></td>';
+      case 'hab': return '<td class="stars" title="' + esc(p.habilidades.join(', ') || 'Ninguna') + '">' +
+        (p.habilidades.length ? p.habilidades.map(function () { return ic('star', 14); }).join('') + ' <span class="sub">' + p.habilidades.length + '</span>' : '<span class="alt">—</span>') + '</td>';
+      case 'posReg': return '<td>' + posTag(p.posReg) + '</td>';
+      case 'alt': return '<td>' + (p.alt.length ? p.alt.map(posTag).join('') : '<span class="alt">—</span>') + '</td>';
+      case 'altura': return '<td class="num">' + p.altura + ' cm</td>';
+      case 'pie': return '<td>' + esc(p.pie) + '</td>';
+      case 'pm': return '<td class="num">' + p.pieMalo.precision + ' / ' + p.pieMalo.frecuencia + '</td>';
+      case 'reg': return '<td class="num">' + p.regularidad + '</td>';
+      case 'est': return '<td class="num">' + p.estabilidad + '</td>';
+      case 'les': return '<td class="num">' + esc(p.resistenciaLesiones) + '</td>';
+      case 'tipo': return '<td><span class="tag ' + TYPE_CLS[p.tipo] + '">' + esc(TYPE[p.tipo]) + '</span></td>';
+      case 'n80': return p.tipo === 'suscriptor'
+        ? '<td class="num n80" title="Suscriptor: cantidad de estadísticas en 85">85: ' + strong(p) + '</td>'
+        : '<td class="num n80">' + strong(p) + ' / ' + ST.length + '</td>';
+    }
+    return '<td></td>';
+  }
+
+  function renderTable() {
+    var list = filtered();
+    document.getElementById('thead').innerHTML = '<tr>' + COLS.map(function (c) {
+      var act = c.k === S.sk;
+      var arrow = act ? ic(S.sd > 0 ? 'up' : 'down', 14) : ic('sort', 14);
+      var aria = act ? (S.sd > 0 ? 'ascending' : 'descending') : 'none';
+      return '<th class="' + (c.num ? 'num' : '') + '" aria-sort="' + aria + '"><button type="button" class="sortbtn" data-sk="' + c.k +
+        '" data-active="' + (act ? 1 : 0) + '">' + esc(c.l) + arrow + '</button></th>';
+    }).join('') + '</tr>';
+    document.getElementById('tbody').innerHTML = list.length
+      ? list.map(function (p) {
+          return '<tr tabindex="0" data-id="' + p.id + '">' + COLS.map(function (c) { return cell(c, p); }).join('') + '</tr>';
+        }).join('')
+      : '<tr><td colspan="' + COLS.length + '" class="sub">Ningún jugador coincide con el filtro.</td></tr>';
+    document.getElementById('count').textContent = 'Mostrando ' + list.length + ' de ' + P.length + ' jugadores';
+  }
+
+  function chip(group, val, label, n, title) {
+    var on = S[group] === val;
+    return '<button type="button" class="chip" data-g="' + group + '" data-v="' + esc(val) + '" aria-pressed="' + on +
+      '"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + esc(label) + '<span class="n">' + n + '</span></button>';
+  }
+
+  function renderFilters() {
+    var cntPos = {}, cntType = {};
+    P.forEach(function (p) {
+      cntPos[p.posReg] = (cntPos[p.posReg] || 0) + 1;
+      cntType[p.tipo] = (cntType[p.tipo] || 0) + 1;
+    });
+    document.getElementById('fpos').innerHTML = '<span class="lbl">Posición</span>' +
+      chip('pos', 'all', 'Todas', P.length) +
+      POS_ORDER.filter(function (a) { return cntPos[a]; }).map(function (a) {
+        return chip('pos', a, a, cntPos[a], POS_NAME[a]);
+      }).join('');
+    document.getElementById('ftype').innerHTML = '<span class="lbl">Tipo</span>' +
+      chip('type', 'all', 'Todos', P.length) +
+      ['base_79_80', 'suscriptor', 'real_o_mejorado'].filter(function (t) { return cntType[t]; }).map(function (t) {
+        return chip('type', t, TYPE[t], cntType[t]);
+      }).join('');
+  }
+
+  function refresh() {
+    renderFilters();
+    renderTable();
+  }
+
+  /* Matriz jugador por posición */
+  function renderMatrix() {
+    var cols = POS_ORDER.filter(function (a) {
+      return P.some(function (p) { return p.jug.indexOf(a) >= 0 || p.posReg === a; });
+    });
+    var h = '<table class="mx"><thead><tr><th class="stick">Jugador</th>' + cols.map(function (a) {
+      return '<th title="' + esc(POS_NAME[a]) + '">' + esc(a) + '</th>';
+    }).join('') + '</tr></thead><tbody>';
+    POS_ORDER.forEach(function (g) {
+      var grp = ORDERED.filter(function (p) { return p.posReg === g; });
+      if (!grp.length) return;
+      h += '<tr class="grp"><th colspan="' + (cols.length + 1) + '">' + esc(POS_NAME[g]) + ' (' + grp.length + ')</th></tr>';
+      grp.forEach(function (p) {
+        h += '<tr tabindex="0" data-id="' + p.id + '"><td class="stick"><span class="pname">' + esc(p.nombre) + '</span></td>' +
+          cols.map(function (a) {
+            var can = p.jug.indexOf(a) >= 0, reg = a === p.posReg;
+            var t = p.nombre + ' · ' + POS_NAME[a] + (can ? ' (puede jugar)' : '') + (reg ? ' (registrada)' : '');
+            return '<td class="' + (reg ? 'mreg' : '') + '" title="' + esc(t) + '">' + (can ? ic('check', 16) : '') + '</td>';
+          }).join('') + '</tr>';
+      });
+    });
+    h += '</tbody></table>';
+    document.getElementById('mx-wrap').innerHTML = h;
+  }
+
+  /* Matriz de habilidades especiales */
+  function renderAbil() {
+    var h = '<table class="hab"><thead><tr><th class="stick">Jugador</th><th class="num">Total</th>' +
+      D.abil.map(function (a) { return '<th><span class="vt">' + esc(a) + '</span></th>'; }).join('') +
+      '</tr></thead><tbody>';
+    ORDERED.forEach(function (p) {
+      h += '<tr tabindex="0" data-id="' + p.id + '"><td class="stick"><span class="pname">' + esc(p.nombre) + '</span></td>' +
+        '<td class="num">' + p.habilidades.length + '</td>' +
+        D.abil.map(function (a) {
+          var on = p.habilidades.indexOf(a) >= 0;
+          return '<td class="hcell' + (on ? ' on' : '') + '" title="' + esc(p.nombre + ' · ' + a + (on ? ': sí' : ': no')) + '">' +
+            (on ? ic('star', 16) : '') + '</td>';
+        }).join('') + '</tr>';
+    });
+    h += '</tbody></table>';
+    document.getElementById('hab-wrap').innerHTML = h;
+  }
+
+  /* Mapa de calor */
+  function renderHeat() {
+    var h = '<table class="heat"><thead><tr><th class="hn">Jugador</th><th class="hp">Pos.</th>' +
+      ST.map(function (s) { return '<th title="' + esc(s.name) + '">' + esc(s.abbr) + '</th>'; }).join('') +
+      '</tr></thead><tbody>';
+    ORDERED.forEach(function (p) {
+      h += '<tr tabindex="0" data-id="' + p.id + '"><td class="hn">' + esc(p.nombre) + '</td><td class="hp">' + esc(p.posReg) + '</td>' +
+        p.v.map(function (v, i) {
+          var c = cellColor(v, p.tipo);
+          return '<td class="hc" style="background:' + c.bg + ';color:' + c.fg + '" title="' + esc(p.nombre + ' · ' + ST[i].name + ': ' + v) + '">' + v + '</td>';
+        }).join('') + '</tr>';
+    });
+    h += '</tbody></table>';
+    document.getElementById('heat-wrap').innerHTML = h;
+  }
+
+  /* Tablas de abreviaturas */
+  function renderAbbr() {
+    document.getElementById('abbr-stats').innerHTML = '<thead><tr><th>Abrev.</th><th>Estadística</th></tr></thead><tbody>' +
+      ST.map(function (s) { return '<tr><td>' + esc(s.abbr) + '</td><td>' + esc(s.name) + '</td></tr>'; }).join('') + '</tbody>';
+    document.getElementById('abbr-pos').innerHTML = '<thead><tr><th>Código</th><th>Posición</th></tr></thead><tbody>' +
+      POS_ORDER.map(function (a) { return '<tr><td>' + esc(a) + '</td><td>' + esc(POS_NAME[a]) + '</td></tr>'; }).join('') + '</tbody>';
+  }
+
+  /* Detalle */
+  var ov = document.getElementById('ov');
+  var lastFocus = null, lockY = 0;
+
+  function openDetail(id) {
+    var p = byId(id);
+    if (!p) return;
+    lastFocus = document.activeElement;
+    var sub = p.tipo === 'suscriptor';
+    var hi = strong(p);
+    var lo = ST.length - hi;
+    var listOf = function (val) {
+      return ST.filter(function (s, i) { return p.v[i] === val; }).map(function (s) { return s.name; }).join(', ');
+    };
+    var subLine = '', statHead, legendHtml;
+    if (sub) {
+      statHead = 'Estadísticas (0 a 99) <span class="sub" style="font-weight:400">· ' + hi + ' en 85, ' + lo + ' en 84</span>';
+      legendHtml = '<div class="legend"><span><i class="sw" style="background:#f5a524"></i>85 (fuerte)</span>' +
+        '<span><i class="sw" style="background:#7c4dd6"></i>84 (base)</span></div>';
+      subLine = '<div class="info" style="grid-template-columns:1fr">' +
+        '<div><span>Fuertes (85): ' + hi + '</span><b>' + esc(listOf(85) || 'Ninguna') + '</b></div>' +
+        '<div><span>Base (84): ' + lo + '</span><b>' + esc(listOf(84) || 'Ninguna') + '</b></div></div>';
+    } else {
+      statHead = 'Estadísticas (0 a 99) <span class="sub" style="font-weight:400">· ' + hi + ' en 80 o más, ' + lo + ' en 79 o menos</span>';
+      legendHtml = '<div class="legend"><span><i class="sw" style="background:var(--teal)"></i>80 o más</span>' +
+        '<span><i class="sw" style="background:var(--slate)"></i>79 o menos</span>' +
+        '<span class="sub">La línea vertical marca el 80.</span></div>';
+    }
+    var info = [
+      ['Edad', p.edad], ['Altura', p.altura + ' cm'], ['Peso', p.peso + ' kg'], ['Pie hábil', p.pie], ['Banda', p.banda],
+      ['Pos. registrada', POS_NAME[p.posReg]], ['Regularidad (1 a 8)', p.regularidad], ['Estabilidad (1 a 8)', p.estabilidad],
+      ['Pie malo (prec. / frec.)', p.pieMalo.precision + ' / ' + p.pieMalo.frecuencia], ['Resistencia a lesiones', p.resistenciaLesiones],
+      ['Alternativas', p.alt.length ? p.alt.join(', ') : '—'], ['Dorsal', p.dorsal]
+    ];
+    var pos = p.jug.map(function (a) {
+      var reg = a === p.posReg;
+      return '<span class="pchip' + (reg ? ' reg' : '') + '" title="' + esc(POS_NAME[a]) + '">' + esc(POS_NAME[a]) + (reg ? ' (registrada)' : '') + '</span>';
+    }).join('');
+    var skills = p.habilidades.length ? p.habilidades.map(esc).join(', ') : 'Ninguna';
+    var bars = ST.map(function (s, i) {
+      var v = p.v[i], cls = sub ? (v === 85 ? 'sh' : 'sl') : (v >= 80 ? 'hi' : 'lo');
+      return '<div class="brow ' + cls + '"><span class="bl"><b>' + esc(s.abbr) + '</b>' + esc(s.name) + '</span>' +
+        '<span class="bt"><span class="bf" style="width:' + v + '%"></span></span><span class="bv">' + v + '</span></div>';
+    }).join('');
+    document.getElementById('mbody').innerHTML =
+      '<div class="mhead"><div class="sub">Dorsal ' + p.dorsal + ' · <span class="tag ' + TYPE_CLS[p.tipo] + '">' + esc(TYPE[p.tipo]) + '</span></div>' +
+      '<h2 id="mtitle">' + esc(p.nombre) + '</h2></div>' +
+      '<div class="info">' + info.map(function (it) {
+        return '<div><span>' + esc(it[0]) + '</span><b>' + esc(it[1]) + '</b></div>';
+      }).join('') + '</div>' +
+      '<h3>Posiciones jugables</h3><div>' + pos + '</div>' +
+      '<h3>Habilidades especiales</h3><p style="margin:0">' + skills + '</p>' +
+      subLine + '<h3>' + statHead + '</h3>' + legendHtml +
+      '<div class="grid2' + (sub ? ' sub-bars' : '') + '">' + bars + '</div>';
+    ov.hidden = false;
+    lockY = window.pageYOffset || document.documentElement.scrollTop || 0;
+    document.body.style.top = (-lockY) + 'px';
+    document.body.classList.add('is-locked');
+    document.getElementById('xbtn').focus();
+  }
+
+  function closeDetail() {
+    ov.hidden = true;
+    document.body.classList.remove('is-locked');
+    document.body.style.top = '';
+    window.scrollTo(0, lockY);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+
+  /* Eventos */
+  document.getElementById('thead').addEventListener('click', function (e) {
+    var b = e.target.closest('.sortbtn');
+    if (!b) return;
+    var k = b.getAttribute('data-sk');
+    if (S.sk === k) {
+      S.sd = -S.sd;
+    } else {
+      var col = COLS.filter(function (c) { return c.k === k; })[0];
+      S.sk = k;
+      S.sd = col.num ? -1 : 1;
+    }
+    renderTable();
+  });
+
+  document.getElementById('fpos').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (!b) return;
+    S.pos = b.getAttribute('data-v');
+    refresh();
+  });
+  document.getElementById('ftype').addEventListener('click', function (e) {
+    var b = e.target.closest('.chip');
+    if (!b) return;
+    S.type = b.getAttribute('data-v');
+    refresh();
+  });
+
+  document.getElementById('q').addEventListener('input', function (e) {
+    S.q = e.target.value;
+    renderTable();
+  });
+
+  document.addEventListener('click', function (e) {
+    var tr = e.target.closest('tr[data-id]');
+    if (tr) openDetail(Number(tr.getAttribute('data-id')));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !ov.hidden) { closeDetail(); return; }
+    if (e.key === 'Enter' && e.target && e.target.matches && e.target.matches('tr[data-id]')) {
+      openDetail(Number(e.target.getAttribute('data-id')));
+    }
+  });
+  ov.addEventListener('click', function (e) { if (e.target === ov) closeDetail(); });
+  document.getElementById('xbtn').addEventListener('click', closeDetail);
+
+  /* Arranque */
+  document.querySelectorAll('[data-ic]').forEach(function (el) {
+    el.innerHTML = ic(el.getAttribute('data-ic'), Number(el.getAttribute('data-size') || 18));
+  });
+  renderKpis();
+  renderAbbr();
+  renderMatrix();
+  renderAbil();
+  renderHeat();
+  refresh();
+})();
+</script>
+</body>
+</html>

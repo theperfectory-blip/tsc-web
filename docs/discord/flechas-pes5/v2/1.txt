@@ -1,0 +1,21 @@
+⚽ **PES5 por dentro: qué hacen las flechas de condición** 🔬
+Lo medimos leyendo la memoria del juego en vivo, en 17 partidos. Nada de teorías de foro.
+
+🎯 **Cómo funcionan**
+• Al empezar el partido, el juego arma una copia de las estadísticas de cada jugador ajustada por su flecha.
+• Ese ajuste es fijo todo el partido, con tope 99.
+• Trabajo en equipo y Cualidades de portero no cambian con ninguna flecha.
+
+📊 **Cuánto cambia cada estadística** (🟥 roja / 🟧 naranja / 🟦 azul / ⬜ gris)
+🔥 Respuesta, Aceleración, Agilidad, Equilibrio, Mentalidad → +11 / +5 / −9 / −18 %
+⚔️ Ataque y Defensa → +11 / +6 / −8 / −15 %
+💪 Resistencia, Potencia, Salto → +11 / +5 / −5 / −11 %
+🏃 Vel. máxima, Vel. conducción, Técnica, Efecto, Tiro libre → +9 / +4 / −5 / −11 %
+🎯 Pases, Precisión, Téc. disparo, Cabezazo, Conducción → +9 / +4 / −4 / −9 %
+🐢 Velocidad de pase → apenas ±2 a 5 %
+😤 Agresividad baja con todas: −6 % con roja, −23 % con gris.
+
+🔋 **Aguante en el partido:** 🟥 ×1,25 · 🟧 ×1,11 · 🟩 ×1 · 🟦 ×0,89 · ⬜ ×0,76
+
+👉 **En promedio:** 🟥 +9 % · 🟧 +4 % · 🟦 −5,5 % · ⬜ −12 %.
+Un jugador de 85 con roja juega como uno de ~93. Con gris, como uno de ~75. 😱

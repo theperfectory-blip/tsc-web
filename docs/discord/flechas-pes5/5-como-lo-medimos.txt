@@ -1,0 +1,28 @@
+🔬 **¿Cómo medimos lo de las flechas?** 🔬
+
+Nada de "a mí me parece que corre más". Leímos los números que el juego usa por dentro 👇
+
+**🧭 Paso a paso**
+1️⃣ Pusimos un partido FK Tupadre 🆚 Wakanda, CPU contra CPU (los dos en modo DT), con el save de la Copa.
+2️⃣ Al arrancar el partido, leímos la memoria del juego 🧠. Ahí descubrimos que cada jugador tiene **dos copias** de sus estadísticas:
+   📄 la **base**: idéntica, byte por byte, a la del save
+   ⚡ la **del partido**: la misma, pero ajustada según la flecha
+3️⃣ Comparamos las dos copias de cada jugador con su flecha de ese día 🔴🟠🟢🔵⚪
+4️⃣ Armamos un bot 🤖 que repitió todo **30 veces**: arranca el partido, lee la memoria, abandona y vuelve a empezar. En cada vuelta el juego sortea flechas nuevas 🎲
+5️⃣ Juntamos **1.770 flechas** y más de **26.000 estadísticas** comparadas, en 17 partidos.
+
+**✅ ¿Por qué está bien hecho?**
+🟢 **Con flecha verde, las dos copias son idénticas.** Siempre, en cientos de jugadores. La diferencia viene de la flecha y de nada más.
+👯 **Dos jugadores con las mismas stats y distinta flecha:** Akagi 🔴 quedó con 88 de defensa y Pastor Soto 🔵 con 73. Lo único distinto era la flecha.
+🔁 **Siempre da lo mismo:** misma flecha y mismo número = mismo resultado, en los dos equipos y en los 17 partidos. No es suerte.
+⏱️ **No cambia en el partido:** la medimos al minuto 0 y más tarde, y queda fija.
+🎲 **El sorteo, con 30 repeticiones:** por eso sabemos que Estabilidad y Regularidad no cambian qué flecha te toca.
+
+**📊 Resultado**
+🔴 Roja: hasta **+11 %**
+🟠 Naranja: hasta **+6 %**
+🟢 Verde: igual
+🔵 Azul: hasta **−11 %**
+⚪ Gris: hasta **−17 %**
+
+💡 Lo que más se mueve es lo físico y la marca. Las flechas mandan: ¡mira las tuyas antes de cada partido! 👀⚽

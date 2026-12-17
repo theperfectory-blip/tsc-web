@@ -1,0 +1,19 @@
+🤝 **Química y Trabajo en equipo**
+🧮 La química entre dos jugadores es el promedio del Trabajo en equipo de los dos (redondeado hacia abajo), ×1,05 si son de la misma nacionalidad. Se calcula al empezar el partido y no cambia.
+
+🧪 **La prueba:** Wakanda contra Wakanda, CPU contra CPU, 10 partidos. Un lado con Trabajo en equipo 99 y el otro con 40, alternando local y visita.
+📉 **Resultado:**
+• Goles: empate total (2 ganados, 3 empatados, 2 perdidos para cada lado).
+• El lado 99 tuvo MENOS la pelota en los 7 partidos con datos (46 % contra 54 %).
+• Y disparó la mitad (15 contra 31).
+👉 Es lo contrario de lo que dicen los foros de PES4/PES6. En CPU contra CPU no es una compra que haga ganar.
+
+🔋 **Cansancio**
+• Los titulares bajan de 100 % a ~59 % en el primer tiempo. El descanso les devuelve unos 30 puntos y terminan cerca del 46 %. Los suplentes no gastan nada.
+• Las estadísticas guardadas no bajan: el juego aplica el cansancio en el momento. Ahora estamos midiendo cuánta velocidad real le quita. 🏃‍♂️
+
+💡 **En resumen**
+✅ La flecha pesa mucho: entre una roja y una gris hay ~20 % de diferencia.
+✅ Mira las flechas antes del partido y juega con los rojos y naranjas.
+❌ No gastes en Estabilidad, Regularidad ni Trabajo en equipo para ganar.
+✅ Gasta en las estadísticas clave del puesto.

@@ -1,0 +1,14 @@
+**¿Se puede comprar mejores flechas?** (3/4)
+
+No. Sorteamos 30 veces las flechas de dos planteles completos (1.770 flechas) y las cruzamos con **Estabilidad** y **Regularidad**.
+
+```
+ESTABILIDAD  ROJA  NARANJA  VERDE  AZUL  GRIS
+4            13%    22%      44%   18%   4%
+6            13%    20%      50%   16%   2%
+7            13%    15%      53%   14%   4%
+```
+
+Con Regularidad pasa lo mismo. Subirlas **no cambia** qué flecha te toca. En promedio sale: 13 % roja, 21 % naranja, 46 % verde, 16 % azul y 4 % gris.
+
+**Alineación automática del juego:** no elige el mejor once. Es siempre igual si la repites, pero en nuestra prueba dejó en el banco a un central de 85 con flecha naranja para poner a uno de 79 con verde, y a otro con roja también lo dejó afuera. Mejor armar el once a mano mirando las flechas.

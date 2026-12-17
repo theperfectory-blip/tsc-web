@@ -1,0 +1,13 @@
+**PES5 por dentro: qué hacen de verdad las flechas de condición** (1/4)
+
+Estuvimos leyendo la memoria del juego mientras corrían partidos CPU contra CPU, con el save de la Copa. Nada de teorías de foro: son los números que el juego usa en el partido.
+
+**Lo principal:**
+- Cuando arranca el partido, el juego hace una copia de las estadísticas de cada jugador **ajustada según su flecha**, y juega todo el partido con esa copia.
+- Con flecha **roja** un jugador sube hasta **+11 %**. Con **gris** baja hasta **−17 %**.
+- Un 79 con roja juega con 88 de defensa. Un 85 con gris juega con 72.
+- Es fijo: misma flecha y mismo número dan siempre lo mismo. Lo comprobamos en 17 partidos.
+- La flecha también cambia la **resistencia** del partido: roja ×1,25, naranja ×1,11, verde igual, azul ×0,89, gris ×0,76. Con gris se cansa mucho antes.
+- **Verde** no cambia nada: juega con sus números exactos.
+
+En los mensajes que siguen, el detalle por estadística, cómo se sortean las flechas y qué pasa con la química.

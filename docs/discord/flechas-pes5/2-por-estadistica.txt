@@ -1,0 +1,24 @@
+**Cuánto cambia cada estadística según la flecha** (2/4)
+
+Porcentaje sobre el valor del jugador. Medido en 17 partidos.
+
+```
+ESTADÍSTICA                     ROJA  NARANJA  AZUL   GRIS
+Respuesta, Aceleración,
+Agilidad, Mentalidad           +11,4   +5,2    -8,6  -17,6
+Equilibrio                     +11,4   +5,3   -11,4  -17,6
+Ataque, Defensa                +11,4   +6,2    -7,5  -15,3
+Resistencia, Potencia, Salto   +11,4   +5,2    -5,3  -11,4
+Vel. máxima, Vel. conducción,
+Técnica, Efecto, Saque falta    +8,7   +4,0    -5,2  -11,4
+Pase corto y largo (prec.),
+Precisión, Téc. disparo,
+Cabezazo, Prec. conducción      +8,7   +3,9    -3,9   -8,7
+Vel. pase corto y largo         +5,2   +2,5    -2,5   -5,2
+Trabajo en equipo, Portero         0      0       0      0
+```
+
+- Verde: sin cambio. El tope es 99.
+- **Agresividad** es rara: baja con todas las flechas (con roja −6 %, con gris −23 %) y cambia de un partido a otro.
+
+**En la cancha:** lo que más se mueve es lo físico y la marca (respuesta, aceleración, defensa, equilibrio). Por eso **los defensas y los volantes de marca son los que más sufren una flecha mala**. La puntería y el pase se mueven menos: un delantero o un pasador con flecha azul todavía rinde.
