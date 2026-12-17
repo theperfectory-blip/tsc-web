@@ -644,12 +644,33 @@ const PES5_EDITOR = (() => {
     _escribirDorsales(bytes, indiceEquipo, dors);
     return pares.length / 2;
   }
+  // SAVEFORM: la posicion de las 11 casillas viaja en `formacion.slots` del
+  // pedido. La tactica parcial puede venir de un borrador viejo (localStorage)
+  // con prof/lat/pos/posNombre de otras casillas: no debe pisar el pedido.
+  function _extraTacticaSinPosiciones(extra) {
+    if (extra == null || typeof extra !== 'object') return extra;
+    const copia = JSON.parse(JSON.stringify(extra));
+    const bloques = copia && copia.bloques;
+    if (!bloques || typeof bloques !== 'object') return copia;
+    for (const nombre of Object.keys(bloques)) {
+      const bloque = bloques[nombre];
+      if (!bloque || !Array.isArray(bloque.slots)) continue;
+      for (const s of bloque.slots) {
+        if (!s || typeof s !== 'object') continue;
+        delete s.prof;
+        delete s.lat;
+        delete s.pos;
+        delete s.posNombre;
+      }
+    }
+    return copia;
+  }
   function aplicarFormacionPedido(bytes, indiceEquipo, registros, slots, bancaSwaps, extra) {
     const trabajo = Uint8Array.from(bytes);
     const cambios = ordenarTitulares(trabajo, indiceEquipo, registros);
     if (bancaSwaps !== undefined && bancaSwaps !== null) ordenarBancaSwaps(trabajo, indiceEquipo, bancaSwaps); // despues de los titulares
     escribirFormacionEquipo(trabajo, indiceEquipo, slots);
-    if (extra != null) _escribirFormacionCompletaMutable(trabajo, indiceEquipo, extra, { preservarL2: true });
+    if (extra != null) _escribirFormacionCompletaMutable(trabajo, indiceEquipo, _extraTacticaSinPosiciones(extra), { preservarL2: true });
     bytes.set(trabajo);
     return cambios;
   }
