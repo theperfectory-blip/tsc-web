@@ -1,14 +1,12 @@
 /* R3 — rediseño FV: lista de titulares, suplentes y reservas (pantalla 12).
    Comprueba:
-   1. Barra PLANTEL con botón «i» (nombres completos), activo en dorado,
-      handler fvNombres y estado D.nombres.
+   1. Barra PLANTEL sin el botón «Ver nombres completos».
    2. Titulares y suplentes en dos columnas con rótulos y reservas debajo en
       recuadro punteado.
    3. Fila compacta: número gris a la derecha, cuadrado fijo de condición con
       la cruz de lesión, nombre (titular normal; suplente/reserva celeste),
       sigla con los tokens --fv-sig-* de su línea (sin línea de resistencia).
-   4. Con «i»: nombre completo (clase fv-con-nombres) y barrita de energía FV35
-      bajo el nombre; sin «i» ni la barrita ni el nombre completo.
+   4. Suplente/reserva seleccionado con el naranja parpadeante del intercambio.
    5. Estados conservados: elegido/ver dorado, bloqueo sin cambios restantes,
       solo lectura, cola/salió, dorsales y lesión.
    6. CSS con tokens --fv-* en oscuro y claro y scroll del panel sin barra.
@@ -37,12 +35,9 @@ function extraer(inicio, fin){
 /* ---------- 1. CSS: barra, columnas, fila compacta, tokens y scroll ---------- */
 assert.match(css, /\.fv-root \.fv-plantel-barra\{display:flex;align-items:center;justify-content:space-between;[\s\S]{0,120}border-top:1px solid var\(--fv-borde\);/,
   'R3 · barra PLANTEL arriba de las columnas');
-assert.match(css, /\.fv-root \.fv-btn-info\{[^}]*background:var\(--fv-boton\)[^}]*color:var\(--fv-apagado\)/,
-  'R3 · botón «i» inactivo con tokens');
-assert.match(css, /\.fv-root \.fv-btn-info\.on\{background:var\(--fv-oro-activo\);border-color:var\(--fv-oro-activo\);color:var\(--fv-oro-activo-texto\);\}/,
-  'R3 · botón «i» activo en dorado');
-assert.match(css, /\.fv-root \.fv-btn-info svg\{[^}]*stroke:currentColor;stroke-width:2\.2/,
-  'R3 · ícono «i» SVG Lucide');
+assert.ok(!/\.fv-root \.fv-btn-info/.test(css), 'R3 · sin CSS del botón «Ver nombres completos»');
+assert.ok(!/fv-con-nombres/.test(css), 'R3 · sin CSS de nombres completos');
+assert.ok(!/fv-fila-ener|fv-fat-lista|fv-fresh|fv-fat-num/.test(css), 'R3 · sin CSS de energía en la lista');
 assert.match(css, /\.fv-root \.fv-plantel\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
   'R3 · titulares y suplentes en dos columnas');
 assert.match(css, /\.fv-root \.fv-bloque-reservas\{[^}]*border:1px dashed var\(--fv-borde\);border-radius:10px;/,
@@ -57,26 +52,18 @@ assert.match(css, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\{[^}]*backgrou
   'R3 · fila con fondo de caja del prototipo');
 assert.match(css, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.armado,\s*\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.ver\{background:var\(--fv-oro-fondo\);border-color:var\(--fv-oro-borde\);/,
   'R3 · fila elegida o vista con fondo y borde dorado');
+assert.match(css, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.fv-intercambio-sel\{background:rgba\(240,123,40,\.18\);\s*border-color:#f07b28;[\s\S]{0,180}animation:fv-ind-blink 1s steps\(1,end\) infinite;\}/,
+  'R3 · suplente/reserva elegido en naranja parpadeante');
 assert.match(css, /\.fv-root \.fv-fila \.fv-dorsal\{[^}]*text-align:right;[^}]*color:var\(--fv-apagado\);/,
   'R3 · número a la derecha en gris');
 assert.match(css, /\.fv-root \.fv-fila \.fv-cond,\.fv-root \.fv-fila \.fv-sincond\{width:20px;height:20px;border-radius:5px;\}/,
   'R3 · cuadrado fijo de condición');
 assert.match(css, /\.fv-root \.fv-fila-txt\{display:flex;flex-direction:column;[^}]*min-width:0;\}/,
-  'R3 · nombre y energía apilados en la celda del nombre');
+  'R3 · nombre apilado en la celda del nombre');
 assert.match(css, /\.fv-root \.fv-bench \.fv-fila\.es-titular \.ep-form-subname\{color:var\(--fv-texto\);\}/,
   'R3 · titular en texto normal');
 assert.match(css, /\.fv-root \.fv-bench \.fv-fila\.es-suplente \.ep-form-subname,\s*\.fv-root \.fv-bench \.fv-fila\.es-reserva \.ep-form-subname\{color:var\(--fv-celeste\);\}/,
   'R3 · suplentes y reservas en celeste');
-assert.match(css, /\.fv-root \.fv-bench\.fv-con-nombres \.ep-form-subname\{white-space:normal;overflow:visible;text-overflow:clip;/,
-  'R3 · con «i» el nombre se muestra completo');
-assert.match(css, /@media \(max-width: 479\.98px\)\{\s*\.fv-root \.fv-bench\.fv-con-nombres \.fv-plantel\{grid-template-columns:1fr;\}\s*\}/,
-  'R3 · con «i» en celular angosto las columnas se apilan para que el nombre completo quepa');
-assert.match(css, /\.fv-root \.fv-fila-ener \.fv-fat-lista\{display:flex;align-items:center;gap:4px;width:100%;\}/,
-  'R3 · barrita de energía bajo el nombre con «i»');
-assert.match(css, /\.fv-root \.fv-fila-ener \.fv-fresh\{[^}]*background:var\(--fv-borde\)/,
-  'R3 · pista de energía con token');
-assert.match(css, /\.fv-root \.fv-fila-ener \.fv-fresh i\{background:var\(--fv-oro\);\}/,
-  'R3 · relleno de energía con token');
 assert.match(css, /\.fv-root \.fv-fila \.ep-form-cod\{[^}]*background:var\(--fv-sig-mid-fondo\);color:var\(--fv-sig-mid-texto\);\}/,
   'R3 · sigla con tokens de su línea');
 ['gk', 'def', 'mid', 'att'].forEach(function(linea){
@@ -103,7 +90,7 @@ function num(v){ if (v === '' || v == null) return null; const n = Number(v); re
 const ctx = {
   console, esc, escA, num,
   esProgramado: () => false,
-  D: { nombres: false, sel: null, banca: null, ver: null, salidos: [], modoIntercambio: null },
+  D: { sel: null, banca: null, ver: null, salidos: [], modoIntercambio: null },
   enPartidoFlag: false,
   pintarCount: 0,
   SIGLA_LINEA: { PT: 'gk', CT: 'def', LIB: 'def', DI: 'def', DD: 'def', CCD: 'mid', CC: 'mid', MP: 'mid', SD: 'att', DC: 'att' },
@@ -127,9 +114,7 @@ vm.runInContext(
   + extraer('function tieneCondiciones(', '/* Resistencia:')
   + extraer('function llenadoFatiga(', 'function fichaHTML(')
   + extraer('function filaHTML(', '/* FV29/FV35D: en la ficha')
-  + extraer('function fvNombres(', 'function fvFila(')
-  + '\nthis.listaHTML = listaHTML; this.filaHTML = filaHTML; this.fvNombres = fvNombres;'
-  + '\nthis.condIcono = condIcono; this.fatigaListaHTML = fatigaListaHTML;',
+  + '\nthis.listaHTML = listaHTML; this.filaHTML = filaHTML; this.condIcono = condIcono;',
   ctx, { filename: 'formacion-vivo.js' });
 
 function crearModelo(){
@@ -160,15 +145,13 @@ function crearModelo(){
 }
 const modelo = crearModelo();
 
-/* Sin «i»: barra, rótulos, 32 filas y sin energía. */
-ctx.D.nombres = false;
 const sinInfo = ctx.listaHTML(modelo, false);
-assert.match(sinInfo, /<div class="fv-plantel-barra"><span class="fv-rotulo">PLANTEL<\/span>/,
-  'R3 · barra PLANTEL');
-assert.match(sinInfo, /class="fv-btn-info" data-onclick="fvNombres\(\)" aria-label="Ver nombres completos" aria-pressed="false"/,
-  'R3 · botón «i» a la derecha con handler fvNombres y aria-pressed');
-assert.match(sinInfo, /<circle cx="12" cy="12" r="9"\/><path d="M12 16v-4M12 8h\.01"\/><\/svg><\/button>/,
-  'R3 · ícono Lucide «i»');
+assert.match(sinInfo, /<div class="fv-plantel-barra"><span class="fv-rotulo">PLANTEL<\/span><\/div>/,
+  'R3 · barra PLANTEL sin botón');
+assert.ok(!/fv-btn-info|fvNombres|Ver nombres completos/.test(sinInfo), 'R3 · sin botón «Ver nombres completos»');
+assert.ok(!/data-onclick="fvNombres\(\)"/.test(js), 'R3 · sin handler de nombres completos');
+assert.ok(!/window\.fvNombres/.test(js), 'R3 · fvNombres ya no se expone');
+assert.ok(!/D\.nombres\b/.test(js), 'R3 · sin estado D.nombres');
 assert.ok(sinInfo.indexOf('PLANTEL') < sinInfo.indexOf('TITULARES'), 'R3 · barra PLANTEL antes de las columnas');
 assert.match(sinInfo, /<div class="ep-form-grp">TITULARES<\/div>/, 'R3 · rótulo TITULARES');
 assert.match(sinInfo, /<div class="ep-form-grp">SUPLENTES<\/div>/, 'R3 · rótulo SUPLENTES');
@@ -177,8 +160,8 @@ assert.match(sinInfo, /<div class="fv-bloque-reservas"><div class="ep-form-grp">
 assert.equal((sinInfo.match(/data-onclick="fvFila\(this\)"/g) || []).length, 32,
   'R3 · las 32 filas conservan fvFila');
 assert.equal((sinInfo.match(/class="ep-form-subbtn fv-fila /g) || []).length, 32, 'R3 · 32 filas del plantel');
-assert.ok(!/fv-con-nombres/.test(sinInfo), 'R3 · sin «i» no se activa el modo nombres completos');
-assert.ok(!/fv-fila-ener/.test(sinInfo), 'R3 · sin «i» no se pinta la barrita de energía');
+assert.ok(!/fv-fila-ener/.test(sinInfo), 'R3 · sin barrita de energía en la lista');
+assert.ok(!/fv-con-nombres/.test(sinInfo), 'R3 · sin modo nombres completos');
 assert.ok(!/class="fv-st /.test(sinInfo), 'R3 · la fila compacta ya no lleva la línea de resistencia');
 assert.match(sinInfo, /class="ep-form-subbtn fv-fila es-titular/, 'R3 · clase de titular');
 assert.match(sinInfo, /class="ep-form-subbtn fv-fila es-suplente/, 'R3 · clase de suplente');
@@ -213,27 +196,15 @@ assert.doesNotMatch(ctx.filaHTML(sinCond, 0, 0, 'titular', false), /fv-condbox|f
   'R3 · sin condiciones no hay hueco de condición');
 assert.ok(ctx.listaHTML(sinCond, false).includes('fv-sin-estado'), 'R3 · plantel sin estado conserva la clase');
 
-/* Con «i»: nombres completos y barrita de energía FV35 bajo el nombre. */
-ctx.D.nombres = true;
-const conInfo = ctx.listaHTML(modelo, false);
-assert.match(conInfo, /class="fv-btn-info on" data-onclick="fvNombres\(\)" aria-label="Ver nombres completos" aria-pressed="true"/,
-  'R3 · «i» activo en dorado con aria-pressed=true');
-assert.match(conInfo, /class="ep-form-bench fv-bench fv-con-nombres"/, 'R3 · modo nombres completos');
-const filaConInfo = ctx.filaHTML(modelo, 1, 1, 'titular', false);
-assert.match(filaConInfo, /class="fv-fila-txt"><span class="ep-form-subname">Juan Bautista Apellido Muy Largo<\/span><span class="fv-fila-ener">/,
-  'R3 · con «i» el nombre va completo y la energía debajo');
-assert.match(filaConInfo, /class="fv-fila-ener"><span class="fv-fat-lista"><span class="fv-fresh" title="Energía 42 %" aria-label="Energía 42 %"><i style="width:100%"><\/i><\/span><span class="fv-fat-num">42<\/span><\/span><\/span>/,
-  'R3 · energía FV35 con valor 42 y relleno de cansancio');
-const filaFat61 = ctx.filaHTML(modelo, 4, 4, 'titular', false);
-assert.match(filaFat61, /<span class="fv-fat-num">61<\/span>/, 'R3 · energía 61 visible con «i»');
-assert.match(filaFat61, /style="width:97\.5%"/, 'R3 · relleno de cansancio 97.5 % con 61');
-const filaSupInfo = ctx.filaHTML(modelo, 11, 11, 'suplente', false);
-assert.match(filaSupInfo, /<span class="fv-fat-num">75<\/span>/, 'R3 · suplente con energía informada');
-const filaFat100 = ctx.filaHTML(modelo, 8, 8, 'titular', false);
-assert.ok(!/fv-fila-ener/.test(filaFat100), 'R3 · con 100 de energía no se pinta barrita');
+/* Suplente/reserva seleccionado: naranja parpadeante del intercambio. */
+ctx.D.banca = 11;
+const filaSupSel = ctx.filaHTML(modelo, 11, 11, 'suplente', false);
+assert.match(filaSupSel, /fv-intercambio-sel/, 'R3 · suplente elegido lleva el naranja del intercambio');
+assert.match(filaSupSel, /armado sel-vivo/, 'R3 · suplente elegido parpadea');
+assert.match(filaSupSel, /aria-pressed="true"/, 'R3 · suplente elegido marca aria-pressed');
+ctx.D.banca = null;
 
 /* Estados conservados: elegido/ver, bloqueo sin cambios, solo lectura y cola. */
-ctx.D.nombres = false;
 ctx.D.sel = 5;
 const filaSel = ctx.filaHTML(modelo, 5, 5, 'titular', false);
 assert.match(filaSel, /armado sel-vivo/, 'R3 · D.sel conserva la fila elegida con parpadeo');
@@ -269,16 +240,7 @@ const filaSalio = ctx.filaHTML(modelo, 12, 12, 'suplente', false);
 assert.match(filaSalio, /\bsalio\b.*?disabled/, 'R3 · jugador que salió sigue deshabilitado');
 ctx.D.salidos = [];
 
-/* Tocar «i» alterna D.nombres y repinta. */
-ctx.D.nombres = false; ctx.pintarCount = 0;
-ctx.fvNombres();
-assert.equal(ctx.D.nombres, true, 'R3 · fvNombres activa nombres completos');
-assert.equal(ctx.pintarCount, 1, 'R3 · fvNombres repinta');
-ctx.fvNombres();
-assert.equal(ctx.D.nombres, false, 'R3 · fvNombres vuelve a apagar');
-assert.equal(ctx.pintarCount, 2, 'R3 · fvNombres repinta al apagar');
-assert.match(js, /window\.fvNombres = fvNombres;/, 'R3 · fvNombres expuesto en window');
 assert.match(js, /resolverPlantillaRival\(D\.mio, D\.equiposTsc, D\.plantillasPublicadas\)/,
   'R3 · el admin resuelve los nombres del equipo editado con la plantilla publicada');
 
-console.log('OK R3 · lista del plantel: barra PLANTEL + botón i, dos columnas, reservas, filas compactas y energía FV35');
+console.log('OK R3 · lista del plantel: barra PLANTEL sin botón, dos columnas, reservas, filas compactas y selección naranja');

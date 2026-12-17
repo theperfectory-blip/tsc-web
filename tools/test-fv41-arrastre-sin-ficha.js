@@ -1,7 +1,7 @@
 /* FV41 — arrastrar un punto en la cancha no abre la ficha del jugador.
    1. El listener pointermove del arrastre no asigna D.ver.
    2. soltar (ni registrarMovimiento / moverACasilla) no asigna D.ver.
-   3. tocarBanca sigue asignando D.ver = indice (la ficha de la banca sigue).
+   3. FV52B: tocarBanca selecciona la fila con D.banca y no abre ni toca D.ver.
 
    Lee el código fuente, como test-fv36-mejoras.
 
@@ -52,9 +52,9 @@ assert.doesNotMatch(bloque('function registrarMovimiento('), /D\.ver\s*=/,
 assert.doesNotMatch(bloque('function moverACasilla('), /D\.ver\s*=/,
   'FV41 · moverACasilla no asigna D.ver');
 
-/* 3. tocarBanca sigue abriendo la ficha de suplentes/reservas. */
+/* 3. tocarBanca selecciona la fila (D.banca) y no abre ficha (D.ver). */
 const banca = bloque('function tocarBanca(');
-assert.match(banca, /D\.ver\s*=\s*indice\s*;/,
-  'FV41 · tocarBanca sigue asignando D.ver = indice');
+assert.match(banca, /D\.banca\s*=\s*indice\s*;/, 'FV52B · tocarBanca selecciona la fila con D.banca');
+assert.doesNotMatch(banca, /D\.ver\s*=\s*indice/, 'FV52B · tocarBanca ya no abre la ficha del jugador');
 
 console.log('FV41 · test-fv41-arrastre-sin-ficha: todo OK');

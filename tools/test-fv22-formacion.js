@@ -304,14 +304,14 @@ function equipoDeLeer(archivo, lado){
   assert.equal(D.mio.orden[2], antesOrden[2], 'FV24B · Cancelar no mueve a nadie');
   assert.equal(D.indSlot, 2, 'FV24B · Cancelar vuelve al panel del jugador elegido');
 
-  // La banca sigue funcionando igual: elegir un suplente y tocar un titular
+  // La banca sigue funcionando: elegir un suplente y tocar un titular
   // abre la comparación (el intercambio no rompe ese flujo).
   sandbox.abierto = null;
   D.banca = null; D.menu = null; D.indSlot = null; D.sel = null; D.cmp = null; D.ver = null;
-  sandbox.tocarBanca(15);
-  assert.equal(D.banca, 15, 'FV22 · un suplente queda elegido desde la lista');
+  sandbox.tocarBanca(115);
+  assert.equal(D.banca, 115, 'FV22 · un suplente queda elegido desde la lista');
   sandbox.tocarTitular(3);
-  assert.deepEqual(sandbox.abierto, { casilla: 3, entra: 15 }, 'FV22 · tocar un titular abre el cambio con el suplente');
+  assert.deepEqual(sandbox.abierto, { casilla: 3, entra: 115 }, 'FV22 · tocar un titular abre el cambio con el suplente');
 
   // Arrastrar solo mueve el punto: nunca intercambia ni toca el orden.
   D.order.length = 0; D.banca = null; D.sel = null; D.cmp = null; D.ver = null; D.menu = null;

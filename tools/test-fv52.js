@@ -224,21 +224,18 @@ const ARR = ['arriba','arriba-dcha','derecha','abajo-dcha','abajo','abajo-izq','
   vm.runInContext(fs.readFileSync(path.join(JS, 'mejoras-cambio.js'), 'utf8'), ctx);
   vm.runInContext([
     linea('function enModoIntercambio('),
-    linea('function enFichaBanca('),
     bloque('function intercambiar('),
     bloque('function entrarIntercambio('),
     bloque('function salirIntercambio('),
-    bloque('function segundosIntercambio('),
-    bloque('function fvCmpSegundo('),
     bloque('function elegirDestinoIntercambio('),
     bloque('function confirmarIntercambio('),
-    bloque('function fichaJugadorHTML(', 'function fichaBancaPanelHTML('),
+    bloque('function fichaJugadorHTML(', 'function intercambioPanelHTML('),
     bloque('function intercambioPanelHTML(', 'function intercambioAccionesHTML('),
     bloque('function intercambioAccionesHTML(', 'function fichaHTML('),
     bloque('function fichaHTML(', 'function swapbarHTML('),
     bloque('function puntosCanchaHTML(', 'function canchaHTML('),
-    bloque('function casillasTapadasPorPrevia(', 'function autoLineaHTML('),
-  ].join('\n') + '\nthis.T = { entrarIntercambio, elegirDestinoIntercambio, confirmarIntercambio, fvCmpSegundo, segundosIntercambio, intercambioPanelHTML, puntosCanchaHTML };', ctx);
+    bloque('function fvPunto(', 'function fvFila('),
+  ].join('\n') + '\nthis.T = { entrarIntercambio, elegirDestinoIntercambio, confirmarIntercambio, intercambioPanelHTML, puntosCanchaHTML, fvPunto };', ctx);
   const T = ctx.T;
   const jugador = (name, dorsal, primaryPos, positions) => ({
     name, dorsal, primaryPos, positions,
@@ -264,18 +261,16 @@ const ARR = ['arriba','arriba-dcha','derecha','abajo-dcha','abajo','abajo-izq','
   assert.equal(m.orden[1], 1, 'no aplica nada hasta Confirmar');
   assert.match(T.intercambioPanelHTML(), /Jugador 6/, 'la comparación muestra al nuevo segundo en el momento');
   assert.doesNotMatch(T.intercambioPanelHTML(), /Jugador 4/, 'la comparación deja al segundo anterior');
-  // Flechas ‹ › en la tarjeta del segundo.
-  assert.match(T.intercambioPanelHTML(), /data-onclick="fvCmpSegundo\(this\)" data-paso="-1"/, 'flecha ‹ del segundo');
-  assert.match(T.intercambioPanelHTML(), /data-onclick="fvCmpSegundo\(this\)" data-paso="1"/, 'flecha › del segundo');
-  const candidatos = Array.from(T.segundosIntercambio(m, 1));
-  assert.ok(!candidatos.includes(1), 'el primero no es candidato');
-  assert.ok(!candidatos.includes(0), 'el arquero no es candidato si el primero es de campo');
-  const i6 = candidatos.indexOf(6);
-  T.fvCmpSegundo({ dataset: { paso: '1' } });
-  assert.equal(D.cmp.b, candidatos[(i6 + 1 + candidatos.length) % candidatos.length], '› pasa al siguiente segundo');
-  assert.match(T.intercambioPanelHTML(), new RegExp('Jugador ' + D.cmp.b), 'la comparación se actualiza al usar la flecha');
-  T.fvCmpSegundo({ dataset: { paso: '-1' } });
-  assert.equal(D.cmp.b, 6, '‹ vuelve al segundo anterior');
+  // FV52B: el reemplazo se hace tocando otro punto de la cancha.
+  T.fvPunto({ dataset: { slot: '7' } });
+  assert.equal(D.cmp.b, 7, 'tocar otro punto de la cancha reemplaza al segundo');
+  assert.match(T.intercambioPanelHTML(), /Jugador 7/, 'la comparación muestra al nuevo segundo tocado');
+  T.elegirDestinoIntercambio(6);
+  // FV52B: sin flechas ‹ › en la tarjeta del segundo; se cambia tocando otro punto.
+  assert.doesNotMatch(T.intercambioPanelHTML(), /mc-side-paso|fvCmpSegundo|data-paso=/, 'la tarjeta del segundo no tiene flechas');
+  assert.ok(!/fvCmpSegundo|segundosIntercambio/.test(vivo), 'sin handler ni helper de flechas del segundo');
+  assert.equal(typeof ctx.fvCmpSegundo, 'undefined', 'fvCmpSegundo ya no está exportado');
+  assert.doesNotMatch(cssMc, /mc-side-paso/, 'sin CSS de flechas del segundo');
   // Arquero: no se elige como segundo si el primero es de campo.
   T.elegirDestinoIntercambio(0);
   assert.equal(D.cmp.b, 6, 'el arquero no reemplaza al segundo');
@@ -721,10 +716,212 @@ async function continuar(){
     assert.match(cssMc, /\.mc-head \.mc-pos,\.mc-fhead \.mc-pos\{[^}]*font-size:9px;[^}]*min-height:16px;/, 'chips de posición reducidos a ~50 %');
     assert.match(cssMc, /\.mc-cmp \.mc-grp-hd\{text-align:center;\}/, 'títulos de sección centrados en la comparación');
     assert.doesNotMatch(mcFuente, /conEtiquetas|mc-half-tag mc-pl-out'>Sale|mc-half-tag mc-pl-in'>Entra/, 'sin etiquetas Sale/Entra junto a los títulos');
-    assert.match(mcFuente, /cambiarSegundo/, 'htmlPanel admite flechas para cambiar el segundo jugador');
+    assert.doesNotMatch(mcFuente, /fvCmpSegundo|mc-side-paso|cambiarSegundo/, 'htmlPanel ya no dibuja flechas para el segundo jugador');
+    assert.doesNotMatch(cssVivo, /\.fv-tapado/, 'FV52B · sin CSS que oculte puntos reales en la previa');
+    assert.match(cssVivo, /\.fv-root \.fv-prevcapa\{[^}]*z-index:6;/, 'FV52B · los chips dorados quedan por encima de las fichas azules');
     assert.match(cssVivo, /@media \(min-width: 900px\)\{[\s\S]*?\.fv-root \.fv-pitchcol \.fv-cancha \.ep-pitch-field\{max-width:min\(100%, calc\(\(min\(92vh, 960px\) - 382px\) \* 1\.55125\)\);margin-inline:auto;\}/,
       'FV52: el límite de alto del campo aplica a escritorio desde 900 px en ambas fuentes y con o sin pendientes');
   }
 
-  console.log('FV52: flechas, intercambio, Deshacer, Confirmar sin cerrar, animación/bloqueo, LIB, táctica sin posiciones y save único OK');
+/* ---------- 10. FV52B: previa con azules visibles, pendientes, banca y nombres ---------- */
+  {
+    // 10.1 Previa de variante: las fichas azules reales quedan visibles (sin .fv-tapado).
+    const ctxP = {
+      D: {
+        mio: null, rival: null, capa: 'estado', sel: null, menu: null, indSlot: null, banca: null, ver: null,
+        cmp: null, salidos: [], flechaMarca: null, prev: null, nombresPropios: new Map(), fuente: 'vivo',
+      },
+      esc: (v) => String(v == null ? '' : v), escA: (v) => String(v == null ? '' : v),
+      nombreDe: (m, idx) => 'J' + idx,
+      jugadorDe: (m, idx) => ({ dorsal: String(idx + 1), id: 'r' + idx }),
+      dorsalTexto: (j) => (j && j.dorsal != null ? String(j.dorsal) : ''),
+      condMini: () => '<span class="fv-dotcond c2"></span>', condDesconocidaHTML: () => '',
+      esProgramado: () => false, esDefecto: () => false, enPartido: () => false, esPortero: (m, idx) => idx === 0,
+      util: () => ({ pctX: (x) => x, pctY: (x, y) => y }),
+      SIGLA_LINEA: { PT: 'gk', CT: 'def', CC: 'mid', DC: 'att' },
+    };
+    vm.createContext(ctxP);
+    vm.runInContext([
+      bloque('function puntosCanchaHTML(', 'function canchaHTML('),
+    ].join('\n') + '\nthis.puntos = puntosCanchaHTML;', ctxP);
+    const modeloPrev = {
+      orden: Array.from({ length: 32 }, (_, i) => i),
+      slots: Array.from({ length: 11 }, (_, i) => ({ pos: i === 0 ? 'PT' : 'CC', x: 10 + i, y: 20 + i })),
+      cond: null, sem: null,
+    };
+    ctxP.D.mio = modeloPrev;
+    ctxP.D.prev = { tipo: 'variante', puntos: Array.from({ length: 11 }, (_, i) => ({ casilla: i, x: 10 + i, y: 20 + i, dorsal: String(i + 1) })) };
+    const dotsPrev = ctxP.puntos(modeloPrev, { vertical: false });
+    assert.ok(!/fv-tapado/.test(dotsPrev), 'FV52B · con la previa activa no hay .fv-tapado en las fichas');
+    assert.equal((dotsPrev.match(/data-slot="/g) || []).length, 11, 'FV52B · los 11 puntos azules reales siguen dibujados en la previa');
+    assert.ok(!/\.fv-tapado/.test(cssVivo), 'FV52B · no queda CSS que oculte fichas azules');
+    assert.match(cssVivo, /\.fv-root \.fv-prevcapa\{[^}]*z-index:6;/, 'FV52B · el chip dorado queda encima de la ficha azul');
+    assert.doesNotMatch(vivo, /casillasTapadasPorPrevia/, 'FV52B · sin lógica de puntos tapados por previa');
+
+    // 10.2 Detalle de cambios pendientes: sin texto de estado, X sin círculo y tarjetas con Deshacer discreto.
+    const ctxPed = {
+      D: {
+        order: [{ txt: 'Redondo: actitud atacante arriba, abajo', ops: [] }], sent: [], msg: null, pedidoAbierto: true,
+        aplicando: false, sel: null, banca: null, cmp: null, modoIntercambio: null, mio: null, avisoCambio: false,
+        fuente: 'defecto', pedido: null, orderLen: 1,
+      },
+      esc: (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c])),
+      escA: (v) => String(v == null ? '' : v), ICONO: { check: '<svg class="icn"></svg>', cerrar: '<svg class="icn"></svg>', lista: '<svg class="icn"></svg>' },
+      esDefecto: () => true, puedeEscribir: () => true, bloqueadoPorPedido: () => false, vivoDesactualizada: () => false,
+      pedidoEstadoHTML: () => '', cambiosPitchHTML: () => '', pintar: () => {},
+    };
+    vm.createContext(ctxPed);
+    vm.runInContext(bloque('function pedidoHTML(', '/* R6') + '\nthis.pedidoHTML = pedidoHTML;', ctxPed);
+    const popHTML = ctxPed.pedidoHTML();
+    assert.ok(!/Se envía al confirmar/.test(popHTML), 'FV52B · el desplegable no muestra «Se envía al confirmar»');
+    assert.ok(!/fv-pedido-pop-estado/.test(popHTML), 'FV52B · la cabecera del desplegable no lleva texto de estado');
+    assert.match(popHTML, /class="fv-pedido-cerrar"[^>]*aria-label="Cerrar cambios pendientes"[^>]*><svg class="icn"/,
+      'FV52B · la X conserva aria-label y es solo el ícono');
+    assert.match(popHTML, /class="fv-pedido-item"><span class="fv-pedido-item-txt">Redondo: actitud atacante arriba, abajo<\/span><button type="button" class="fv-pedido-undo" data-onclick="fvDeshacer\(this\)" data-k="0">Deshacer<\/button><\/li>/,
+      'FV52B · cada pendiente es una tarjeta con el nombre y su cambio y Deshacer discreto');
+    assert.ok(!/class="fv-x"/.test(popHTML), 'FV52B · sin botón con borde dentro de la tarjeta');
+    const cssCerrar = (cssVivo.match(/\.fv-root \.fv-pedido-cerrar\{[^}]*\}/) || [''])[0];
+    assert.match(cssCerrar, /border:0;[^}]*border-radius:0;[^}]*background:transparent;/, 'FV52B · X sin borde, sin círculo ni fondo');
+    assert.match(cssCerrar, /width:44px;height:44px;/, 'FV52B · X conserva área táctil de 44 px');
+    const cssUndo = (cssVivo.match(/\.fv-root \.fv-pedido-undo\{[^}]*\}/) || [''])[0];
+    assert.match(cssUndo, /border:0;[^}]*background:transparent;/, 'FV52B · Deshacer es un texto de acción sin caja ni borde');
+    assert.match(cssUndo, /text-decoration:underline;/, 'FV52B · Deshacer se distingue como enlace discreto');
+    assert.match(cssVivo, /\.fv-root \.fv-pedido-pop \.fv-pedido-item\{[^}]*background:var\(--fv-caja\);border:1px solid var\(--fv-borde\)/, 'FV52B · tarjeta pequeña dentro del panel');
+
+    // 10.3 Suplentes y reservas: selección, reordenamiento de banca, cambio y reglas.
+    let pedirCount = 0;
+    const llamadas = { msg: [], pintar: 0 };
+    const D = {
+      mio: null, menu: null, indSlot: null, sel: null, banca: null, ver: null, cmp: null, prev: null,
+      salidos: [], order: [], sent: [], msg: null, autoPausa: false, pedido: null, st: null, fuente: 'vivo',
+      modoIntercambio: null,
+    };
+    const ctxB = {
+      D, console, window: {}, esc: (v) => String(v == null ? '' : v), escA: (v) => String(v == null ? '' : v),
+      nombreDe: (m, idx) => 'J' + idx, jugadorDe: (m, idx) => ({ id: 'r' + (idx + 1) }),
+      esDefecto: () => false, esProgramado: () => false,
+      enPartido: () => !!(D.st && D.st.partidoEmpezado),
+      esPortero: (m, idx) => idx === 0,
+      msg: (t, w) => { llamadas.msg.push({ t, w }); D.msg = { t, w }; },
+      pedir: (txt, undo, ops) => { pedirCount++; D.order.push({ txt, undo, ops }); },
+      guardarBorradorDefecto: () => {}, bloqueadoPorPedido: () => false,
+      casillaDe: (m, idx) => m.orden.indexOf(idx),
+      pintar: () => { llamadas.pintar++; },
+    };
+    vm.createContext(ctxB);
+    vm.runInContext([
+      linea('const MSG_RESERVA_PARTIDO ='),
+      bloque('function tocarTitular(', 'function intercambiar('),
+      bloque('function tocarBanca(', 'function abrirCmp('),
+      bloque('function abrirCmp(', 'function pasarRoles('),
+      bloque('function pasarRoles(', 'function aplicarCambio('),
+      bloque('function aplicarCambio(', 'function confirmarCmp('),
+      bloque('function confirmarCmp(', '/* ---------- esquema'),
+    ].join('\n') + '\nthis.T = { tocarTitular, tocarBanca, moverBanca, abrirCmp, confirmarCmp };', ctxB);
+    const T = ctxB.T;
+    const modeloBanca = () => ({
+      orden: Array.from({ length: 32 }, (_, i) => i),
+      slots: Array.from({ length: 11 }, (_, i) => ({ pos: i === 0 ? 'PT' : 'CC', x: 10 + i, y: 20 })),
+      cab: { lanzadores: {}, capitan: null }, cola: [], cambiosRestantes: 3,
+    });
+    // Tocar un suplente lo selecciona sin cambiar el panel; tocarlo de nuevo cancela.
+    D.mio = modeloBanca();
+    T.tocarBanca(11);
+    assert.equal(D.banca, 11, 'FV52B · tocar un suplente lo selecciona');
+    assert.equal(D.menu, null, 'FV52B · el panel derecho no cambia de menú');
+    assert.equal(D.ver, null, 'FV52B · no se abre la ficha del suplente');
+    T.tocarBanca(11);
+    assert.equal(D.banca, null, 'FV52B · tocar el mismo suplente cancela la selección');
+    assert.ok(/D\.banca != null\)\{ D\.banca = null; D\.cmp = null; D\.ver = null; pintar\(\); e\.preventDefault\(\); return;/.test(vivo),
+      'FV52B · Escape cancela la selección de banca');
+    // Otro suplente reordena la banca; queda un pendiente normal con deshacer.
+    D.mio = modeloBanca(); D.order = []; D.banca = null; D.sel = null; pedirCount = 0;
+    T.tocarBanca(11);
+    T.tocarBanca(12);
+    assert.equal(D.mio.orden[11], 12, 'FV52B · el segundo suplente pasa al lugar del primero');
+    assert.equal(D.mio.orden[12], 11, 'FV52B · el primero pasa al lugar del segundo');
+    assert.equal(D.banca, null, 'FV52B · tras reordenar se limpia la selección');
+    assert.equal(D.order.length, 1, 'FV52B · el reordenamiento es un pendiente');
+    assert.equal(D.order[0].ops[0].op, 'intercambiar', 'FV52B · usa la op intercambiar');
+    assert.deepEqual([D.order[0].ops[0].casillaA, D.order[0].ops[0].casillaB], [11, 12], 'FV52B · casillas de banca en la op');
+    D.order[0].undo();
+    assert.equal(D.mio.orden[11], 11, 'FV52B · Deshacer devuelve la banca');
+    assert.equal(D.mio.orden[12], 12, 'FV52B · Deshacer devuelve el orden original');
+    // Suplente ↔ reserva: el reserva sube a la banca y el suplente baja a reservas.
+    D.mio = modeloBanca(); D.order = []; D.banca = null; D.sel = null;
+    T.tocarBanca(11);
+    T.tocarBanca(23);
+    assert.equal(D.mio.orden[11], 23, 'FV52B · el reserva sube a la banca');
+    assert.equal(D.mio.orden[23], 11, 'FV52B · el suplente baja a reservas');
+    assert.equal(D.order.length, 1, 'FV52B · el cambio banca/reserva es un pendiente');
+    assert.match(D.order[0].txt, /^Banca: J11 ↔ J23$/, 'FV52B · el pendiente nombra el intercambio de banca');
+    // Tocar un titular con un suplente seleccionado abre la comparación de cambio.
+    D.mio = modeloBanca(); D.order = []; D.banca = null; D.sel = null; D.cmp = null;
+    T.tocarBanca(11);
+    T.tocarTitular(3);
+    assert.deepEqual(JSON.parse(JSON.stringify(D.cmp)), { tipo: 'cambio', casilla: 3, entra: 11 },
+      'FV52B · con un suplente elegido, tocar un titular abre la comparación');
+    T.confirmarCmp();
+    assert.equal(D.mio.orden[3], 11, 'FV52B · Confirmar hace entrar al suplente');
+    assert.equal(D.mio.orden[11], 3, 'FV52B · el titular sale a la banca');
+    assert.equal(D.order.length, 1, 'FV52B · el cambio entra como pendiente');
+    assert.equal(D.order[0].ops[0].op, 'cambio', 'FV52B · usa la op cambio');
+    // Con el partido empezado las reservas no pueden entrar ni subir a la banca.
+    D.mio = modeloBanca(); D.order = []; D.banca = null; D.cmp = null; D.st = { partidoEmpezado: true };
+    llamadas.msg = [];
+    T.tocarBanca(23);
+    assert.equal(D.banca, null, 'FV52B · con partido empezado no se selecciona una reserva');
+    assert.ok(llamadas.msg.some((x) => /reservas no pueden entrar ni subir a la banca/i.test(x.t)),
+      'FV52B · aviso claro al tocar una reserva con partido empezado');
+    T.tocarBanca(11);
+    T.tocarBanca(23);
+    assert.equal(D.mio.orden[11], 11, 'FV52B · con partido empezado no se sube un reserva a la banca');
+    assert.ok(llamadas.msg.some((x) => /reservas no pueden entrar ni subir a la banca/i.test(x.t)),
+      'FV52B · aviso claro al intentar subir un reserva con partido empezado');
+    D.st = null;
+    // Los jugadores que ya salieron no vuelven.
+    D.banca = null; D.salidos = [12]; llamadas.msg = [];
+    T.tocarBanca(12);
+    assert.equal(D.banca, null, 'FV52B · un jugador que salió no se selecciona');
+    assert.ok(llamadas.msg.some((x) => /ya salió/i.test(x.t)), 'FV52B · avisa que el jugador ya salió');
+    D.salidos = [];
+    assert.ok(!/fichaBancaPanelHTML|fv-banca-ficha/.test(vivo), 'FV52B · sin ficha de banca en el panel');
+    assert.match(cssVivo, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.fv-intercambio-sel\{background:rgba\(240,123,40,\.18\);\s*border-color:#f07b28;[\s\S]{0,180}animation:fv-ind-blink/, 'FV52B · la fila seleccionada usa el naranja parpadeante del intercambio');
+
+    // 10.4 Pedido defecto → bancaSwaps (ordenarBancaSwaps) con suplente↔reserva y título.
+    const ctxOrden = { console };
+    vm.createContext(ctxOrden);
+    vm.runInContext(bloque('function bancaParesDesdeOrden(', '/* FV24: salida de la fuente') + '\nthis.bancaPares = bancaParesDesdeOrden;', ctxOrden);
+    const base = Array.from({ length: 32 }, (_, i) => i);
+    const finalSwap = base.slice(); [finalSwap[11], finalSwap[23]] = [finalSwap[23], finalSwap[11]];
+    const paresSwap = ctxOrden.bancaPares(base, finalSwap, (v) => 'r' + v);
+    assert.deepEqual(JSON.parse(JSON.stringify(paresSwap)), [['r11', 'r23']], 'FV52B · suplente↔reserva viaja como par de bancaSwaps');
+    const finalPromo = base.slice();
+    [finalPromo[11], finalPromo[12]] = [finalPromo[12], finalPromo[11]];
+    [finalPromo[5], finalPromo[11]] = [finalPromo[11], finalPromo[5]];
+    const paresPromo = ctxOrden.bancaPares(base, finalPromo, (v) => 'r' + v);
+    // Simula la Tool: primero titulares (ordenarTitulares), después bancaSwaps (ordenarBancaSwaps).
+    const sim = base.slice();
+    const finalTit = finalPromo.slice(0, 11);
+    for (let s = 0; s < 11; s++){
+      if (sim[s] === finalTit[s]) continue;
+      const k = sim.indexOf(finalTit[s]);
+      [sim[s], sim[k]] = [sim[k], sim[s]];
+    }
+    for (const [ia, ib] of paresPromo){
+      const a = Number(String(ia).slice(1)), b = Number(String(ib).slice(1));
+      const ca = sim.indexOf(a), cb = sim.indexOf(b);
+      assert.ok(ca >= 11 && cb >= 11, 'FV52B · el par de banca está en banca tras colocar titulares');
+      [sim[ca], sim[cb]] = [sim[cb], sim[ca]];
+    }
+    assert.deepEqual(sim, finalPromo, 'FV52B · el pedido reproduce el orden final aunque primero se reordene la banca y luego entre al 11');
+    assert.match(bloqueMejoras('async function confirmarDefecto(', 'function opcionesPosicion('), /payload\.bancaPares/,
+      'FV52B · confirmarDefecto pasa payload.bancaPares a FORM.bancaPares');
+
+    // 10.5 Sin botón «Ver nombres completos» ni su estado/CSS/handler.
+    assert.ok(!/Ver nombres completos|fvNombres|fv-btn-info|D\.nombres\b/.test(vivo), 'FV52B · sin botón ni handler/estado de nombres completos');
+    assert.ok(!/fv-btn-info|fv-con-nombres|fv-fila-ener/.test(cssVivo), 'FV52B · sin CSS del botón ni de nombres completos');
+  }
+
+  console.log('FV52/FV52B: flechas, intercambio sin flechas, previa visible, pendientes, banca, nombres, Deshacer, Confirmar sin cerrar, animación/bloqueo, LIB y save único OK');
 }

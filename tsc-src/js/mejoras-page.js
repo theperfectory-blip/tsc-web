@@ -3788,6 +3788,11 @@ async function confirmarDefecto(payload){
     FORM.draft[i] = { id, x: s.prof, y: s.y, pos: s.pos };
   });
   if (payload.orden) FORM.bancaOrden = payload.orden.slice(11).map(idx => 'r' + payload.ids[idx]).filter(id => /^r\d+$/.test(id));
+  if (Array.isArray(payload.bancaPares)){
+    FORM.bancaPares = payload.bancaPares
+      .filter(par => Array.isArray(par) && par.length === 2 && /^r\d+$/.test(par[0]) && /^r\d+$/.test(par[1]))
+      .map(par => [par[0], par[1]]);
+  }
   const base = DEFECTO_TACTICA_BASE || FORM_TACTICA || FORMACION_PUBLICADA.formacionCompleta;
   // FV46B: solo viaja el parcial del bloque principal; el campo viejo de copias se ignora.
   FORM_TACTICA = aplicarOpsTactica(base, payload);

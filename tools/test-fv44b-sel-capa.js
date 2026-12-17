@@ -35,7 +35,6 @@ const codigo = [
   bloque('function marcajeAlHombre('),
   bloque('function rivalElegibleParaMarca('),
   bloque('function flechasTrasClic('),
-  bloque('function casillasTapadasPorPrevia('),
   bloque('function puntosCanchaHTML('),
   bloque('function capaOcultaPorPrevia('),
   bloque('function puntoCapaPrevio('),

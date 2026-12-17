@@ -106,7 +106,7 @@ const escA = esc;
   assert.match(html, /Último: Esquema: 4-4-2 A2/, 'R9 · el contador muestra el último cambio');
   assert.match(html, /data-onclick="fvRestablecer\(\)"[^>]*>Deshacer</, 'R9 · Deshacer del pie conserva su handler');
   assert.match(html, /data-onclick="fvEnviar\(\)"[^>]*><svg class="icn"><\/svg>Confirmar</, 'R9 · el botón de envío se llama «Confirmar»');
-  assert.match(html, /Se envía al confirmar/, 'R9 · el detalle del pie indica «Se envía al confirmar»');
+  assert.doesNotMatch(html, /Se envía al confirmar/, 'FV52B · la cabecera del detalle ya no dice «Se envía al confirmar»');
   assert.match(html, /class="fv-pedido-pop"[^>]*hidden/, 'R9 · el detalle de cambios arranca oculto en la por defecto');
   assert.match(html, /class="fv-pedido-fondo"[^>]*hidden/, 'R9 · el fondo del detalle arranca oculto');
 
@@ -216,8 +216,8 @@ const escA = esc;
   assert.match(mejoras, /defecto: \{\s*datos: datosDefecto,\s*confirmar: confirmarDefecto,\s*guardar: guardarDefecto,/,
     'R9 · MEJORAS_EDITOR.defecto expone la fuente sin cambios');
   const salida = bloque(vivo, 'function salidaDefecto(', '/* FV24B: guarda el borrador de táctica');
-  assert.match(salida, /ids: m\.ids\.slice\(\),\s*orden: m\.orden\.slice\(\),\s*slots: m\.slots\.map/,
-    'R9 · salidaDefecto conserva ids, orden y slots');
+  assert.match(salida, /ids: m\.ids\.slice\(\),\s*orden: m\.orden\.slice\(\),\s*bancaPares:[\s\S]{0,160}slots: m\.slots\.map/,
+    'R9 · salidaDefecto conserva ids, orden, bancaPares y slots');
   assert.match(salida, /items: D\.order\.map/,
     'R9 · salidaDefecto conserva la cola de cambios');
 }

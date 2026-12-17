@@ -485,7 +485,6 @@ const D = {
   panelConexion: false,    // panel de URL del puente (solo admin)
   avisoVivo: false,        // FV28: aviso bloqueante (presidente, defecto, equipo en vivo)
   confirmModo: null,       // P1: confirmación dentro del panel en páginas sin confirm global
-  nombres: false,          // R3: botón «i» de la lista (nombres completos + energía)
   st: null,                // estado que informa el puente
   firma: null,             // JSON del estado, para releer solo cuando cambia algo
   equipos: {},             // {local: modelo, visitante: modelo}
@@ -534,6 +533,7 @@ const D = {
   avisoCambio: false,       // FV38: el juego cambió y el panel no relee solo
   relecturaPropia: false,   // FV38: relectura que pedimos nosotros (no avisa)
   canchaFirma: null,        // FV24C: posiciones de los puntos en el último pintado
+  ordenBase: null,          // FV52B: orden del plantel al abrir la fuente defecto (base de bancaSwaps)
   estadoCrudo: null,        // FV25: cuerpo de /estado de la última lectura (lo publica el admin)
   lecturaCruda: null,       // FV25: cuerpo de /leer?lado=ambos de la última lectura
   lecturaPublicar: null,    // FV40: lectura que publica el admin (sigue al juego, no al panel)
@@ -707,6 +707,7 @@ function olvidarEquipos(){
   D.esqSel = null; D.varSel = null; D.indSlot = null; D.menuNivel = null; D.prev = null;
   D.modoIntercambio = null;
   D.nombresRival = new Map();
+  D.ordenBase = null;
   D.nombrePropio = '';
   D.lectura = null;
   D.lecturaCruda = null; D.firmasPublicadas = null;
@@ -1153,6 +1154,7 @@ function cargarModeloDefecto(datosExternos){
   if (!modelo) return false;
   D.defectoExterno = externo;
   D.datosDefectoExterno = externo ? datos : null;
+  D.ordenBase = modelo.orden.slice();
   D.fuente = 'defecto';
   D.conexion = 'defecto';
   D.st = { partidoCargado: true, partidoEmpezado: false, alineacionAbierta: true, puedeEscribir: true };
@@ -1791,8 +1793,8 @@ function puntosCanchaHTML(m, o){
     }).join('');
   }
   if (o.mini) return '';
-  // FV36: el punto real de una casilla tapada por la vista previa no se dibuja.
-  const tapadas = casillasTapadasPorPrevia();
+  // FV52B: las fichas azules reales quedan siempre visibles, también durante
+  // la previa de una variante; los chips dorados de la previa se dibujan encima.
   // FV46A: con Config. rápida en vista previa, el punto real de quien cambia de
   // posición se atenúa; los que no cambian quedan normales.
   const planRapido = D.prev && D.prev.tipo === 'rapida' && D.prev.plan ? D.prev.plan : null;
@@ -1802,7 +1804,6 @@ function puntosCanchaHTML(m, o){
     const idx = m.orden[i];
     const yo = D.sel === i;
     const swapPar = !!(cmpInt && (i === cmpInt.a || i === cmpInt.b));
-    const tapado = tapadas.indexOf(i) >= 0;
     const profRapida = planRapido && planRapido.profundidad ? planRapido.profundidad[i] : null;
     const actualProf = s.prof != null ? Number(s.prof) : Number(s.x);
     const cambiaRapida = profRapida != null && Math.abs(Number(profRapida) - actualProf) >= 0.5;
@@ -1819,10 +1820,10 @@ function puntosCanchaHTML(m, o){
       ? (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond))
       : '';
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + (cambiaRapida ? ' is-dim-prev' : '') + (swapPar ? ' fv-intercambio-sel' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (cambiaRapida ? ' is-dim-prev' : '') + (swapPar ? ' fv-intercambio-sel' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
     }
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', tapado ? 'fv-tapado' : '', cambiaRapida ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
-    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + (tapado ? '' : cond);
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', cambiaRapida ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
+    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + cond;
   }).join('');
 }
 function canchaHTML(m, opciones){
@@ -2200,9 +2201,6 @@ function cerrarIndividual(){
   D.flechaMarca = null;
 }
 function enModoIntercambio(){ return !!(D.modoIntercambio && D.mio); }
-/* FV49: la ficha de un suplente o reserva vive en el panel (como la Config.
-   individual del titular), no como ventana encima de la cancha. */
-function enFichaBanca(){ return !!(D.mio && D.menu == null && D.banca != null && D.ver != null && !D.cmp); }
 function tocarTitular(casilla){
   const m = D.mio;
   if (!m || D.cmp) return;
@@ -2249,37 +2247,6 @@ function salirIntercambio(){
   D.modoIntercambio = null;
   D.cmp = null;
   if (modo && D.mio) abrirIndividual(modo.casilla);
-}
-/* FV52: segundos jugadores válidos para un intercambio. Cualquier titular de
-   campo, salvo el arquero (casilla 0) a menos que el primero sea el arquero.
-   Además se conserva la regla del arquero con partido empezado o por defecto. */
-function segundosIntercambio(m, a){
-  const out = [];
-  if (!m) return out;
-  for (let c = 0; c <= 10; c++){
-    if (c === a) continue;
-    if (c === 0 && a !== 0) continue;
-    if ((enPartido() || esDefecto()) && (a === 0 || c === 0)){
-      const otro = a === 0 ? c : a;
-      if (!esPortero(m, m.orden[otro])) continue;
-    }
-    out.push(c);
-  }
-  return out;
-}
-function fvCmpSegundo(el){
-  if (!puedeEditar() || !D.mio || !(D.cmp && D.cmp.tipo === 'intercambio')) return;
-  const paso = Number(el && el.dataset ? el.dataset.paso : 0) >= 0 ? 1 : -1;
-  const a = D.cmp.a;
-  const lista = segundosIntercambio(D.mio, a);
-  if (!lista.length) return;
-  const actual = lista.indexOf(D.cmp.b);
-  const siguiente = actual < 0
-    ? (paso > 0 ? 0 : lista.length - 1)
-    : (actual + paso + lista.length) % lista.length;
-  D.cmp = { tipo: 'intercambio', a: a, b: lista[siguiente] };
-  D.ver = null;
-  pintar();
 }
 function elegirDestinoIntercambio(casilla){
   const modo = D.modoIntercambio;
@@ -2343,20 +2310,53 @@ function fvIntercambioCancelar(){
   salirIntercambio();
   pintar();
 }
+const MSG_RESERVA_PARTIDO = 'Con el partido empezado las reservas no pueden entrar ni subir a la banca.';
+/* FV52B: tocar un suplente o reserva lo deja seleccionado (fila naranja que
+   parpadea) sin cambiar el panel derecho. El segundo toque decide el destino:
+   un titular abre la comparación de cambio; otro jugador de banca/reservas
+   intercambia sus lugares. Tocar al mismo jugador cancela. */
 function tocarBanca(indice){
   const m = D.mio;
   if (!m || D.cmp) return;
   if (D.sel != null){ abrirCmp(D.sel, indice); return; }
   if (D.salidos.indexOf(indice) >= 0){ msg('Ese jugador ya salió: no puede volver a entrar.', true); return; }
+  const casilla = m.orden.indexOf(indice);
+  if (!(casilla >= 11)) return;
+  if (enPartido() && casilla > 22){ msg(MSG_RESERVA_PARTIDO, true); return; }
   if (D.banca === indice){ D.banca = null; D.ver = null; return; }
-  D.banca = indice; D.ver = indice;
+  if (D.banca != null){ moverBanca(D.banca, indice); return; }
+  D.banca = indice; D.ver = null; D.cmp = null; D.prev = null;
+}
+/* FV52B: reordena la banca (suplente↔suplente, reserva↔reserva) o sube un
+   reserva a la banca y baja el suplente a reservas. Es un pendiente normal con
+   deshacer; viaja como op «intercambiar» en vivo y como bancaSwaps en el
+   pedido de la fuente defecto. Con el partido empezado los reservas no
+   participan y los que ya salieron no vuelven. */
+function moverBanca(a, b){
+  const m = D.mio;
+  if (!m || a === b) return false;
+  const o = m.orden;
+  const ca = o.indexOf(a), cb = o.indexOf(b);
+  if (!(ca >= 11 && cb >= 11)) return false;
+  if (D.salidos.indexOf(a) >= 0 || D.salidos.indexOf(b) >= 0){
+    msg('Ese jugador ya salió: no puede volver a entrar.', true);
+    return false;
+  }
+  if (enPartido() && (ca > 22 || cb > 22)){ msg(MSG_RESERVA_PARTIDO, true); return false; }
+  const va = o[ca], vb = o[cb];
+  o[ca] = vb; o[cb] = va;
+  pedir('Banca: ' + nombreDe(m, a) + ' ↔ ' + nombreDe(m, b),
+    function(){ o[ca] = va; o[cb] = vb; },
+    [{ op: 'intercambiar', casillaA: ca, casillaB: cb }]);
+  D.banca = null; D.ver = null; D.cmp = null;
+  return true;
 }
 function abrirCmp(casilla, entra){
   const m = D.mio;
   if (!m) return;
   if (D.salidos.indexOf(entra) >= 0){ msg('Ese jugador ya salió: no puede volver a entrar.', true); return; }
   if (enPartido() && m.cambiosRestantes != null && m.cambiosRestantes <= 0){ msg('Sin cambios disponibles: no quedan sustituciones.', true); return; }
-  if (enPartido() && casillaDe(m, entra) > 22){ msg('Las reservas no pueden entrar con el partido empezado.', true); return; }
+  if (enPartido() && casillaDe(m, entra) > 22){ msg(MSG_RESERVA_PARTIDO, true); return; }
   if ((enPartido() || esDefecto()) && m.slots[casilla].pos === 'PT' && !esPortero(m, entra)){ msg('Al arquero solo lo reemplaza otro portero.', true); return; }
   D.cmp = { tipo: 'cambio', casilla: casilla, entra: entra };
 }
@@ -3037,13 +3037,6 @@ function menusDe(){
   return lista;
 }
 function rutaHTML(){
-  if (D.mio && D.menu == null && D.banca != null && D.ver != null && !D.cmp){
-    return '<nav class="fv-ruta" aria-label="Ruta del menú">'
-      + '<button type="button" class="fv-miga-btn" data-onclick="fvVolver()" aria-label="Volver al menú">' + ICONO.prev + 'Menú</button>'
-      + '<span class="fv-ruta-sep" aria-hidden="true">/</span>'
-      + '<span class="fv-ruta-txt">' + esc(nombreConDorsal(D.mio, D.ver)) + '</span>'
-      + '</nav>';
-  }
   if (!D.menu) return '';
   const titulos = { lanzador: 'Lanzador / Capitán' };
   const partes = [];
@@ -3098,15 +3091,12 @@ function menuHTML(soloRival){
   // FV24: el inicio del panel es el plantel (titulares a la izquierda,
   // suplentes a la derecha y reservas aparte); un menú reemplaza ese contenido
   // en el mismo espacio y la cancha no se mueve.
-  const fichaBanca = !menu && D.banca != null && D.ver != null && !D.cmp;
-  const cuerpo = fichaBanca
-    ? fichaBancaPanelHTML()
-    : (menu
-      ? '<div class="fv-sub">' + sub + '</div>'
-      : listaHTML(D.mio, !puedeEditar()));
+  const cuerpo = menu
+    ? '<div class="fv-sub">' + sub + '</div>'
+    : listaHTML(D.mio, !puedeEditar());
   // R4: el menú de 6 es el inicio; al entrar en un submenú queda solo la miga
   // (que arma rutaHTML) y su contenido, como el prototipo.
-  const barra = (menu || fichaBanca) ? '' : '<div class="fv-menu-bar" role="group" aria-label="Menú del juego">' + items + '</div>';
+  const barra = menu ? '' : '<div class="fv-menu-bar" role="group" aria-label="Menú del juego">' + items + '</div>';
   return barra + '<div class="fv-panel-scroll">' + cuerpo + '</div>';
 }
 
@@ -3120,8 +3110,10 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const linea = enOnce ? (SIGLA_LINEA[pos] || 'mid') : (PPRINCIPAL_LINEA[jugador && jugador.primaryPos] || 'mid');
   const enCola = (m.cola || []).some(function(q){ return q.entra === indice || q.sale === indice; });
   const salio = D.salidos.indexOf(indice) >= 0;
-  const armado = !soloLectura && ((D.sel != null && enOnce && casilla === D.sel) || D.banca === indice);
-  const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado sel-vivo' : '', D.ver === indice ? 'ver' : '',
+  const bancaSel = !soloLectura && !enOnce && D.banca === indice;
+  const armado = !soloLectura && ((D.sel != null && enOnce && casilla === D.sel) || bancaSel);
+  const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado sel-vivo' : '',
+    bancaSel ? 'fv-intercambio-sel' : '', D.ver === indice ? 'ver' : '',
     enCola ? 'queued' : '', salio ? 'salio' : '', soloLectura ? 'ro' : ''].filter(Boolean).join(' ');
   const delta = (!soloLectura && D.sel != null && seccion !== 'titular' && !salio) ? deltaHTML(m, D.sel, indice) : '';
   const cond = m.cond ? m.cond[indice] : null;
@@ -3135,11 +3127,9 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const titulo = sinCambios ? ' title="Sin cambios disponibles"' : '';
   const accion = soloLectura ? '' : ' data-onclick="fvFila(this)" data-idx="' + indice + '"';
   /* R3: fila compacta del prototipo — número (gris, a la derecha) · cuadrado
-     de condición · nombre · sigla con el color de su línea. Con «i» el nombre
-     se muestra completo y debajo va la barrita de energía de FV35. La
-     resistencia y la lesión siguen como antes (la lesión es la cruz del
-     cuadrado de condición). */
-  const energia = D.nombres ? fatigaListaHTML(m, indice) : '';
+     de condición · nombre · sigla con el color de su línea. La resistencia y
+     la lesión siguen como antes (la lesión es la cruz del cuadrado de
+     condición). */
   return '<button type="button" class="' + clase + '"' + accion + deshabilitado + titulo + ' aria-pressed="' + (!!armado) + '">'
     + dorsalHTML(jugador)
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
@@ -3147,9 +3137,7 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
        hueco para que los nombres sigan alineados. */
     + (esProgramado() ? '<span class="fv-condbox">' + condDesconocidaHTML('', null, false) + '</span>'
       : (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : '')))
-    + '<span class="fv-fila-txt"><span class="ep-form-subname">' + esc(nombre) + '</span>'
-    + (energia ? '<span class="fv-fila-ener">' + energia + '</span>' : '')
-    + '</span>'
+    + '<span class="fv-fila-txt"><span class="ep-form-subname">' + esc(nombre) + '</span></span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
     + delta
     + '</button>';
@@ -3181,10 +3169,8 @@ function listaHTML(m, soloLectura){
   const titulares = m.orden.slice(0, 11).map(function(idx, casilla){ return filaHTML(m, casilla, idx, 'titular', soloLectura); }).join('');
   const suplentes = m.orden.slice(11, 23).map(function(idx, k){ return filaHTML(m, 11 + k, idx, 'suplente', soloLectura); }).join('');
   const reservas = m.orden.slice(23).map(function(idx, k){ return filaHTML(m, 23 + k, idx, 'reserva', soloLectura); }).join('');
-  const iconoInfo = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>';
   const barra = '<div class="fv-plantel-barra">'
     + '<span class="fv-rotulo">PLANTEL</span>'
-    + '<button type="button" class="fv-btn-info' + (D.nombres ? ' on' : '') + '" data-onclick="fvNombres()" aria-label="Ver nombres completos" aria-pressed="' + (!!D.nombres) + '" title="Ver nombres completos">' + iconoInfo + '</button>'
     + '</div>';
   let h = barra + '<div class="fv-plantel">'
     + '<div class="fv-plantel-col fv-plantel-tit"><div class="ep-form-grp">TITULARES</div>' + titulares + '</div>'
@@ -3195,7 +3181,7 @@ function listaHTML(m, soloLectura){
       ? '<p class="fv-hint">Reservas ocultas durante el partido, como en el juego.</p>'
       : reservas || '<p class="fv-hint">El plantel no trae reservas.</p>')
     + '</div>';
-  return '<div class="ep-form-bench fv-bench' + (tieneCondiciones(m) ? '' : ' fv-sin-estado') + (D.nombres ? ' fv-con-nombres' : '') + '" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
+  return '<div class="ep-form-bench fv-bench' + (tieneCondiciones(m) ? '' : ' fv-sin-estado') + '" role="group" aria-label="Titulares, suplentes y reservas">' + h + '</div>';
 }
 /* FV29/FV35D: en la ficha, un jugador lesionado (cruz amarilla o roja) muestra
    su flecha con «Lesionado · N semana(s)» / «Lesión larga · N semana(s)». Sin
@@ -3225,17 +3211,6 @@ function fatigaValor(m, indice){
   const n = num(m && m.fat ? m.fat[indice] : null);
   return n == null ? null : Math.max(0, Math.min(100, n));
 }
-/* Lista: barrita fina + el byte en chico («61»), dentro de la celda de la flecha. */
-function fatigaBarraHTML(f){
-  const titulo = escA('Energía ' + f + ' %');
-  return '<span class="fv-fat-lista">'
-    + '<span class="fv-fresh" title="' + titulo + '" aria-label="' + titulo + '"><i style="width:' + anchoFatiga(f) + '%"></i></span>'
-    + '<span class="fv-fat-num">' + esc(f) + '</span></span>';
-}
-function fatigaListaHTML(m, indice){
-  const f = fatigaValor(m, indice);
-  return f == null || f >= 100 ? '' : fatigaBarraHTML(f);
-}
 function fatigaFichaHTML(m, indice){
   const f = fatigaValor(m, indice);
   if (f == null || f >= 100) return '';
@@ -3251,13 +3226,6 @@ function fichaJugadorHTML(m, indice, ayuda){
   const MC = window.MEJORAS_CAMBIO;
   if (MC && p.stats) return lesionFichaHTML(m, indice) + fatigaFichaHTML(m, indice) + MC.htmlFicha(p, { ayuda: ayuda || '', rol: rol });
   return lesionFichaHTML(m, indice) + fatigaFichaHTML(m, indice) + '<p class="fv-hint">' + esc(p.name) + '</p>';
-}
-function fichaBancaPanelHTML(){
-  const m = D.mio;
-  if (!m || D.banca == null || D.ver == null || D.cmp) return '';
-  return '<div class="fv-sub fv-banca-ficha">'
-    + fichaJugadorHTML(m, D.ver, 'Toca un titular para que entre en su lugar.')
-    + '</div>';
 }
 /* FV49: panel derecho del modo Intercambiar: primero las estadísticas del
    jugador elegido; al tocar el segundo titular, la comparación en el mismo
@@ -3275,7 +3243,7 @@ function intercambioPanelHTML(){
     const casillas = { sale: m.slots[b].pos, entra: m.slots[a].pos };
     let contenido = '';
     if (MC && sale && entra && sale.stats && entra.stats){
-      contenido = MC.htmlPanel(sale, entra, { bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas, cambiarSegundo: true });
+      contenido = MC.htmlPanel(sale, entra, { bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas });
     } else {
       contenido = '<p class="fv-hint">Intercambia <b>' + esc(sale ? sale.name : '—') + '</b> con <b>' + esc(entra ? entra.name : '—') + '</b>.</p>';
     }
@@ -3319,7 +3287,7 @@ function fichaHTML(){
        R7: se conserva el modo neutro en dorado con «PASA A <sigla>». */
     const casillas = { sale: m.slots[b].pos, entra: m.slots[a].pos };
     if (MC && sale && entra && sale.stats && entra.stats){
-      contenido = MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas, cambiarSegundo: true });
+      contenido = MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas });
       acciones = botonesCmp;
     } else {
       simple = true;
@@ -3357,7 +3325,7 @@ function swapbarHTML(){
   if (D.cmp || D.menu) return '';
   const m = D.mio;
   if (!m) return '';
-  if (D.banca != null) return '<div class="fv-swapbar"><span>Entra ' + esc(nombreDe(m, D.banca)) + ': elige a quién reemplaza</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
+  if (D.banca != null) return '<div class="fv-swapbar"><span>' + esc(nombreDe(m, D.banca)) + ': elige titular o compañero de banca</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
   if (D.sel != null) return '<div class="fv-swapbar"><span>Cambiar a ' + esc(nombreDe(m, m.orden[D.sel])) + ': elige quién entra</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
   return '';
 }
@@ -3576,22 +3544,19 @@ function canchaCardHTML(editable){
 function pedidoHTML(){
   const total = D.order.length + D.sent.length;
   const bloq = bloqueadoPorPedido();
-  const escribible = puedeEscribir();
-  const estado = D.fuente === 'programado' ? 'Disponible en la próxima versión' : (esDefecto() ? 'Se envía al confirmar'
-    : (bloq ? 'Esperando a Luis' : (escribible ? 'Se aplica ya' : 'En espera')));
   // FV23B/R1: mismo texto de envío para admin y presidente. El admin manda
   // directo al juego y el presidente manda el pedido a Luis; la diferencia
   // de permisos está en lo que pasa al enviar, no en la etiqueta del botón.
   const accion = D.fuente === 'programado' ? 'Programar' : (esDefecto() ? 'Confirmar' : 'Enviar');
   const estadoLinea = (esDefecto() || D.fuente === 'programado') ? '' : pedidoEstadoHTML();
   const pendientes = D.order.length
-    ? '<ol class="fv-ol fv-ol-compacta">' + D.order.map(function(it, k){
-      return '<li><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvDeshacer(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
+    ? '<ol class="fv-ol fv-pedido-lista">' + D.order.map(function(it, k){
+      return '<li class="fv-pedido-item"><span class="fv-pedido-item-txt">' + esc(it.txt) + '</span><button type="button" class="fv-pedido-undo" data-onclick="fvDeshacer(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
     }).join('') + '</ol>'
     : '';
   const enviados = D.sent.length
-    ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">En espera de que se abra la alineación</div><ol class="fv-ol fv-ol-compacta">' + D.sent.map(function(it, k){
-      return '<li class="wait"><span>' + esc(it.txt) + '</span><button type="button" class="fv-x" data-onclick="fvCancelarEnviado(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
+    ? '<div class="fv-pedido-bloque"><div class="fv-pedido-sub">En espera de que se abra la alineación</div><ol class="fv-ol fv-pedido-lista">' + D.sent.map(function(it, k){
+      return '<li class="fv-pedido-item wait"><span class="fv-pedido-item-txt">' + esc(it.txt) + '</span><button type="button" class="fv-pedido-undo" data-onclick="fvCancelarEnviado(this)" data-k="' + k + '"' + (bloq ? ' disabled' : '') + '>Deshacer</button></li>';
     }).join('') + '</ol></div>'
     : '';
   const aviso = D.msg ? '<span class="fv-msg' + (D.msg.w ? ' wait' : '') + '">' + esc(D.msg.t) + '</span>' : '';
@@ -3612,7 +3577,6 @@ function pedidoHTML(){
   const detalle = '<div class="fv-pedido-fondo" data-onclick="fvPedidoFondo(event)"' + (D.pedidoAbierto ? '' : ' hidden') + ' aria-hidden="true"></div>'
     + '<section class="fv-pedido-pop" id="fv-pedido-pop" role="dialog" aria-label="Cambios pendientes"' + (D.pedidoAbierto ? '' : ' hidden') + '>'
     + '<div class="fv-pedido-pop-cab"><span class="fv-pedido-pop-rotulo">Cambios pendientes</span>'
-    + '<span class="fv-pedido-pop-estado">' + esc(estado) + '</span>'
     + '<button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar cambios pendientes">' + ICONO.cerrar + '</button></div>'
     + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>')
     + '</section>';
@@ -3820,7 +3784,7 @@ function panelHTML(){
       ? '<section class="fv-card fv-menu-card fv-menu-libre fv-menu-intercambio"><div class="fv-panel-scroll">' + intercambioPanelHTML() + '</div>' + intercambioAccionesHTML() + '</section>'
       : ((editable || soloRival)
         ? '<section class="fv-card fv-menu-card">'
-          + ((editable || D.menu || enFichaBanca()) ? rutaHTML() : '')
+          + ((editable || D.menu) ? rutaHTML() : '')
           + (editable ? swapbarHTML() : '')
           + menuHTML(!editable)
           + '</section>'
@@ -3906,9 +3870,7 @@ function selectorFocoDe(el){
   if (d.onclick === 'fvPreset(this)' && d.p) return '[data-onclick="fvPreset(this)"][data-p="' + d.p + '"]';
   if (d.onclick === 'fvPunto(this)' && d.slot != null) return '[data-onclick="fvPunto(this)"][data-slot="' + d.slot + '"]';
   if (d.onclick === 'fvFila(this)' && d.idx != null) return '[data-onclick="fvFila(this)"][data-idx="' + d.idx + '"]';
-  if (d.onclick === 'fvNombres()') return '[data-onclick="fvNombres()"]';
   if (d.onclick === 'fvRestablecer()') return '[data-onclick="fvRestablecer()"]';
-  if (d.onclick === 'fvCmpSegundo(this)' && d.paso != null) return '[data-onclick="fvCmpSegundo(this)"][data-paso="' + d.paso + '"]';
   if (d.dir) return '[data-dir="' + d.dir + '"]';
   return null;
 }
@@ -4135,15 +4097,49 @@ function guardarEnEspera(items){
   });
   D.order = quitarItems(D.order, items);
 }
+/* FV52B: pares [idA, idB] que llevan la banca y las reservas de `base` (tras
+   colocar los 11 titulares finales, como hace ordenarTitulares) al orden final
+   de la plantilla. Así el pedido viaja como `bancaSwaps` y la Tool lo aplica
+   con ordenarBancaSwaps, también tras reordenar la banca o subir un reserva. */
+function bancaParesDesdeOrden(base, final, idDe){
+  if (!Array.isArray(base) || !Array.isArray(final) || base.length < 32 || final.length < 32) return [];
+  const o = base.slice();
+  for (let s = 0; s < 11; s++){
+    const quiere = final[s];
+    if (o[s] === quiere) continue;
+    const k = o.indexOf(quiere);
+    if (k < 0) return [];
+    const t = o[s]; o[s] = o[k]; o[k] = t;
+  }
+  const pares = [];
+  for (let i = 11; i < 32; i++){
+    if (o[i] === final[i]) continue;
+    let j = -1;
+    for (let k = i + 1; k < 32; k++) if (o[k] === final[i]){ j = k; break; }
+    if (j < 0) return [];
+    const a = o[i], b = o[j];
+    pares.push([idDe(a), idDe(b)]);
+    o[i] = b; o[j] = a;
+  }
+  return pares;
+}
 /* FV24: salida de la fuente «defecto». Lleva el 11 final, el orden del plantel
    y las operaciones de la cola: js/mejoras-page.js las pasa a la táctica
    publicada con las mismas reglas que usaba _fc3 y arma el pedido de siempre. */
 function salidaDefecto(){
   const m = D.mio;
   if (!m) return null;
+  const idDe = function(val){
+    const jug = jugadorDe(m, val);
+    if (jug && jug.id && /^r\d+$/i.test(String(jug.id))) return String(jug.id);
+    const registro = m.ids && m.ids[val] != null ? m.ids[val] : val;
+    return 'r' + registro;
+  };
+  const base = Array.isArray(D.ordenBase) && D.ordenBase.length === m.orden.length ? D.ordenBase : m.orden.slice();
   return {
     ids: m.ids.slice(),
     orden: m.orden.slice(),
+    bancaPares: bancaParesDesdeOrden(base, m.orden, idDe),
     slots: m.slots.map(function(s, i){
       return { slot: i, jugador: m.ids[m.orden[i]], prof: s.prof, lat: s.lat, x: s.x, y: s.y, pos: s.pos };
     }),
@@ -5369,7 +5365,6 @@ function reiniciar(){
   D.confirmModo = null; D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.flechaMarca = null; D.prev = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
-  D.nombres = false;
   D.modoIntercambio = null;
   D.pedido = null; D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
@@ -5382,6 +5377,7 @@ function reiniciar(){
   D.order = []; D.sent = []; D.msg = null; D.salidos = []; D.aplicando = false; D.releerPendiente = false;
   D.arrastrado = false; D.autoPausa = false;
   D.canchaFirma = null;
+  D.ordenBase = null;
   D.nombrePropio = ''; D.equipoPropio = '';
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
   D.defectoExterno = false;
@@ -5444,8 +5440,8 @@ function cerrar(){
   D.host = null;
   D.equipos = {}; D.mio = null; D.rival = null; D.order = []; D.sent = []; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false; D.flechaMarca = null;
-  D.nombres = false;
   D.modoIntercambio = null;
+  D.ordenBase = null;
   D.nombresSeq++; D.nombresPropios = new Map(); D.nombresRival = new Map();
   D.plantillasPublicadas = []; D.equiposTsc = []; D.registrosPropios = new Set(); D.modoAutoPrevio = null;
   _propiosListo = false; _propiosTeam = null;
@@ -5638,6 +5634,7 @@ function enganchar(){
         D.cmp = null; pintar(); e.preventDefault(); return;
       }
       if (enModoIntercambio()){ fvIntercambioCancelar(); e.preventDefault(); return; }
+      if (D.banca != null){ D.banca = null; D.cmp = null; D.ver = null; pintar(); e.preventDefault(); return; }
       if (D.cmp || D.ver != null){ D.cmp = null; D.ver = null; pintar(); e.preventDefault(); return; }
       if (D.menu){ D.menu = null; D.esqSel = null; D.varSel = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.auto = null; pintar(); e.preventDefault(); return; }
       if (!D.inline){ cerrar(); e.preventDefault(); }
@@ -5923,10 +5920,6 @@ function fvPunto(el){
   tocarTitular(casilla);
   pintar();
 }
-function fvNombres(){
-  D.nombres = !D.nombres;
-  pintar();
-}
 function fvFila(el){
   if (!puedeEditar() || !el || !el.dataset || D.cmp || !D.mio) return;
   const indice = Number(el.dataset.idx);
@@ -6037,7 +6030,6 @@ function fvModo(modo){ cambiarModoFormacion(modo); }
 function fvVolver(){
   if (!puedeEditar() && D.menu !== 'rival') return;
   D.flechaMarca = null;
-  if (D.mio && D.menu == null && D.banca != null && D.ver != null && !D.cmp){ D.banca = null; D.ver = null; pintar(); return; }
   if (D.menuNivel){ D.menuNivel = null; D.prev = null; pintar(); return; }
   if (D.menu === 'individual' && D.indSlot != null){ cerrarIndividual(); pintar(); return; }
   D.menu = null; D.esqSel = null; D.varSel = null; D.prev = null;
@@ -6263,14 +6255,6 @@ function autoCapaHTML(m, v){
       + '<span class="fv-prev-num">' + esc(dorsal) + '</span></span>';
   }
   return h ? '<div class="fv-prevcapa">' + h + '</div>' : '';
-}
-/* FV36: casillas cuyo punto real queda tapado por las fichas de la vista
-   previa de una variante (los 11). Las demás siguen con su punto. La vista
-   automática (FV30B) no entra: dibuja solo las casillas que cambian. */
-function casillasTapadasPorPrevia(){
-  const p = D.prev;
-  if (!p || p.tipo !== 'variante' || !p.puntos) return [];
-  return p.puntos.map(function(f){ return f.casilla; });
 }
 /* Texto de una línea del motivo: lo escapado, con **nombre** en negrita. */
 function autoLineaHTML(texto){
@@ -6762,7 +6746,6 @@ window.fvProbar = fvProbar;
 window.fvUrl = fvUrl;
 window.fvPunto = fvPunto;
 window.fvFila = fvFila;
-window.fvNombres = fvNombres;
 window.fvSelPos = fvSelPos;
 window.fvIntercambiar = fvIntercambiar;
 window.fvRecargarCambio = fvRecargarCambio;
@@ -6771,7 +6754,6 @@ window.fvCancelar = fvCancelar;
 window.fvFichaCerrar = fvFichaCerrar;
 window.fvCmpVolver = fvCmpVolver;
 window.fvCmpConfirmar = fvCmpConfirmar;
-window.fvCmpSegundo = fvCmpSegundo;
 window.fvCapa = fvCapa;
 window.fvMenu = fvMenu;
 window.fvVolver = fvVolver;

@@ -1,0 +1,154 @@
+{
+  "bridge": {
+    "bridgeHits": 29,
+    "bridgeWritesBlocked": 0
+  },
+  "log": [
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    }
+  ],
+  "errores": []
+}

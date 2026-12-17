@@ -240,7 +240,7 @@ vm.createContext(ctxBarra);
 vm.runInContext(
   BLOQUE_BARRA
   + '\nthis.llenado = llenadoFatiga; this.ancho = anchoFatiga;'
-  + ' this.ficha = fatigaFichaHTML; this.lista = fatigaListaHTML;', ctxBarra);
+  + ' this.ficha = fatigaFichaHTML;', ctxBarra);
 
 /* El relleno mide el cansancio y se llena entero a los 40 puntos. */
 assert.equal(ctxBarra.llenado(100), 0, 'FV35B · byte 100 = barra vacía');
@@ -264,20 +264,11 @@ assert.match(ficha61, /title="Energía 61 %"/, 'FV35B · la ficha titula la barr
 assert.doesNotMatch(ficha61, /Frescura|Fatiga acumulada/, 'FV35B · no queda «Frescura» ni «Fatiga acumulada»');
 assert.equal(ctxBarra.ficha({ fat: [100] }, 0), '', 'FV35B · con el byte a 100 la ficha no agrega nada');
 
-/* Lista: barrita + el número del byte al lado. */
-const lista61 = ctxBarra.lista({ fat: [61] }, 0);
-assert.match(lista61, /class="fv-fresh" title="Energía 61 %" aria-label="Energía 61 %"/,
-  'FV35B · la barrita de la lista titula «Energía 61 %»');
-assert.match(lista61, /<span class="fv-fat-num">61<\/span>/, 'FV35B · la lista muestra el número «61»');
-assert.match(lista61, /style="width:97\.5%"/, 'FV35B · la barrita de la lista mide 97.5 %');
-assert.equal(ctxBarra.lista({ fat: [100] }, 0), '', 'FV35B · con el byte a 100 la lista no muestra barra');
-assert.equal(ctxBarra.lista({ fat: [null] }, 0), '', 'FV35B · sin dato de fatiga no hay barra');
-
 /* Un solo texto para la escala: «Energía» (ya no «Frescura»/«Fatiga acumulada»). */
 assert.match(js, /llenadoFatiga: llenadoFatiga,/, 'FV35B · llenadoFatiga se exporta para las pruebas');
 assert.doesNotMatch(BLOQUE_BARRA, /Frescura|Fatiga acumulada/,
   'FV35B · las funciones de la barra ya no dicen «Frescura» ni «Fatiga acumulada»');
-assert.match(css, /\.fv-root \.fv-fat-num\{/, 'FV35B · el número chico de la lista tiene estilo');
-assert.match(css, /\.fv-root \.fv-fat-lista\{display:inline-flex;/, 'FV35B · la barrita y el número van juntos');
+assert.ok(!/fatigaListaHTML/.test(js), 'FV52B · sin la barrita de energía en la lista (solo existía con el botón «i»)');
+assert.ok(!/\.fv-fat-num|\.fv-fat-lista/.test(css), 'FV52B · sin CSS de la barrita de lista');
 
 console.log('test-fv35-lesion-fatiga: OK (flecha 5..7 = vuelve, ≥ 8 lesionado, fatiga en el XI y escala de la barra)');

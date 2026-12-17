@@ -229,7 +229,7 @@ function cargarFicha(){
     + '\nwindow.PES5_PLANTILLA = PES5_PLANTILLA;\n' + mcJs, ctx, { filename: 'mc.js' });
   vm.runInContext(bloque(vivo, 'function fichaJugadorHTML(', 'function fichaHTML(')
     + bloque(vivo, 'function fichaHTML(', 'function swapbarHTML(')
-    + '\nthis.fichaHTML = fichaHTML; this.fichaJugadorHTML = fichaJugadorHTML; this.fichaBancaPanelHTML = fichaBancaPanelHTML;', ctx, { filename: 'fichaHTML.js' });
+    + '\nthis.fichaHTML = fichaHTML; this.fichaJugadorHTML = fichaJugadorHTML;', ctx, { filename: 'fichaHTML.js' });
   return ctx;
 }
 {
@@ -274,20 +274,18 @@ function cargarFicha(){
   assert.match(inter, /data-onclick="fvCmpVolver\(\)">Volver<\/button>/, 'R7 · botón Volver en intercambio');
   assert.match(inter, /data-onclick="fvCmpConfirmar\(\)">Confirmar<\/button>/, 'R7 · botón Confirmar en intercambio');
 
-  // Ficha de un suplente (lesionado y con fatiga): FV49 la muestra en el panel,
-  // no como ventana modal encima de la cancha; sin pie de confirmar.
+  // FV52B: un suplente/reserva solo elegido en la lista no abre ficha ni ventana;
+  // la ficha individual (con lesión y fatiga FV35) sigue disponible cuando se
+  // pide expresamente con htmlFicha.
   ctx.D.cmp = null;
   ctx.D.ver = 15;
   ctx.D.banca = 15;
   m.lesion = true; m.fatiga = true;
-  assert.equal(ctx.fichaHTML(), '', 'FV49 · la ficha de un suplente ya no es ventana modal');
-  const panelFicha = ctx.fichaBancaPanelHTML();
-  assert.match(panelFicha, /class="fv-sub fv-banca-ficha"/, 'FV49 · la ficha de banca vive en el panel');
-  const ficha = panelFicha;
-  assert.match(ficha, /class="fv-lesion"><span>Lesionado · 2 semanas<\/span>/, 'R7 · lesión FV35 conservada');
-  assert.match(ficha, /class="fv-fat"><span>Energía 38 %<\/span>/, 'R7 · fatiga FV35 conservada');
-  assert.match(ficha, /mc-ficha mc-ficha-entra/, 'R7 · ficha de un solo jugador');
-  assert.ok(!ficha.includes('fvCmpConfirmar()'), 'R7 · la ficha individual no tiene pie Confirmar');
+  assert.equal(ctx.fichaHTML(), '', 'FV52B · la ficha de un suplente no es ventana modal');
+  const ficha = ctx.MEJORAS_CAMBIO.htmlFicha({ name: 'Suplente', primaryPos: 'CB', stats: { atk: 70 } },
+    { rol: 'entra' }) || '';
+  assert.equal(ficha.includes('fvCmpConfirmar()'), false, 'FV52B · la ficha individual no tiene pie Confirmar');
+  assert.equal(ctx.fichaHTML(), '', 'FV52B · con D.banca sin comparación no hay ficha flotante');
 
   // Sin MEJORAS_CAMBIO: ramas simples conservan los mismos botones/handlers.
   const MCv = ctx.MEJORAS_CAMBIO;

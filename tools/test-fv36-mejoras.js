@@ -48,7 +48,6 @@ const codigo = [
   bloque('function destinosVariante('),
   bloque('function resultadoVariante('),
   bloque('function fichasVariante('),
-  bloque('function casillasTapadasPorPrevia('),
   bloque('function capaOcultaPorPrevia('),
   bloque('function previewCapaHTML('),
   bloque('function puntosCanchaHTML('),
@@ -91,7 +90,7 @@ vm.runInContext(codigo + '\n' + [
   '  clic: clicTrasArrastreSuprimido,',
   '  marcar: function(a){ _clicPendiente = a + MS_CLIC_TRAS_ARRASTRE; },',
   '  rivalesHTML: rivalesHTML, fvRivalLista: fvRivalLista, fvRivalElegir: fvRivalElegir,',
-  '  fichasVariante: fichasVariante, casillasTapadasPorPrevia: casillasTapadasPorPrevia,',
+  '  fichasVariante: fichasVariante,',
   '  capaOcultaPorPrevia: capaOcultaPorPrevia, previewCapaHTML: previewCapaHTML,',
   '  puntosCanchaHTML: puntosCanchaHTML, capasHTML: capasHTML,',
   '  fvIntercambiar: fvIntercambiar',
@@ -185,17 +184,16 @@ const botones = (html) => html.match(/<button[^>]*class="fv-capa-swap"[^>]*>/);
   assert.equal(fichas[3].dorsal, '4', 'FV36 · cada ficha lleva el dorsal de quien ocupa esa casilla');
 
   D.prev = { tipo: 'variante', puntos: fichas };
-  assert.equal(T.casillasTapadasPorPrevia().length, 11, 'FV36 · la vista previa tapa los 11 puntos reales');
 
   const html = T.previewCapaHTML(m, false);
   assert.equal((html.match(/fv-prev-ficha/g) || []).length, 11, 'FV36 · dibuja once fichas amarillas');
 
   const dots = T.puntosCanchaHTML(m, { vertical: false });
-  assert.equal((dots.match(/fv-tapado/g) || []).length, 11, 'FV36 · los 11 puntos azules quedan ocultos bajo la vista previa');
+  assert.ok(!/fv-tapado/.test(dots), 'FV52B · la previa de variante no oculta ningún punto real');
+  assert.equal((dots.match(/ep-pitch-dot/g) || []).length, 11, 'FV52B · los 11 puntos azules siguen presentes');
 
   D.prev = null;
-  assert.equal(T.casillasTapadasPorPrevia().length, 0, 'FV36 · sin vista previa no se tapa nada');
-  assert.equal((T.puntosCanchaHTML(m, { vertical: false }).match(/fv-tapado/g) || []).length, 0, 'FV36 · sin vista previa los puntos se ven');
+  assert.ok(!/fv-tapado/.test(T.puntosCanchaHTML(m, { vertical: false })), 'FV36 · sin vista previa los puntos se ven');
 }
 
 /* ---------- 3. sin sigla de vista previa de marcaje ---------- */

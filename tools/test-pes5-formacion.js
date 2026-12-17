@@ -264,6 +264,41 @@ const TITULARES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   }
 }
 
+// 13) FV52B: ida y vuelta sobre una copia del save con bancaSwaps: reordenar
+// la banca, subir un reserva y bajar un suplente, y sostener el orden final
+// aunque primero se reordene la banca y después un jugador entre al 11.
+{
+  const PLANTEL32 = Array.from({ length: 32 }, (_, i) => i + 1);
+  // Suplente (slot 11, registro 12) ↔ reserva (slot 23, registro 24).
+  {
+    const bytes = bufferConPlantel(PLANTEL32);
+    const esperado = PLANTEL32.slice();
+    [esperado[11], esperado[23]] = [esperado[23], esperado[11]];
+    ED.ordenarTitulares(bytes, CLUB, PLANTEL32.slice(0, 11));
+    ED.ordenarBancaSwaps(bytes, CLUB, [24, 12]);
+    const tras = ED.leerPlantillaEquipo(bytes, CLUB);
+    assert(igual(tras, esperado), 'FV52B · ida: el reserva sube a la banca y el suplente baja a reservas');
+    ED.ordenarTitulares(bytes, CLUB, esperado.slice(0, 11));
+    ED.ordenarBancaSwaps(bytes, CLUB, [24, 12]);
+    assert(igual(ED.leerPlantillaEquipo(bytes, CLUB), PLANTEL32), 'FV52B · vuelta: el mismo par devuelve el plantel original');
+  }
+  // Reordenar la banca (12↔13) y después meter 13 al once por el 6 (slot 5).
+  // El pedido final se describe con títulos [..,13,..] y bancaSwaps [12,6].
+  {
+    const bytes = bufferConPlantel(PLANTEL32);
+    const titulares = PLANTEL32.slice(0, 11);
+    titulares[5] = 13;
+    const esperado = PLANTEL32.slice();
+    [esperado[11], esperado[12]] = [esperado[12], esperado[11]];
+    [esperado[5], esperado[11]] = [esperado[11], esperado[5]];
+    // esperado: slot 5 = 13, slot 11 = 6, slot 12 = 12
+    ED.ordenarTitulares(bytes, CLUB, titulares);
+    ED.ordenarBancaSwaps(bytes, CLUB, [12, 6]);
+    assert(igual(ED.leerPlantillaEquipo(bytes, CLUB), esperado),
+      'FV52B · ida: títulos finales + bancaSwaps reproducen banca reordenada y ascenso');
+  }
+}
+
 // FC1: registros, lectura completa, escritura por campo y protección de bytes ajenos.
 let bufferCompleto;
 {

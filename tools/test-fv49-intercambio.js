@@ -60,8 +60,7 @@ const linea = (inicio) => vivo.split('\n').find((l) => l.indexOf(inicio) === 0);
   vm.createContext(ctx);
   vm.runInContext([
     linea('function enModoIntercambio('),
-    linea('function enFichaBanca('),
-    bloque('function fichaJugadorHTML(', 'function fichaBancaPanelHTML('),
+    bloque('function fichaJugadorHTML(', 'function intercambioPanelHTML('),
     bloque('function intercambioPanelHTML(', 'function intercambioAccionesHTML('),
     bloque('function intercambioAccionesHTML(', 'function fichaHTML('),
     bloque('function fichaHTML(', 'function swapbarHTML('),
@@ -193,7 +192,6 @@ const linea = (inicio) => vivo.split('\n').find((l) => l.indexOf(inicio) === 0);
     esPortero: (m, idx) => idx === 0,
     esc: (v) => String(v), escA: (v) => String(v),
     nombreDe: (m, idx) => 'J' + idx,
-    enFichaBanca: () => false,
   };
   ctx.window = ctx;
   vm.createContext(ctx);

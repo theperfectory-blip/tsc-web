@@ -457,25 +457,15 @@ function _metaJugador(jugador){
   return partes.length ? partes.join(' · ') : '—';
 }
 
-/* Tarjeta del encabezado (SALE o ENTRA / PASA A <sigla>). FV52: en el
-   intercambio la tarjeta del segundo jugador lleva flechas ‹ › para cambiarlo
-   sin cerrar la comparación. */
+/* Tarjeta del encabezado (SALE o ENTRA / PASA A <sigla>). El segundo jugador
+   del intercambio se cambia tocando otro punto de la cancha. */
 function _lado(jugador, clase, rotulo, op){
   const nombre = jugador && jugador.name != null ? String(jugador.name) : '—';
-  const pasos = op && op.segundo
-    ? '<div class="mc-side-pasos" role="group" aria-label="Cambiar segundo jugador">'
-      + '<button type="button" class="mc-side-paso" data-onclick="fvCmpSegundo(this)" data-paso="-1" aria-label="Segundo jugador anterior">'
-      + '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button>'
-      + '<button type="button" class="mc-side-paso" data-onclick="fvCmpSegundo(this)" data-paso="1" aria-label="Segundo jugador siguiente">'
-      + '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></button>'
-      + '</div>'
-    : '';
   return '<div class="mc-side mc-side-' + clase + '">'
     + '<span class="mc-tag">' + escHtml(rotulo) + '</span>'
     + '<span class="mc-name">' + escHtml(nombre) + '</span>'
     + '<span class="mc-meta">' + _metaJugador(jugador) + '</span>'
     + '<ul class="mc-list mc-poslist" aria-label="Posiciones">' + _chipsPosiciones(jugador, op) + '</ul>'
-    + pasos
     + '</div>';
 }
 
@@ -582,7 +572,7 @@ function htmlPanel(sale, entra, opciones){
   const clavesComp = _clavesCompartidas(sale, entra, op.casillas);
   const compartida = clavesComp.length > 0;
   const opSale = { clavesComp: clavesComp, compartida: compartida, rol: 'sale' };
-  const opEntra = { clavesComp: clavesComp, compartida: compartida, rol: 'entra', segundo: !!op.cambiarSegundo };
+  const opEntra = { clavesComp: clavesComp, compartida: compartida, rol: 'entra' };
 
   /* R7: una sola lista con las 23 principales y los 8 secundarios seguidos. */
   const estadisticas = PRINCIPALES.concat(SECUNDARIOS).map(a => _fila(a, sale, entra)).join('');
