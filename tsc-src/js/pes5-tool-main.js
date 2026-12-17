@@ -3533,7 +3533,8 @@ async function cargarEstadoPublicacion(equipos){
     try {
       const d = await _cachePlantillaDoc(t.id);
       if (!d){ el.textContent = 'Nunca'; continue; }
-      const cuando = d.publicadoEn && d.publicadoEn.toDate ? d.publicadoEn.toDate().toLocaleString('es-CL') : 'fecha desconocida';
+      const msPub = PES5_PLANTILLA.msDeFecha(d.publicadoEn);
+      const cuando = msPub != null ? new Date(msPub).toLocaleString('es-CL') : 'fecha desconocida';
       const vieja = PES5_PLANTILLA.plantillaDesactualizada(d, t, await _teamHashDe(t));
       el.innerHTML = `${escHtml(cuando)}${vieja ? ' <span class="badge badge-warn">desactualizada</span>' : ' <span class="badge badge-green">al día</span>'}`;
     } catch (e) {
@@ -3573,7 +3574,9 @@ async function _escribirPlantillas(equipos, escritos, linea, sinFormacion){
       publicadoEn: firebase.firestore.FieldValue.serverTimestamp(),
     };
     await refPlantilla.set(publicado);
-    _cachePlantillaGuardar(t.id, Object.assign({}, publicado, { publicadoEn: new Date() }));
+    // FVPUB: el Timestamp tiene la misma forma que una lectura real (toDate/toMillis),
+    // así todos los lectores de la caché compartida leen la fecha sin distinguir el origen.
+    _cachePlantillaGuardar(t.id, Object.assign({}, publicado, { publicadoEn: firebase.firestore.Timestamp.now() }));
     escritos.push(t.name);
     linea(`${t.name}: ${jugadores.length} jugadores publicados${formacion ? ` · formación ${formacion.nombre}` : ' · SIN FORMACIÓN (avisar a Jimbo)'}`, formacion ? 'ok' : 'err');
   }

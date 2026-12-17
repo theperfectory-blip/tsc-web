@@ -480,6 +480,7 @@
     if (v == null) return null;
     if (typeof v.toMillis === 'function') return v.toMillis();
     if (typeof v.toDate === 'function') return v.toDate().getTime();
+    if (v instanceof Date) { const d = v.getTime(); return Number.isFinite(d) ? d : null; }
     const t = typeof v === 'string' ? Date.parse(v) : (typeof v === 'number' ? v : NaN);
     return Number.isFinite(t) ? t : null;
   }
