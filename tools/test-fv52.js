@@ -277,26 +277,25 @@ const ARR = ['arriba','arriba-dcha','derecha','abajo-dcha','abajo','abajo-izq','
   T.elegirDestinoIntercambio(0);
   assert.equal(D.cmp.b, 6, 'el arquero no reemplaza al segundo');
   assert.ok(llamadas.msg.some((x) => /arquero/i.test(x.t)), 'avisa que el arquero no se cambia');
-  // FV54: con dos elegidos solo el seleccionado (origen) parpadea en naranja;
-  // el segundo y los demás titulares válidos son destinos con resalte fijo.
+  // FV54B: en la comparación los dos elegidos parpadean igual que la selección
+  // normal; los demás titulares quedan como siempre y no hay clases naranjas.
   D.modoIntercambio = { casilla: 1 };
   D.cmp = { tipo: 'intercambio', a: 1, b: 6 };
   D.sel = 1; D.menu = null; D.capa = 'estado'; D.prev = null;
   const htmlPuntos = T.puntosCanchaHTML(m, { vertical: false });
-  const conClase = (htmlPuntos.match(/fv-intercambio-sel/g) || []).length;
-  assert.equal(conClase, 1, 'solo el jugador seleccionado tiene la clase naranja parpadeante');
-  assert.match(htmlPuntos, /class="[^"]*fv-intercambio-sel[^"]*"[^>]*data-slot="1"/, 'el origen es el elegido que parpadea');
-  const conDestino = (htmlPuntos.match(/fv-intercambio-destino/g) || []).length;
-  assert.equal(conDestino, 10, 'los otros 10 titulares son destinos estáticos');
-  assert.match(htmlPuntos, /class="[^"]*fv-intercambio-destino[^"]*"[^>]*data-slot="6"/, 'el segundo es destino estático');
-  assert.match(cssVivo, /\.fv-root \.ep-pitch-dot\.fv-intercambio-sel[\s\S]{0,260}animation:fv-ind-blink 1s steps\(1,end\) infinite;/, 'el elegido parpadea en naranja');
-  assert.match(cssVivo, /\.fv-root \.ep-pitch-dot\.fv-intercambio-destino\{outline:2px solid rgba\(240,123,40,\.72\);outline-offset:2px;\}/, 'el destino tiene resalte fijo sin animación');
-  assert.match(cssVivo, /prefers-reduced-motion: reduce[\s\S]{0,400}\.ep-pitch-dot\.fv-intercambio-sel\{animation:none;/, 'respeta movimiento reducido');
+  const conClase = (htmlPuntos.match(/class="[^"]*me sel-vivo[^"]*"/g) || []).length;
+  assert.equal(conClase, 2, 'los dos elegidos de la comparación usan la selección normal parpadeante');
+  assert.match(htmlPuntos, /class="[^"]*me sel-vivo[^"]*"[^>]*data-slot="1"/, 'el origen es el elegido que parpadea');
+  assert.match(htmlPuntos, /class="[^"]*me sel-vivo[^"]*"[^>]*data-slot="6"/, 'el segundo también parpadea igual que la selección normal');
+  assert.doesNotMatch(htmlPuntos, /fv-intercambio-(sel|destino)/, 'la comparación no usa clases naranjas');
+  assert.match(cssVivo, /\.fv-root \.ep-pitch-dot\.sel-vivo\{animation:fv-ind-blink 1s steps\(1,end\) infinite;\}/, 'el elegido parpadea con la animación normal');
+  assert.doesNotMatch(cssVivo, /fv-intercambio-(sel|destino)/, 'sin estilos naranjas de intercambio ni destinos');
+  assert.match(cssVivo, /prefers-reduced-motion: reduce[\s\S]{0,400}\.ep-pitch-dot\.sel-vivo\{animation:none;outline:3px solid var\(--gold\);outline-offset:2px;\}/, 'respeta movimiento reducido con resalte dorado');
   D.cmp = null;
   const sinCmp = T.puntosCanchaHTML(m, { vertical: false });
-  assert.equal((sinCmp.match(/fv-intercambio-sel/g) || []).length, 1, 'sin comparación sigue parpadeando solo el origen');
+  assert.equal((sinCmp.match(/class="[^"]*me sel-vivo[^"]*"/g) || []).length, 1, 'sin comparación sigue parpadeando solo el origen');
   D.modoIntercambio = null; D.sel = null;
-  assert.doesNotMatch(T.puntosCanchaHTML(m, { vertical: false }), /fv-intercambio-(sel|destino)/, 'al volver/cancelar cesa el naranja');
+  assert.doesNotMatch(T.puntosCanchaHTML(m, { vertical: false }), /fv-intercambio-(sel|destino)|me sel-vivo/, 'al volver/cancelar cesa el parpadeo');
   // Confirmar actualiza la comparación/orden y sale del modo.
   D.cmp = { tipo: 'intercambio', a: 1, b: 6 };
   D.modoIntercambio = { casilla: 1 };
@@ -899,7 +898,8 @@ async function continuar(){
     assert.ok(llamadas.msg.some((x) => /ya salió/i.test(x.t)), 'FV52B · avisa que el jugador ya salió');
     D.salidos = [];
     assert.ok(!/fichaBancaPanelHTML|fv-banca-ficha/.test(vivo), 'FV52B · sin ficha de banca en el panel');
-    assert.match(cssVivo, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.fv-intercambio-sel\{background:rgba\(240,123,40,\.18\);\s*border-color:#f07b28;[\s\S]{0,180}animation:fv-ind-blink/, 'FV52B · la fila seleccionada usa el naranja parpadeante del intercambio');
+    assert.doesNotMatch(cssVivo, /fv-intercambio-(sel|destino)/, 'FV52B/FV54B · sin estilos naranjas de intercambio');
+    assert.match(cssVivo, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.sel-vivo,\s*\.fv-root \.ep-pitch-dot\.sel-vivo\{animation:fv-ind-blink 1s steps\(1,end\) infinite;\}/, 'FV52B/FV54B · la fila seleccionada usa el parpadeo de la selección normal');
 
     // 10.4 Pedido defecto → bancaSwaps (ordenarBancaSwaps) con suplente↔reserva y título.
     const ctxOrden = { console };

@@ -1,0 +1,53 @@
+{
+  "bridge": {
+    "bridgeHits": 9
+  },
+  "log": [
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    }
+  ],
+  "errores": []
+}

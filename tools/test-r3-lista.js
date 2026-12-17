@@ -52,8 +52,10 @@ assert.match(css, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\{[^}]*backgrou
   'R3 · fila con fondo de caja del prototipo');
 assert.match(css, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.armado,\s*\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.ver\{background:var\(--fv-oro-fondo\);border-color:var\(--fv-oro-borde\);/,
   'R3 · fila elegida o vista con fondo y borde dorado');
-assert.match(css, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.fv-intercambio-sel\{background:rgba\(240,123,40,\.18\);\s*border-color:#f07b28;[\s\S]{0,180}animation:fv-ind-blink 1s steps\(1,end\) infinite;\}/,
-  'R3 · suplente/reserva elegido en naranja parpadeante');
+assert.doesNotMatch(css, /fv-intercambio-(sel|destino)/,
+  'R3/FV54B · la selección normal no usa clases naranjas de intercambio');
+assert.match(css, /\.fv-root \.fv-bench \.ep-form-subbtn\.fv-fila\.sel-vivo,\s*\.fv-root \.ep-pitch-dot\.sel-vivo\{animation:fv-ind-blink 1s steps\(1,end\) infinite;\}/,
+  'R3/FV54B · la fila elegida usa el parpadeo de la selección normal');
 assert.match(css, /\.fv-root \.fv-fila \.fv-dorsal\{[^}]*text-align:right;[^}]*color:var\(--fv-apagado\);/,
   'R3 · número a la derecha en gris');
 assert.match(css, /\.fv-root \.fv-fila \.fv-cond,\.fv-root \.fv-fila \.fv-sincond\{width:20px;height:20px;border-radius:5px;\}/,
@@ -199,7 +201,7 @@ assert.ok(ctx.listaHTML(sinCond, false).includes('fv-sin-estado'), 'R3 · plante
 /* Suplente/reserva seleccionado: naranja parpadeante del intercambio. */
 ctx.D.banca = 11;
 const filaSupSel = ctx.filaHTML(modelo, 11, 11, 'suplente', false);
-assert.match(filaSupSel, /fv-intercambio-sel/, 'R3 · suplente elegido lleva el naranja del intercambio');
+assert.doesNotMatch(filaSupSel, /fv-intercambio-(sel|destino)/, 'R3/FV54B · suplente elegido no usa clases naranjas de intercambio');
 assert.match(filaSupSel, /armado sel-vivo/, 'R3 · suplente elegido parpadea');
 assert.match(filaSupSel, /aria-pressed="true"/, 'R3 · suplente elegido marca aria-pressed');
 ctx.D.banca = null;

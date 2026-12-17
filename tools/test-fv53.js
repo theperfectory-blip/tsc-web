@@ -180,8 +180,8 @@ function modelo(overrides){
   // Marcas del jugador (intercambio) pasan a la ficha dorada.
   ctx.D.cmp = { tipo: 'intercambio', a: 2, b: 5 };
   ctx.D.sel = 2;
-  assert.match(A.claseFichaPrevia(m, 2, A.previewSlot(m, 2)), /fv-intercambio-sel/, 'FV53 · la marca de intercambio va en la ficha dorada');
-  assert.match(A.claseFichaPrevia(m, 2, A.previewSlot(m, 2)), /me sel-vivo/, 'FV53 · la marca de elegido va en la ficha dorada');
+  assert.doesNotMatch(A.claseFichaPrevia(m, 2, A.previewSlot(m, 2)), /fv-intercambio-(sel|destino)/, 'FV54B · la ficha dorada no usa clases naranjas de intercambio');
+  assert.match(A.claseFichaPrevia(m, 2, A.previewSlot(m, 2)), /me sel-vivo/, 'FV53/FV54B · la marca de elegido usa el parpadeo normal en la ficha dorada');
 }
 
 /* ---------- 3b. puntoCapaPrevio / posicionCapaPrevia siguen al destino ---------- */

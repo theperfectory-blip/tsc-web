@@ -1834,15 +1834,20 @@ function previewSlot(m, i){
   return null;
 }
 /* Clases de la ficha dorada que "pertenecen al jugador" cuando su punto real
-   se queda como marca vieja (elegido, par de intercambio, foco). */
+   se queda como marca vieja (elegido, par de intercambio, foco). FV54B: el
+   elegido en intercambio, cambio o comparación usa la misma marca visible que
+   la selección normal; no hay resalte naranja de destinos. */
 function claseFichaPrevia(m, i, pv){
   if (!m || m !== D.mio || !pv || !pv.chip) return '';
   const yo = D.sel === i;
   const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
-  const swapSel = !!(cmpInt && i === cmpInt.a);
-  const swapTarget = !!(cmpInt && i === cmpInt.b && !swapSel);
+  const cmpCam = D.cmp && D.cmp.tipo === 'cambio' ? D.cmp : null;
+  const swapSel = !!((cmpInt && (i === cmpInt.a || i === cmpInt.b))
+    || (cmpCam && i === cmpCam.casilla)
+    || (D.modoIntercambio && D.modoIntercambio.casilla === i)
+    || (D.modoCambio && D.modoCambio.casilla != null && D.modoCambio.casilla === i));
   const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
-  return [yo ? 'me sel-vivo' : '', swapSel ? 'fv-intercambio-sel' : '', swapTarget ? 'fv-intercambio-destino' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
+  return [(yo || swapSel) ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
 }
 /* FV53: separación perpendicular entre dos flechas que apuntan casi igual. */
 const FLECHA_LADO_D = 0.62;
@@ -1885,25 +1890,25 @@ function puntosCanchaHTML(m, o){
   // clase compartida (is-dim-prev) en variante y Config. rápida; su chip de
   // condición y sus marcas pasan a la ficha dorada del destino.
   const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
-  /* FV54: en modo Intercambiar o «Cambiar o intercambiar» solo el jugador
-     elegido parpadea en naranja; los demás titulares son destinos válidos con
-     un resalte fijo, sin animación. En la comparación el segundo es destino. */
+  const cmpCam = D.cmp && D.cmp.tipo === 'cambio' ? D.cmp : null;
+  /* FV54B: en modo Intercambiar, «Cambiar o intercambiar» o comparación el
+     elegido se ve exactamente como una selección normal (me sel-vivo): mismo
+     punto dorado y mismo parpadeo. Los demás titulares quedan como siempre,
+     sin resalte de destino. En la comparación se marcan los dos elegidos. */
   const selectorSwap = D.modoIntercambio ? D.modoIntercambio.casilla
     : (D.modoCambio && D.modoCambio.casilla != null ? D.modoCambio.casilla
-      : (cmpInt ? cmpInt.a : null));
-  // FV54: con un suplente/reserva elegido (FV52B) los titulares también son
-  // destinos válidos (comparación de cambio): resalte fijo, sin animación.
-  const bancaTarget = D.banca != null && !D.cmp;
+      : (cmpInt ? cmpInt.a : (cmpCam ? cmpCam.casilla : null)));
   return m.slots.map(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const idx = m.orden[i];
     const pv = previewSlot(m, i);
     const viejo = !!(pv && pv.mueve);
     const enChip = !!(pv && pv.chip);
-    const yo = D.sel === i && !enChip;
-    const swapSel = selectorSwap != null && i === selectorSwap && !enChip;
-    const swapTarget = ((selectorSwap != null && i !== selectorSwap) || bancaTarget) && !enChip;
-    const swapPar = !!cmpInt && (i === cmpInt.a || i === cmpInt.b);
+    const esSwap = !enChip && (
+      (selectorSwap != null && i === selectorSwap)
+      || (!!cmpInt && (i === cmpInt.a || i === cmpInt.b))
+      || (!!cmpCam && i === cmpCam.casilla));
+    const yo = (D.sel === i && !enChip) || esSwap;
     const nombre = nombreDe(m, idx);
     const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
     const etiqueta = nombre + ', ' + pos;
@@ -1917,12 +1922,10 @@ function puntosCanchaHTML(m, o){
       ? (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond))
       : '';
     const condVisible = enChip ? '' : cond;
-    const marcaSwap = swapSel ? ' fv-intercambio-sel'
-      : ((swapTarget || (swapPar && !swapSel)) ? ' fv-intercambio-destino' : '');
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + marcaSwap + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + condVisible;
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + condVisible;
     }
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', marcaSwap.trim(), focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
     return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
   }).join('');
 }
@@ -3310,24 +3313,23 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const enCola = (m.cola || []).some(function(q){ return q.entra === indice || q.sale === indice; });
   const salio = D.salidos.indexOf(indice) >= 0;
   const bancaSel = !soloLectura && !enOnce && D.banca === indice;
-  const armado = !soloLectura && ((D.sel != null && enOnce && casilla === D.sel) || bancaSel);
-  /* FV53B1/FV54: con un titular elegido (modo Intercambiar o «Cambiar o
-     intercambiar») solo ese titular parpadea en naranja; los demás titulares
-     son destinos válidos con un resalte fijo, sin animación. En la comparación
-     el seleccionado es el origen (a) y el segundo (b) es destino estático.
-     En FV52B el suplente/reserva elegido parpadea y el resto de banca/reservas
-     válidos queda como destino fijo. */
-  const selectorSwap = D.modoIntercambio ? D.modoIntercambio.casilla
-    : (D.modoCambio && D.modoCambio.casilla != null ? D.modoCambio.casilla : null);
-  const objetivoSwap = !soloLectura && enOnce && !salio && selectorSwap != null && casilla !== selectorSwap;
-  const parSel = !!(D.cmp && D.cmp.tipo === 'intercambio' && enOnce && D.cmp.a === casilla);
-  const parTarget = !!(D.cmp && D.cmp.tipo === 'intercambio' && enOnce && D.cmp.b === casilla && D.cmp.b !== D.cmp.a);
-  const exchangeSel = !soloLectura && enOnce && ((selectorSwap != null && casilla === selectorSwap) || parSel);
-  const bancaObjetivo = !soloLectura && D.banca != null && !D.cmp && !bancaSel && !salio
-    && !(enPartido() && casilla > 22);
+  /* FV54B: los elegidos de intercambio, «Cambiar o intercambiar», banca o
+     comparación se ven exactamente como una fila seleccionada normal (armado
+     sel-vivo); los demás no llevan resalte de destino. En la comparación se
+     marcan los dos elegidos. */
+  const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
+  const cmpCam = D.cmp && D.cmp.tipo === 'cambio' ? D.cmp : null;
+  const swapSelTit = !soloLectura && enOnce && (
+    (D.modoIntercambio && D.modoIntercambio.casilla === casilla)
+    || (D.modoCambio && D.modoCambio.casilla != null && D.modoCambio.casilla === casilla)
+    || (!!cmpInt && (casilla === cmpInt.a || casilla === cmpInt.b))
+    || (!!cmpCam && casilla === cmpCam.casilla));
+  const swapSelBanca = !soloLectura && !!cmpCam && cmpCam.entra === indice;
+  const armado = !soloLectura && (
+    (D.sel != null && enOnce && casilla === D.sel)
+    || bancaSel || swapSelTit || swapSelBanca);
   const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado sel-vivo' : '',
-    (bancaSel || exchangeSel) ? 'fv-intercambio-sel' : '',
-    (objetivoSwap || parTarget || bancaObjetivo) ? 'fv-intercambio-destino' : '', D.ver === indice ? 'ver' : '',
+    D.ver === indice ? 'ver' : '',
     enCola ? 'queued' : '', salio ? 'salio' : '', soloLectura ? 'ro' : ''].filter(Boolean).join(' ');
   const delta = (!soloLectura && D.sel != null && seccion !== 'titular' && !salio) ? deltaHTML(m, D.sel, indice) : '';
   const cond = m.cond ? m.cond[indice] : null;
