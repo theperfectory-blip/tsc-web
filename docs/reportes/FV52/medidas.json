@@ -1,0 +1,1236 @@
+{
+  "animacion": {
+    "admin_vivo": {
+      "375": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 11,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      },
+      "1440": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 11,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      },
+      "1920": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 11,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      }
+    },
+    "pres_vivo": {
+      "375": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 11,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      },
+      "1440": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 11,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      },
+      "1920": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 11,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      }
+    },
+    "pres_defecto": {
+      "375": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 10,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      },
+      "1440": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 10,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      },
+      "1920": {
+        "previa": {
+          "prev": "variante",
+          "chips": 11,
+          "animDots": 0
+        },
+        "varianteClick": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "getAnimationsTotal": 10,
+          "rootClass": true,
+          "modalInert": true,
+          "modalBusy": "true",
+          "rootBusy": "true",
+          "menu": "alineacion",
+          "order": 1
+        },
+        "despues": {
+          "rootClass": false,
+          "modalInert": false,
+          "modalBusy": null,
+          "waapi": 0
+        },
+        "deshacer": {
+          "count": 10,
+          "durs": [
+            600
+          ],
+          "visible": true,
+          "rootClass": true,
+          "modalInert": false,
+          "modalBusy": null,
+          "menu": "alineacion",
+          "order": 0
+        }
+      }
+    },
+    "rapida": {
+      "previa": {
+        "prev": "rapida",
+        "chips": 6,
+        "animDots": 0
+      },
+      "click": {
+        "count": 5,
+        "durs": [
+          600
+        ],
+        "visible": true,
+        "rootClass": true,
+        "modalInert": true,
+        "modalBusy": "true"
+      },
+      "trasLiberar": false
+    },
+    "intercambio": {
+      "confirmar": {
+        "count": 2,
+        "durs": [
+          600
+        ],
+        "visible": true,
+        "rootClass": true,
+        "modalInert": true,
+        "modalBusy": "true"
+      },
+      "trasLiberar": false
+    }
+  },
+  "tarjeta_1920": {
+    "admin_vivo_sin": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 40,
+        "bottom": 1000,
+        "left": 260,
+        "right": 1860,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 114,
+        "bottom": 906,
+        "left": 261,
+        "right": 1859,
+        "height": 792,
+        "width": 1598
+      },
+      "field": {
+        "top": 236,
+        "bottom": 814,
+        "left": 354,
+        "right": 1251,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 906,
+        "bottom": 999,
+        "left": 261,
+        "right": 1859,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1600,
+        1080,
+        365
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "vivo",
+      "pendientes": 0,
+      "cardText": "Óscar Ferreira | #10 | MP"
+    },
+    "admin_vivo_con": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 40,
+        "bottom": 1000,
+        "left": 260,
+        "right": 1860,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 114,
+        "bottom": 906,
+        "left": 261,
+        "right": 1859,
+        "height": 792,
+        "width": 1598
+      },
+      "field": {
+        "top": 236,
+        "bottom": 814,
+        "left": 354,
+        "right": 1251,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 906,
+        "bottom": 999,
+        "left": 261,
+        "right": 1859,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1600,
+        1080,
+        365
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "vivo",
+      "pendientes": 3,
+      "cardText": "Óscar Ferreira | #10 | MP"
+    },
+    "admin_defecto_sin": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 40,
+        "bottom": 1000,
+        "left": 260,
+        "right": 1860,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 114,
+        "bottom": 934,
+        "left": 261,
+        "right": 1859,
+        "height": 820,
+        "width": 1598
+      },
+      "field": {
+        "top": 236,
+        "bottom": 814,
+        "left": 354,
+        "right": 1251,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 934,
+        "bottom": 999,
+        "left": 261,
+        "right": 1859,
+        "height": 65,
+        "width": 1598
+      },
+      "pitchScroll": [
+        796,
+        796,
+        0
+      ],
+      "docScroll": [
+        1600,
+        1080,
+        365
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "defecto",
+      "pendientes": 0,
+      "cardText": "Óscar Ferreira | #10 | MP"
+    },
+    "admin_defecto_con": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 40,
+        "bottom": 1000,
+        "left": 260,
+        "right": 1860,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 114,
+        "bottom": 934,
+        "left": 261,
+        "right": 1859,
+        "height": 820,
+        "width": 1598
+      },
+      "field": {
+        "top": 236,
+        "bottom": 814,
+        "left": 354,
+        "right": 1251,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 934,
+        "bottom": 999,
+        "left": 261,
+        "right": 1859,
+        "height": 65,
+        "width": 1598
+      },
+      "pitchScroll": [
+        796,
+        796,
+        0
+      ],
+      "docScroll": [
+        1600,
+        1080,
+        365
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "defecto",
+      "pendientes": 3,
+      "cardText": "Óscar Ferreira | #10 | MP"
+    },
+    "pres_vivo_sin": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 60,
+        "bottom": 1020,
+        "left": 160,
+        "right": 1760,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 134,
+        "bottom": 926,
+        "left": 161,
+        "right": 1759,
+        "height": 792,
+        "width": 1598
+      },
+      "field": {
+        "top": 256,
+        "bottom": 834,
+        "left": 254,
+        "right": 1151,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 926,
+        "bottom": 1019,
+        "left": 161,
+        "right": 1759,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1374,
+        1080,
+        294
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "vivo",
+      "pendientes": 0,
+      "cardText": "Óscar Ferreira | #10 | MP"
+    },
+    "pres_vivo_con": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 60,
+        "bottom": 1020,
+        "left": 160,
+        "right": 1760,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 134,
+        "bottom": 926,
+        "left": 161,
+        "right": 1759,
+        "height": 792,
+        "width": 1598
+      },
+      "field": {
+        "top": 256,
+        "bottom": 834,
+        "left": 254,
+        "right": 1151,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 926,
+        "bottom": 1019,
+        "left": 161,
+        "right": 1759,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1374,
+        1080,
+        294
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "vivo",
+      "pendientes": 3,
+      "cardText": "Óscar Ferreira | #10 | MP"
+    },
+    "pres_defecto_sin": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 60,
+        "bottom": 1020,
+        "left": 160,
+        "right": 1760,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 134,
+        "bottom": 954,
+        "left": 161,
+        "right": 1759,
+        "height": 820,
+        "width": 1598
+      },
+      "field": {
+        "top": 256,
+        "bottom": 834,
+        "left": 254,
+        "right": 1151,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 954,
+        "bottom": 1019,
+        "left": 161,
+        "right": 1759,
+        "height": 65,
+        "width": 1598
+      },
+      "pitchScroll": [
+        796,
+        796,
+        0
+      ],
+      "docScroll": [
+        1374,
+        1080,
+        294
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "defecto",
+      "pendientes": 0,
+      "cardText": "Óscar Ferreira | #10 | ED"
+    },
+    "pres_defecto_con": {
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 60,
+        "bottom": 1020,
+        "left": 160,
+        "right": 1760,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 134,
+        "bottom": 954,
+        "left": 161,
+        "right": 1759,
+        "height": 820,
+        "width": 1598
+      },
+      "field": {
+        "top": 256,
+        "bottom": 834,
+        "left": 254,
+        "right": 1151,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 954,
+        "bottom": 1019,
+        "left": 161,
+        "right": 1759,
+        "height": 65,
+        "width": 1598
+      },
+      "pitchScroll": [
+        796,
+        796,
+        0
+      ],
+      "docScroll": [
+        1374,
+        1080,
+        294
+      ],
+      "infoCompleta": true,
+      "infoCortadaPie": false,
+      "infoFueraBody": false,
+      "fuente": "defecto",
+      "pendientes": 2,
+      "cardText": "Óscar Ferreira | #10 | ED"
+    }
+  },
+  "deshacer": {
+    "admin_vivo_1440": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "admin_vivo_375": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "admin_vivo_1920": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "pres_vivo_1440": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "pres_vivo_375": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "pres_vivo_1920": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "pres_defecto_1440": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "pres_defecto_375": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    },
+    "pres_defecto_1920": {
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 1,
+      "foco": "ep-btn fv-pedido-deshacer"
+    }
+  },
+  "confirmar": {
+    "admin_vivo_1440": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Aplicado en el juego. Luis ve los cambios en su pantalla."
+    },
+    "admin_vivo_375": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Aplicado en el juego. Luis ve los cambios en su pantalla."
+    },
+    "admin_vivo_1920": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Aplicado en el juego. Luis ve los cambios en su pantalla."
+    },
+    "pres_vivo_1440": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Pedido enviado a Luis. Esperando su aprobación."
+    },
+    "pres_vivo_375": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Pedido enviado a Luis. Esperando su aprobación."
+    },
+    "pres_vivo_1920": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Pedido enviado a Luis. Esperando su aprobación."
+    },
+    "pres_defecto_1440": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Formación enviada. La Tool la aplica al save."
+    },
+    "pres_defecto_375": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Formación enviada. La Tool la aplica al save."
+    },
+    "pres_defecto_1920": {
+      "abierto": true,
+      "menu": "individual",
+      "ind": 4,
+      "sel": 4,
+      "order": 0,
+      "modal": true,
+      "aviso": "Formación enviada. La Tool la aplica al save."
+    }
+  },
+  "mejoras": {
+    "savePublicadoRequests": 1,
+    "fonts": {
+      "status": "loaded",
+      "bebas": true,
+      "barlow": true
+    }
+  },
+  "erroresConsola": [],
+  "duplicados": [],
+  "totalCapturas": 128,
+  "bridge": {
+    "hits": 113,
+    "writesBlocked": 0
+  },
+  "fuentes": {
+    "status": "loaded",
+    "bebas": true,
+    "barlow": true
+  },
+  "capturas": [
+    "admin_defecto_1920_p03_tarjeta_con_pendientes.png",
+    "admin_defecto_1920_p03_tarjeta_sin_pendientes.png",
+    "admin_vivo_1440_p01_flechas_navegacion.png",
+    "admin_vivo_1440_p02_flechas_dos_activas_inertes.png",
+    "admin_vivo_1440_p04_comparacion_tarjetas.png",
+    "admin_vivo_1440_p06_libero_sigla_lib.png",
+    "admin_vivo_1440_p07_flecha_derecha_esquina.png",
+    "admin_vivo_1440_p08_flechas_marcada_candidata.png",
+    "admin_vivo_1440_p09_intercambio.png",
+    "admin_vivo_1440_p10_comparacion_titulos.png",
+    "admin_vivo_1440_p11_animacion_antes.png",
+    "admin_vivo_1440_p11_animacion_despues.png",
+    "admin_vivo_1440_p11_animacion_durante.png",
+    "admin_vivo_1440_p12_deshacer_submenu.png",
+    "admin_vivo_1440_p13_confirmar_abierto.png",
+    "admin_vivo_1920_p01_flechas_navegacion.png",
+    "admin_vivo_1920_p02_flechas_dos_activas_inertes.png",
+    "admin_vivo_1920_p03_tarjeta_con_pendientes.png",
+    "admin_vivo_1920_p03_tarjeta_sin_pendientes.png",
+    "admin_vivo_1920_p04_comparacion_tarjetas.png",
+    "admin_vivo_1920_p06_libero_sigla_lib.png",
+    "admin_vivo_1920_p07_flecha_derecha_esquina.png",
+    "admin_vivo_1920_p08_flechas_marcada_candidata.png",
+    "admin_vivo_1920_p09_intercambio.png",
+    "admin_vivo_1920_p10_comparacion_titulos.png",
+    "admin_vivo_1920_p11_animacion_antes.png",
+    "admin_vivo_1920_p11_animacion_despues.png",
+    "admin_vivo_1920_p11_animacion_durante.png",
+    "admin_vivo_1920_p12_deshacer_submenu.png",
+    "admin_vivo_1920_p13_confirmar_abierto.png",
+    "admin_vivo_375_p01_flechas_navegacion.png",
+    "admin_vivo_375_p02_flechas_dos_activas_inertes.png",
+    "admin_vivo_375_p04_comparacion_tarjetas.png",
+    "admin_vivo_375_p06_libero_sigla_lib.png",
+    "admin_vivo_375_p07_flecha_derecha_esquina.png",
+    "admin_vivo_375_p08_flechas_marcada_candidata.png",
+    "admin_vivo_375_p09_intercambio.png",
+    "admin_vivo_375_p10_comparacion_titulos.png",
+    "admin_vivo_375_p11_animacion_antes.png",
+    "admin_vivo_375_p11_animacion_despues.png",
+    "admin_vivo_375_p11_animacion_durante.png",
+    "admin_vivo_375_p12_deshacer_submenu.png",
+    "admin_vivo_375_p13_confirmar_abierto.png",
+    "pres_defecto_1440_p01_flechas_navegacion.png",
+    "pres_defecto_1440_p02_flechas_dos_activas_inertes.png",
+    "pres_defecto_1440_p04_comparacion_tarjetas.png",
+    "pres_defecto_1440_p06_libero_sigla_lib.png",
+    "pres_defecto_1440_p07_flecha_derecha_esquina.png",
+    "pres_defecto_1440_p08_flechas_marcada_candidata.png",
+    "pres_defecto_1440_p09_intercambio.png",
+    "pres_defecto_1440_p10_comparacion_titulos.png",
+    "pres_defecto_1440_p11_animacion_antes.png",
+    "pres_defecto_1440_p11_animacion_despues.png",
+    "pres_defecto_1440_p11_animacion_durante.png",
+    "pres_defecto_1440_p12_deshacer_submenu.png",
+    "pres_defecto_1440_p13_confirmar_abierto.png",
+    "pres_defecto_1920_p01_flechas_navegacion.png",
+    "pres_defecto_1920_p02_flechas_dos_activas_inertes.png",
+    "pres_defecto_1920_p03_tarjeta_con_pendientes.png",
+    "pres_defecto_1920_p03_tarjeta_sin_pendientes.png",
+    "pres_defecto_1920_p04_comparacion_tarjetas.png",
+    "pres_defecto_1920_p06_libero_sigla_lib.png",
+    "pres_defecto_1920_p07_flecha_derecha_esquina.png",
+    "pres_defecto_1920_p08_flechas_marcada_candidata.png",
+    "pres_defecto_1920_p09_intercambio.png",
+    "pres_defecto_1920_p10_comparacion_titulos.png",
+    "pres_defecto_1920_p11_animacion_antes.png",
+    "pres_defecto_1920_p11_animacion_despues.png",
+    "pres_defecto_1920_p11_animacion_durante.png",
+    "pres_defecto_1920_p12_deshacer_submenu.png",
+    "pres_defecto_1920_p13_confirmar_abierto.png",
+    "pres_defecto_375_p01_flechas_navegacion.png",
+    "pres_defecto_375_p02_flechas_dos_activas_inertes.png",
+    "pres_defecto_375_p04_comparacion_tarjetas.png",
+    "pres_defecto_375_p06_libero_sigla_lib.png",
+    "pres_defecto_375_p07_flecha_derecha_esquina.png",
+    "pres_defecto_375_p08_flechas_marcada_candidata.png",
+    "pres_defecto_375_p09_intercambio.png",
+    "pres_defecto_375_p10_comparacion_titulos.png",
+    "pres_defecto_375_p11_animacion_antes.png",
+    "pres_defecto_375_p11_animacion_despues.png",
+    "pres_defecto_375_p11_animacion_durante.png",
+    "pres_defecto_375_p12_deshacer_submenu.png",
+    "pres_defecto_375_p13_confirmar_abierto.png",
+    "pres_mejoras_1440_p05_consola.png",
+    "pres_mejoras_1920_p05_consola.png",
+    "pres_mejoras_375_p05_consola.png",
+    "pres_vivo_1440_p01_flechas_navegacion.png",
+    "pres_vivo_1440_p02_flechas_dos_activas_inertes.png",
+    "pres_vivo_1440_p04_comparacion_tarjetas.png",
+    "pres_vivo_1440_p06_libero_sigla_lib.png",
+    "pres_vivo_1440_p07_flecha_derecha_esquina.png",
+    "pres_vivo_1440_p08_flechas_marcada_candidata.png",
+    "pres_vivo_1440_p09_intercambio.png",
+    "pres_vivo_1440_p10_comparacion_titulos.png",
+    "pres_vivo_1440_p11_animacion_antes.png",
+    "pres_vivo_1440_p11_animacion_despues.png",
+    "pres_vivo_1440_p11_animacion_durante.png",
+    "pres_vivo_1440_p12_deshacer_submenu.png",
+    "pres_vivo_1440_p13_confirmar_abierto.png",
+    "pres_vivo_1920_p01_flechas_navegacion.png",
+    "pres_vivo_1920_p02_flechas_dos_activas_inertes.png",
+    "pres_vivo_1920_p03_tarjeta_con_pendientes.png",
+    "pres_vivo_1920_p03_tarjeta_sin_pendientes.png",
+    "pres_vivo_1920_p04_comparacion_tarjetas.png",
+    "pres_vivo_1920_p06_libero_sigla_lib.png",
+    "pres_vivo_1920_p07_flecha_derecha_esquina.png",
+    "pres_vivo_1920_p08_flechas_marcada_candidata.png",
+    "pres_vivo_1920_p09_intercambio.png",
+    "pres_vivo_1920_p10_comparacion_titulos.png",
+    "pres_vivo_1920_p11_animacion_antes.png",
+    "pres_vivo_1920_p11_animacion_despues.png",
+    "pres_vivo_1920_p11_animacion_durante.png",
+    "pres_vivo_1920_p12_deshacer_submenu.png",
+    "pres_vivo_1920_p13_confirmar_abierto.png",
+    "pres_vivo_375_p01_flechas_navegacion.png",
+    "pres_vivo_375_p02_flechas_dos_activas_inertes.png",
+    "pres_vivo_375_p04_comparacion_tarjetas.png",
+    "pres_vivo_375_p06_libero_sigla_lib.png",
+    "pres_vivo_375_p07_flecha_derecha_esquina.png",
+    "pres_vivo_375_p08_flechas_marcada_candidata.png",
+    "pres_vivo_375_p09_intercambio.png",
+    "pres_vivo_375_p10_comparacion_titulos.png",
+    "pres_vivo_375_p11_animacion_antes.png",
+    "pres_vivo_375_p11_animacion_despues.png",
+    "pres_vivo_375_p11_animacion_durante.png",
+    "pres_vivo_375_p12_deshacer_submenu.png",
+    "pres_vivo_375_p13_confirmar_abierto.png"
+  ]
+}

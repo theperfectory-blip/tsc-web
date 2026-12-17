@@ -186,9 +186,11 @@ function rivalModelo(posEspecial){
 
 /* ---------- 5. 1920×1080: el campo cede alto sin cambiar su proporción ---------- */
 {
-  assert.match(css, /@media \(min-width: 1500px\)\{[\s\S]*?\.fv-root \.fv-pitchcol \.fv-cancha \.ep-pitch-field\{max-width:calc\(\(min\(92vh, 960px\) - 382px\) \* 1\.55125\);margin-inline:auto;\}/,
-    'a 1920 el campo se limita según el alto del modal y conserva la proporción 560:361');
+  assert.match(css, /@media \(min-width: 900px\)\{[\s\S]*?\.fv-root \.fv-pitchcol \.fv-cancha \.ep-pitch-field\{max-width:min\(100%, calc\(\(min\(92vh, 960px\) - 382px\) \* 1\.55125\)\);margin-inline:auto;\}/,
+    'FV52: desde 900 px el campo se limita según el alto del modal y conserva la proporción 560:361 (aplica a las dos fuentes con y sin pendientes)');
   assert.match(css, /\.fv-root \.ep-pitch-field\{aspect-ratio:560\/361;/, 'la proporción del campo sigue siendo la misma');
+  assert.match(css, /@media \(min-width: 1500px\)\{[\s\S]*?\.fv-root \.fv-work\{grid-template-columns:minmax\(0,2\.1fr\) minmax\(360px,1fr\);\}/,
+    'a 1920 se conserva el crecimiento de columnas del modal grande');
 }
 
 console.log('FV51 correcciones: elegibilidad por pos PT, aviso, color de arquero, posiciones en flujo y 1920 OK');

@@ -77,13 +77,15 @@ assert.match(js, /const deslizar = !!\(D\.canchaFirma && D\.canchaFirma !== firm
   'FV24C · solo se anima si los puntos cambiaron y no hay arrastre en curso');
 assert.match(js, /host\.innerHTML = panelHTML\(\);\s*D\.canchaFirma = firma;/,
   'FV24C · la firma se guarda en cada repintado');
-assert.match(js, /animarPuntos\(puntosAntes\)/,
-  'FV24C · el repintado lanza el deslizamiento');
-assert.match(js, /function animarPuntos\(antes\)\{[\s\S]{0,700}?el\.animate\(\[[\s\S]{0,300}?duration: 340/,
-  'FV24C · los puntos se deslizan en 340 ms');
+assert.match(js, /animarPuntos\(puntosAntes, \{/,
+  'FV24C/FV52 · el repintado lanza el deslizamiento con opciones de bloqueo');
+assert.match(js, /function animarPuntos\(antes, opts\)\{[\s\S]{0,1200}?el\.animate\(\[[\s\S]{0,400}?duration: duracion/,
+  'FV24C/FV52 · los puntos se deslizan con la duración de FV52 (600 ms)');
+assert.match(js, /const MS_ANIMACION_PUNTOS = 600;/,
+  'FV52 · la animación dura 600 ms');
 assert.match(js, /function movimientoReducido\(\)\{[\s\S]{0,200}?prefers-reduced-motion: reduce/,
   'FV24C · se respeta prefers-reduced-motion');
-assert.match(js, /if \(!antes \|\| !antes\.size \|\| movimientoReducido\(\)\) return;/,
+assert.match(js, /if \(!antes \|\| !antes\.size \|\| movimientoReducido\(\)\) return \[\];/,
   'FV24C · con movimiento reducido no se anima');
 
 /* Prueba de comportamiento de la firma y del FLIP (sin navegador). */
@@ -117,7 +119,7 @@ ctx.D.mio.slots = [{ x: 10, y: 20 }];
 const antes = new Map([['0', { x: 105, y: 25 }]]);
 api.animarPuntos(antes);
 assert.equal(animados.length, 1, 'FV24C · un punto que cambió de lugar se anima');
-assert.equal(animados[0].opciones.duration, 340, 'FV24C · la animación dura ~340 ms');
+assert.equal(animados[0].opciones.duration, 600, 'FV24C/FV52 · la animación dura 600 ms');
 assert.match(animados[0].frames[0].transform, /translate\(calc\(-50% \+ 100\.0px\), calc\(-50% \+ 20\.0px\)\)/,
   'FV24C · el FLIP arranca en la posición anterior medida');
 assert.equal(animados[0].frames[1].transform, 'translate(-50%, -50%)',

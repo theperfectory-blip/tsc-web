@@ -19,7 +19,8 @@
       const nuevo = !!window.FV_PROBADOR;
       _cargadaFV = nuevo;
       const css = nuevo ? ['css/mejoras-editor.css','css/mejoras-cambio.css','css/formacion-vivo.css'] : ['css/mejoras-editor-main.css','css/mejoras-cambio-main.css'];
-      const js = nuevo ? ['js/save-publicado.js','js/mejoras-cambio.js','js/mejoras-page.js','js/pedidos-vivo.js','js/vivo-estado.js','js/alineacion-auto.js','js/formacion-vivo.js'] : ['js/save-publicado.js','js/mejoras-cambio-main.js','js/mejoras-page-main.js'];
+      // El save publicado ya se carga una vez en mejoras.html; no repetirlo acá.
+      const js = nuevo ? ['js/mejoras-cambio.js','js/mejoras-page.js','js/pedidos-vivo.js','js/vivo-estado.js','js/alineacion-auto.js','js/formacion-vivo.js'] : ['js/mejoras-cambio-main.js','js/mejoras-page-main.js'];
       for (const url of css) await cargar(url, 'css');
       for (const url of js) await cargar(url, 'js');
     } catch (error) { if (window.FV_PROBADOR) document.getElementById('mej-host').textContent = 'No se pudo cargar Formaci?n.'; console.warn('[mejoras]', error); }

@@ -115,12 +115,18 @@
 /* ---------- cabecera: dos tarjetas con identidad y posiciones ---------- */
 .mc-head{
   flex:none;display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr);
-  gap:10px;align-items:center;min-width:0;
+  gap:10px;align-items:stretch;min-width:0;
 }
 .mc-side{
-  display:flex;flex-direction:column;gap:3px;min-width:0;
+  display:flex;flex-direction:column;gap:3px;min-width:0;height:100%;
   padding:10px 12px;border-radius:12px;
 }
+.mc-side-pasos{display:flex;align-items:center;justify-content:flex-start;gap:4px;margin-top:2px;}
+.mc-side-paso{display:grid;place-items:center;width:24px;height:24px;padding:0;border-radius:6px;
+  border:1px solid var(--mc-panel-line);background:var(--mc-chip);color:var(--mc-text);cursor:pointer;}
+.mc-side-paso:hover,.mc-side-paso:focus-visible{border-color:var(--mc-gold);color:var(--mc-gold);outline:none;}
+.mc-side-paso svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;}
 .mc-side-out{
   align-items:flex-end;text-align:right;
   background:var(--mc-down-bg);border:1px solid var(--mc-down-brd);
@@ -150,7 +156,7 @@
   background:none;font:inherit;letter-spacing:inherit;color:inherit;
 }
 .mc-swap{
-  width:38px;height:38px;display:flex;align-items:center;justify-content:center;
+  width:38px;height:38px;display:flex;align-items:center;justify-content:center;align-self:center;
   color:var(--mc-gold);
 }
 .mc-swap svg{width:22px;height:22px;}
@@ -174,8 +180,11 @@
 .mc-pos-mark{width:10px;height:10px;flex:none;}
 /* R7: marco dorado en la posición compartida de la casilla del titular. */
 .mc-pos-shared{outline:2px solid var(--mc-gold);outline-offset:1px;}
-.mc-head .mc-pos,.mc-fhead .mc-pos{padding:4px 7px;font-size:13px;border-radius:6px;min-height:26px;}
-.mc-head .mc-pos-mark,.mc-fhead .mc-pos-mark{width:11px;height:11px;}
+/* FV52: chips de posición al ~50 % en las tarjetas del encabezado para que
+   nombres largos y muchas posiciones calguen en la misma altura. */
+.mc-head .mc-pos,.mc-fhead .mc-pos{padding:1px 3px;font-size:9px;line-height:1;gap:2px;
+  border-radius:4px;min-height:16px;min-width:0;letter-spacing:.2px;}
+.mc-head .mc-pos-mark,.mc-fhead .mc-pos-mark{width:8px;height:8px;}
 
 /* ---------- promedio fijo y aviso ---------- */
 .mc-deltaline{
@@ -206,6 +215,9 @@
   margin:4px 0 1px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
   font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mc-gold);
 }
+/* FV52: en la comparación los títulos de sección van centrados, sobre la
+   columna central de los nombres de estadística. */
+.mc-cmp .mc-grp-hd{text-align:center;}
 .mc-stats{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .mc-row{
   display:grid;align-items:center;
@@ -368,7 +380,8 @@
   .mc-side{padding:8px 9px;}
   .mc-name{font-size:15px;}
   .mc-meta{font-size:11.5px;}
-  .mc-head .mc-pos,.mc-fhead .mc-pos{padding:3px 5px;font-size:11.5px;min-height:24px;}
+  .mc-head .mc-pos,.mc-fhead .mc-pos{padding:1px 3px;font-size:8.5px;min-height:14px;}
+  .mc-head .mc-pos-mark,.mc-fhead .mc-pos-mark{width:7px;height:7px;}
   .mc-row{grid-template-columns:38px minmax(0,1fr) minmax(126px,46%) minmax(0,1fr) 38px;gap:5px;}
   .mc-val{font-size:13px;padding:1px 2px;}
   .mc-lbl{font-size:11.5px;letter-spacing:.1px;}

@@ -25,7 +25,7 @@ const ctx = {
   esDefecto:()=>D.fuente==='defecto',
   condMini:(c)=>'<i class="cond" data-c="'+c+'"></i>',
   condDesconocidaHTML:()=>'<i class="unknown"></i>',
-  flechaHTML:(dx)=>'<svg class="fv-arr" data-dx="'+dx+'"></svg>',
+  flechaHTML:(dx,dy,color)=>'<svg class="fv-arr" data-dx="'+dx+'" data-color="'+(color||'')+'"></svg>',
   muestra:(v)=>'<svg class="fv-def" data-act="'+v+'"></svg>',
   PES5_PLANTILLA:{vectorFlechaCancha:(f)=>[FLECHAS.indexOf(f),0],
     flechaDefensaHTML:function(act){ return ctx.muestra(act); }},
@@ -114,15 +114,16 @@ for (const fuente of ['defecto','vivo','programado']){
 }
 D.fuente = 'vivo';
 D.varianteActual = null;
-/* ---------- 2. previa de flechas: refleja exactamente lo que deja fvFlecha ---------- */
-function probarPreviaFlecha(inicial, dir){
+/* ---------- 2. previa de flechas FV52: refleja exactamente lo que deja fvFlecha ---------- */
+function probarFlecha0o1(inicial, dir){
   const m = modeloConFlechas(inicial);
-  D.mio = m; D.capa = 'ataque'; D.sel = 4; D.indSlot = 4; D.prev = null;
+  D.mio = m; D.capa = 'ataque'; D.sel = 4; D.indSlot = 4; D.prev = null; D.flechaMarca = null;
+  const res = ctx.T.flechasTrasClic(inicial, dir, null);
   const clic = modeloConFlechas(inicial);
   D.mio = clic;
   ctx.T.fvFlecha({ dataset:{ dir } });
   const resultadoClic = Array.from(clic.slots[4].flechas);
-  assert.deepEqual(Array.from(ctx.T.flechasTrasClic(inicial, dir)), resultadoClic, 'flechasTrasClic coincide con fvFlecha');
+  assert.deepEqual(Array.from(res.flechas), resultadoClic, 'flechasTrasClic coincide con fvFlecha');
   const preview = modeloConFlechas(inicial);
   D.mio = preview;
   D.prev = { tipo:'flecha', casilla:4, dir };
@@ -130,28 +131,79 @@ function probarPreviaFlecha(inicial, dir){
   const mostradas = dirsDe(html);
   assert.deepEqual(mostradas, resultadoClic.slice().sort(), `previa de flecha con [${inicial.join(',')}] y cursor ${dir}`);
   assert.ok(mostradas.length <= 2, 'la previa nunca muestra más de dos flechas');
-  const candidata = /<span class="fv-ov is-sel" data-fvprev-slot="4"/.test(html);
+  const candidata = /<span class="fv-ov is-sel[^"]*fv-flecha-candidata" data-fvprev-slot="4"/.test(html);
   const seAgrega = inicial.indexOf(dir) < 0 && resultadoClic.indexOf(dir) >= 0;
-  assert.equal(candidata, seAgrega, 'la flecha candidata lleva is-sel solo cuando se agrega');
+  assert.equal(candidata, seAgrega, 'la flecha candidata aparece solo cuando se agrega');
   if (inicial.indexOf(dir) >= 0){
     assert.ok(!mostradas.includes(dir), 'sobre una flecha activa la previa anticipa que se quita');
   }
 }
-probarPreviaFlecha([], 'arriba');
-probarPreviaFlecha(['arriba-dcha'], 'abajo');
-probarPreviaFlecha(['arriba-dcha'], 'arriba-dcha');
-probarPreviaFlecha(['arriba-dcha','abajo'], 'derecha');
-probarPreviaFlecha(['arriba-dcha','abajo'], 'arriba-dcha');
-/* ---------- 3. flecha candidata: spans, is-sel y reduced-motion ---------- */
+probarFlecha0o1([], 'arriba');
+probarFlecha0o1(['arriba-dcha'], 'abajo');
+probarFlecha0o1(['arriba-dcha'], 'arriba-dcha');
+/* Con 2 activas: las otras 6 son inertes sin marca; tocar una activa marca; la
+   marca reemplaza con otra o cancela al tocarla de nuevo. */
+{
+  const activas = ['arriba-dcha','abajo'];
+  const dirs = ['arriba','derecha','abajo-dcha','abajo-izq','izquierda','arriba-izq'];
+  for (const dir of dirs){
+    const res = ctx.T.flechasTrasClic(activas, dir, null);
+    assert.equal(res.accion, 'inerte', 'sin marca, ' + dir + ' no hace nada');
+    assert.deepEqual(Array.from(res.flechas), activas, 'sin marca las flechas no cambian');
+    assert.equal(res.candidata, null);
+    const m = modeloConFlechas(activas);
+    D.mio = m; D.capa = 'ataque'; D.sel = 4; D.indSlot = 4; D.prev = null; D.flechaMarca = null;
+    let pedidos = 0; const pedirOrig = ctx.pedir;
+    ctx.pedir = (txt, undo, ops, clave, valor, original) => { pedidos++; pedirOrig(txt, undo, ops, clave, valor, original); };
+    ctx.T.fvFlecha({ dataset:{ dir } });
+    ctx.pedir = pedirOrig;
+    assert.deepEqual(Array.from(m.slots[4].flechas), activas, 'clic inerte no cambia las flechas');
+    assert.equal(D.flechaMarca, null, 'clic inerte no marca');
+    assert.equal(pedidos, 0, 'clic inerte no encola pedido');
+    D.prev = { tipo:'flecha', casilla:4, dir };
+    const html = ctx.T.capaInteriorHTML(m, false) + ctx.T.previewCapaHTML(m, false);
+    assert.deepEqual(dirsDe(html), activas.slice().sort(), 'la previa inerte deja las dos flechas activas');
+    assert.doesNotMatch(html, /fv-flecha-candidata/, 'sin marca no se dibuja flecha candidata');
+  }
+  // Tocar una activa la marca; la marcada parpadea en cuadrícula y cancha.
+  const m1 = modeloConFlechas(activas);
+  D.mio = m1; D.capa = 'ataque'; D.sel = 4; D.indSlot = 4; D.prev = null; D.flechaMarca = null;
+  ctx.T.fvFlecha({ dataset:{ dir:'arriba-dcha' } });
+  assert.deepEqual(JSON.parse(JSON.stringify(D.flechaMarca)), { casilla:4, dir:'arriba-dcha' }, 'tocar una activa la marca para cambiar');
+  assert.deepEqual(Array.from(m1.slots[4].flechas), activas, 'marcar no cambia las flechas');
+  const marcadaHtml = ctx.T.capaInteriorHTML(m1, false);
+  assert.match(marcadaHtml, /class="fv-ov is-sel is-marcada" data-slot="4" data-flecha-marcada="true"/, 'la marcada se distingue en la cancha');
+  const compas = ctx.T.fvFlecha; // (el estado de la cuadrícula se prueba en test-fv52 con individualHTML)
+  assert.equal(typeof compas, 'function');
+  // Con marca, la candidata se dibuja en naranja y reemplaza a la marcada.
+  const preview = modeloConFlechas(activas);
+  D.mio = preview; D.prev = { tipo:'flecha', casilla:4, dir:'derecha' };
+  const htmlPrev = ctx.T.capaInteriorHTML(preview, false) + ctx.T.previewCapaHTML(preview, false);
+  assert.deepEqual(dirsDe(htmlPrev), ['abajo','derecha'].sort(), 'la previa con marca muestra las dos resultantes');
+  assert.match(htmlPrev, /data-color="#FF8A3D"/, 'la candidata se dibuja en naranja');
+  assert.match(htmlPrev, /fv-flecha-candidata/, 'la candidata conserva su clase');
+  ctx.T.fvFlecha({ dataset:{ dir:'derecha' } });
+  assert.deepEqual(Array.from(preview.slots[4].flechas).sort(), ['abajo','derecha'].sort(), 'clic en otra reemplaza a la marcada');
+  assert.equal(D.flechaMarca, null, 'al reemplazar se limpia la marca');
+  // Cancelar: tocar otra vez la marcada limpia la marca.
+  D.mio = m1; D.prev = null;
+  ctx.T.fvFlecha({ dataset:{ dir:'arriba-dcha' } });
+  assert.equal(D.flechaMarca && D.flechaMarca.dir, 'arriba-dcha');
+  ctx.T.fvFlecha({ dataset:{ dir:'arriba-dcha' } });
+  assert.equal(D.flechaMarca, null, 'tocar otra vez la marcada cancela la marca');
+  assert.deepEqual(Array.from(m1.slots[4].flechas), activas, 'cancelar la marca no cambia las flechas');
+}
+/* ---------- 3. flecha candidata: spans, naranja, is-sel y reduced-motion ---------- */
 {
   const m = modeloConFlechas([]);
-  D.mio = m; D.capa = 'ataque'; D.sel = 4; D.indSlot = 4;
+  D.mio = m; D.capa = 'ataque'; D.sel = 4; D.indSlot = 4; D.flechaMarca = null;
   D.prev = { tipo:'flecha', casilla:4, dir:'arriba' };
   const html = ctx.T.previewCapaHTML(m, false);
-  assert.match(html, /<span class="fv-ov is-sel" data-fvprev-slot="4"/, 'la flecha candidata parpadea con el jugador (is-sel)');
-  assert.match(css, /\.fv-root \.fv-ov\.is-sel,[\s\S]{0,120}?\{animation:fv-ind-blink 1s steps\(1,end\) infinite;\}/, 'la candidata usa la misma animación');
+  assert.match(html, /<span class="fv-ov is-sel fv-flecha-candidata" data-fvprev-slot="4"/, 'la flecha candidata parpadea con el jugador (is-sel)');
+  assert.match(html, /data-color="#FF8A3D"/, 'la candidata es naranja');
+  assert.match(css, /\.fv-root \.fv-ov\.is-sel,[\s\S]{0,160}?\{animation:fv-ind-blink 1s steps\(1,end\) infinite;\}/, 'la candidata usa la misma animación');
   const reducido = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-  assert.match(reducido, /\.fv-root \.fv-ov\.is-sel,[\s\S]{0,120}?\{animation:none;\}/, 'la candidata respeta prefers-reduced-motion');
+  assert.match(reducido, /\.fv-root \.fv-ov\.is-sel,[\s\S]{0,160}?\{animation:none;\}/, 'la candidata respeta prefers-reduced-motion');
 }
 /* ---------- 4. marcaje y posición en la previa de variante ---------- */
 D.fuente = 'vivo';
@@ -171,19 +223,25 @@ D.fuente = 'vivo';
   assert.match(html, /fv-rdot ep-line-def/,'el punto rival usa su línea posicional');
   D.capa = 'estado';
 }
-/* ---------- 5. barra del jugador: nombre antes que navegación antes que dorsal ---------- */
-D.prev=null; D.capa='estado'; D.sel=4;
+/* ---------- 5. barra del jugador FV52: Nombre … ‹ #dorsal [pos ▾] › ---------- */
+D.prev=null; D.capa='estado'; D.sel=4; D.flechaMarca=null;
 const card=ctx.T.posInfoHTML();
-assert.ok(card.indexOf('fv-jugador-nombre')<card.indexOf('fv-jugador-nav'),'nombre va antes de navegación');
-assert.ok(card.indexOf('fv-jugador-nav')<card.indexOf('fv-jugador-dorsal'),'navegación va pegada antes del dorsal');
-assert.equal((card.match(/class="fv-jugador-paso"/g)||[]).length,2,'anterior/siguiente están juntos');
+assert.ok(card.indexOf('fv-jugador-nombre')<card.indexOf('fv-jugador-prev'),'nombre va antes de ‹');
+assert.ok(card.indexOf('fv-jugador-prev')<card.indexOf('fv-jugador-dorsal'),'‹ queda pegada a la izquierda del dorsal');
+assert.ok(card.indexOf('fv-jugador-dorsal')<card.indexOf('fv-possel'),'el dorsal queda antes del selector de posición');
+assert.ok(card.indexOf('fv-possel')<card.indexOf('fv-jugador-next'),'› va después del selector de posición');
+assert.equal((card.match(/class="fv-jugador-paso /g)||[]).length,2,'las dos flechas de navegación existen separadas');
+assert.doesNotMatch(card, /fv-jugador-nav/, 'sin contenedor que junte ‹ y ›');
+assert.match(card, /<\/details><div class="fv-pos-lista"[\s\S]*<\/div><button type="button" class="fv-jugador-paso fv-jugador-next"/, '› al final, después de la lista');
 assert.doesNotMatch(block('function individualHTML(', 'function lanzadoresHTML('),/fvIndSlot\(this\.value\)|fv-ind-jugador/,'se quitó el selector duplicado del jugador');
 assert.match(css,/\.fv-root \.fv-pos-lista\{position:static;/,'opciones de posición ocupan flujo y no cubren cancha');
 assert.doesNotMatch(css,/\.fv-root \.fv-pos-lista\{position:absolute;/,'la lista no se superpone ni queda detrás del pie fijo');
 assert.doesNotMatch(css,/margin-right:78px/,'sin margen fijo para el dorsal');
 assert.doesNotMatch(css,/\.fv-root \.fv-possel\[open\] summary\{position:absolute/,'sin summary absoluto al abrir posiciones');
-assert.match(css,/\.fv-root \.fv-jugador-nav\{display:flex/,'botones agrupados para móvil');
-assert.match(css,/\.fv-root \.fv-ov\.is-sel,[\s\S]{0,120}\.fv-mkline line\.is-sel\{animation:fv-ind-blink 1s steps\(1,end\) infinite;/,'flechas seleccionadas parpadean en fase con la selección');
+assert.match(css,/\.fv-root \.fv-jugador-par\{display:inline-flex;align-items:center;gap:2px;flex:none;/, '‹ y dorsal agrupados sin separación extra');
+assert.match(css,/\.fv-root \.fv-jugador-linea \.fv-jugador-dorsal\{[^}]*min-width:2\.4ch;[^}]*font-variant-numeric:tabular-nums;/, 'dorsal de ancho fijo de dos dígitos con cifras tabulares');
+assert.match(css,/\.fv-root \.fv-jugador-nombre\{flex:1 1 auto;min-width:0;/, 'el nombre empuja las flechas a los extremos sin moverse');
+assert.match(css,/\.fv-root \.fv-ov\.is-sel,[\s\S]{0,160}\.fv-mkline line\.is-sel\{animation:fv-ind-blink 1s steps\(1,end\) infinite;/,'flechas seleccionadas parpadean en fase con la selección');
 assert.match(css,/\.fv-root \.fv-ficha-cerrar\{[^}]*border:0;[^}]*background:transparent;/,'X sin borde ni fondo permanente');
 assert.match(css,/\.fv-root \.fv-ficha-cerrar:focus-visible\{[^}]*outline:2px solid/,'X conserva foco visible');
 assert.match(css,/\.fv-root \.fv-rdot\.ep-line-att[^}]*border-color:#F5B17A/,'puntos atacantes rojos diferenciados');

@@ -457,14 +457,25 @@ function _metaJugador(jugador){
   return partes.length ? partes.join(' · ') : '—';
 }
 
-/* Tarjeta del encabezado (SALE o ENTRA / PASA A <sigla>). */
+/* Tarjeta del encabezado (SALE o ENTRA / PASA A <sigla>). FV52: en el
+   intercambio la tarjeta del segundo jugador lleva flechas ‹ › para cambiarlo
+   sin cerrar la comparación. */
 function _lado(jugador, clase, rotulo, op){
   const nombre = jugador && jugador.name != null ? String(jugador.name) : '—';
+  const pasos = op && op.segundo
+    ? '<div class="mc-side-pasos" role="group" aria-label="Cambiar segundo jugador">'
+      + '<button type="button" class="mc-side-paso" data-onclick="fvCmpSegundo(this)" data-paso="-1" aria-label="Segundo jugador anterior">'
+      + '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg></button>'
+      + '<button type="button" class="mc-side-paso" data-onclick="fvCmpSegundo(this)" data-paso="1" aria-label="Segundo jugador siguiente">'
+      + '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 18 6-6-6-6"/></svg></button>'
+      + '</div>'
+    : '';
   return '<div class="mc-side mc-side-' + clase + '">'
     + '<span class="mc-tag">' + escHtml(rotulo) + '</span>'
     + '<span class="mc-name">' + escHtml(nombre) + '</span>'
     + '<span class="mc-meta">' + _metaJugador(jugador) + '</span>'
     + '<ul class="mc-list mc-poslist" aria-label="Posiciones">' + _chipsPosiciones(jugador, op) + '</ul>'
+    + pasos
     + '</div>';
 }
 
@@ -487,17 +498,14 @@ function _ayuda(op){
 
 /* Dos mitades convierten una sección de listas: lo del que sale a la
    izquierda y lo del que entra a la derecha. */
-function _dosMitades(titulo, out, entra, op){
-  const conEtiquetas = op && op.etiquetas;
+function _dosMitades(titulo, out, entra){
   return '<section class="mc-grp mc-grp-listas">'
     + '<h3 class="mc-grp-hd">' + escHtml(titulo) + '</h3>'
     + '<div class="mc-halves">'
       + '<div class="mc-half mc-half-out">'
-        + (conEtiquetas ? '<span class="mc-half-tag mc-pl-out">Sale</span>' : '')
         + '<ul class="mc-list">' + (out || '<li class="mc-none">—</li>') + '</ul>'
       + '</div>'
       + '<div class="mc-half mc-half-in">'
-        + (conEtiquetas ? '<span class="mc-half-tag mc-pl-in">Entra</span>' : '')
         + '<ul class="mc-list">' + (entra || '<li class="mc-none">—</li>') + '</ul>'
       + '</div>'
     + '</div>'
@@ -574,7 +582,7 @@ function htmlPanel(sale, entra, opciones){
   const clavesComp = _clavesCompartidas(sale, entra, op.casillas);
   const compartida = clavesComp.length > 0;
   const opSale = { clavesComp: clavesComp, compartida: compartida, rol: 'sale' };
-  const opEntra = { clavesComp: clavesComp, compartida: compartida, rol: 'entra' };
+  const opEntra = { clavesComp: clavesComp, compartida: compartida, rol: 'entra', segundo: !!op.cambiarSegundo };
 
   /* R7: una sola lista con las 23 principales y los 8 secundarios seguidos. */
   const estadisticas = PRINCIPALES.concat(SECUNDARIOS).map(a => _fila(a, sale, entra)).join('');
@@ -622,8 +630,7 @@ function htmlPanel(sale, entra, opciones){
       + _grupo('Estadísticas', '<div class="mc-stats mc-stats-cmp">' + estadisticas + '</div>')
       + _dosMitades('Habilidades especiales',
           habSale || '<li class="mc-none">Ninguna</li>',
-          habEntra || '<li class="mc-none">Ninguna</li>',
-          { etiquetas:true })
+          habEntra || '<li class="mc-none">Ninguna</li>')
       + (filasDatos.length
           ? _grupo('Datos', '<div class="mc-stats">' + filasDatos.join('') + '</div>')
           : '')

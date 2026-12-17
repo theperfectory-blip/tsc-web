@@ -783,12 +783,23 @@
 .fv-root .fv-compass button:hover,.fv-root .fv-compass button:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
 .fv-root .fv-compass button.on,.fv-root .fv-compass button[aria-pressed="true"]{background:var(--fv-oro-fondo);
   border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+/* FV52: con dos flechas activas, las otras seis quedan atenuadas y sin acción
+   hasta marcar una de las activas; la marcada parpadea en fase con el jugador. */
+.fv-root .fv-compass button.fv-flecha-inerte{opacity:.35;cursor:not-allowed;}
+.fv-root .fv-compass button.fv-flecha-inerte:hover,.fv-root .fv-compass button.fv-flecha-inerte:focus-visible{border-color:var(--fv-borde);}
+.fv-root .fv-compass button.fv-flecha-marcada{background:rgba(255,138,61,.22);border-color:#FF8A3D;color:#FF8A3D;
+  animation:fv-ind-blink 1s steps(1,end) infinite;}
 .fv-root .fv-compass .fv-centro{display:grid;place-items:center;justify-self:center;align-self:center;width:34px;height:34px;
   box-sizing:border-box;border-radius:50%;background:var(--fv-oro-activo);color:var(--fv-oro-activo-texto);
   border:2px solid var(--fv-blanco);font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;line-height:1;
   text-align:center;pointer-events:none;cursor:default;}
 .fv-root .fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
 @keyframes fv-ind-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+/* FV52: los dos jugadores del intercambio parpadean en naranja hasta Confirmar/Volver. */
+.fv-root .ep-pitch-dot.fv-intercambio-sel,
+.fv-root .ep-pitch-dot.gk.fv-intercambio-sel{background:#f07b28;border:2px solid #fff;z-index:2;
+  box-shadow:0 0 0 4px rgba(240,123,40,.3),0 1px 3px rgba(0,0,0,.5);
+  animation:fv-ind-blink 1s steps(1,end) infinite;}
 /* FV22: el jugador elegido parpadea en la lista y en la cancha con la misma
    animación de Config. individual. El selector de la fila y el del círculo
    suben la especificidad para ganarle a los estilos de la tarjeta. */
@@ -828,11 +839,15 @@
   stroke-linecap:round;stroke-linejoin:round;}
 .fv-root .fv-jugador-nombre{flex:1 1 auto;min-width:0;font-weight:700;font-size:16px;line-height:1.2;color:var(--fv-texto);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.fv-root .fv-jugador-linea .fv-jugador-dorsal{flex:none;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;
+/* FV52: ‹ pegada al dorsal y › en la esquina derecha; el dorsal tiene ancho
+   fijo de dos dígitos con cifras tabulares para que los botones no se muevan. */
+.fv-root .fv-jugador-par{display:inline-flex;align-items:center;gap:2px;flex:none;min-width:0;}
+.fv-root .fv-jugador-linea .fv-jugador-dorsal{flex:none;display:inline-block;min-width:2.4ch;text-align:center;
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-variant-numeric:tabular-nums;
   font-size:20px;line-height:1;letter-spacing:.04em;color:var(--fv-oro);}
 .fv-root .fv-possel{position:relative;flex:none;}
-.fv-root .fv-possel summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:36px;
-  padding:0 10px;border-radius:9px;border:1px solid var(--fv-oro-borde);background:var(--fv-panel);
+.fv-root .fv-possel summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:space-between;gap:6px;height:36px;
+  min-width:54px;padding:0 10px;border-radius:9px;border:1px solid var(--fv-oro-borde);background:var(--fv-panel);
   color:var(--fv-oro-texto);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;line-height:1;
   user-select:none;}
 .fv-root .fv-possel summary::-webkit-details-marker{display:none;}
@@ -856,7 +871,6 @@
   .fv-root .fv-capas button:last-child{flex-grow:1.3;}
 }
 .fv-root .mc-cmp .mc-row-data{grid-template-columns:minmax(54px,auto) 1fr minmax(90px,34%) 1fr minmax(54px,auto);}
-.fv-root .fv-jugador-nav{display:flex;align-items:center;gap:4px;flex:none;}
 .fv-root .fv-pos-op{display:flex;align-items:center;height:34px;padding:0 10px;border-radius:8px;
   border:1px solid transparent;background:var(--fv-caja);color:var(--fv-texto);cursor:pointer;text-align:left;
   font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;}
@@ -911,6 +925,7 @@
 /* R8: el pie concentra contador, detalle desplegable y botones; no hay
    tarjeta de pedido debajo de la cancha. */
 .fv-root .fv-pedido-deshacer{flex:none;}
+.fv-root .fv-pedido-deshacer[aria-disabled="true"]{opacity:.55;cursor:not-allowed;}
 .fv-root .fv-pedido-cancelar{flex:none;color:var(--fv-apagado);}
 .fv-root .fv-pedido-enviar{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;}
 
@@ -1118,7 +1133,10 @@
   .fv-root .fv-ind-focus{animation:none;outline:2px solid rgba(255,255,255,.9);outline-offset:3px;}
   .fv-root .fv-bench .ep-form-subbtn.fv-fila.sel-vivo,
   .fv-root .ep-pitch-dot.sel-vivo{animation:none;outline:3px solid var(--gold);outline-offset:2px;}
+  .fv-root .ep-pitch-dot.fv-intercambio-sel{animation:none;outline:3px solid #FF8A3D;outline-offset:2px;}
+  .fv-root .fv-compass button.fv-flecha-marcada{animation:none;outline:2px solid #FF8A3D;outline-offset:1px;}
   .fv-root .fv-ov.is-sel,
+  .fv-root .fv-ov.is-marcada,
   .fv-root .fv-mkline line.is-sel{animation:none;}
   .fv-root .fv-dotcond.sel-vivo,
   .fv-root .fv-dotcond.fv-ind-focus{animation:none;outline:2px solid var(--gold,var(--fv-oro));outline-offset:1px;}
@@ -1177,6 +1195,12 @@
 .fv-root .ep-pitch-dot.is-dim-prev{opacity:.35;}
 /* FV36: el punto real queda oculto bajo la ficha amarilla de la vista previa. */
 .fv-root .ep-pitch-dot.fv-tapado{visibility:hidden;}
+/* FV52: al aplicar una variante o Config. rápida, las fichas azules reales se
+   muestran y deslizan durante 600 ms; los chips dorados de la previa no tapan
+   la animación. Al terminar vuelve la vista normal. */
+.fv-root.fv-animando-puntos .ep-pitch-dot.fv-tapado{visibility:visible;}
+.fv-root.fv-animando-puntos .fv-capa .fv-prev-prof{visibility:hidden;}
+.fv-root.fv-animando-puntos .fv-capa .fv-dotcond{visibility:hidden;}
 
 /* FV33: celular. El cuerpo del modal es el único que se desplaza: la cabecera
    queda fija y las columnas toman su alto natural. Antes el cuerpo tenía
@@ -1265,19 +1289,22 @@
 }
 /* R2 · pantallas grandes (1920): la cancha crece con su columna. El prototipo
    grande mide ~900 px de ancho a 1920; en media pantalla se queda en ~560. */
+/* FV51/FV52: en escritorio (dos columnas) la cancha no debe desbordar la
+   columna cuando hay un jugador seleccionado (la barra inferior quedaría
+   cortada por el pie y, al desplazarse, el encabezado quedaría fuera). El
+   campo conserva su proporción 560:361 y se centra; el cálculo deja alto para
+   cabecera, capas, márgenes de flechas y barra del jugador dentro del modal
+   de 960 px. Aplica desde 900 px (no solo a 1500) para las dos fuentes, con y
+   sin pendientes, también con el escalado de Windows que achica el viewport. */
+@media (min-width: 900px){
+  .fv-root .fv-pitchcol .fv-cancha .ep-pitch-field{max-width:min(100%, calc((min(92vh, 960px) - 382px) * 1.55125));margin-inline:auto;}
+}
 @media (min-width: 1500px){
   .fv-root .fv-modal{max-width:1600px;}
   .fv-root.fv-inline .fv-modal,
   .fv-root.fv-inline .fv-modal-inline{max-width:1600px;}
   #page-pes5-admin .pt-shell:has(.fv-root.fv-inline){max-width:1660px;}
   .fv-root .fv-work{grid-template-columns:minmax(0,2.1fr) minmax(360px,1fr);}
-  /* FV51: a 1920×1080 la cancha no debe desbordar la columna cuando hay un
-     jugador seleccionado (la barra inferior quedaría cortada y, al
-     desplazarse, el encabezado quedaría fuera). El campo conserva su
-     proporción 560:361 y se centra; el cálculo deja alto para cabecera,
-     capas, márgenes de flechas y barra del jugador dentro del modal de
-     960 px. */
-  .fv-root .fv-pitchcol .fv-cancha .ep-pitch-field{max-width:calc((min(92vh, 960px) - 382px) * 1.55125);margin-inline:auto;}
 }
 
 /* ---------- FV49: tooltip de estadísticas y habilidades (Formación) ---------- */

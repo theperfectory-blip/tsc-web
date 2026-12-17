@@ -136,6 +136,7 @@ const ctx = {
 vm.createContext(ctx);
 vm.runInContext([
   bloque('function marcajeAlHombre(', 'function flechasTrasClic('),
+  bloque('function flechasTrasClic(', 'const ESTRATEGIAS'),
   bloque('function cicloHTML(', 'function ajustesHTML('),
   bloque('function rivalTexto(', 'function individualHTML('),
   bloque('function individualHTML(', 'function lanzadoresHTML('),

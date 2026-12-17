@@ -267,7 +267,7 @@ const F = vm.runInContext('({ presetTexto, aplicarVariante, fvEsqVariante, fvInd
   // Config. rápida: el código de fvPreset no toca el menú ni el nivel.
   const preset = vivo.slice(vivo.indexOf('function fvPreset('), vivo.indexOf('\n}\n', vivo.indexOf('function fvPreset(')));
   assert.ok(!/D\.menu\s*=|D\.menuNivel\s*=|D\.esqSel\s*=/.test(preset), 'Config. rápida no cambia el submenú');
-  assert.ok(/D\.prev = null;[^\n]*\n\s*guardarBorradorDefecto\(\);\s*pintar\(\{ antes: antesPuntos \}\);/.test(preset), 'Config. rápida limpia la vista previa antes de pintar');
+  assert.ok(/D\.prev = null;[^\n]*\n\s*guardarBorradorDefecto\(\);\s*pintar\(\{ antes: antesPuntos, bloquear: true \}\);/.test(preset), 'Config. rápida limpia la vista previa antes de pintar y bloquea durante la animación');
 }
 
 /* ---------- 4. Config. rápida sin «undefined» ---------- */

@@ -100,8 +100,10 @@ function jugador(op){
   const sin = MC.htmlPanel(jugador({}), jugador({}), {});
   const ns = (sin.match(/<li class="mc-none">Ninguna<\/li>/g) || []).length;
   assert.equal(ns, 2, 'FV49 · comparación sin habilidades: Ninguna en las dos mitades');
-  assert.match(sin, /class="mc-half-tag mc-pl-out">Sale<\/span>[\s\S]*Ninguna[\s\S]*class="mc-half-tag mc-pl-in">Entra<\/span>[\s\S]*Ninguna/,
-    'FV49 · cada mitad dice Ninguna');
+  assert.match(sin, /mc-half mc-half-out">[\s\S]*Ninguna[\s\S]*mc-half mc-half-in">[\s\S]*Ninguna/,
+    'FV49/FV52 · cada mitad dice Ninguna sin etiquetas Sale/Entra redundantes');
+  assert.doesNotMatch(sin, /mc-half-tag|>Sale<\/span>|>Entra<\/span>/,
+    'FV52 · sin etiquetas Sale/Entra junto a los títulos');
 }
 
 /* ---------- 10 · tooltip en Formación (cursor y toque largo) ---------- */

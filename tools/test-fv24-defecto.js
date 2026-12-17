@@ -90,12 +90,12 @@ assert.equal(publicada.formacionCompleta.bloques.principal.slots[6].prof, 16, 'n
 const parcial = armar(publicada, tactica);
 assert.deepEqual(JSON.parse(JSON.stringify(parcial)), {
   bloques: { principal: {
-    slots: [{ slot: 6, prof: 26, flechas: [0, 0, 1, 0, 1, 0, 0, 0], actitudDef: 0 }],
+    slots: [{ slot: 6, flechas: [0, 0, 1, 0, 1, 0, 0, 0], actitudDef: 0 }],
     presion: 0, fueraJuego: 2,
   } },
   estrategia: { botones: [0, 7, 2, 3], modo: 1 },
   lanzadores: { capitan: 24 },
-}, 'FV24 · la cola de la fuente defecto arma el mismo parcial que _fc3');
+}, 'FV24/FV52 · la táctica parcial manda solo flechas y actitud; las posiciones viajan en formacion.slots');
 
 /* «formacion.slots» idéntico al del modal viejo. */
 const slots = formacionPedido(draftNuevo);
@@ -223,7 +223,9 @@ confirmar(payload).then(function(r){
   assert.equal(ctxConfirmar.FORM.draft[10].id, 'r25', 'FV24 · el intercambio se vuelca en el borrador (sale)');
   assert.equal(ctxConfirmar.FORM.draft[6].x, 26, 'FV24 · Config. rápida actualiza la profundidad del borrador');
   assert.match(ctxConfirmar.FORM.bancaOrden[0], /^r\d+$/, 'FV24 · la banca se reconstruye con ids estables');
-  assert.equal(ctxConfirmar.capturado.bloques.principal.slots.find(s => s.slot === 6).prof, 26, 'FV24 · la táctica llega con la profundidad nueva');
+  const slotParcial = ctxConfirmar.capturado.bloques.principal.slots.find(s => s.slot === 6);
+  assert.equal(slotParcial.prof, undefined, 'FV24/FV52 · la táctica no repite la profundidad que ya viaja en formacion.slots');
+  assert.deepEqual(Array.from(slotParcial.flechas), [0, 0, 1, 0, 1, 0, 0, 0], 'FV24 · la táctica conserva las flechas');
   assert.equal(ctxConfirmar.capturado.lanzadores.capitan, 24, 'FV24 · el capitán llega como registro del pedido');
   /* FV46B: payload.copias se ignora; el pedido solo lleva el bloque principal. */
   const ctxCopia = Object.assign({}, ctxConfirmar, {
@@ -236,8 +238,11 @@ confirmar(payload).then(function(r){
     assert.equal(rc.ok, true, 'FV46B · confirmarDefecto ignora payload.copias');
     assert.equal(ctxCopia.capturado.bloques.a, undefined, 'FV46B · no viaja bloque A');
     assert.equal(ctxCopia.capturado.bloques.b, undefined, 'FV46B · no viaja bloque B');
-    assert.equal(ctxCopia.capturado.bloques.principal.slots.find(s => s.slot === 6).prof, 26,
-      'FV46B · el bloque principal conserva el cambio de profundidad');
+    const slotCopia = ctxCopia.capturado.bloques.principal.slots.find(s => s.slot === 6);
+    assert.equal(slotCopia.prof, undefined,
+      'FV46B/FV52 · el bloque principal conserva lo táctico y no pisa posiciones');
+    assert.deepEqual(Array.from(slotCopia.flechas), [0, 0, 1, 0, 1, 0, 0, 0],
+      'FV46B · el bloque principal conserva las flechas');
     console.log('OK FV24 · fuente defecto con pedido idéntico · pantalla fija · sin _fc3');
   });
 }).catch(function(e){ console.error(e); process.exit(1); });

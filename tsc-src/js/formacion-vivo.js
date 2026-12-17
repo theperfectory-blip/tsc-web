@@ -30,6 +30,7 @@ const MS_SONDEO_BOTON = 5000;   // FV28: sondeo del estado del equipo con la for
 const MS_RECONEXION = 3000;
 const FALLOS_PARA_REINTENTAR = 3;
 
+const MS_ANIMACION_PUNTOS = 600;   // FV52: deslizamiento de las fichas azules
 const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado', 'Vuelve de lesión', 'Lesión larga'];
 const SVG_COND = [
   '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
@@ -63,16 +64,30 @@ function rivalElegibleParaMarca(s, casilla, rival){
   if (slot && String(slot.pos || '').toUpperCase() === 'PT') return false;
   return true;
 }
-/* FV51: conjunto de flechas de ataque que deja un clic: quita la activa o
-   agrega la nueva, desplazando la más antigua si ya había dos. Único cálculo
-   compartido entre fvFlecha y la vista previa. */
-function flechasTrasClic(actuales, dir){
-  const arr = Array.isArray(actuales) ? actuales.slice() : [];
-  const k = arr.indexOf(dir);
-  if (k >= 0){ arr.splice(k, 1); return arr; }
-  if (arr.length >= 2) arr.shift();
-  arr.push(dir);
-  return arr;
+/* FV52: regla única de las flechas de ataque (clic y vista previa).
+   - Con 0 o 1 activas, tocar agrega (o quita si ya estaba activa).
+   - Con 2 activas solo se puede tocar una activa: queda marcada para cambiar.
+     Tocar otra vez la marcada cancela. Mientras haya una marcada, una
+     dirección inactiva reemplaza a la marcada; sin marca, las otras 6 son
+     inertes (ni previa ni clic).
+   Devuelve { flechas, marcada, accion, candidata }. */
+function flechasTrasClic(actuales, dir, marcada){
+  const arr = Array.isArray(actuales) ? actuales.slice(0, 2) : [];
+  const activa = arr.indexOf(dir) >= 0;
+  const m = marcada && arr.indexOf(marcada) >= 0 ? marcada : null;
+  if (arr.length < 2){
+    if (activa) return { flechas: arr.filter(function(f){ return f !== dir; }), marcada: null, accion: 'quita', candidata: null };
+    return { flechas: arr.concat([dir]), marcada: null, accion: 'agrega', candidata: dir };
+  }
+  if (activa){
+    if (m === dir) return { flechas: arr.slice(), marcada: null, accion: 'cancela', candidata: null };
+    return { flechas: arr.slice(), marcada: dir, accion: 'marca', candidata: null };
+  }
+  if (!m) return { flechas: arr.slice(), marcada: null, accion: 'inerte', candidata: null };
+  return {
+    flechas: arr.map(function(f){ return f === m ? dir : f; }),
+    marcada: null, accion: 'reemplaza', candidata: dir,
+  };
 }
 
 const ESTRATEGIAS = PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11);
@@ -494,6 +509,7 @@ const D = {
   capa: 'estado',
   sel: null, banca: null, ver: null, cmp: null,
   menu: null, indSlot: null, menuNivel: null,
+  flechaMarca: null,        // FV52: { casilla, dir } con dos activas, marcada para cambiar
   prev: null,               // vista previa de una opción sobre la cancha
   lanzadorDetalle: null,
   modoIntercambio: null,    // FV24B: { casilla } mientras se elige el otro titular
@@ -1272,7 +1288,7 @@ async function prepararProximoPartido(teamId){
 }
 function aplicarModoFormacion(modo){
   D.confirmModo = null;
-  D.order = []; D.sent = []; D.msg = null; D.menu = null; D.indSlot = null; D.menuNivel = null;
+  D.order = []; D.sent = []; D.msg = null; D.menu = null; D.indSlot = null; D.menuNivel = null; D.flechaMarca = null;
   D.capa = 'estado'; D.sel = null; D.banca = null; D.cmp = null;
   if (modo === 'programado'){
     if (!D.datosProgramados || !cargarModeloDefecto() || !instalarModeloProgramado(D.datosProgramados.rival, D.siguientePartido.match)) return;
@@ -1543,6 +1559,7 @@ function deshacer(k){
   sincronizarModoAuto(D.mio);
   D.msg = null;
   guardarBorradorDefecto();
+  if (D.menu === 'alineacion' && D.mio) D.prev = previewFormacionVigente(D.mio);
   pintar();
   if (!esBaseDefecto() && !D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
 }
@@ -1769,7 +1786,8 @@ function puntosCanchaHTML(m, o){
     return m.slots.map(function(s, i){
       const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
       const nombre = nombreDe(m, m.orden[i]);
-      return '<span class="ep-pitch-dot rv' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(nombre + ', ' + s.pos) + '"></span>';
+      const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
+      return '<span class="ep-pitch-dot rv' + (i === 0 ? ' gk' : '') + '" style="left:' + x + '%;top:' + y + '%;" title="' + escA(nombre + ', ' + pos) + '"></span>';
     }).join('');
   }
   if (o.mini) return '';
@@ -1778,16 +1796,19 @@ function puntosCanchaHTML(m, o){
   // FV46A: con Config. rápida en vista previa, el punto real de quien cambia de
   // posición se atenúa; los que no cambian quedan normales.
   const planRapido = D.prev && D.prev.tipo === 'rapida' && D.prev.plan ? D.prev.plan : null;
+  const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
   return m.slots.map(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const idx = m.orden[i];
     const yo = D.sel === i;
+    const swapPar = !!(cmpInt && (i === cmpInt.a || i === cmpInt.b));
     const tapado = tapadas.indexOf(i) >= 0;
     const profRapida = planRapido && planRapido.profundidad ? planRapido.profundidad[i] : null;
     const actualProf = s.prof != null ? Number(s.prof) : Number(s.x);
     const cambiaRapida = profRapida != null && Math.abs(Number(profRapida) - actualProf) >= 0.5;
     const nombre = nombreDe(m, idx);
-    const etiqueta = nombre + ', ' + s.pos;
+    const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
+    const etiqueta = nombre + ', ' + pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
     const posCond = 'left:' + x + '%;top:' + y + '%';
@@ -1798,9 +1819,9 @@ function puntosCanchaHTML(m, o){
       ? (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond))
       : '';
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + (cambiaRapida ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (tapado ? ' fv-tapado' : '') + (cambiaRapida ? ' is-dim-prev' : '') + (swapPar ? ' fv-intercambio-sel' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + (tapado ? '' : cond);
     }
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', tapado ? 'fv-tapado' : '', cambiaRapida ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', tapado ? 'fv-tapado' : '', cambiaRapida ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
     return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + (tapado ? '' : cond);
   }).join('');
 }
@@ -1891,6 +1912,8 @@ function puntoCapaPrevio(m, i){
   return { x: s.x, y: s.y };
 }
 function posicionCapaPrevia(m, i){
+  // La sigla visible del líbero sale de los ajustes; el código guardado no se toca.
+  if (m && m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) return 'LIB';
   const p = D.prev;
   if (m === D.mio && p && p.tipo === 'variante' && Array.isArray(p.puntos)){
     const pt = p.puntos.find(function(x){ return x.casilla === i; });
@@ -1916,14 +1939,16 @@ function capaInteriorHTML(m, v){
       ? D.prev.puntos.find(function(pt){ return pt.casilla === i; }) : null;
     if (c === 'ataque' && !capaOcultaPorPrevia(i, 'ataque')){
       let flechas = ptVar && Array.isArray(ptVar.flechas) ? ptVar.flechas : (s.flechas || []);
+      const marcada = (m === D.mio && D.flechaMarca && D.flechaMarca.casilla === i) ? D.flechaMarca.dir : null;
       if (m === D.mio && D.prev && D.prev.tipo === 'flecha' && D.prev.casilla === i){
-        const res = flechasTrasClic(flechas, D.prev.dir);
-        const eraActiva = flechas.indexOf(D.prev.dir) >= 0;
-        flechas = eraActiva ? res : res.filter(function(f){ return f !== D.prev.dir; });
+        const res = flechasTrasClic(flechas, D.prev.dir, marcada);
+        if (res.accion === 'quita') flechas = res.flechas;
+        else if (res.accion === 'reemplaza') flechas = flechas.filter(function(f){ return f !== marcada; });
       }
       flechas.forEach(function(f){
         const r = PES5_PLANTILLA.vectorFlechaCancha(f, v); if (!r) return;
-        h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + flechaHTML(r[0], r[1], '#FFFFFF', 1.45) + '</span>';
+        const esMarcada = !!(marcada && f === marcada);
+        h += '<span class="fv-ov' + sel(i) + (esMarcada ? ' is-marcada' : '') + '" data-slot="' + i + '"' + (esMarcada ? ' data-flecha-marcada="true"' : '') + ' style="' + pos + '">' + flechaHTML(r[0], r[1], esMarcada ? '#FF8A3D' : '#FFFFFF', 1.45) + '</span>';
       });
     }
     if (c === 'defensa' && !capaOcultaPorPrevia(i, 'defensa')){
@@ -1988,17 +2013,17 @@ function previewCapaHTML(m, v){
     return out;
   };
   if (p.tipo === 'flecha' && m.slots[p.casilla] && m === D.mio){
-    // FV51: se dibuja el resultado del clic. La capa base oculta lo que
-    // saldría o lo que se quita; aquí solo va la candidata nueva, en dorado y
-    // parpadeando en fase con el jugador y sus flechas (is-sel).
+    // FV52: la candidata solo se dibuja si la regla pura agrega o reemplaza;
+    // con dos activas y sin marca, las otras seis son inertes. La candidata va
+    // en naranja y parpadeando en fase con el jugador (is-sel).
     const s = m.slots[p.casilla];
     const actuales = Array.isArray(s.flechas) ? s.flechas : [];
-    const res = flechasTrasClic(actuales, p.dir);
-    const agrega = actuales.indexOf(p.dir) < 0 && res.indexOf(p.dir) >= 0;
-    if (!agrega) return '';
+    const marcada = (D.flechaMarca && D.flechaMarca.casilla === p.casilla) ? D.flechaMarca.dir : null;
+    const res = flechasTrasClic(actuales, p.dir, marcada);
+    if (res.accion !== 'agrega' && res.accion !== 'reemplaza') return '';
     const r = PES5_PLANTILLA.vectorFlechaCancha(p.dir, v);
     const c = punto(s);
-    if (r) h += '<span class="fv-ov is-sel" data-fvprev-slot="' + p.casilla + '" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
+    if (r) h += '<span class="fv-ov is-sel fv-flecha-candidata" data-fvprev-slot="' + p.casilla + '" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FF8A3D', 1.45) + '</span>';
   } else if (p.tipo === 'rival' && m.slots[p.casilla] && D.rival && D.rival.slots[p.rival]){
     const c = punto(m.slots[p.casilla]);
     const rs = D.rival.slots[p.rival];
@@ -2094,6 +2119,7 @@ function posInfoHTML(){
     return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio fv-info-aviso">Toca un punto para configurar al jugador.</p></div>';
   }
   const i = D.sel, s = m.slots[i];
+  const posVisible = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
   const opciones = u ? u.opcionesPosicion(m.slots, i, i === 0) : [];
   const dorsal = dorsalTexto(jugadorDe(m, m.orden[i]));
   const anterior = m.orden[i === 0 ? Math.min(10, m.orden.length - 1) : i - 1];
@@ -2112,14 +2138,16 @@ function posInfoHTML(){
     }).join('') + '</div>';
   return '<div class="fv-info-slot fv-info-jugador"><div class="ep-pitch-info fv-info-sel fv-jugador-linea">'
     + '<span class="fv-jugador-nombre">' + esc(nombreDe(m, m.orden[i])) + '</span>'
-    + '<span class="fv-jugador-nav">'
-    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(anterior) + '" aria-label="Jugador anterior">' + chevronIzq + '</button>'
-    + '<button type="button" class="fv-jugador-paso" data-onclick="fvFila(this)" data-idx="' + escA(siguiente) + '" aria-label="Jugador siguiente">' + chevronDer + '</button></span>'
+    // FV52: ‹ queda pegada a la izquierda del dorsal y › al borde derecho de la tarjeta.
+    + '<span class="fv-jugador-par">'
+    + '<button type="button" class="fv-jugador-paso fv-jugador-prev" data-onclick="fvFila(this)" data-idx="' + escA(anterior) + '" aria-label="Jugador anterior">' + chevronIzq + '</button>'
     + (dorsal ? '<span class="fv-jugador-dorsal fv-info-dorsal">#' + esc(dorsal) + '</span>' : '')
-    + '<details class="fv-possel" aria-label="Posición"><summary class="fv-poschip" aria-label="Posición">' + esc(s.pos) + chevronAbajo + '</summary></details>'
+    + '</span>'
+    + '<details class="fv-possel" aria-label="Posición"><summary class="fv-poschip" aria-label="Posición">' + esc(posVisible) + chevronAbajo + '</summary></details>'
     // FV51: la lista va como hermano en el flujo, debajo de la fila; se ve
     // solo con el details abierto (CSS :has). Sin posiciones absolutas.
     + posiciones
+    + '<button type="button" class="fv-jugador-paso fv-jugador-next" data-onclick="fvFila(this)" data-idx="' + escA(siguiente) + '" aria-label="Jugador siguiente">' + chevronDer + '</button>'
     + '</div></div>';
 }
 function moverACasilla(casilla, x, y){
@@ -2160,6 +2188,7 @@ function abrirIndividual(casilla){
   D.banca = null;
   D.cmp = null;
   D.prev = null;
+  D.flechaMarca = null;
 }
 function cerrarIndividual(){
   D.menu = null;
@@ -2168,6 +2197,7 @@ function cerrarIndividual(){
   D.sel = null;
   D.ver = null;
   D.prev = null;
+  D.flechaMarca = null;
 }
 function enModoIntercambio(){ return !!(D.modoIntercambio && D.mio); }
 /* FV49: la ficha de un suplente o reserva vive en el panel (como la Config.
@@ -2209,6 +2239,7 @@ function entrarIntercambio(casilla){
   D.menu = null; D.indSlot = null; D.menuNivel = null;
   // FV36: el jugador elegido sigue marcado en la cancha mientras se busca el otro.
   D.sel = casilla; D.ver = null; D.banca = null; D.cmp = null; D.prev = null;
+  D.flechaMarca = null;
   D.capa = 'estado';
 }
 /* FV36: sale del modo intercambio y vuelve a tener elegido al jugador de origen
@@ -2219,14 +2250,56 @@ function salirIntercambio(){
   D.cmp = null;
   if (modo && D.mio) abrirIndividual(modo.casilla);
 }
+/* FV52: segundos jugadores válidos para un intercambio. Cualquier titular de
+   campo, salvo el arquero (casilla 0) a menos que el primero sea el arquero.
+   Además se conserva la regla del arquero con partido empezado o por defecto. */
+function segundosIntercambio(m, a){
+  const out = [];
+  if (!m) return out;
+  for (let c = 0; c <= 10; c++){
+    if (c === a) continue;
+    if (c === 0 && a !== 0) continue;
+    if ((enPartido() || esDefecto()) && (a === 0 || c === 0)){
+      const otro = a === 0 ? c : a;
+      if (!esPortero(m, m.orden[otro])) continue;
+    }
+    out.push(c);
+  }
+  return out;
+}
+function fvCmpSegundo(el){
+  if (!puedeEditar() || !D.mio || !(D.cmp && D.cmp.tipo === 'intercambio')) return;
+  const paso = Number(el && el.dataset ? el.dataset.paso : 0) >= 0 ? 1 : -1;
+  const a = D.cmp.a;
+  const lista = segundosIntercambio(D.mio, a);
+  if (!lista.length) return;
+  const actual = lista.indexOf(D.cmp.b);
+  const siguiente = actual < 0
+    ? (paso > 0 ? 0 : lista.length - 1)
+    : (actual + paso + lista.length) % lista.length;
+  D.cmp = { tipo: 'intercambio', a: a, b: lista[siguiente] };
+  D.ver = null;
+  pintar();
+}
 function elegirDestinoIntercambio(casilla){
   const modo = D.modoIntercambio;
   const m = D.mio;
   if (!modo || !m) return;
   if (!(casilla >= 0 && casilla <= 10)) return;
-  if (casilla === modo.casilla){ salirIntercambio(); return; }
+  if (casilla === modo.casilla){
+    if (D.cmp && D.cmp.tipo === 'intercambio'){ D.cmp = null; D.ver = null; return; }
+    salirIntercambio();
+    return;
+  }
+  // FV52: el segundo se puede cambiar en caliente desde la comparación.
+  const cambiando = !!(D.cmp && D.cmp.tipo === 'intercambio');
+  if (cambiando && D.cmp.b === casilla) return;
   // FV49: al tocar el segundo titular se muestra la comparación en el panel
   // (con Confirmar abajo). La regla del arquero se valida antes de abrirla.
+  if (casilla === 0 && modo.casilla !== 0){
+    msg('En el intercambio elige un jugador de campo: el arquero no se cambia.', true);
+    return;
+  }
   if ((enPartido() || esDefecto()) && (modo.casilla === 0 || casilla === 0)){
     const otro = modo.casilla === 0 ? casilla : modo.casilla;
     if (!esPortero(m, m.orden[otro])){ msg('Al arquero solo lo reemplaza otro portero.', true); return; }
@@ -2236,12 +2309,13 @@ function elegirDestinoIntercambio(casilla){
 }
 function confirmarIntercambio(){
   const c = D.cmp;
-  if (!c || c.tipo !== 'intercambio') return;
+  if (!c || c.tipo !== 'intercambio') return false;
   const destino = c.b;
-  if (!intercambiar(c.a, c.b)) { D.cmp = null; return; }
+  if (!intercambiar(c.a, c.b)) { D.cmp = null; return false; }
   D.cmp = null;
   D.modoIntercambio = null;
   abrirIndividual(destino);
+  return true;
 }
 /* Foco al primer destino posible del modo intercambio (accesibilidad). */
 function enfocarPrimerDestino(){
@@ -2643,26 +2717,47 @@ function individualHTML(){
     const idx = m.orden[casilla];
     const jugador = jugadorDe(m, idx);
     const dorsal = dorsalTexto(jugador);
-    const lineaInd = SIGLA_LINEA[s.pos] || 'mid';
+    const posVisible = (m.aj && Number(m.aj.sistema) === 1 && casilla > 0 && Number(m.aj.libero) === casilla) ? 'LIB' : s.pos;
+    const lineaInd = SIGLA_LINEA[posVisible] || 'mid';
     const seccion = function(capa){ return D.capa === capa ? ' is-capa' : ''; };
     /* R6 · cabecera del prototipo: nombre, dorsal dorado y sigla con el color
        de su línea. */
     h += '<div class="fv-ind-cab">'
       + '<span class="fv-ind-nombre">' + esc(nombreDe(m, idx)) + '</span>'
       + '<span class="fv-ind-dorsal" aria-label="Dorsal ' + escA(dorsal || 'sin dato') + '">#' + esc(dorsal || '—') + '</span>'
-      + '<span class="fv-sigla-linea ep-line-' + lineaInd + '">' + esc(s.pos) + '</span>'
+      + '<span class="fv-sigla-linea ep-line-' + lineaInd + '">' + esc(posVisible) + '</span>'
       + '</div>';
     /* FV49: desde la Config. individual del titular se puede elegir un
        suplente/reserva y pasar a la comparación con Confirmar. */
     h += '<div class="fv-ind-acciones"><button type="button" class="ep-btn fv-ind-cambiar" data-onclick="fvCambiarPorSuplente()">'
       + '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>'
       + 'Cambiar por suplente</button></div>';
-    let compas = PES5_PLANTILLA.brujulaFlechasHTML(s.flechas || [], '', 'fvFlecha', esVertical());
+    const flechasActuales = Array.isArray(s.flechas) ? s.flechas.slice(0, 2) : [];
+    const marcada = (D.flechaMarca && D.flechaMarca.casilla === casilla) ? D.flechaMarca.dir : null;
+    let compas = PES5_PLANTILLA.brujulaFlechasHTML(flechasActuales, '', 'fvFlecha', esVertical());
     /* R6 · el centro de la cruz no es un botón: es el punto del jugador, un
        círculo dorado con su dorsal, sin clic y fuera del árbol accesible. */
     compas = compas.replace(/<span class="fv-centro">[\s\S]*?<\/span>/,
       '<span class="fv-centro" aria-hidden="true">' + esc(dorsal || '—') + '</span>');
-    compas = compas.replace(/data-dir="([^"]+)"/g, 'data-dir="$1" data-fvprev="flecha|' + casilla + '|$1"');
+    // FV52: con dos activas, las otras seis quedan deshabilitadas mientras no
+    // haya una marcada; la marcada parpadea en la cuadrícula.
+    compas = compas.replace(/<button\b([^>]*)>/g, function(tag, attrs){
+      const md = String(attrs).match(/data-dir="([^"]+)"/);
+      if (!md) return tag;
+      const dir = md[1];
+      const on = flechasActuales.indexOf(dir) >= 0;
+      const res = flechasTrasClic(flechasActuales, dir, marcada);
+      const inerte = res.accion === 'inerte';
+      const esMarcada = !!marcada && marcada === dir && on;
+      const mc = String(attrs).match(/\bclass="([^"]*)"/);
+      const clases = (mc ? mc[1] : '').split(/\s+/).filter(function(c){ return c && c !== 'fv-flecha-inerte' && c !== 'fv-flecha-marcada'; });
+      if (inerte) clases.push('fv-flecha-inerte');
+      if (esMarcada) clases.push('fv-flecha-marcada');
+      let next = mc ? String(attrs).replace(mc[0], 'class="' + clases.join(' ') + '"') : ' class="' + clases.join(' ') + '"' + attrs;
+      if (inerte) next += ' disabled aria-disabled="true"';
+      else next += ' data-fvprev="flecha|' + casilla + '|' + dir + '"';
+      return '<button' + next + '>';
+    });
     h += '<section class="fv-seccion' + seccion('ataque') + '" data-fvcapa="ataque">'
       + '<span class="fv-rotulo">ACTITUD ATACANTE</span>' + compas + '</section>';
     h += '<section class="fv-seccion' + seccion('defensa') + '" data-fvcapa="defensa">'
@@ -3020,8 +3115,9 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const nombre = nombreDe(m, indice);
   const enOnce = casilla <= 10;
   const jugador = jugadorDe(m, indice);
-  const pos = enOnce ? m.slots[casilla].pos : (PPRINCIPAL_SIGLA[jugador && jugador.primaryPos] || (jugador && jugador.primaryPos) || '—');
-  const linea = enOnce ? (SIGLA_LINEA[m.slots[casilla].pos] || 'mid') : (PPRINCIPAL_LINEA[jugador && jugador.primaryPos] || 'mid');
+  const esLibero = enOnce && m.aj && Number(m.aj.sistema) === 1 && casilla > 0 && Number(m.aj.libero) === casilla;
+  const pos = enOnce ? (esLibero ? 'LIB' : m.slots[casilla].pos) : (PPRINCIPAL_SIGLA[jugador && jugador.primaryPos] || (jugador && jugador.primaryPos) || '—');
+  const linea = enOnce ? (SIGLA_LINEA[pos] || 'mid') : (PPRINCIPAL_LINEA[jugador && jugador.primaryPos] || 'mid');
   const enCola = (m.cola || []).some(function(q){ return q.entra === indice || q.sale === indice; });
   const salio = D.salidos.indexOf(indice) >= 0;
   const armado = !soloLectura && ((D.sel != null && enOnce && casilla === D.sel) || D.banca === indice);
@@ -3179,7 +3275,7 @@ function intercambioPanelHTML(){
     const casillas = { sale: m.slots[b].pos, entra: m.slots[a].pos };
     let contenido = '';
     if (MC && sale && entra && sale.stats && entra.stats){
-      contenido = MC.htmlPanel(sale, entra, { bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas });
+      contenido = MC.htmlPanel(sale, entra, { bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas, cambiarSegundo: true });
     } else {
       contenido = '<p class="fv-hint">Intercambia <b>' + esc(sale ? sale.name : '—') + '</b> con <b>' + esc(entra ? entra.name : '—') + '</b>.</p>';
     }
@@ -3223,7 +3319,7 @@ function fichaHTML(){
        R7: se conserva el modo neutro en dorado con «PASA A <sigla>». */
     const casillas = { sale: m.slots[b].pos, entra: m.slots[a].pos };
     if (MC && sale && entra && sale.stats && entra.stats){
-      contenido = MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas });
+      contenido = MC.htmlPanel(sale, entra, { onVolver: 'fvCmpVolver', onConfirmar: 'fvCmpConfirmar', bloqueado: false, casillas: casillas, modo: 'intercambio', pasaA: casillas, cambiarSegundo: true });
       acciones = botonesCmp;
     } else {
       simple = true;
@@ -3520,7 +3616,9 @@ function pedidoHTML(){
     + '<button type="button" class="fv-pedido-cerrar" data-onclick="fvPedidoCerrar()" aria-label="Cerrar cambios pendientes">' + ICONO.cerrar + '</button></div>'
     + (total ? pendientes + enviados : '<p class="fv-hint">No hay cambios en el pedido.</p>')
     + '</section>';
-  const deshacer = '<button type="button" class="ep-btn fv-pedido-deshacer" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' disabled') + '>Deshacer</button>';
+  // FV52: aria-disabled en vez de disabled para que el foco pueda quedarse en
+  // Deshacer aun cuando la cola quede vacía tras deshacer el último cambio.
+  const deshacer = '<button type="button" class="ep-btn fv-pedido-deshacer" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' aria-disabled="true"') + '>Deshacer</button>';
   const cancelar = '<button type="button" class="ep-btn fv-pedido-cancelar" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || !!(D.modoIntercambio && D.mio)) ? '' : ' disabled') + '>Cancelar</button>';
   const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + ((D.fuente !== 'programado' && D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + (D.fuente === 'programado' ? ' title="Disponible en la próxima versión"' : '') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
   const cambios = cambiosPitchHTML();
@@ -3809,6 +3907,8 @@ function selectorFocoDe(el){
   if (d.onclick === 'fvPunto(this)' && d.slot != null) return '[data-onclick="fvPunto(this)"][data-slot="' + d.slot + '"]';
   if (d.onclick === 'fvFila(this)' && d.idx != null) return '[data-onclick="fvFila(this)"][data-idx="' + d.idx + '"]';
   if (d.onclick === 'fvNombres()') return '[data-onclick="fvNombres()"]';
+  if (d.onclick === 'fvRestablecer()') return '[data-onclick="fvRestablecer()"]';
+  if (d.onclick === 'fvCmpSegundo(this)' && d.paso != null) return '[data-onclick="fvCmpSegundo(this)"][data-paso="' + d.paso + '"]';
   if (d.dir) return '[data-dir="' + d.dir + '"]';
   return null;
 }
@@ -3844,23 +3944,92 @@ function slotDeDot(el){
   const d = el && el.dataset ? el.dataset : {};
   return d.slot != null ? String(d.slot) : (d.fvslot != null ? String(d.fvslot) : null);
 }
-function animarPuntos(antes){
-  if (!antes || !antes.size || movimientoReducido()) return;
+function raizFormacion(host){
+  const h = host || D.host;
+  if (!h) return null;
+  if (h.classList && h.classList.contains('fv-root')) return h;
+  return (h.querySelector && h.querySelector('.fv-root')) || h;
+}
+let _bloqueoAnimacion = null;
+function liberarBloqueoAnimacion(){
+  const b = _bloqueoAnimacion;
+  if (!b) return;
+  _bloqueoAnimacion = null;
+  if (b.timer && typeof clearTimeout === 'function'){ try { clearTimeout(b.timer); } catch(e){} }
+  if (b.modal && b.modal.removeAttribute){
+    b.modal.removeAttribute('inert');
+    b.modal.removeAttribute('aria-busy');
+  }
+  if (b.root){
+    if (b.root.classList) b.root.classList.remove('fv-animando-puntos');
+    if (b.root.removeAttribute) b.root.removeAttribute('aria-busy');
+  }
+}
+function bloquearAnimacionPuntos(duracion, soloClase){
+  liberarBloqueoAnimacion();
   const host = D.host;
-  if (!host || !host.querySelectorAll) return;
+  const root = raizFormacion(host);
+  const modal = root && root.querySelector ? root.querySelector('.fv-modal') : null;
+  if (root && root.classList) root.classList.add('fv-animando-puntos');
+  if (!soloClase){
+    if (root && root.setAttribute) root.setAttribute('aria-busy', 'true');
+    if (modal && modal.setAttribute){
+      modal.setAttribute('inert', '');
+      modal.setAttribute('aria-busy', 'true');
+    }
+  }
+  let timer = 0;
+  if (typeof setTimeout === 'function'){
+    timer = setTimeout(liberarBloqueoAnimacion, Math.max(0, Number(duracion) || 0) + 80);
+  }
+  _bloqueoAnimacion = { root: root, modal: modal, timer: timer };
+}
+function animarPuntos(antes, opts){
+  const o = opts || {};
+  if (!antes || !antes.size || movimientoReducido()) return [];
+  const host = D.host;
+  if (!host || !host.querySelectorAll) return [];
+  const duracion = typeof MS_ANIMACION_PUNTOS === 'number' ? MS_ANIMACION_PUNTOS : 600;
+  const intercambio = o.intercambio || null;
+  const animaciones = [];
   host.querySelectorAll('#fv-pitch-dots .ep-pitch-dot').forEach(function(el){
     const clave = slotDeDot(el);
-    const prev = clave == null ? null : antes.get(clave);
+    let prev = null;
+    if (intercambio && clave != null){
+      const ia = String(intercambio.a), ib = String(intercambio.b);
+      if (clave === ia) prev = antes.get(ib);
+      else if (clave === ib) prev = antes.get(ia);
+    } else if (clave != null){
+      prev = antes.get(clave);
+    }
     if (!prev || typeof el.animate !== 'function') return;
     const r = el.getBoundingClientRect();
     const dx = prev.x - (r.left + r.width / 2);
     const dy = prev.y - (r.top + r.height / 2);
     if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-    el.animate([
+    const anim = el.animate([
       { transform: 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))' },
       { transform: 'translate(-50%, -50%)' },
-    ], { duration: 340, easing: 'cubic-bezier(.22,.61,.36,1)' });
+    ], { duration: duracion, easing: 'cubic-bezier(.22,.61,.36,1)' });
+    animaciones.push(anim);
   });
+  if (animaciones.length){
+    // FV52: siempre se muestra la ficha azul real durante el deslizamiento;
+    // solo las acciones con bloqueo marcan inert/aria-busy en el modal.
+    bloquearAnimacionPuntos(duracion, !o.bloquear);
+    let pendientes = 0;
+    animaciones.forEach(function(a){
+      if (a && a.finished && typeof a.finished.then === 'function'){
+        pendientes++;
+        const fin = function(){
+          pendientes--;
+          if (pendientes <= 0) liberarBloqueoAnimacion();
+        };
+        a.finished.then(fin, fin);
+      }
+    });
+  }
+  return animaciones;
 }
 /* opts.antes: posiciones de los puntos tomadas ANTES de cambiar el modelo (las
    pasan las acciones que aplican una variante o una Config. rápida). Con ellas
@@ -3903,7 +4072,10 @@ function pintar(opts){
       try { destino.focus(); } finally { _restaurandoFoco = false; }
     }
   }
-  animarPuntos(puntosAntes);
+  animarPuntos(puntosAntes, {
+    bloquear: !!(opts && opts.bloquear),
+    intercambio: (opts && opts.intercambio) || null,
+  });
   ajustarFlechas(host);
 }
 
@@ -4183,8 +4355,10 @@ async function enviarPedido(items){
   try {
     const id = await api.enviar(doc);
     D.pedido = Object.assign({}, doc, { _id: id, estado: 'pendiente', localEn: Date.now() });
+    D.order = []; D.sent = [];
     D.aplicando = false;
-    D.msg = null;
+    // FV52: la ventana sigue abierta en el mismo submenú y avisa que el pedido se envió.
+    D.msg = { t: 'Pedido enviado a Luis. Esperando su aprobación.', w: false };
     iniciarTickPedido();
     pintar();
   } catch(e){
@@ -4433,9 +4607,14 @@ async function enviarDefecto(){
       pintar();
       return;
     }
-    D.order = []; D.sent = []; D.msg = null;
+    // FV52: Confirmar ya no cierra Formación; limpia pendientes, avisa y
+    // conserva el submenú y la selección actuales.
+    D.order = []; D.sent = [];
+    D.flechaMarca = null;
+    D.pedidoAbierto = false;
+    D.msg = { t: 'Formación enviada. La Tool la aplica al save.', w: false };
     D.aplicando = false;
-    cerrar();
+    if (D.abierto) pintar();
   } catch(e){
     msg((e && e.message) ? e.message : 'No se pudo enviar la formación.', true);
     D.aplicando = false;
@@ -4511,8 +4690,10 @@ async function aplicar(items){
     if (r && r.ok){
       D.order = quitarItems(D.order, items);
       D.sent = quitarItems(D.sent, items);
+      D.flechaMarca = null;
       if (items.some(function(it){ return it.modoAuto; })) D.modoAutoPrevio = null;
       if (Array.isArray(r.salieron)) D.salidos = r.salieron.map(function(v){ return num(v); }).filter(function(v){ return v != null; });
+      // FV52: la ventana queda abierta en el mismo submenú con el aviso del envío.
       msg('Aplicado en el juego. Luis ve los cambios en su pantalla.');
       D.aplicando = false;
       D.relecturaPropia = true;   // FV38
@@ -5186,7 +5367,7 @@ function reiniciar(){
   D.fallos = 0; D.probado = false; D.panelConexion = false;
   D.equipos = {}; D.mio = null; D.rival = null; D.lado = 'local'; D.ladoMio = 'local'; D.eleccionManual = false;
   D.confirmModo = null; D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
-  D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.esqSel = null; D.varSel = null;
+  D.menu = null; D.indSlot = null; D.menuNivel = null; D.flechaMarca = null; D.prev = null; D.esqSel = null; D.varSel = null;
   D.pedidoAbierto = false; D.nombresSeq++;
   D.nombres = false;
   D.modoIntercambio = null;
@@ -5262,7 +5443,7 @@ function cerrar(){
   if (!D.inline) document.documentElement.classList.remove('ep-lock');
   D.host = null;
   D.equipos = {}; D.mio = null; D.rival = null; D.order = []; D.sent = []; D.cmp = null;
-  D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false;
+  D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false; D.flechaMarca = null;
   D.nombres = false;
   D.modoIntercambio = null;
   D.nombresSeq++; D.nombresPropios = new Map(); D.nombresRival = new Map();
@@ -5325,7 +5506,12 @@ function previewDe(el){
   if (!dato || !D.mio || D.cmp) return;
   const p = dato.split('|');
   if (p[0] === 'flecha'){
-    D.prev = { tipo: 'flecha', casilla: Number(p[1]), dir: p[2] };
+    const casillaF = Number(p[1]);
+    const sF = D.mio.slots[casillaF];
+    const marcadaF = (D.flechaMarca && D.flechaMarca.casilla === casillaF) ? D.flechaMarca.dir : null;
+    const resF = flechasTrasClic(sF && sF.flechas, p[2], marcadaF);
+    if (resF.accion === 'inerte'){ D.prev = null; refrescarCancha(); return; }
+    D.prev = { tipo: 'flecha', casilla: casillaF, dir: p[2] };
   } else if (p[0] === 'campo' && p[1] === 'mark'){
     D.prev = { tipo: p[1], casilla: D.indSlot, valor: Number(p[2]) };
   } else if (p[0] === 'rival'){
@@ -5434,6 +5620,9 @@ function enganchar(){
     if (!D.abierto) return;
     if (e.key === 'Escape'){
       tipOcultar();
+      if (D.flechaMarca){
+        D.flechaMarca = null; D.prev = null; pintar(); e.preventDefault(); return;
+      }
       const posiciones = D.host && D.host.querySelector('.fv-possel[open]');
       if (posiciones && !D.cmp && !D.pedidoAbierto && !D.panelConexion){
         posiciones.open = false;
@@ -5722,9 +5911,15 @@ function fvUrl(valor){
   consultar(true).then(programar, programar);
 }
 function fvPunto(el){
-  if (!puedeEditar() || !el || !el.dataset || D.cmp || D.arrastrado) return;
+  if (!puedeEditar() || !el || !el.dataset || D.arrastrado) return;
   const casilla = Number(el.dataset.slot);
-  if (D.modoIntercambio){ elegirDestinoIntercambio(casilla); pintar(); return; }
+  if (D.modoIntercambio){
+    if (D.cmp && D.cmp.tipo !== 'intercambio') return;
+    elegirDestinoIntercambio(casilla);
+    pintar();
+    return;
+  }
+  if (D.cmp) return;
   tocarTitular(casilla);
   pintar();
 }
@@ -5799,7 +5994,14 @@ function fvCmpVolver(){
 }
 function fvCmpConfirmar(){
   if (!puedeEditar()) return;
-  if (D.cmp && D.cmp.tipo === 'intercambio'){ confirmarIntercambio(); pintar(); if (enModoIntercambio()) enfocarPrimerDestino(); return; }
+  if (D.cmp && D.cmp.tipo === 'intercambio'){
+    const a = D.cmp.a, b = D.cmp.b;
+    const antes = capturarPuntos();
+    const ok = confirmarIntercambio();
+    pintar({ antes: antes, bloquear: !!ok, intercambio: ok ? { a: a, b: b } : null });
+    if (enModoIntercambio()) enfocarPrimerDestino();
+    return;
+  }
   confirmarCmp();
 }
 function fvCapa(el){
@@ -5818,7 +6020,7 @@ function fvMenu(el){
   // R5: la propuesta de Alineación auto. solo vive dentro de Alineación; al
   // cambiar de submenú se cierra y descarta.
   if (D.menu !== 'alineacion') D.auto = null;
-  D.menuNivel = null; D.prev = null;
+  D.menuNivel = null; D.prev = null; D.flechaMarca = null;
   D.esqSel = null; D.varSel = null;
   D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   // FV42: Alineación abre siempre con las fichas de la formación vigente.
@@ -5834,6 +6036,7 @@ function fvMenu(el){
 function fvModo(modo){ cambiarModoFormacion(modo); }
 function fvVolver(){
   if (!puedeEditar() && D.menu !== 'rival') return;
+  D.flechaMarca = null;
   if (D.mio && D.menu == null && D.banca != null && D.ver != null && !D.cmp){ D.banca = null; D.ver = null; pintar(); return; }
   if (D.menuNivel){ D.menuNivel = null; D.prev = null; pintar(); return; }
   if (D.menu === 'individual' && D.indSlot != null){ cerrarIndividual(); pintar(); return; }
@@ -5841,9 +6044,14 @@ function fvVolver(){
   D.auto = null;
   pintar();
 }
+function enfocarDeshacer(){
+  const btn = D.host && D.host.querySelector ? D.host.querySelector('.fv-pedido-deshacer') : null;
+  if (btn && !btn.disabled){ try { btn.focus({ preventScroll: true }); } catch(e){ try { btn.focus(); } catch(e2){} } }
+}
 function fvDeshacer(el){
   if (!el || !el.dataset) return;
   deshacer(Number(el.dataset.k));
+  enfocarDeshacer();
 }
 function fvCancelarEnviado(el){
   if (!el || !el.dataset || bloqueadoPorPedido()) return;
@@ -5856,27 +6064,12 @@ function fvCancelarEnviado(el){
 }
 function fvRestablecer(){
   if (!puedeEditar()) return;
-  for (let k = D.order.length - 1; k >= 0; k--){
-    const it = D.order[k];
-    if (it && typeof it.undo === 'function') it.undo();
-  }
-  D.order = [];
-  if (esDefecto()){
-    const api = apiDefecto();
-    if (api && typeof api.reiniciar === 'function') api.reiniciar();
-    cargarModeloDefecto();
-    D.modoIntercambio = null;
-    D.msg = null;
-    D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
-    D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null;
-    pintar();
-    return;
-  }
-  sincronizarModoAuto(D.mio);
-  D.msg = null;
-  D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
-  pintar();
-  consultar(true);
+  if (!D.order.length) return;
+  // FV52: Deshacer revierte el último cambio y conserva submenú, jugador y
+  // scroll; el foco vuelve al propio botón Deshacer tras el repintado.
+  const k = D.order.length - 1;
+  deshacer(k);
+  enfocarDeshacer();
 }
 function fvEsqEsquema(el){
   if (!el || !el.dataset || !puedeEditar()) return;
@@ -5917,10 +6110,11 @@ function fvEsqVariante(el){
   // R5: aplicar una variante cambia la formación: la propuesta auto abierta se
   // cierra y se descarta.
   D.auto = null;
-  // FV27: posiciones de ANTES del cambio: el FLIP parte de ellas.
+  // FV27/FV52: posiciones reales de ANTES del cambio (la previa no mueve los
+  // puntos): el FLIP parte de ellas y bloquea la ventana mientras dura.
   const antesPuntos = capturarPuntos();
   aplicarVariante();
-  pintar({ antes: antesPuntos });
+  pintar({ antes: antesPuntos, bloquear: true });
 }
 /* ---------- Alineación auto. (FV30) ----------
    El cálculo vive en js/alineacion-auto.js (puro). Acá se arma el modelo con
@@ -6275,7 +6469,7 @@ function fvCambiarPorSuplente(){
   }
   const casilla = D.indSlot;
   D.menu = null; D.indSlot = null; D.menuNivel = null;
-  D.ver = null; D.banca = null; D.cmp = null; D.prev = null;
+  D.ver = null; D.banca = null; D.cmp = null; D.prev = null; D.flechaMarca = null;
   D.sel = casilla;
   pintar();
 }
@@ -6348,6 +6542,7 @@ function fvIndSlot(valor){
   D.ver = null;
   D.banca = null;
   D.prev = null;
+  D.flechaMarca = null;
   pintar();
 }
 function fvFlecha(el){
@@ -6355,19 +6550,35 @@ function fvFlecha(el){
   if (!puedeEditar() || !m || D.indSlot == null || !el || !el.dataset) return;
   const dir = el.dataset.dir;
   if (!dir) return;
-  const s = m.slots[D.indSlot];
-  const antes = (s.flechas || []).slice();
-  s.flechas = flechasTrasClic(s.flechas, dir);
+  const casilla = D.indSlot;
+  const s = m.slots[casilla];
+  const actuales = (s.flechas || []).slice();
+  const marcada = (D.flechaMarca && D.flechaMarca.casilla === casilla) ? D.flechaMarca.dir : null;
+  const res = flechasTrasClic(actuales, dir, marcada);
+  if (res.accion === 'inerte') return;
   D.capa = 'ataque';
   D.menuNivel = 'Actitud atacante';
   D.prev = null;
+  if (res.accion === 'marca'){
+    D.flechaMarca = { casilla: casilla, dir: dir };
+    pintar();
+    return;
+  }
+  if (res.accion === 'cancela'){
+    D.flechaMarca = null;
+    pintar();
+    return;
+  }
+  D.flechaMarca = null;
+  const antes = actuales;
+  s.flechas = res.flechas.slice();
   const ops = FLECHAS.map(function(f, j){
-    return { op: 'campo', nombre: 'flechasAtaque', casilla: D.indSlot, indice: j, valor: s.flechas.indexOf(f) >= 0 ? 1 : 0 };
+    return { op: 'campo', nombre: 'flechasAtaque', casilla: casilla, indice: j, valor: s.flechas.indexOf(f) >= 0 ? 1 : 0 };
   });
   const nombres = s.flechas.map(function(f){ return FLECHA_TXT[f] || f; }).join(', ') || 'ninguna';
-  pedir(nombreDe(m, m.orden[D.indSlot]) + ': actitud atacante ' + nombres,
+  pedir(nombreDe(m, m.orden[casilla]) + ': actitud atacante ' + nombres,
     function(){ s.flechas = antes.slice(); }, ops,
-    'flechas:' + D.indSlot, s.flechas.slice().sort(), antes.slice().sort());
+    'flechas:' + casilla, s.flechas.slice().sort(), antes.slice().sort());
   pintar();
 }
 function fvIndAjuste(clave, delta){
@@ -6490,7 +6701,8 @@ function fvPreset(el){
       tocados.push([x.obj, x.clave]);
     });
   });
-  // FV27: posiciones de ANTES de aplicar la Config. rápida: el FLIP parte de ellas.
+  // FV27/FV52: posiciones de ANTES de aplicar la Config. rápida: el FLIP parte
+  // de ellas y bloquea la ventana mientras dura.
   const antesPuntos = capturarPuntos();
   plan.aplicar();
   mapa.forEach(function(e){
@@ -6521,7 +6733,7 @@ function fvPreset(el){
   D.autoPausa = false;
   D.prev = null;   // FV34: la vista previa de la opción aplicada no queda dibujada
   guardarBorradorDefecto();
-  pintar({ antes: antesPuntos });
+  pintar({ antes: antesPuntos, bloquear: true });
 }
 function fvLado(valor){
   if (!esAdmin()) return;
@@ -6559,6 +6771,7 @@ window.fvCancelar = fvCancelar;
 window.fvFichaCerrar = fvFichaCerrar;
 window.fvCmpVolver = fvCmpVolver;
 window.fvCmpConfirmar = fvCmpConfirmar;
+window.fvCmpSegundo = fvCmpSegundo;
 window.fvCapa = fvCapa;
 window.fvMenu = fvMenu;
 window.fvVolver = fvVolver;

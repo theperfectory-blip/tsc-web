@@ -208,7 +208,7 @@ const ESQ_IDX = catalogo.esquemas.indexOf(ESQ);
   const animadosSlots = animados.map((a) => a.slot).sort();
   assert.deepEqual(animadosSlots, ['1', '4'], 'FLIP: solo los que cambiaron de sitio (también los de solo lectura)');
   animados.forEach((a) => {
-    assert.equal(a.opts.duration, 340, 'FLIP: 340 ms (dentro de 300–400)');
+    assert.equal(a.opts.duration, 600, 'FLIP: 600 ms (FV52)');
     assert.equal(a.opts.easing, 'cubic-bezier(.22,.61,.36,1)', 'FLIP: ease-out');
     assert.equal(a.keyframes.length, 2, 'FLIP: de la posición anterior a la actual');
   });

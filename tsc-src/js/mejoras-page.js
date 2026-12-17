@@ -708,6 +708,21 @@ function recuperarTacticaLocal(base){
     }
     guardada.formatoTactica = FORMATO_TACTICA;
   }
+  // SAVEFORM: el borrador local solo conserva lo táctico. Las posiciones
+  // (prof/lat/pos/posNombre) salen siempre de la formación publicada actual.
+  Object.keys(guardada.bloques || {}).forEach(function(nombre){
+    const bloque = guardada.bloques[nombre];
+    const baseBloque = base.bloques && base.bloques[nombre];
+    if (!bloque || !baseBloque || !Array.isArray(bloque.slots)) return;
+    bloque.slots = bloque.slots.map(function(s){
+      const deBase = (baseBloque.slots || []).find(function(x){ return Number(x && x.slot) === Number(s && s.slot); });
+      if (!deBase) return s;
+      return Object.assign({}, deBase, {
+        flechas: Array.isArray(s.flechas) ? s.flechas.slice() : (deBase.flechas || []).slice(),
+        actitudDef: s.actitudDef != null ? s.actitudDef : deBase.actitudDef,
+      });
+    });
+  });
   guardada.formatoTactica = FORMATO_TACTICA;
   return guardada;
 }
@@ -734,7 +749,11 @@ function armarTacticaPedido(publicada, editada) {
       if (!slotAnterior) continue;
       const cambio = { slot: slot.slot };
       let tieneCambios = false;
-      for (const campo of ['prof', 'lat', 'pos', 'posNombre', 'flechas', 'actitudDef']) {
+      // La posición de las 11 casillas viaja en formacion.slots (FORM.draft).
+      // La táctica parcial solo manda lo táctico: si viene de un borrador
+      // viejo de localStorage, sus prof/lat/pos/posNombre no deben pisar
+      // las posiciones limpias del pedido.
+      for (const campo of ['flechas', 'actitudDef']) {
         const existeCampo = Object.prototype.hasOwnProperty.call(slot, campo);
         if (existeCampo && !igual(slotAnterior[campo], slot[campo])) {
           cambio[campo] = slot[campo];
