@@ -173,8 +173,8 @@ const linea = (inicio) => vivo.split('\n').find((l) => l.indexOf(inicio) === 0);
 /* ---------- 8 · Cambiar por suplente ---------- */
 {
   assert.match(bloque('function individualHTML(', 'function lanzadoresHTML('),
-    /data-onclick="fvCambiarPorSuplente\(\)"[\s\S]{0,200}Cambiar por suplente/,
-    'FV49 · la Config. individual del titular ofrece «Cambiar por suplente»');
+    /data-onclick="fvCambiarPorSuplente\(\)"[\s\S]{0,200}Cambiar o intercambiar/,
+    'FV49/FV53B1 · la Config. individual del titular ofrece «Cambiar o intercambiar»');
   assert.match(vivo, /window\.fvCambiarPorSuplente = fvCambiarPorSuplente;/,
     'FV49 · el handler queda expuesto para data-onclick');
 

@@ -1196,7 +1196,6 @@
    variante deja las azules visibles en su posición actual y dibuja los chips
    dorados encima (el chip siempre por encima del punto). */
 .fv-root.fv-animando-puntos .fv-capa .fv-prev-prof{visibility:hidden;}
-.fv-root.fv-animando-puntos .fv-capa .fv-dotcond{visibility:hidden;}
 
 /* FV33: celular. El cuerpo del modal es el único que se desplaza: la cabecera
    queda fija y las columnas toman su alto natural. Antes el cuerpo tenía

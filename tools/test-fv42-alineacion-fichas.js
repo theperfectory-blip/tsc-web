@@ -151,8 +151,8 @@ function modelo(){
   assert.equal((html.match(/class="fv-dotcond c\d"/g) || []).length, conCond, 'FV42 · cada ficha con condición lleva su flecha');
   assert.ok(html.indexOf('<span class="fv-prev-prof fv-prev-ficha" style="left:10%;top:20%"><span class="fv-prev-num">1</span></span>')
     >= 0, 'FV42 · la ficha conserva el dorsal dentro');
-  assert.match(html, /<span class="fv-prev-prof fv-prev-ficha" style="left:10%;top:20%"><span class="fv-prev-num">1<\/span><\/span><span class="fv-dotcond c0" style="left:10%;top:20%"/,
-    'FV42 · la flecha va pegada a la ficha en su misma posición');
+  assert.match(html, /<span class="fv-prev-prof fv-prev-ficha" style="left:10%;top:20%"><span class="fv-prev-num">1<\/span><\/span><span class="fv-dotcond c0" data-fvcond="0" style="left:10%;top:20%"/,
+    'FV42/FV53B2 · la flecha va pegada a la ficha en su misma posición y lleva su casilla');
   assert.match(html, /fv-dotcond c5/, 'FV42 · la cruz de lesión también está en la ficha');
   assert.match(html, /fv-dotcond c7/, 'FV42 · la lesión larga también está en la ficha');
   assert.match(html, /Lesionado · 3 semanas|Estado: Lesionado/, 'FV42 · conserva el title de la condición');

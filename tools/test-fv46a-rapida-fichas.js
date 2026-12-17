@@ -98,10 +98,10 @@ function tagDe(html, slot){
   const html = A.previewCapaHTML(m, false);
   assert.equal((html.match(/fv-prev-ficha/g) || []).length, 2, 'FV46A · una ficha por cada posición que cambia');
   assert.equal((html.match(/fv-prev-prof/g) || []).length, 2, 'FV46A · el círculo punteado viejo se reemplazó por la ficha');
-  assert.match(html, /<span class="fv-prev-prof fv-prev-ficha" style="left:20%;top:22%"><span class="fv-prev-num">2<\/span><\/span><span class="fv-dotcond c0" style="left:20%;top:22%"/,
-    'FV46A · la ficha nueva lleva dorsal y flecha de condición');
-  assert.match(html, /<span class="fv-prev-prof fv-prev-ficha" style="left:25%;top:24%"><span class="fv-prev-num">3<\/span><\/span><span class="fv-dotcond c6" style="left:25%;top:24%" title="Estado: Vuelve de lesión"/,
-    'FV46A · la flecha de vuelta de lesión también va en la ficha de la casilla que cambia');
+  assert.match(html, /<span class="fv-prev-prof fv-prev-ficha" style="left:20%;top:22%"><span class="fv-prev-num">2<\/span><\/span><span class="fv-dotcond c0" data-fvcond="1" style="left:20%;top:22%"/,
+    'FV46A/FV53B2 · la ficha nueva lleva dorsal, flecha de condición y su casilla');
+  assert.match(html, /<span class="fv-prev-prof fv-prev-ficha" style="left:25%;top:24%"><span class="fv-prev-num">3<\/span><\/span><span class="fv-dotcond c6" data-fvcond="2" style="left:25%;top:24%" title="Estado: Vuelve de lesión"/,
+    'FV46A/FV53B2 · la flecha de vuelta de lesión también va en la ficha de la casilla que cambia');
   assert.equal((html.match(/fv-dotcond/g) || []).length, 2, 'FV46A · la ficha sin condición no inventa flecha');
   assert.doesNotMatch(html, /style="left:10%;top:20%"/, 'FV46A · la casilla que no cambia no recibe ficha encima');
 }
