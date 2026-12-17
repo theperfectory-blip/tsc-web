@@ -1159,6 +1159,98 @@ function cargarModeloDefecto(datosExternos){
   D.equiposTsc = [];
   return true;
 }
+/* LECT2 §3a — caché en memoria de pes5_plantillas compartida entre Formación
+   en vivo y la Tool PES5 (misma página). docs: teamId -> datos | null;
+   all: true cuando se leyó la colección completa (admin/Tool); clubQueries:
+   índice del club PES5 -> teamIds ya consultados por where('pes5ClubIdx'). */
+function cachePlantillas(){
+  if (!window.PES5_PLANTILLAS_CACHE || typeof window.PES5_PLANTILLAS_CACHE !== 'object') {
+    window.PES5_PLANTILLAS_CACHE = { docs:{}, all:false, clubQueries:{} };
+  }
+  const c = window.PES5_PLANTILLAS_CACHE;
+  if (!c.docs || typeof c.docs !== 'object') c.docs = {};
+  if (!c.clubQueries || typeof c.clubQueries !== 'object') c.clubQueries = {};
+  return c;
+}
+function guardarPlantillaCache(teamId, data){
+  if (teamId == null) return;
+  cachePlantillas().docs[String(teamId)] = data || null;
+}
+function _fsPlantillas(){
+  try { return (window.firebase && typeof firebase.firestore === 'function') ? firebase.firestore() : null; }
+  catch(e){ return null; }
+}
+async function leerPlantillaCache(teamId){
+  const id = String(teamId);
+  const c = cachePlantillas();
+  if (Object.prototype.hasOwnProperty.call(c.docs, id)) return c.docs[id];
+  if (c.all) return null;
+  const fs = _fsPlantillas();
+  if (!fs) return null;
+  try {
+    const snap = await fs.collection('pes5_plantillas').doc(id).get();
+    const data = snap.exists ? (snap.data() || {}) : null;
+    c.docs[id] = data;
+    return data;
+  } catch(e){ return null; }
+}
+async function leerTodasPlantillasCache(){
+  const c = cachePlantillas();
+  if (c.all) return c.docs;
+  const fs = _fsPlantillas();
+  if (!fs) return {};
+  try {
+    const snap = await fs.collection('pes5_plantillas').get();
+    const docs = {};
+    snap.docs.forEach(function(d){ const data = d.data() || {}; docs[String(d.id)] = data; });
+    c.docs = docs;
+    c.all = true;
+    c.clubQueries = {};
+    return docs;
+  } catch(e){ return {}; }
+}
+async function leerPlantillaPorClubIdx(idx){
+  const c = cachePlantillas();
+  const key = String(idx);
+  if (c.all){
+    const out = [];
+    Object.keys(c.docs).forEach(function(id){
+      const d = c.docs[id];
+      if (d && Number(d.pes5ClubIdx) === Number(idx)) out.push({ teamId:id, data:d });
+    });
+    return out;
+  }
+  if (Object.prototype.hasOwnProperty.call(c.clubQueries, key)){
+    return (c.clubQueries[key] || []).map(function(id){
+      return { teamId:String(id), data:c.docs[String(id)] };
+    }).filter(function(x){ return !!x.data; });
+  }
+  const fs = _fsPlantillas();
+  if (!fs) return [];
+  try {
+    const snap = await fs.collection('pes5_plantillas').where('pes5ClubIdx', '==', idx).get();
+    const ids = [];
+    snap.docs.forEach(function(d){
+      const data = d.data() || {};
+      c.docs[String(d.id)] = data;
+      ids.push(String(d.id));
+    });
+    c.clubQueries[key] = ids;
+    return ids.map(function(id){ return { teamId:id, data:c.docs[id] }; });
+  } catch(e){ return []; }
+}
+async function cargarPlantillaRivalVivo(){
+  if (esAdmin() || !D.rival || D.rival.pes5ClubIdx == null) return false;
+  const docs = await leerPlantillaPorClubIdx(Number(D.rival.pes5ClubIdx));
+  if (!docs.length) return false;
+  const mapa = new Map((D.plantillasPublicadas || []).map(function(p){ return [String(p.teamId), p]; }));
+  docs.forEach(function(x){
+    if (x.data && Array.isArray(x.data.jugadores)) mapa.set(String(x.teamId), { teamId:String(x.teamId), data:x.data });
+  });
+  const antes = mapa.size;
+  D.plantillasPublicadas = Array.from(mapa.values());
+  return D.plantillasPublicadas.length >= antes;
+}
 async function prepararProximoPartido(teamId){
   const id = teamId == null ? null : String(teamId);
   if (!id || typeof getForSeason !== 'function') return null;
@@ -1167,14 +1259,12 @@ async function prepararProximoPartido(teamId){
   catch(e){ return null; }
   const siguiente = proximoPartidoEquipo(id, matches);
   if (!siguiente || siguiente.rivalId == null) return null;
-  let fs = null;
-  try { fs = window.firebase && typeof firebase.firestore === 'function' ? firebase.firestore() : null; } catch(e) {}
   const rivalTeam = equipos.find(function(t){ return String(t.id) === String(siguiente.rivalId); }) || null;
   let datosRival = null;
-  if (fs){
-    try { const snap = await fs.collection('pes5_plantillas').doc(String(siguiente.rivalId)).get(); if (snap.exists) datosRival = datosPublicadosPlantilla(snap.data(), rivalTeam); }
-    catch(e) {}
-  }
+  try {
+    const plantilla = await leerPlantillaCache(String(siguiente.rivalId));
+    if (plantilla) datosRival = datosPublicadosPlantilla(plantilla, rivalTeam);
+  } catch(e) {}
   D.siguientePartido = siguiente;
   D.datosProgramados = { rival: datosRival, rivalName: rivalTeam && rivalTeam.name ? String(rivalTeam.name) : (datosRival && datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival') };
   D.nombreRival = D.datosProgramados.rivalName;
@@ -1253,23 +1343,46 @@ async function cargarNombres(){
   catch(e){ fs = null; }
   const auth = (typeof AUTH !== 'undefined' && AUTH) ? AUTH : null;
   const teamId = auth && auth.teamId != null ? String(auth.teamId) : null;
+  const admin = esAdmin();
   const pedidos = [];
   if (fs && teamId){
-    pedidos.push(fs.collection('pes5_plantillas').doc(teamId).get().then(function(snap){
-      if (!snap.exists) return;
-      const data = snap.data() || {};
+    pedidos.push(leerPlantillaCache(teamId).then(function(data){
+      if (!data) return;
       guardarPlantilla(teamId, data);
       (data.jugadores || []).forEach(agregarPropio);
     }).catch(function(){}));
   }
-  if (fs){
-    pedidos.push(fs.collection('pes5_plantillas').get().then(function(snap){
-      snap.docs.forEach(function(doc){
-        const data = doc.data() || {};
-        guardarPlantilla(doc.id, data);
-        if (teamId != null && String(doc.id) === teamId) (data.jugadores || []).forEach(agregarPropio);
+  if (fs && admin){
+    // Admin: colección completa una vez por sesión (compartida con la Tool).
+    pedidos.push(leerTodasPlantillasCache().then(function(docs){
+      Object.keys(docs || {}).forEach(function(id){
+        const data = docs[id] || {};
+        guardarPlantilla(id, data);
+        if (teamId != null && String(id) === teamId) (data.jugadores || []).forEach(agregarPropio);
       });
     }).catch(function(){}));
+  } else if (fs && teamId){
+    // Presidente: solo su documento y el del rival. Con próximo partido, por
+    // su teamId; en vivo, el rival se completa luego con where('pes5ClubIdx').
+    pedidos.push((async function(){
+      let rivalId = (D.siguientePartido && D.siguientePartido.rivalId != null) ? D.siguientePartido.rivalId : null;
+      if (rivalId == null){
+        try {
+          const datos = await prepararProximoPartido(teamId);
+          if (datos && D.siguientePartido && D.siguientePartido.rivalId != null) rivalId = D.siguientePartido.rivalId;
+        } catch(e){}
+      }
+      if (rivalId != null){
+        const data = await leerPlantillaCache(String(rivalId));
+        if (data) guardarPlantilla(rivalId, data);
+      }
+      const modelos = Object.keys(D.equipos || {}).map(function(l){ return D.equipos[l]; });
+      const rivales = modelos.filter(function(m){ return m && !esMiEquipo(m) && m.pes5ClubIdx != null; });
+      for (const m of rivales){
+        const lista = await leerPlantillaPorClubIdx(Number(m.pes5ClubIdx));
+        lista.forEach(function(x){ if (x.data) guardarPlantilla(x.teamId, x.data); });
+      }
+    })().catch(function(){}));
   }
   let equiposTsc = [];
   pedidos.push(dbGetAll('teams').then(function(items){ equiposTsc = Array.isArray(items) ? items : []; }).catch(function(){}));
@@ -1305,19 +1418,13 @@ function cargarRegistrosPropios(){
       if (id != null) propios.add(id);
     });
   }
-  let fs = null;
-  try { fs = (window.firebase && typeof firebase.firestore === 'function') ? firebase.firestore() : null; }
-  catch(e){ fs = null; }
-  const pedido = (fs)
-    ? fs.collection('pes5_plantillas').doc(teamId).get().then(function(snap){
-        if (!snap.exists) return;
-        const data = snap.data() || {};
-        (data.jugadores || []).forEach(function(raw){
-          const id = reg(raw && raw.id);
-          if (id != null) propios.add(id);
-        });
-      }).catch(function(){})
-    : Promise.resolve();
+  const pedido = leerPlantillaCache(teamId).then(function(data){
+    if (!data) return;
+    (data.jugadores || []).forEach(function(raw){
+      const id = reg(raw && raw.id);
+      if (id != null) propios.add(id);
+    });
+  }).catch(function(){});
   _propiosTeam = teamId;
   _propios = pedido.then(function(){
     _propios = null;
@@ -4363,7 +4470,7 @@ async function enviar(){
   // FV25: sin latido de Luis en 15 s la alineación que ve el presidente no es
   // la del juego: no se envía nada hasta que vuelva a publicarse.
   if (vivoDesactualizada()){
-    msg('Lectura desactualizada: Luis no ha publicado la alineación en los últimos 15 s.', true);
+    msg('Lectura desactualizada: Luis no ha publicado la alineación en los últimos 45 s.', true);
     pintar();
     return;
   }
@@ -4441,7 +4548,7 @@ async function aplicar(items){
    lee con un onSnapshot mientras tiene la pantalla abierta: pedirFuente() los
    entrega a consultar()/leer()/consultarBoton() en vez de pedir el puente. El
    admin sigue leyendo el puente directo. */
-const MS_LECTURA_VIEJA = 15000;   // sin latido en 15 s: «Lectura desactualizada»
+const MS_LECTURA_VIEJA = 45000;   // LECT2 §3b: sin latido en 45 s: «Lectura desactualizada»
 const MS_ESPERA_LATIDO = 7000;    // FV28C: cuánto espera prepararEstado() un latido fresco
 /* FV31: margen del PRIMER snapshot del servidor. Si su actualizadoEn está a ≤ 20 s
    del reloj local, cuenta como latido fresco de inmediato (no hace falta esperar
@@ -4458,6 +4565,7 @@ const REMOTO = {
   estado: null,      // cuerpo de /estado publicado
   lectura: null,     // cuerpo de /leer?lado=ambos publicado
   firmas: {},        // firmaBase por lado, de la misma publicación
+  fase: null,        // LECT2 §3b: en-vivo | sin-partido | desconectado
   version: 0,        // sube cuando cambia el contenido (no con el latido)
   clave: null,
   error: null,
@@ -4484,15 +4592,27 @@ function pedirFuente(ruta){
 /* Lectura vieja: solo en la fuente «vivo» (la de defecto no lee el juego).
    Sin latido fresco (todavía no llegó un segundo snapshot del servidor) o con
    más de 15 s desde el último latido, la lectura no vale para enviar. */
+function luisDesconectado(){
+  return REMOTO.recibido && REMOTO.fase === 'desconectado';
+}
 function vivoDesactualizada(){
   if (!usaLecturaPublicada() || esDefecto()) return false;
+  if (REMOTO.fase === 'desconectado') return true;
   return !REMOTO.latidoEn || (Date.now() - REMOTO.latidoEn) > MS_LECTURA_VIEJA;
 }
 /* FV28C: solo cuenta como «en vivo» para un presidente una publicación fresca,
    con el mismo criterio de FV25B: hubo un latido del servidor en los últimos
-   15 s. El primer snapshot no basta. El admin no usa la publicación. */
+   MS_LECTURA_VIEJA (45 s). El primer snapshot no basta. El admin no usa la
+   publicación. */
 function publicacionFresca(){
+  if (REMOTO.fase === 'desconectado') return false;
   return !!REMOTO.latidoEn && (Date.now() - REMOTO.latidoEn) <= MS_LECTURA_VIEJA;
+}
+function remotoEsPartidoEnCurso(){
+  if (!REMOTO.existe || !REMOTO.estado || typeof REMOTO.estado !== 'object') return false;
+  if (REMOTO.estado.ok === false || REMOTO.estado.juego === false) return false;
+  const st = (REMOTO.estado.estado && typeof REMOTO.estado.estado === 'object') ? REMOTO.estado.estado : REMOTO.estado;
+  return partidoActivo(st);
 }
 /* FV25B: el presidente no sabe la hora del reloj de Luis, así que la edad se
    cuenta desde el último latido recibido aquí (no desde actualizadoEn). */
@@ -4503,7 +4623,7 @@ function edadLecturaSeg(){
    snapshots del SERVIDOR (no de caché) cuyo actualizadoEn cambia respecto del
    anterior del servidor. El primero no cuenta: un doc viejo al abrir se queda en
    «Esperando a Luis…» hasta que llegue un latido real. */
-function aplicarPublicado(data, meta){
+function aplicarPublicado(data, meta, opciones){
   const dec = (typeof VIVO_ESTADO !== 'undefined') ? VIVO_ESTADO.decodificar(data) : null;
   REMOTO.recibido = true;
   const delServidor = !(meta && meta.fromCache);
@@ -4518,6 +4638,7 @@ function aplicarPublicado(data, meta){
   }
   REMOTO.error = null;
   REMOTO.existe = !!dec;
+  REMOTO.fase = (data && typeof data.fase === 'string' && data.fase) ? data.fase : (dec ? dec.fase : null);
   const clave = dec ? dec.clave : '';
   if (clave !== REMOTO.clave){
     REMOTO.clave = clave;
@@ -4533,7 +4654,8 @@ function aplicarPublicado(data, meta){
     consultar(false);
   } else if (!D.abierto){
     // FV31: con el panel cerrado (Mejoras) el botón sale de BOTON; lo refresca el latido.
-    consultarBoton(false);
+    // LECT2 §3c: en lectura puntual con Formación cerrada no se dispara otra consulta.
+    if (!(opciones && opciones.puntual)) consultarBoton(false);
   }
   notificarEstado();
 }
@@ -4558,16 +4680,48 @@ function arrancarRemoto(){
   // esperar otro evento (el latido, un toque o el sondeo).
   if (!REMOTO.vigia) REMOTO.vigia = setInterval(vigilarFrescura, 1000);
 }
-/* FV28B/FV28C: antes de decidir la fuente del botón «Estrategia» hace falta una
-   publicación fresca (latido del servidor). Arma la escucha si no estaba y espera
-   hasta MS_ESPERA_LATIDO (7 s). Si no llega latido, la decisión sigue como «sin
-   partido» y se abre la formación por defecto. Para el admin no hace falta. */
+/* LECT2 §3c: lectura puntual (get) de la publicación para el botón «Estrategia»
+   de Mejoras, sin abrir onSnapshot. El onSnapshot vive solo mientras Formación
+   está abierta. */
+async function leerEstadoPuntual(){
+  if (esAdmin() || typeof VIVO_ESTADO === 'undefined') return false;
+  let fs = null;
+  try { fs = (window.firebase && typeof firebase.firestore === 'function') ? firebase.firestore() : null; }
+  catch(e){ fs = null; }
+  if (!fs) return false;
+  try {
+    const snap = await fs.collection(VIVO_ESTADO.COL).doc(VIVO_ESTADO.DOC).get({ source: 'server' });
+    const data = snap && snap.exists ? snap.data() : null;
+    const meta = { fromCache: !!(snap && snap.metadata && snap.metadata.fromCache) };
+    aplicarPublicado(data, meta, { puntual: true });
+    await consultarBoton(true);
+    return true;
+  } catch(e){
+    REMOTO.error = (e && (e.code || e.message)) || 'sin conexión';
+    notificarEstado();
+    return false;
+  }
+}
+/* LECT2 §3d: prepararEstado ya no arma onSnapshot con Formación cerrada.
+   Si la última publicación dice sin-partido o desconectado, o venció
+   SIN_LATIDO_MS, resuelve de inmediato (se abre la formación por defecto).
+   Solo espera si es de un partido en curso y está dentro del margen. */
 function prepararEstado(){
   if (esAdmin()) return Promise.resolve();
-  arrancarRemoto();
   return new Promise(function(resolve){
     const t0 = Date.now();
     const mirar = function(){
+      const fase = REMOTO.fase;
+      if (fase === 'sin-partido' || fase === 'desconectado') return resolve();
+      const est = REMOTO.estado;
+      const st = (est && est.estado && typeof est.estado === 'object') ? est.estado : est;
+      const enCurso = !!(REMOTO.existe && est && typeof est === 'object' && est.ok !== false && est.juego !== false
+        && st && typeof st === 'object' && partidoActivo(st));
+      if (!enCurso) return resolve();
+      let edad = null;
+      if (REMOTO.latidoEn) edad = Date.now() - REMOTO.latidoEn;
+      else if (REMOTO.horaServidor != null && Number.isFinite(Number(REMOTO.horaServidor))) edad = Math.abs(Date.now() - Number(REMOTO.horaServidor));
+      if (edad == null || edad > MS_LECTURA_VIEJA) return resolve();
       if (publicacionFresca() || Date.now() - t0 > MS_ESPERA_LATIDO) return resolve();
       setTimeout(mirar, 100);
     };
@@ -4579,13 +4733,15 @@ function pararRemoto(){
   REMOTO.stop = null;
   if (REMOTO.vigia){ clearInterval(REMOTO.vigia); REMOTO.vigia = 0; }
   REMOTO.recibido = false; REMOTO.horaServidor = null; REMOTO.latidoEn = 0; REMOTO.staleVisto = null;
-  REMOTO.existe = false; REMOTO.estado = null; REMOTO.lectura = null;
+  REMOTO.existe = false; REMOTO.estado = null; REMOTO.lectura = null; REMOTO.fase = null;
   REMOTO.firmas = {}; REMOTO.clave = null; REMOTO.error = null;
   notificarEstado();
 }
 /* FV25B: «Esperando a Luis…» antes del primer latido fresco; luego «Actualizado
-   hace N s», y «Lectura desactualizada» a partir de los 15 s sin latido. */
+   hace N s», y «Lectura desactualizada» a partir de los 45 s sin latido.
+   LECT2 §3b: «Luis se desconectó» en cuanto llega fase:'desconectado'. */
 function lecturaPublicadaHTML(){
+  if (luisDesconectado()) return '<span class="fv-chip wait fv-lectura-desconectado">Luis se desconectó</span>';
   if (!REMOTO.latidoEn) return '<span class="fv-chip wait fv-lectura-espera">Esperando a Luis…</span>';
   if (vivoDesactualizada()) return '<span class="fv-chip wait fv-lectura-vieja">Lectura desactualizada</span>';
   return '<span class="fv-estado-edad">' + textoEdad() + '</span>';
@@ -4610,10 +4766,10 @@ function refrescarEdad(){
   D.host.querySelectorAll('.fv-estado-edad').forEach(function(n){ n.textContent = txt; });
 }
 /* FV25B: lo llama el temporizador cada segundo. Si vivoDesactualizada() cambió
-   de valor (p. ej. a los 15 s sin latido), repinta: el chip y el bloqueo de
+   de valor (p. ej. a los 45 s sin latido), repinta: el chip y el bloqueo de
    Enviar aparecen sin esperar otro evento. Si no cambió, solo refresca la edad. */
 function vigilarFrescura(){
-  // FV31: el vencimiento de los 15 s avisa aunque el panel esté cerrado (Mejoras).
+  // FV31: el vencimiento de los 45 s avisa aunque el panel esté cerrado (Mejoras).
   notificarEstado();
   if (!D.abierto || esBaseDefecto() || !usaLecturaPublicada()) return;
   if (vivoDesactualizada() !== REMOTO.staleVisto){
@@ -4645,25 +4801,27 @@ function alCambiarEstado(fn){
     if (i >= 0) ESTADO_OYENTES.splice(i, 1);
   };
 }
-/* FV31: Mejoras retiene la escucha del presidente: cerrar el panel de formación
-   no la apaga. Se suelta al cerrar sesión (escucharEstado sin equipo) y al salir
-   de la página (soltarAlSalir). */
-let ESCUCHA_RETENIDA = false;
+/* LECT2 §3c: Mejoras ya no retiene la escucha del presidente. El onSnapshot
+   vive solo mientras Formación está abierta; cerrar() lo corta siempre.
+   escucharEstado queda como lectura puntual (get) sin listener, por si otra
+   pantalla lo llama; Mejoras usa leerEstadoPuntual() al cargar y al pulsar. */
 function escucharEstado(){
   const ses = sesionActual();
-  if (!ses.presidente || !ses.teamId){ soltarEscucha(); return false; }
-  ESCUCHA_RETENIDA = true;
-  arrancarRemoto();   // no duplica: arrancarRemoto no arma si ya hay escucha
-  notificarEstado();
-  return true;
+  if (!ses.presidente || !ses.teamId){ soltarEscucha(); return Promise.resolve(false); }
+  return leerEstadoPuntual();
 }
 function soltarEscucha(){
-  ESCUCHA_RETENIDA = false;
   if (!D.abierto) pararRemoto();
   notificarEstado();
 }
+/* LECT2 §3b: al cerrar de forma normal (panel, Tool o pestaña) se publica una
+   vez fase:'desconectado', en el mejor esfuerzo y sin bloquear el cierre. */
+function publicarDesconectado(){
+  if (typeof VIVO_ESTADO === 'undefined' || !esAdmin() || esDefecto() || !PUBLICADOR) return;
+  try { PUBLICADOR.desconectar(); } catch(e){ /* mejor esfuerzo */ }
+}
 function soltarAlSalir(){
-  ESCUCHA_RETENIDA = false;
+  if (esAdmin()) publicarDesconectado();
   pararRemoto();
 }
 
@@ -4680,12 +4838,12 @@ function publicarVivo(){
     });
   }
   if (D.conexion === 'ok' && D.estadoCrudo && (D.lecturaPublicar || D.lecturaCruda)){
-    PUBLICADOR.ver(D.estadoCrudo, D.lecturaPublicar || D.lecturaCruda);   // FV40
+    PUBLICADOR.ver(D.estadoCrudo, D.lecturaPublicar || D.lecturaCruda, 'en-vivo');   // FV40
   } else if ((D.conexion === 'sin-partido' || D.conexion === 'juego-cerrado') && D.estadoCrudo){
-    PUBLICADOR.ver(D.estadoCrudo, null);
+    PUBLICADOR.ver(D.estadoCrudo, null, 'sin-partido');
   }
   // Con el puente caído no se publica nada: el latido se corta y el presidente
-  // ve «Lectura desactualizada» a los 15 s.
+  // ve «Lectura desactualizada» a los 45 s.
 }
 /* Texto de la pista para reconectar: el presidente no ve el puente ni Reintentar. */
 function pistaReconectar(){
@@ -4718,7 +4876,8 @@ async function consultarBoton(forzar){
   if (_consultandoBoton) return;
   _consultandoBoton = true;
   // FV25: el presidente no alcanza el puente; el botón lee la publicación del admin.
-  arrancarRemoto();
+  // LECT2 §3c: el onSnapshot vive solo mientras Formación está abierta.
+  if (D.abierto) arrancarRemoto();
   try {
     const r = await pedirFuente('/estado');
     if (r.ok === false){
@@ -4990,6 +5149,9 @@ async function leer(forzar){
   D.avisoCambio = false;
   D.firmasPublicadas = usaLecturaPublicada() ? Object.assign({}, REMOTO.firmas) : null;
   asignarLados();
+  if (!esAdmin()){
+    try { if (await cargarPlantillaRivalVivo()) asignarLados(); } catch(e){}
+  }
   D.releerPendiente = false;
   if (!puedeEditar()){
     D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
@@ -5091,9 +5253,10 @@ function cerrar(){
   D.abierto = false;
   pararSondeo();
   pararSondeoBoton();   // FV28
-  // FV25: sin listeners colgados al salir de la pantalla. FV31: si Mejoras retiene
-  // la escucha del presidente, cerrar el panel no la apaga.
-  if (!ESCUCHA_RETENIDA) pararRemoto();
+  // LECT2 §3b: al cerrar de forma normal el admin avisa «desconectado».
+  publicarDesconectado();
+  // LECT2 §3c: el onSnapshot vive solo mientras Formación está abierta.
+  pararRemoto();
   cerrarPedidos();
   if (D.host) D.host.innerHTML = '';
   if (!D.inline) document.documentElement.classList.remove('ep-lock');
@@ -6457,8 +6620,11 @@ return {
   consultar: function(forzar){ return consultarPublico(!!forzar); },
   sondearEstado: function(){ return consultarPublico(false); },
   /* FV28B: espera a que la lectura publicada (presidente) tenga su primer snapshot.
-     FV31: si ya hay latido fresco, vuelve al toque. */
+     FV31: si ya hay latido fresco, vuelve al toque. LECT2 §3d: sin-partido,
+     desconectado o vencida resuelven de inmediato. */
   prepararEstado: function(){ return prepararEstado(); },
+  /* LECT2 §3c: lectura puntual (get) sin abrir onSnapshot. */
+  leerEstadoPuntual: leerEstadoPuntual,
   condicionHTML: condIcono,
   marcaCondicionHTML: function(c, pos){ return condMini(c, pos); },
   etiquetaCondicion: etiquetaCondicion,
@@ -6471,7 +6637,7 @@ return {
   },
   /* FV31: suscripción al resultado de estadoBoton(). Devuelve la función para soltarla. */
   alCambiarEstado: alCambiarEstado,
-  /* FV31: Mejoras retiene la escucha del presidente (con equipo) mientras esté abierta. */
+  /* LECT2 §3c: sin escucha retenida; se conserva la API como lectura puntual. */
   escucharEstado: escucharEstado,
   soltarEscucha: soltarEscucha,
 };

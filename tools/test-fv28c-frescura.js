@@ -1,8 +1,11 @@
-/* FV28C — «en vivo» para un presidente solo con publicación fresca.
-   Criterio de FV25B: hubo un latido del servidor en los últimos 15 s. El primer
-   snapshot no basta. prepararEstado() espera hasta 7 s por un latido; si no llega,
-   la decisión es «sin partido» y se abre la formación por defecto. Con el aviso
-   bloqueante, si la publicación deja de ser fresca, el aviso se quita.
+/* FV28C/LECT2 — «en vivo» para un presidente solo con publicación fresca.
+   Criterio: hubo un latido del servidor en los últimos 45 s (SIN_LATIDO_MS).
+   prepararEstado() espera hasta 7 s por un latido fresco, pero LECT2 §3d:
+   resuelve de inmediato con sin-partido, desconectado, vencida o sin
+   publicación; solo espera si la publicación es de un partido en curso y
+   está dentro del margen. No arma onSnapshot con Formación cerrada.
+   Con el aviso bloqueante, si la publicación deja de ser fresca, el aviso
+   se quita.
 
    Usa bloques reales de formacion-vivo.js y stubs mínimos (reloj simulado).
 
@@ -40,11 +43,10 @@ function ctxNuevo(){
     now: 1000000,
     admin: false,
     pintados: 0,
-    llegaLatido: false,
     arrancados: 0,
-    REMOTO: { latidoEn: 0 },
-    MS_LECTURA_VIEJA: 15000,
+    MS_LECTURA_VIEJA: 45000,
     MS_ESPERA_LATIDO: 7000,
+    REMOTO: { latidoEn: 0, fase: null, existe: false, estado: null, horaServidor: null },
     D: {
       abierto: true, fuente: 'vivo', mio: {}, conexion: 'ok', avisoVivo: false, order: [1],
       equipos: { local: { ids: [1, 2], cond: null } },
@@ -61,12 +63,9 @@ function ctxNuevo(){
   ctx.esMiEquipoEn = () => true;
   ctx.pintar = () => { ctx.pintados++; };
   ctx.setTimeout = (fn) => { ctx.now += 100; setImmediate(fn); };
-  ctx.arrancarRemoto = () => {
-    ctx.arrancados++;
-    setImmediate(() => { if (ctx.llegaLatido) ctx.REMOTO.latidoEn = ctx.now; });
-  };
   vm.createContext(ctx);
-  vm.runInContext(CODIGO + '\nthis.publicacionFresca = publicacionFresca;'
+  vm.runInContext(CODIGO
+    + '\nthis.publicacionFresca = publicacionFresca;'
     + '\nthis.estadoBotonAhora = estadoBotonAhora;'
     + '\nthis.comprobarAvisoVivo = comprobarAvisoVivo;'
     + '\nthis.prepararEstado = prepararEstado;', ctx);
@@ -75,17 +74,25 @@ function ctxNuevo(){
 
 /* Latido del servidor hecho `haceMs` antes (null = nunca llegó). */
 function latido(c, haceMs){ c.REMOTO.latidoEn = haceMs == null ? 0 : c.now - haceMs; }
+function publicacionActiva(c, extra){
+  c.REMOTO.existe = true;
+  c.REMOTO.fase = 'en-vivo';
+  c.REMOTO.estado = { ok: true, juego: true, estado: { partidoCargado: true, alineacionAbierta: true, partidoEmpezado: false } };
+  Object.assign(c.REMOTO, extra || {});
+}
 
 (async function(){
-  // 1 · publicacionFresca: criterio de FV25B (15 s desde el último latido).
+  // 1 · publicacionFresca: criterio de FV25B/LECT2 (45 s desde el último latido).
   {
     const c = ctxNuevo();
+    assert.equal(c.MS_LECTURA_VIEJA, 45000, 'lectura vieja a los 45 s');
+    assert.match(vivo, /const MS_LECTURA_VIEJA = 45000;/);
     latido(c, null);
     assert.equal(c.publicacionFresca(), false, 'sin latido no es fresca');
-    latido(c, 15000);
-    assert.equal(c.publicacionFresca(), true, 'a los 15 s todavía es fresca');
-    latido(c, 15001);
-    assert.equal(c.publicacionFresca(), false, 'pasados los 15 s deja de ser fresca');
+    latido(c, 45000);
+    assert.equal(c.publicacionFresca(), true, 'a los 45 s todavía es fresca');
+    latido(c, 45001);
+    assert.equal(c.publicacionFresca(), false, 'pasados los 45 s deja de ser fresca');
   }
 
   // 2 · presidente, formación en vivo: stale → sin partido; fresca → en vivo.
@@ -95,8 +102,8 @@ function latido(c, haceMs){ c.REMOTO.latidoEn = haceMs == null ? 0 : c.now - hac
     let e = c.estadoBotonAhora();
     assert.equal(e.conectado, false, 'sin latido el presidente no ve «en vivo»');
     assert.equal(JSON.stringify(e.equipos), '[]', 'sin latido no hay equipos en vivo');
-    latido(c, 20000);
-    assert.equal(c.estadoBotonAhora().conectado, false, 'publicación de hace 20 s: no vivo');
+    latido(c, 46000);
+    assert.equal(c.estadoBotonAhora().conectado, false, 'publicación de hace 46 s: no vivo');
     assert.equal(c.D.conexion, 'ok', 'la fuente no se toca (solo se oculta el estado)');
     latido(c, 5000);
     e = c.estadoBotonAhora();
@@ -118,7 +125,7 @@ function latido(c, haceMs){ c.REMOTO.latidoEn = haceMs == null ? 0 : c.now - hac
     c.D.fuente = 'defecto';
     latido(c, null);
     assert.equal(c.estadoBotonAhora().conectado, false, 'defecto sin latido: sin partido');
-    latido(c, 20000);
+    latido(c, 46000);
     assert.equal(c.estadoBotonAhora().conectado, false, 'defecto con publicación vieja: sin partido');
     latido(c, 4000);
     assert.equal(c.estadoBotonAhora().conectado, true, 'defecto con publicación fresca: en vivo');
@@ -140,7 +147,7 @@ function latido(c, haceMs){ c.REMOTO.latidoEn = haceMs == null ? 0 : c.now - hac
     c.comprobarAvisoVivo();
     assert.equal(c.pintados, 1, 'sin cambio no repinta');
 
-    latido(c, 20000);
+    latido(c, 46000);
     c.comprobarAvisoVivo();
     assert.equal(c.D.avisoVivo, false, 'la publicación se vuelve vieja: el aviso se quita');
     assert.equal(c.pintados, 2);
@@ -159,25 +166,56 @@ function latido(c, haceMs){ c.REMOTO.latidoEn = haceMs == null ? 0 : c.now - hac
     assert.equal(a.D.avisoVivo, false, 'el admin no recibe el aviso');
   }
 
-  // 6 · prepararEstado: espera un latido fresco hasta 7 s; si no llega, sigue (sin partido).
+  // 6 · prepararEstado (LECT2 §3d).
   {
+    // Partido en curso dentro del margen pero sin latido local fresco: espera hasta 7 s.
     const c = ctxNuevo();
-    c.llegaLatido = true;
+    publicacionActiva(c, { latidoEn: 0, horaServidor: String(c.now - 30000) });
     const t0 = c.now;
     await c.prepararEstado();
-    assert.equal(c.arrancados, 1, 'el presidente arma la escucha');
-    assert.ok(c.publicacionFresca(), 'al terminar hay latido fresco');
-    assert.ok(c.now - t0 < 1000, 'con latido rápido no espera de más');
+    assert.equal(c.arrancados, 0, 'prepararEstado no arma onSnapshot con Formación cerrada');
+    const espera = c.now - t0;
+    assert.ok(espera >= 7000 && espera < 7500, 'espera como mucho ~7 s, espero ' + espera);
+    assert.equal(c.estadoBotonAhora().conectado, false, 'tras la espera, sin latido fresco');
   }
   {
+    // Partido en curso y ya fresco: resuelve al toque.
     const c = ctxNuevo();
-    c.llegaLatido = false;
+    publicacionActiva(c, { latidoEn: c.now - 2000 });
     const t0 = c.now;
     await c.prepararEstado();
-    assert.equal(c.publicacionFresca(), false, 'sin latido no es fresca');
-    const esperado = c.now - t0;
-    assert.ok(esperado >= 7000 && esperado < 7500, 'espera como mucho ~7 s, espero ' + esperado);
-    assert.equal(c.estadoBotonAhora().conectado, false, 'tras la espera, sin partido');
+    assert.equal(c.now, t0, 'con latido fresco no espera');
+  }
+  {
+    // sin-partido: resuelve de inmediato.
+    const c = ctxNuevo();
+    publicacionActiva(c, { fase: 'sin-partido', latidoEn: c.now - 3000 });
+    const t0 = c.now;
+    await c.prepararEstado();
+    assert.equal(c.now, t0, 'sin-partido resuelve de inmediato');
+  }
+  {
+    // desconectado: resuelve de inmediato aunque la fecha sea reciente.
+    const c = ctxNuevo();
+    publicacionActiva(c, { fase: 'desconectado', latidoEn: c.now - 1000 });
+    const t0 = c.now;
+    await c.prepararEstado();
+    assert.equal(c.now, t0, 'desconectado resuelve de inmediato');
+  }
+  {
+    // Publicación de partido en curso con más de SIN_LATIDO_MS: resuelve de inmediato.
+    const c = ctxNuevo();
+    publicacionActiva(c, { latidoEn: c.now - 46000, horaServidor: String(c.now - 46000) });
+    const t0 = c.now;
+    await c.prepararEstado();
+    assert.equal(c.now, t0, 'vencida (>45 s) resuelve de inmediato');
+  }
+  {
+    // Sin publicación: se abre la formación por defecto de inmediato.
+    const c = ctxNuevo();
+    const t0 = c.now;
+    await c.prepararEstado();
+    assert.equal(c.now, t0, 'sin publicación no espera');
   }
   {
     const c = ctxNuevo();
@@ -197,7 +235,7 @@ function latido(c, haceMs){ c.REMOTO.latidoEn = haceMs == null ? 0 : c.now - hac
     assert.equal(c.D.equipos.local.ids.length, 2, 'ni los equipos de D');
   }
 
-  console.log('FV28C · frescura OK (7 bloques)');
+  console.log('FV28C/LECT2 · frescura OK (7 bloques)');
 })().catch(function(e){
   console.error(e);
   process.exitCode = 1;

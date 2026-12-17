@@ -321,31 +321,44 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
     'abrirEstrategia espera el primer snapshot antes de decidir la fuente');
 }
 {
-  // prepararEstado (FV28C): admin sin espera; presidente arma la escucha y espera
-  // un latido fresco (máx. MS_ESPERA_LATIDO = 7 s). Detalle completo en test-fv28c-frescura.js.
+  // prepararEstado (FV28C/LECT2 §3d): admin sin espera; presidente no arma
+  // onSnapshot con Formación cerrada. Sin partido o desconectado resuelve de
+  // inmediato; solo espera si es un partido en curso dentro del margen
+  // (máx. MS_ESPERA_LATIDO = 7 s). Detalle completo en test-fv28c-frescura.js.
   const codigoPrep = bloque(vivo, 'function prepararEstado(', 'function pararRemoto(');
-  const ctxPrep = { REMOTO: { latidoEn: 0 }, llamadas: 0, admin: true, esAdmin: () => ctxPrep.admin, Date: { now: () => ctxPrep.t }, t: 0, MS_ESPERA_LATIDO: 7000 };
-  ctxPrep.publicacionFresca = () => !!ctxPrep.REMOTO.latidoEn;
-  ctxPrep.window = ctxPrep;
-  ctxPrep.arrancarRemoto = () => {
-    ctxPrep.llamadas++;
-    setImmediate(() => { if (ctxPrep.latidoLlega) ctxPrep.REMOTO.latidoEn = 1; });
+  const ctxPrep = {
+    REMOTO: { latidoEn: 0, fase: null, existe: false, estado: null, horaServidor: null },
+    llamadas: 0, admin: true, esAdmin: () => ctxPrep.admin,
+    Date: { now: () => ctxPrep.t }, t: 0, MS_ESPERA_LATIDO: 7000, MS_LECTURA_VIEJA: 45000,
   };
+  ctxPrep.publicacionFresca = () => !!ctxPrep.REMOTO.latidoEn;
+  ctxPrep.partidoActivo = (st) => !!(st && st.partidoCargado !== false && (st.alineacionAbierta || st.partidoEmpezado));
+  ctxPrep.window = ctxPrep;
+  ctxPrep.arrancarRemoto = () => { ctxPrep.llamadas++; };
   ctxPrep.setTimeout = (fn) => { ctxPrep.t += 100; setImmediate(fn); };
   vm.createContext(ctxPrep);
   vm.runInContext(codigoPrep + '\nthis.prepararEstado = prepararEstado;', ctxPrep);
   await ctxPrep.prepararEstado();
   assert.equal(ctxPrep.llamadas, 0, 'el admin no arma la escucha de la publicación');
   ctxPrep.admin = false;
-  ctxPrep.latidoLlega = true;
+  // Sin publicación: de inmediato, sin abrir onSnapshot.
   await ctxPrep.prepararEstado();
-  assert.equal(ctxPrep.llamadas, 1, 'el presidente arma la escucha');
-  assert.ok(ctxPrep.REMOTO.latidoEn, 'espera hasta un latido fresco');
-  // Sin latido: no se queda colgado; vuelve al cabo de 7 s simulados.
-  ctxPrep.REMOTO.latidoEn = 0; ctxPrep.latidoLlega = false; ctxPrep.t = 0;
+  assert.equal(ctxPrep.t, 0, 'sin publicación resuelve de inmediato');
+  // Partido en curso dentro del margen pero sin latido local fresco: espera hasta 7 s.
+  ctxPrep.REMOTO.existe = true;
+  ctxPrep.REMOTO.fase = 'en-vivo';
+  ctxPrep.REMOTO.estado = { ok: true, juego: true, estado: { partidoCargado: true, alineacionAbierta: true } };
+  ctxPrep.REMOTO.horaServidor = String(ctxPrep.t - 30000);
   await ctxPrep.prepararEstado();
-  assert.equal(ctxPrep.REMOTO.latidoEn, 0, 'sin latido sigue (tope de espera)');
+  assert.equal(ctxPrep.llamadas, 0, 'el presidente no arma onSnapshot con Formación cerrada');
   assert.ok(ctxPrep.t >= 7000 && ctxPrep.t < 7500, 'la espera máxima es de 7 s');
+  // Desconectado o sin-partido: de inmediato.
+  ctxPrep.t = 0; ctxPrep.REMOTO.fase = 'desconectado';
+  await ctxPrep.prepararEstado();
+  assert.equal(ctxPrep.t, 0, 'desconectado resuelve de inmediato');
+  ctxPrep.t = 0; ctxPrep.REMOTO.fase = 'sin-partido';
+  await ctxPrep.prepararEstado();
+  assert.equal(ctxPrep.t, 0, 'sin-partido resuelve de inmediato');
   assert.match(vivo, /prepararEstado: function\(\)\{ return prepararEstado\(\); \}/, 'se expone en FORMACION_VIVO');
 }
 

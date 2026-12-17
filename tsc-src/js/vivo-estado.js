@@ -29,9 +29,9 @@ var VIVO_ESTADO = (typeof VIVO_ESTADO !== 'undefined' && VIVO_ESTADO) || (functi
 
 const COL = 'vivo_estado';
 const DOC = 'actual';
-const LATIDO_MS = 5000;
+const LATIDO_MS = 15000;
 const MIN_ESCRITURA_MS = 2000;
-const SIN_LATIDO_MS = 15000;
+const SIN_LATIDO_MS = 45000;
 /* Tamaños máximos de los JSON publicados (el doc no puede pasar de 1 MiB). */
 const MAX_ESTADO = 200000;
 const MAX_LECTURA = 900000;
@@ -67,9 +67,23 @@ function decodificar(data){
   if (!estado || typeof estado !== 'object') return null;
   const firmas = (data.firmas && typeof data.firmas === 'object') ? Object.assign({}, data.firmas) : {};
   // Las firmas van en la clave: si cambian sin cambiar el contenido, el
-  // presidente tiene que tomarlas igual (el pedido se arma con ellas).
-  const clave = String(data.estadoJson) + '\n' + String(data.lecturaJson || '') + '\n' + JSON.stringify(firmas);
-  return { estado: estado, lectura: lectura, firmas: firmas, clave: clave };
+  // presidente tiene que tomarlas igual (el pedido se arma con ellas). La fase
+  // también: «desconectado» o «sin-partido» cambian lo que ve el presidente
+  // aunque el contenido sea el mismo.
+  const fase = (typeof data.fase === 'string' && data.fase) ? data.fase : null;
+  const clave = String(fase || '') + '\n' + String(data.estadoJson) + '\n' + String(data.lecturaJson || '') + '\n' + JSON.stringify(firmas);
+  return { estado: estado, lectura: lectura, firmas: firmas, fase: fase, clave: clave };
+}
+
+/* LECT2 §3b: fase que corresponde a un estado publicado. Sin partido en
+   curso (juego cerrado, menú, partidoCargado false) no hay latido. */
+function faseDeEstado(estado){
+  if (!estado || typeof estado !== 'object') return 'sin-partido';
+  if (estado.ok === false || estado.juego === false) return 'sin-partido';
+  const st = (estado.estado && typeof estado.estado === 'object') ? estado.estado : estado;
+  if (!st || st.partidoCargado === false) return 'sin-partido';
+  if (st.alineacionAbierta === false && st.partidoEmpezado === false) return 'sin-partido';
+  return 'en-vivo';
 }
 
 /* Publicador. `io`: { escribir(datos) -> Promise, firmaBase(lectura, lado),
@@ -83,31 +97,67 @@ function crearPublicador(io){
   let ultimoEnvio = -Infinity;
   let enVuelo = null;
   let ultimoError = null;
+  let ultimoCod = null;
+  let ultimaFase = null;
+
+  function encolar(datos, firma){
+    ultimoEnvio = ahora();
+    const prev = enVuelo;
+    const run = Promise.resolve(prev).catch(function(){}).then(function(){ return io.escribir(datos); });
+    const control = run.then(
+      function(){ ultimaFirma = firma; ultimaFase = datos.fase; ultimoError = null; },
+      function(e){ ultimoError = e || new Error('no se pudo publicar'); }
+    );
+    const cola = control.then(function(){ if (enVuelo === cola) enVuelo = null; });
+    enVuelo = cola;
+    return cola;
+  }
+
   return {
-    ver: function(estado, lectura){
+    ver: function(estado, lectura, faseOpc){
       if (enVuelo) return 'ocupado';
       const cod = codificar(estado, lectura, io.firmaBase);
       if (!cod) return 'demasiado-grande';
       const uid = typeof io.uid === 'function' ? io.uid() : null;
       if (!uid) return 'sin-sesion';
-      const firma = cod.estadoJson + '\n' + (cod.lecturaJson || '');
+      const fase = (faseOpc === 'sin-partido' || faseOpc === 'en-vivo' || faseOpc === 'desconectado')
+        ? faseOpc : faseDeEstado(estado);
+      const firma = fase + '\n' + cod.estadoJson + '\n' + (cod.lecturaJson || '');
       const t = ahora();
       const cambio = firma !== ultimaFirma;
-      if (!cambio && t - ultimoEnvio < LATIDO_MS) return 'espera';
+      // LECT2 §3b: sin partido en curso no hay latido; solo se publica el
+      // cambio de estado una vez. Con partido, el latido sigue cada LATIDO_MS.
+      if (!cambio){
+        if (fase !== 'en-vivo') return 'espera';
+        if (t - ultimoEnvio < LATIDO_MS) return 'espera';
+      }
       if (t - ultimoEnvio < MIN_ESCRITURA_MS) return 'espera';
-      ultimoEnvio = t;
       const datos = {
         estadoJson: cod.estadoJson,
         lecturaJson: cod.lecturaJson,
         firmas: cod.firmas,
         publicadoPor: uid,
+        fase: fase,
       };
-      enVuelo = Promise.resolve()
-        .then(function(){ return io.escribir(datos); })
-        .then(function(){ ultimaFirma = firma; ultimoError = null; },
-              function(e){ ultimoError = e || new Error('no se pudo publicar'); })
-        .then(function(){ enVuelo = null; });
+      ultimoCod = cod;
+      encolar(datos, firma);
       return cambio ? 'cambio' : 'latido';
+    },
+    /* LECT2 §3b: al cerrar de forma normal (panel/Tool/pestaña) se publica una
+       vez fase:'desconectado', en el mejor esfuerzo y sin bloquear el cierre. */
+    desconectar: function(){
+      if (ultimaFase === 'desconectado') return Promise.resolve(false);
+      const uid = typeof io.uid === 'function' ? io.uid() : null;
+      if (!uid || !ultimoCod) return Promise.resolve(false);
+      const datos = {
+        estadoJson: ultimoCod.estadoJson,
+        lecturaJson: ultimoCod.lecturaJson,
+        firmas: ultimoCod.firmas,
+        publicadoPor: uid,
+        fase: 'desconectado',
+      };
+      const firma = 'desconectado\n' + datos.estadoJson + '\n' + (datos.lecturaJson || '');
+      return encolar(datos, firma).then(function(){ return true; });
     },
     /* Promesa de la escritura en vuelo (para pruebas y para cortar limpio). */
     esperar: function(){ return enVuelo || Promise.resolve(); },
@@ -169,6 +219,7 @@ return {
   SIN_LATIDO_MS: SIN_LATIDO_MS,
   codificar: codificar,
   decodificar: decodificar,
+  faseDeEstado: faseDeEstado,
   crearPublicador: crearPublicador,
   escribir: escribir,
   suscribir: suscribir,

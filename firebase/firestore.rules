@@ -474,7 +474,7 @@ service cloud.firestore {
 
       allow create, update: if esProbadorFV() && isAdmin()
                     && request.resource.data.keys().hasOnly([
-                         'estadoJson', 'lecturaJson', 'firmas', 'publicadoPor', 'actualizadoEn',
+                         'estadoJson', 'lecturaJson', 'firmas', 'publicadoPor', 'actualizadoEn', 'fase',
                        ])
                     && request.resource.data.estadoJson is string
                     && request.resource.data.estadoJson.size() <= 200000

@@ -756,8 +756,8 @@ async function recalcularPresupuestoReal(){
   const wallet = EQUIPO_TSC ? (EQUIPO_TSC.yunacoin || 0) : 0;
   let gastado = { general: 0, sub: 0 };
   try {
-    const tx = await dbGetAll('coins', c => String(c.teamId) === String(AUTH.teamId) && c.season === (COBRO_TEMPORADA ?? STATE.season)
-      && typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
+    const tx = (await dbQuery('coins', { teamId: AUTH.teamId, season: COBRO_TEMPORADA ?? STATE.season }))
+      .filter(c => typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
     gastado = YUNACOINS_RULES.gastoTemporada(tx);
     APP.coinTx = tx; // BONO-5: bono restante por jugador (gastoBonoJugador usa pes5.playerId = registro)
     // EMP-80-1: jugadores con mejoras PAGADAS en la temporada de cobro (bloquea «Solicitar emparejar»)
@@ -3191,9 +3191,8 @@ async function openAuditModal(tab){
   } catch (e) { console.warn('[mejoras] pedidos', e); }
   try {
     // mismo filtro de temporada que recalcularPresupuestoReal: el total es el de la temporada de cobro
-    movimientos = await dbGetAll('coins', c => String(c.teamId) === String(AUTH.teamId)
-      && c.season === (COBRO_TEMPORADA ?? STATE.season)
-      && typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
+    movimientos = (await dbQuery('coins', { teamId: AUTH.teamId, season: COBRO_TEMPORADA ?? STATE.season }))
+      .filter(c => typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
   } catch (e) { console.warn('[mejoras] coins', e); }
   if (seq !== _auditSeq) return;   // se cerró mientras cargaba
   pedidos.sort((a, b) => _msAudit(b.creadoEn) - _msAudit(a.creadoEn));

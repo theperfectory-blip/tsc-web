@@ -148,16 +148,19 @@ async function turno(){ await new Promise(r => setImmediate(r)); }
     assert.equal(h.p.error(), null);
   }
 
-  // Sin cambios, dentro del latido: no escribe.
+  // Sin cambios, dentro del latido: no escribe. LECT2: el latido es cada 15 s.
   {
     const h = nuevo();
+    assert.equal(VE.LATIDO_MS, 15000, 'latido cada 15 s');
+    assert.equal(VE.SIN_LATIDO_MS, 45000, 'lectura desactualizada a los 45 s');
     h.p.ver(ESTADO, lectura(0)); await h.p.esperar();
-    h.avanzar(1000);
-    assert.equal(h.p.ver(ESTADO, lectura(0)), 'espera', 'sin cambios y sin latido vencido no escribe');
-    h.avanzar(4000);   // 5 s desde la última escritura
-    assert.equal(h.p.ver(ESTADO, lectura(0)), 'latido', 'a los 5 s escribe un latido aunque no haya cambios');
+    h.avanzar(5000);
+    assert.equal(h.p.ver(ESTADO, lectura(0)), 'espera', 'a los 5 s todavía no toca latido');
+    h.avanzar(10000);   // 15 s desde la última escritura
+    assert.equal(h.p.ver(ESTADO, lectura(0)), 'latido', 'a los 15 s escribe un latido aunque no haya cambios');
     await h.p.esperar();
     assert.equal(h.escritos.length, 2);
+    assert.equal(h.escritos[1].fase, 'en-vivo', 'con partido la fase es en-vivo');
   }
 
   // Cambio con la escritura anterior hace menos de 2 s: espera; con 2 s, escribe.
@@ -211,13 +214,36 @@ async function turno(){ await new Promise(r => setImmediate(r)); }
     assert.equal(h.escritos.length, 0);
   }
 
-  // Juego cerrado: se publica el estado sin lectura, y luego solo los latidos.
+  // Juego cerrado: se publica una vez fase sin-partido y después NO hay latido.
   {
     const h = nuevo();
     assert.equal(h.p.ver({ juego: false }, null), 'cambio');
     await h.p.esperar();
     assert.equal(h.escritos[0].lecturaJson, null);
     assert.equal(Object.keys(h.escritos[0].firmas).length, 0);
+    assert.equal(h.escritos[0].fase, 'sin-partido', 'sin partido lleva fase sin-partido');
+    h.avanzar(60000);
+    assert.equal(h.p.ver({ juego: false }, null), 'espera', 'sin partido no manda latidos');
+    assert.equal(h.escritos.length, 1);
+    // Un cambio de estado sí se publica (respetando el mínimo de 2 s).
+    assert.equal(h.p.ver({ juego: false, motivo: 'menu' }, null), 'cambio', 'el cambio de estado se publica una vez');
+    await h.p.esperar();
+    assert.equal(h.escritos.length, 2);
+    h.avanzar(60000);
+    assert.equal(h.p.ver({ juego: false, motivo: 'menu' }, null), 'espera');
+    assert.equal(h.escritos.length, 2);
+  }
+
+  // LECT2: al cerrar de forma normal se publica una sola vez fase:'desconectado'.
+  {
+    const h = nuevo();
+    h.p.ver(ESTADO, lectura(0)); await h.p.esperar();
+    assert.equal(await h.p.desconectar(), true, 'desconectar publica');
+    assert.equal(h.escritos.length, 2);
+    assert.equal(h.escritos[1].fase, 'desconectado');
+    assert.equal(await h.p.desconectar(), false, 'no se duplica una vez enviado');
+    await h.p.esperar();
+    assert.equal(h.escritos.length, 2, 'una sola escritura de desconectado');
   }
 
   // Escritura con el SDK simulado: lleva la hora del servidor (actualizadoEn).

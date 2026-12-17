@@ -1008,8 +1008,8 @@ async function recalcularPresupuestoReal(){
   const wallet = EQUIPO_TSC ? (EQUIPO_TSC.yunacoin || 0) : 0;
   let gastado = { general: 0, sub: 0 };
   try {
-    const tx = await dbGetAll('coins', c => String(c.teamId) === String(AUTH.teamId) && c.season === (COBRO_TEMPORADA ?? STATE.season)
-      && typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
+    const tx = (await dbQuery('coins', { teamId: AUTH.teamId, season: COBRO_TEMPORADA ?? STATE.season }))
+      .filter(c => typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
     gastado = YUNACOINS_RULES.gastoTemporada(tx);
     APP.coinTx = tx; // BONO-5: bono restante por jugador (gastoBonoJugador usa pes5.playerId = registro)
     // EMP-80-1: jugadores con mejoras PAGADAS en la temporada de cobro (bloquea «Solicitar emparejar»)
@@ -3435,9 +3435,8 @@ async function openAuditModal(tab){
   } catch (e) { console.warn('[mejoras] pedidos', e); }
   try {
     // mismo filtro de temporada que recalcularPresupuestoReal: el total es el de la temporada de cobro
-    movimientos = await dbGetAll('coins', c => String(c.teamId) === String(AUTH.teamId)
-      && c.season === (COBRO_TEMPORADA ?? STATE.season)
-      && typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
+    movimientos = (await dbQuery('coins', { teamId: AUTH.teamId, season: COBRO_TEMPORADA ?? STATE.season }))
+      .filter(c => typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
   } catch (e) { console.warn('[mejoras] coins', e); }
   if (seq !== _auditSeq) return;   // se cerró mientras cargaba
   pedidos.sort((a, b) => _msAudit(b.creadoEn) - _msAudit(a.creadoEn));
@@ -3554,7 +3553,12 @@ function _pintarEstadoEstrategia(estado) {
 async function actualizarEstadoEstrategia(cargarDatos) {
   if (!window.FORMACION_VIVO || typeof window.FORMACION_VIVO.consultar !== 'function') return;
   try {
-    if (cargarDatos) await window.FORMACION_VIVO.consultar(true);
+    // LECT2 §3c: el botón «Estrategia» del presidente hace una lectura puntual
+    // (get) de la publicación; no abre onSnapshot mientras Formación está cerrada.
+    const esAdmin = typeof AUTH !== 'undefined' && AUTH && AUTH.role === 'admin';
+    if (!esAdmin && typeof window.FORMACION_VIVO.leerEstadoPuntual === 'function') {
+      await window.FORMACION_VIVO.leerEstadoPuntual();
+    } else if (cargarDatos) await window.FORMACION_VIVO.consultar(true);
     else if (typeof window.FORMACION_VIVO.sondearEstado === 'function') await window.FORMACION_VIVO.sondearEstado();
     else await window.FORMACION_VIVO.consultar(false);
     _pintarEstadoEstrategia(window.FORMACION_VIVO.estadoBoton());
@@ -3563,20 +3567,22 @@ async function actualizarEstadoEstrategia(cargarDatos) {
   }
 }
 
-/* FV31: sondeo liviano del botón «Estrategia»: solo con la página visible y sin
-   solapar consultas (si la anterior sigue en curso, esta vuelta no hace nada). */
+/* FV31/LECT2: sondeo liviano solo para el admin (lee el puente local, no
+   Firestore). El presidente no sondea: lee al cargar la página y al pulsar
+   «Estrategia». Solo con la página visible y sin solapar consultas. */
 let _sondeoEstrategiaEnCurso = false;
 async function sondearEstrategia() {
   if (document.hidden || _sondeoEstrategiaEnCurso) return;
+  if (typeof AUTH !== 'undefined' && AUTH && AUTH.role === 'president') return;
   _sondeoEstrategiaEnCurso = true;
   try { await actualizarEstadoEstrategia(); }
   finally { _sondeoEstrategiaEnCurso = false; }
 }
 
-/* FV31: el botón se repinta al instante (alCambiarEstado) y, para el presidente con
-   equipo, la escucha de la publicación queda abierta mientras Mejoras esté abierta.
-   Sin cuenta de presidente con equipo la escucha se suelta. Se llama al cargar la
-   página y en cada cambio de sesión (tsc:auth). */
+/* FV31/LECT2: el botón se repinta al instante (alCambiarEstado). Mejoras ya no
+   retiene la escucha del presidente: la lectura inicial es puntual (ver
+   actualizarEstadoEstrategia) y la escucha onSnapshot vive solo con Formación
+   abierta. Se llama al cargar la página y en cada cambio de sesión (tsc:auth). */
 let _estrategiaSuscrita = false;
 function engancharEstrategia() {
   const fv = window.FORMACION_VIVO;
@@ -3585,12 +3591,13 @@ function engancharEstrategia() {
     _estrategiaSuscrita = true;
     fv.alCambiarEstado(_pintarEstadoEstrategia);
   }
-  if (typeof fv.escucharEstado === 'function') fv.escucharEstado();
 }
 
 async function abrirEstrategia() {
   if (window.FORMACION_VIVO && typeof window.FORMACION_VIVO.consultar === 'function') {
     try {
+      // LECT2 §3c: otra lectura puntual al pulsar, sin onSnapshot.
+      if (typeof window.FORMACION_VIVO.leerEstadoPuntual === 'function') await window.FORMACION_VIVO.leerEstadoPuntual();
       // FV28B: el presidente lee la publicación: antes de decidir, que llegue su primer snapshot.
       if (typeof window.FORMACION_VIVO.prepararEstado === 'function') await window.FORMACION_VIVO.prepararEstado();
       await window.FORMACION_VIVO.consultar(true);

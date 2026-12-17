@@ -82,6 +82,9 @@ async function main(){
  await expect('admin probador publica vivo_estado',200,createTime('vivo_estado/fv-open',state,auth.admin,'actualizadoEn'));
  await expect('presidente probador lee vivo_estado',200,request('vivo_estado/fv-open','GET',null,auth.pres));
  await expect('admin probador actualiza vivo_estado',200,createTime('vivo_estado/fv-open',{...state,lecturaJson:'{}'},auth.admin,'actualizadoEn'));
+ await expect('admin probador publica fase sin-partido',200,createTime('vivo_estado/fv-fase',{...state,fase:'sin-partido'},auth.admin,'actualizadoEn'));
+ await expect('admin probador publica fase desconectado',200,createTime('vivo_estado/fv-fase',{...state,fase:'desconectado'},auth.admin,'actualizadoEn'));
+ await expect('vivo_estado rechaza campo no permitido',403,createTime('vivo_estado/fv-extra',{...state,fase:'sin-partido',otro:1},auth.admin,'actualizadoEn'));
  console.log(`rules-fv-key: ${total-failed}/${total} OK`);if(failed)process.exitCode=1;
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

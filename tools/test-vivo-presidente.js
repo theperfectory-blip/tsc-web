@@ -296,7 +296,7 @@ function cambioEnCola(){
   assert.equal(enviados[0].lado, 'local');
   assert.equal(peticionesPuente.length, 0, 'enviar no llama al puente');
 
-  // ---------- 6. FV25B · 15 s sin latido: chip y Enviar bloqueado, solo por el temporizador ----------
+  // ---------- 6. FV25B/LECT2 · 45 s sin latido: chip y Enviar bloqueado, solo por el temporizador ----------
   V.D.pedido = null;   // Luis ya respondió el pedido anterior (si no, la cola sigue bloqueada)
   latido();            // latido fresco a la hora AHORA
   await asentar();
@@ -305,12 +305,12 @@ function cambioEnCola(){
   tick();              // refresca la edad; no hay cambio de frescura
   await asentar();
   assert.equal(enviarHabilitado(), true, 'con latido reciente Enviar sigue disponible');
-  // 16 s sin latido. Ningún evento nuevo: SOLO el temporizador.
-  AHORA += 16000;
+  // 46 s sin latido. Ningún evento nuevo: SOLO el temporizador.
+  AHORA += 46000;
   assert.doesNotMatch(pantalla(), /fv-lectura-vieja/, 'antes del temporizador la pantalla no cambió');
   tick();
   await asentar();
-  assert.equal(V.vivoDesactualizada(), true, 'a los 16 s sin latido la lectura está desactualizada');
+  assert.equal(V.vivoDesactualizada(), true, 'a los 46 s sin latido la lectura está desactualizada');
   assert.match(pantalla(), /fv-lectura-vieja">Lectura desactualizada/, 'aparece el chip sin otro evento');
   assert.equal(enviarBloqueado(), true, 'y Enviar queda bloqueado sin otro evento');
   // Enviar, aunque se pulse, no envía nada.
@@ -366,7 +366,7 @@ function cambioEnCola(){
   assert.equal(V.D.conexion, 'sin-conexion');
   assert.equal(escrituras.length, 0, 'sin puente no se publica nada');
 
-  // ---------- 10. Admin: el juego cerrado se publica sin lectura ----------
+  // ---------- 10. Admin: el juego cerrado se publica sin lectura y fase sin-partido ----------
   respuestasPuente['/estado'] = { ok: true, juego: false };
   delete respuestasPuente['/leer?lado=ambos'];
   V.D.abierto = true;
@@ -375,6 +375,7 @@ function cambioEnCola(){
   await asentar();
   assert.equal(escrituras.length, 1, 'juego cerrado se publica');
   assert.equal(escrituras[0].datos.lecturaJson, null);
+  assert.equal(escrituras[0].datos.fase, 'sin-partido', 'sin partido lleva fase sin-partido');
   assert.equal(JSON.parse(escrituras[0].datos.estadoJson).juego, false);
 
   // ---------- 11. Nunca el puente en el flujo del presidente ----------
@@ -390,5 +391,5 @@ function cambioEnCola(){
   assert.equal(peticionesPuente.length, 0, 'en todo el flujo del presidente, cero llamadas al puente');
 
   V.pararRemoto();
-  console.log('test-vivo-presidente: OK (doc viejo → esperando; 15 s sin latido → chip y Enviar bloqueados sin otro evento; lectura publicada; pedido con firma publicada; ciclo de vida; admin publica)');
+  console.log('test-vivo-presidente: OK (doc viejo → esperando; 45 s sin latido → chip y Enviar bloqueados sin otro evento; lectura publicada; pedido con firma publicada; ciclo de vida; admin publica)');
 })().catch((e) => { console.error(e); process.exit(1); });
