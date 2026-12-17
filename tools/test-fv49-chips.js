@@ -104,7 +104,11 @@ function bloque(inicio, fin){
     bloque('function condicionDe(', 'function condicionesDeEquipos('),
     bloque('function condMini(', 'function condicionesDeEquipos('),
     bloque('function condDesconocidaHTML(', '\n/* FV24D: flechas de estado.'),
-    bloque('function puntosCanchaHTML(', 'function canchaHTML('),
+    bloque('function previewSlot('),
+  bloque('function claseFichaPrevia('),
+  bloque('const FLECHA_LADO_D'),
+  bloque('function previaFlechaCandidata('),
+  bloque('function puntosCanchaHTML(', 'function canchaHTML('),
   ].join('\n') + '\nthis.T = { puntosCanchaHTML, condMini };', ctx);
   const slots = Array.from({ length: 11 }, (_, i) => ({ x: i + 10, y: i + 20, pos: 'CC' }));
   const orden = slots.map((_, i) => i);

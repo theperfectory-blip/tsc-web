@@ -128,6 +128,7 @@ const ARR = ['arriba','arriba-dcha','derecha','abajo-dcha','abajo','abajo-izq','
   vm.createContext(ctx);
   vm.runInContext([
     bloque('function flechasTrasClic(', 'const ESTRATEGIAS'),
+    bloque('function previewSlot(', 'function puntosCanchaHTML('),
     'const FLECHAS = ' + JSON.stringify(ARR) + ';',
     'const FLECHA_TXT = {};',
     bloque('function capaOcultaPorPrevia(', 'function puntoCapaPrevio('),
@@ -233,6 +234,7 @@ const ARR = ['arriba','arriba-dcha','derecha','abajo-dcha','abajo','abajo-izq','
     bloque('function intercambioPanelHTML(', 'function intercambioAccionesHTML('),
     bloque('function intercambioAccionesHTML(', 'function fichaHTML('),
     bloque('function fichaHTML(', 'function swapbarHTML('),
+    bloque('function previewSlot(', 'function puntosCanchaHTML('),
     bloque('function puntosCanchaHTML(', 'function canchaHTML('),
     bloque('function fvPunto(', 'function fvFila('),
   ].join('\n') + '\nthis.T = { entrarIntercambio, elegirDestinoIntercambio, confirmarIntercambio, intercambioPanelHTML, puntosCanchaHTML, fvPunto };', ctx);
@@ -588,6 +590,7 @@ async function continuar(){
       bloque('function flechasTrasClic(', 'const ESTRATEGIAS'),
       'const FLECHAS = ' + JSON.stringify(ARR) + ';',
       'const FLECHA_TXT = {};',
+      bloque('function previewSlot(', 'function puntosCanchaHTML('),
       bloque('function puntoCapaPrevio(', 'function posicionCapaPrevia('),
       bloque('function posicionCapaPrevia(', 'function capaInteriorHTML('),
       bloque('function capaInteriorHTML(', 'function previewCapaHTML('),
@@ -742,6 +745,7 @@ async function continuar(){
     };
     vm.createContext(ctxP);
     vm.runInContext([
+      bloque('function previewSlot(', 'function puntosCanchaHTML('),
       bloque('function puntosCanchaHTML(', 'function canchaHTML('),
     ].join('\n') + '\nthis.puntos = puntosCanchaHTML;', ctxP);
     const modeloPrev = {

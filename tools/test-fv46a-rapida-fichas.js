@@ -30,6 +30,7 @@ function bloque(desde, hasta){
 const CODIGO = [
   bloque('const TEXTO_COND', '/* Las 8 flechas de ataque'),
   bloque('function condIcono(', 'function condicionesDeEquipos('),
+  bloque('function previewSlot(', 'function puntosCanchaHTML('),
   bloque('function previewCapaHTML(', 'function refrescarCancha('),
   bloque('function puntosCanchaHTML(', 'function canchaHTML('),
   bloque('function previewDe(', 'function enganchar('),
@@ -146,7 +147,10 @@ function tagDe(html, slot){
 
 /* ---------- 4. CSS: atenuado y sin animación nueva ---------- */
 {
-  assert.match(css, /\.fv-root \.ep-pitch-dot\.is-dim-prev\{opacity:\.35;\}/, 'FV46A · CSS del atenuado ~0.35');
+  assert.match(css, /\.fv-root\{--fv-viejo-fondo:rgba\(/, 'FV53 · el tono viejo compartido sale de una variable CSS');
+  assert.match(css, /\.fv-root \.ep-pitch-dot\.is-dim-prev,\n\.fv-root \.ep-pitch-dot\.gk\.is-dim-prev\{background:var\(--fv-viejo-fondo\)/,
+    'FV53 · la marca vieja es una sola clase compartida en todas las vistas');
+  assert.doesNotMatch(css, /\.fv-root \.ep-pitch-dot\.is-dim-prev\{opacity:/, 'FV53 · ya no es un atenuado que cambia el tono');
   assert.doesNotMatch(css, /\.fv-root \.ep-pitch-dot[^}]*transition/, 'FV46A · sin animación al pasar el cursor');
 }
 

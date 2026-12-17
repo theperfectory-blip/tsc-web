@@ -48,6 +48,7 @@ vm.runInContext([
   block('function aplicarVariante(', 'function miniPitch('),
   block('function marcajeAlHombre(', 'function flechasTrasClic('),
   block('function flechasTrasClic(', 'const ESTRATEGIAS'),
+  block('function previewSlot(', 'function puntosCanchaHTML('),
   block('function capaOcultaPorPrevia(', 'function capaInteriorHTML('),
   block('function capaInteriorHTML(', 'function previewCapaHTML('),
   block('function previewCapaHTML(', 'function refrescarCancha('),

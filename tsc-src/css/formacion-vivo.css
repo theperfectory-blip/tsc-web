@@ -227,7 +227,9 @@
 .fv-root .fv-aviso-vivo-box{width:min(460px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;
   border:1px solid var(--brd2);border-radius:16px;background:var(--card);color:var(--txt);box-shadow:0 24px 70px rgba(0,0,0,.5);}
 .fv-root .fv-aviso-vivo-box h3{margin:0;display:flex;align-items:center;gap:8px;font-family:'Bebas Neue',Impact,sans-serif;
-  font-weight:400;font-size:22px;}
+  font-weight:400;font-size:22px;line-height:1.1;white-space:nowrap;}
+.fv-root .fv-aviso-vivo-box h3 svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;color:var(--fv-wait);}
 .fv-root .fv-aviso-vivo-box p{margin:0;font-size:14px;line-height:1.4;}
 .fv-root .fv-aviso-vivo-n{color:var(--fv-wait);font-weight:700;}
 .fv-root .fv-aviso-vivo-box .fv-acts{justify-content:flex-end;}
@@ -455,7 +457,8 @@
 .fv-arr{position:absolute;left:0;top:0;width:calc(var(--fv-diam) * var(--fv-d,1.45));height:calc(var(--fv-diam) * 1.15);
   fill:currentColor;stroke:rgba(0,0,0,.62);stroke-width:16;stroke-linejoin:round;transform-origin:50% 50%;
   transform:translate(-50%,-50%) rotate(var(--fv-ang,0deg))
-    translateX(calc(var(--fv-diam) * var(--fv-offset, calc(0.5 + var(--fv-d,1.45) * 0.5))));
+    translateX(calc(var(--fv-diam) * var(--fv-offset, calc(0.5 + var(--fv-d,1.45) * 0.5))))
+    translateY(calc(var(--fv-diam) * var(--fv-lado, 0)));
   filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));pointer-events:none;}
 .fv-root .fv-sig,.ep-root .fv-sig{transform:translate(-50%,-135%);width:auto;height:auto;font-family:'Bebas Neue',Impact,sans-serif;
   font-size:max(13px,calc(var(--fv-diam,12px) * 1.3));letter-spacing:.5px;line-height:1;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;}
@@ -1176,9 +1179,17 @@
 .fv-root .fv-auto-item.is-hl{background:var(--fv-oro-fondo);border-radius:8px;}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-hl{box-shadow:0 0 0 3px rgba(255,212,90,.45);}
 .fv-root .fv-prev-prof.fv-prev-ficha.is-dim{opacity:.35;}
-/* FV46A: en la vista previa de Config. rápida el punto real que cambia de
-   posición se atenúa; el que no cambia queda normal. */
-.fv-root .ep-pitch-dot.is-dim-prev{opacity:.35;}
+/* FV53: marca vieja compartida por todas las previas (Alineación, Config.
+   rápida y cualquier vista): círculo translúcido de la familia celeste de las
+   fichas titulares, no un atenuado opaco que cambia a verde azulado. Un solo
+   estilo y una sola variable para todas las vistas. */
+.fv-root{--fv-viejo-fondo:rgba(91,190,240,.46);--fv-viejo-borde:rgba(196,236,255,.8);
+  --fv-viejo-tinta:rgba(255,255,255,.88);}
+.fv-root .ep-pitch-dot.is-dim-prev,
+.fv-root .ep-pitch-dot.gk.is-dim-prev{background:var(--fv-viejo-fondo);border-color:var(--fv-viejo-borde);
+  color:var(--fv-viejo-tinta);box-shadow:none;opacity:1;}
+.fv-root .ep-pitch-dot.is-dim-prev .fv-dot-dorsal,
+.fv-root .ep-pitch-dot.gk.is-dim-prev .fv-dot-dorsal{color:var(--fv-viejo-tinta);text-shadow:none;}
 /* FV52: al aplicar una variante o Config. rápida, las fichas azules reales se
    muestran y deslizan durante 600 ms; los chips dorados de la previa no tapan
    la animación. Al terminar vuelve la vista normal. FV52B: la previa de una

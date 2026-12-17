@@ -121,7 +121,7 @@ const ctxCancha = {
   SIGLA_LINEA: { PT: 'gk', CC: 'mid' },
 };
 vm.createContext(ctxCancha);
-vm.runInContext(extraer('function puntosCanchaHTML(', 'function canchaHTML(')
+vm.runInContext(extraer('function previewSlot(', 'function puntosCanchaHTML(') + '\n' + extraer('function puntosCanchaHTML(', 'function canchaHTML(')
   + '\nthis.puntos=puntosCanchaHTML;', ctxCancha);
 assert.match(ctxCancha.puntos(vivo, {}), /fv-dotcond c0/, 'FV24D · en vivo la cancha muestra la flecha');
 assert.match(ctxCancha.puntos(defecto, {}), /fv-dotcond c0/, 'FV24D · en defecto la cancha también la muestra');

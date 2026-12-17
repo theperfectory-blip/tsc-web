@@ -113,8 +113,9 @@ function equipoDeLeer(archivo, lado){
   assert.equal(rapida.preset(movido, lados).profundidad[7], 33, 'FV22B · CIZ 26 toma la profundidad de CIZ|24');
   assert.equal(rapida.preset(movido, balance).actitud[6], 1, 'FV22B · CDR 88 toma la actitud de CDR|80');
 
-  // Una casilla sin regla (sigla y lateral que no existen en las tablas) no se
-  // toca: conserva profundidad, actitud y flechas. Nunca se propone flechas = [].
+  // Una casilla cuya sigla no existe en las tablas no recibe profundidad; FV53
+  // sí lee la actitud y las flechas de la misma casilla de la variante cercana
+  // (el preajuste actúa por casilla), como en el juego.
   const sinRegla = {
     slots: movido.slots.map(function(s){ return Object.assign({}, s, { flechas: (s.flechas || []).slice() }); }),
     aj: Object.assign({}, movido.aj),
@@ -124,11 +125,15 @@ function equipoDeLeer(archivo, lado){
   });
   assert.equal(rapida.regla(sinRegla), '4-4-2 A-1', 'FV22B · la casilla sin regla no cambia la variante elegida');
   const pSinRegla = rapida.preset(sinRegla, lados);
-  assert.equal(pSinRegla.profundidad[8], undefined, 'FV22B · sin regla no se propone profundidad');
-  assert.equal(pSinRegla.actitud[8], undefined, 'FV22B · sin regla no se propone actitud');
-  assert.equal(pSinRegla.flechas[8], undefined, 'FV22B · sin regla no se generan flechas = []');
-  assert.deepEqual(aplicarPreset(sinRegla, pSinRegla).slots[8].flechas, ['abajo'],
-    'FV22B · la casilla sin regla conserva sus flechas');
+  assert.equal(pSinRegla.profundidad[8], undefined, 'FV22B · sin regla de profundidad no se propone profundidad');
+  // FV53: la casilla sin regla propia lee la actitud y las flechas de la
+  // misma casilla de la variante cercana (el preajuste actúa por casilla), sin
+  // tocar la profundidad ni el puesto del jugador.
+  assert.ok(pSinRegla.actitud[8] !== undefined, 'FV53 · la casilla sin regla recibe la actitud medida por casilla');
+  assert.deepEqual(Array.from(pSinRegla.flechas[8] || []), Array.from(rapida.preset(medido, lados).flechas[8] || []),
+    'FV53 · la casilla sin regla recibe las flechas medidas por casilla');
+  assert.deepEqual(Array.from(aplicarPreset(sinRegla, pSinRegla).slots[8].flechas), Array.from(pSinRegla.flechas[8] || []),
+    'FV53 · se aplican las flechas de la variante cercana en esa casilla');
   const plan = rapida.plan(movido, preset);
   assert.ok(plan.ops.length > 0, 'FV22 · la opción genera cambios para la cola');
   assert.ok(plan.ops.every(function(op){ return op.op === 'campo'; }), 'FV22 · solo escribe campos del puente');

@@ -264,7 +264,7 @@ function flechasDeRegla(esq, variante, casilla, sigla, lat, oi){
   }
   const propio = REGLA_RAPIDA.variantes[variante] || {};
   const porVariante = (propio.flechas || {})[String(casilla)] || {};
-  return porVariante[String(oi)] ? porVariante[String(oi)].slice() : [];
+  return porVariante[String(oi)] ? porVariante[String(oi)].slice() : null;
 }
 /* FV26: plan COMPLETO de una opción de Config. rápida sobre la alineación:
    profundidad, actitud y flechas de TODAS las casillas que tienen regla, aunque
@@ -291,22 +291,37 @@ function reglaRapidaCompleta(m, opcion){
        El lateral del jugador no se toca: Config. rápida no mueve a lo ancho. */
     const latReal = c === 0 || s.lat == null ? null : Math.round(Number(s.lat));
     const claveReal = clavePosicionRapida(sigla, latReal);
+    const latVariante = c === 0 ? null : lateralRapidoDeVariante(variante, c);
     let lat = latReal;
-    if (!tablas.profundidad[claveReal] && !tablas.actitud[claveReal]){
-      const latVariante = c === 0 ? null : lateralRapidoDeVariante(variante, c);
-      if (latVariante != null) lat = latVariante;
-    }
+    if (!tablas.profundidad[claveReal] && !tablas.actitud[claveReal] && latVariante != null) lat = latVariante;
     const clave = clavePosicionRapida(sigla, lat);
-    /* Sin regla para esta casilla (ni con el lateral real ni con el de la
-       variante) no se toca nada: ni profundidad, ni actitud, ni flechas. Así
-       nunca se borran las flechas de un jugador por falta de datos. */
-    if (!tablas.profundidad[clave] && !tablas.actitud[clave]) continue;
+    /* FV53: en una variante cercana la sigla de la casilla también puede no
+       coincidir (p. ej. CT donde la variante medida tiene DD/DI). Las flechas
+       (por casilla) y la actitud defensiva se leen también con la sigla de la
+       variante en esa casilla: el jugador no cambia de puesto, pero el preajuste
+       sí le asigna la flecha que el juego midió para su casilla. */
+    const firmaVar = Array.isArray(varianteDatos.firma) ? varianteDatos.firma : [];
+    const codVariante = firmaVar.length > c ? firmaVar[c] : null;
+    const siglaVariante = codVariante != null && REGLA_RAPIDA.codigoSigla[String(codVariante)]
+      ? REGLA_RAPIDA.codigoSigla[String(codVariante)] : null;
+    const claveVariante = siglaVariante ? clavePosicionRapida(siglaVariante, latVariante) : null;
+    const hayBase = !!(tablas.profundidad[clave] || tablas.actitud[clave]);
     const prof = tablas.profundidad[clave] ? tablas.profundidad[clave][oi] : null;
+    let act = tablas.actitud[clave] ? tablas.actitud[clave][oi] : null;
+    if (act == null && claveVariante && claveVariante !== clave && tablas.actitud[claveVariante]){
+      act = tablas.actitud[claveVariante][oi];
+    }
+    let dirs = flechasDeRegla(esq, variante, c, sigla, lat, oi);
+    if (dirs == null && claveVariante && (siglaVariante !== sigla || latVariante !== lat)){
+      dirs = flechasDeRegla(esq, variante, c, siglaVariante, latVariante, oi);
+    }
+    /* Sin ninguna regla (ni profundidad, ni actitud, ni flechas) no se toca
+       nada: no se borran las flechas de un jugador por falta de datos. */
+    if (!hayBase && act == null && dirs == null) continue;
     if (prof != null) profundidad[c] = prof;
-    const act = tablas.actitud[clave] ? tablas.actitud[clave][oi] : null;
     if (act != null) actitud[c] = act;
-    const dirs = flechasDeRegla(esq, variante, c, sigla, lat, oi);
-    flechas[c] = dirs;
+    if (dirs != null) flechas[c] = dirs;
+    else if (hayBase || act != null) flechas[c] = [];
   }
   const a = opcion.ajustes || {};
   Object.keys(AJUSTE_RAPIDA_MODELO).forEach(function(k){
@@ -1780,6 +1795,70 @@ function staminaHTML(m, indice){
     : 'Resistencia (el juego la carga al saque inicial)';
   return '<span class="fv-st ' + clase + '" role="img" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '"><i style="width:' + v + '%"></i></span>';
 }
+/* FV53: estado de una casilla en la vista previa activa (variante, Config.
+   rápida o la formación vigente en Alineación). No toca el modelo.
+   - mueve: el jugador cambia de posición (la casilla vieja se muestra
+     translúcida y la dorada en el destino).
+   - chip: hay ficha dorada previa para su casilla (en variante las 11; en
+     Config. rápida solo los que se mueven).
+   - x/y: posición donde termina el jugador. */
+function previewSlot(m, i){
+  const p = D.prev;
+  if (!p || !m || !m.slots || !m.slots[i]) return null;
+  const s = m.slots[i];
+  if (p.tipo === 'variante'){
+    if (!Array.isArray(p.puntos)) return null;
+    const pt = p.puntos.find(function(x){ return x && x.casilla === i; });
+    if (!pt) return null;
+    const px = Number(pt.x), py = Number(pt.y);
+    const mueve = Math.abs(Number(s.x) - px) >= 0.5 || Math.abs(Number(s.y) - py) >= 0.5;
+    return { tipo: 'variante', chip: true, mueve: mueve, x: px, y: py, pos: pt.pos,
+      flechas: pt.flechas, act: pt.act, pt: pt };
+  }
+  if (p.tipo === 'rapida' && p.plan){
+    const prof = p.plan.profundidad ? p.plan.profundidad[i] : null;
+    const actualProf = s.prof != null ? Number(s.prof) : Number(s.x);
+    const mueve = prof != null && Math.abs(Number(prof) - actualProf) >= 0.5;
+    const dirs = p.plan.flechas && Array.isArray(p.plan.flechas[i]) ? p.plan.flechas[i] : null;
+    const act = p.plan.actitud && p.plan.actitud[i] != null ? p.plan.actitud[i] : null;
+    return { tipo: 'rapida', chip: mueve, mueve: mueve,
+      x: mueve ? Number(prof) : Number(s.x), y: Number(s.y), pos: s.pos,
+      flechas: dirs, act: act, pt: null };
+  }
+  return null;
+}
+/* Clases de la ficha dorada que "pertenecen al jugador" cuando su punto real
+   se queda como marca vieja (elegido, par de intercambio, foco). */
+function claseFichaPrevia(m, i, pv){
+  if (!m || m !== D.mio || !pv || !pv.chip) return '';
+  const yo = D.sel === i;
+  const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
+  const swapPar = !!(cmpInt && (i === cmpInt.a || i === cmpInt.b));
+  const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
+  return [yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
+}
+/* FV53: separación perpendicular entre dos flechas que apuntan casi igual. */
+const FLECHA_LADO_D = 0.62;
+const FLECHAS_CERCA_COS = Math.cos(30 * Math.PI / 180);
+function flechasMismaDireccion(dirA, dirB, v){
+  const va = PES5_PLANTILLA.vectorFlechaCancha(dirA, v);
+  const vb = PES5_PLANTILLA.vectorFlechaCancha(dirB, v);
+  if (!va || !vb) return false;
+  const la = Math.hypot(va[0], va[1]), lb = Math.hypot(vb[0], vb[1]);
+  if (!la || !lb) return false;
+  return (va[0] * vb[0] + va[1] * vb[1]) / (la * lb) >= FLECHAS_CERCA_COS;
+}
+function previaFlechaCandidata(m, i){
+  const p = D.prev;
+  if (!p || p.tipo !== 'flecha' || p.casilla !== i || !m || m !== D.mio) return null;
+  const s = m.slots[i];
+  if (!s) return null;
+  const actuales = Array.isArray(s.flechas) ? s.flechas : [];
+  const marcada = (D.flechaMarca && D.flechaMarca.casilla === i) ? D.flechaMarca.dir : null;
+  const res = flechasTrasClic(actuales, p.dir, marcada);
+  if (res.accion !== 'agrega' && res.accion !== 'reemplaza') return null;
+  return { dir: p.dir };
+}
 function puntosCanchaHTML(m, o){
   const u = util();
   if (!u || !m) return '';
@@ -1795,35 +1874,36 @@ function puntosCanchaHTML(m, o){
   if (o.mini) return '';
   // FV52B: las fichas azules reales quedan siempre visibles, también durante
   // la previa de una variante; los chips dorados de la previa se dibujan encima.
-  // FV46A: con Config. rápida en vista previa, el punto real de quien cambia de
-  // posición se atenúa; los que no cambian quedan normales.
-  const planRapido = D.prev && D.prev.tipo === 'rapida' && D.prev.plan ? D.prev.plan : null;
+  // FV53: el punto real de quien se mueve queda como marca vieja con la MISMA
+  // clase compartida (is-dim-prev) en variante y Config. rápida; su chip de
+  // condición y sus marcas pasan a la ficha dorada del destino.
   const cmpInt = D.cmp && D.cmp.tipo === 'intercambio' ? D.cmp : null;
   return m.slots.map(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const idx = m.orden[i];
-    const yo = D.sel === i;
-    const swapPar = !!(cmpInt && (i === cmpInt.a || i === cmpInt.b));
-    const profRapida = planRapido && planRapido.profundidad ? planRapido.profundidad[i] : null;
-    const actualProf = s.prof != null ? Number(s.prof) : Number(s.x);
-    const cambiaRapida = profRapida != null && Math.abs(Number(profRapida) - actualProf) >= 0.5;
+    const pv = previewSlot(m, i);
+    const viejo = !!(pv && pv.mueve);
+    const enChip = !!(pv && pv.chip);
+    const yo = D.sel === i && !enChip;
+    const swapPar = !!(cmpInt && (i === cmpInt.a || i === cmpInt.b)) && !enChip;
     const nombre = nombreDe(m, idx);
     const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
     const etiqueta = nombre + ', ' + pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
     const posCond = 'left:' + x + '%;top:' + y + '%';
-    const focoIndividual = (D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i);
+    const focoIndividual = ((D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i)) && !enChip;
     // FV49: el chip de condición (flecha o «?») parpadea con el círculo elegido.
     const selCond = [yo ? 'sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
     const cond = D.capa === 'estado'
       ? (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond))
       : '';
+    const condVisible = enChip ? '' : cond;
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (cambiaRapida ? ' is-dim-prev' : '') + (swapPar ? ' fv-intercambio-sel' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + cond;
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + (swapPar ? ' fv-intercambio-sel' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + condVisible;
     }
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', cambiaRapida ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
-    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + cond;
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', swapPar ? 'fv-intercambio-sel' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
+    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
   }).join('');
 }
 function canchaHTML(m, opciones){
@@ -1904,22 +1984,16 @@ function capaOcultaPorPrevia(i, capa){
   return false;
 }
 function puntoCapaPrevio(m, i){
-  const p = D.prev;
-  if (m === D.mio && p && p.tipo === 'variante' && Array.isArray(p.puntos)){
-    const destino = p.puntos.find(function(pt){ return pt.casilla === i; });
-    if (destino) return { x: destino.x, y: destino.y };
-  }
+  const pv = previewSlot(m, i);
+  if (pv) return { x: pv.x, y: pv.y };
   const s = m.slots[i];
   return { x: s.x, y: s.y };
 }
 function posicionCapaPrevia(m, i){
   // La sigla visible del líbero sale de los ajustes; el código guardado no se toca.
   if (m && m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) return 'LIB';
-  const p = D.prev;
-  if (m === D.mio && p && p.tipo === 'variante' && Array.isArray(p.puntos)){
-    const pt = p.puntos.find(function(x){ return x.casilla === i; });
-    if (pt && pt.pos) return pt.pos;
-  }
+  const pv = previewSlot(m, i);
+  if (pv && pv.tipo === 'variante' && pv.pos) return pv.pos;
   return m.slots[i].pos;
 }
 function capaInteriorHTML(m, v){
@@ -1957,8 +2031,11 @@ function capaInteriorHTML(m, v){
       // FV6: apunta al arco propio: izquierda en horizontal, abajo en vertical.
       // FV9: el largo (Alto/Normal/Bajo) va en diámetros del punto, igual que
       // la flecha de ataque; ya no se acorta en la cancha vertical.
+      // FV53: si la candidata atacante coincide con la defensiva, se separan.
       const act = ptVar && ptVar.act !== undefined ? ptVar.act : s.act;
-      h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + '">' + PES5_PLANTILLA.flechaDefensaHTML(act, v) + '</span>';
+      const cand = previaFlechaCandidata(m, i);
+      const ladoDef = cand && flechasMismaDireccion(cand.dir, 'abajo', v) ? -FLECHA_LADO_D : 0;
+      h += '<span class="fv-ov' + sel(i) + '" data-slot="' + i + '" style="' + pos + (ladoDef ? ';--fv-lado:' + ladoDef : '') + '">' + PES5_PLANTILLA.flechaDefensaHTML(act, v) + '</span>';
     }
     if (c === 'pos'){
       const posActual = posicionCapaPrevia(m, i);
@@ -2005,9 +2082,9 @@ function previewCapaHTML(m, v){
   const punto = function(s){ return { x: u.pctX(s.x, s.y, v), y: u.pctY(s.x, s.y, v) }; };
   // FV46A: misma ficha que FV42 (Alineación): círculo del tamaño del punto con
   // dorsal dentro y la flecha de condición de su jugador.
-  const ficha = function(pt, x, y){
+  const ficha = function(pt, x, y, clases){
     const pos = 'left:' + x + '%;top:' + y + '%';
-    let out = '<span class="fv-prev-prof fv-prev-ficha" style="' + pos + '">'
+    let out = '<span class="fv-prev-prof fv-prev-ficha' + (clases ? ' ' + clases : '') + '" style="' + pos + '">'
       + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
     if (esProgramado()) out += condDesconocidaHTML(pos, null, true);
     else if (pt.cond != null && typeof condMini === 'function') out += condMini(pt.cond, pos, pt.sem);
@@ -2024,7 +2101,9 @@ function previewCapaHTML(m, v){
     if (res.accion !== 'agrega' && res.accion !== 'reemplaza') return '';
     const r = PES5_PLANTILLA.vectorFlechaCancha(p.dir, v);
     const c = punto(s);
-    if (r) h += '<span class="fv-ov is-sel fv-flecha-candidata" data-fvprev-slot="' + p.casilla + '" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FF8A3D', 1.45) + '</span>';
+    // FV53: si la defensiva de la vista defensa coincide, se separan las dos.
+    const ladoCand = (D.capa === 'defensa' && flechasMismaDireccion(p.dir, 'abajo', v)) ? FLECHA_LADO_D : 0;
+    if (r) h += '<span class="fv-ov is-sel fv-flecha-candidata" data-fvprev-slot="' + p.casilla + '" style="left:' + c.x + '%;top:' + c.y + '%' + (ladoCand ? ';--fv-lado:' + ladoCand : '') + '">' + flechaHTML(r[0], r[1], '#FF8A3D', 1.45) + '</span>';
   } else if (p.tipo === 'rival' && m.slots[p.casilla] && D.rival && D.rival.slots[p.rival]){
     const c = punto(m.slots[p.casilla]);
     const rs = D.rival.slots[p.rival];
@@ -2037,15 +2116,17 @@ function previewCapaHTML(m, v){
     // punteado) con el dorsal dentro. FV36: los 11 titulares.
     // FV42: cada ficha lleva la flecha de estado de su jugador, con la misma
     // marca .fv-dotcond (color, giro y tamaño) que el punto real.
+    // FV53: las marcas del jugador (elegido, intercambio, foco) pasan a la ficha.
     (p.puntos || []).forEach(function(pt){
-      h += ficha(pt, u.pctX(pt.x, pt.y, v), u.pctY(pt.x, pt.y, v));
+      const pv = previewSlot(m, pt.casilla);
+      h += ficha(pt, u.pctX(pt.x, pt.y, v), u.pctY(pt.x, pt.y, v), claseFichaPrevia(m, pt.casilla, pv));
     });
   } else if (p.tipo === 'rapida' && p.plan){
     m.slots.forEach(function(s, i){
-      const c = punto(s);
-      const prof = p.plan.profundidad[i];
-      const actualProf = s.prof != null ? Number(s.prof) : Number(s.x);
-      if (prof != null && Math.abs(Number(prof) - actualProf) >= 0.5){
+      const pv = previewSlot(m, i);
+      const ax = pv ? pv.x : s.x, ay = pv ? pv.y : s.y;
+      const c = { x: u.pctX(ax, ay, v), y: u.pctY(ax, ay, v) };
+      if (pv && pv.chip){
         const idx = m.orden && m.orden[i] != null ? m.orden[i] : null;
         const pt = {
           casilla: i,
@@ -2053,14 +2134,30 @@ function previewCapaHTML(m, v){
           cond: idx != null && m.cond ? m.cond[idx] : null,
           sem: idx != null && m.sem ? m.sem[idx] : null,
         };
-        h += ficha(pt, u.pctX(prof, s.y, v), u.pctY(prof, s.y, v));
+        h += ficha(pt, c.x, c.y, claseFichaPrevia(m, i, pv));
       }
-      const act = p.plan.actitud[i];
-      if (act != null) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + PES5_PLANTILLA.flechaDefensaHTML(act, v) + '</span>';
-      const dirs = p.plan.flechas[i];
-      if (Array.isArray(dirs)) dirs.forEach(function(dir){
+      const act = pv && pv.act != null ? pv.act : (p.plan.actitud ? p.plan.actitud[i] : null);
+      const dirs = pv && Array.isArray(pv.flechas) ? pv.flechas : (Array.isArray(p.plan.flechas && p.plan.flechas[i]) ? p.plan.flechas[i] : null);
+      // FV53: todo lo del jugador (ataque y defensa) va donde termina, no en su
+      // punto viejo. Si ambas flechas apuntan casi igual, se separan en paralelo.
+      const ladosAtaque = [];
+      let ladoDef = 0, cerca = 0;
+      (dirs || []).forEach(function(dir, k){
+        if (act != null && flechasMismaDireccion(dir, 'abajo', v)){
+          cerca++;
+          ladosAtaque[k] = FLECHA_LADO_D * cerca;
+        } else ladosAtaque[k] = 0;
+      });
+      if (cerca) ladoDef = -FLECHA_LADO_D;
+      if (act != null){
+        h += '<span class="fv-ov" data-slot="' + i + '" style="left:' + c.x + '%;top:' + c.y + '%' + (ladoDef ? ';--fv-lado:' + ladoDef : '') + '">'
+          + PES5_PLANTILLA.flechaDefensaHTML(act, v) + '</span>';
+      }
+      if (dirs) dirs.forEach(function(dir, k){
         const r = PES5_PLANTILLA.vectorFlechaCancha(dir, v);
-        if (r) h += '<span class="fv-ov" style="left:' + c.x + '%;top:' + c.y + '%">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
+        if (!r) return;
+        const lado = ladosAtaque[k] || 0;
+        h += '<span class="fv-ov" data-slot="' + i + '" style="left:' + c.x + '%;top:' + c.y + '%' + (lado ? ';--fv-lado:' + lado : '') + '">' + flechaHTML(r[0], r[1], '#FFD45A', 1.45) + '</span>';
       });
     });
   }
@@ -5161,7 +5258,7 @@ function avisoVivoHTML(){
   return '<div class="fv-aviso-vivo" role="alertdialog" aria-modal="true" aria-labelledby="fv-aviso-vivo-t" aria-describedby="fv-aviso-vivo-d">'
     + '<section class="fv-aviso-vivo-box">'
     + '<h3 id="fv-aviso-vivo-t">' + ICONO.alerta + 'Tu equipo está jugando en vivo</h3>'
-    + '<p id="fv-aviso-vivo-d">Tu equipo está jugando en vivo. Los cambios de la formación por defecto no se aplican a este partido.</p>'
+    + '<p id="fv-aviso-vivo-d">Los cambios de la formación por defecto no se aplican a este partido.</p>'
     + (n ? '<p class="fv-aviso-vivo-n">Se perderán los ' + n + ' cambios sin enviar.</p>' : '')
     + '<div class="fv-acts"><button type="button" class="ep-btn" data-onclick="fvAvisoCerrar()">Cerrar</button>'
     + '<button type="button" class="ep-btn primary" data-onclick="fvAvisoAbrirVivo()">Abrir en vivo</button></div>'

@@ -122,6 +122,13 @@ vm.runInContext(vivo.slice(inicioRegla, finRegla)
   const sinRegla = JSON.parse(JSON.stringify(regla));
   delete sinRegla.esquemas[esq].profundidad[claveCasilla4];
   delete sinRegla.esquemas[esq].actitud[claveCasilla4];
+  delete sinRegla.esquemas[esq].flechas.porCasilla['4'];
+  Object.keys(sinRegla.esquemas[esq].flechas.porCasillaSigla || {}).forEach((k) => {
+    if (k.indexOf('4|') === 0) delete sinRegla.esquemas[esq].flechas.porCasillaSigla[k];
+  });
+  Object.keys(sinRegla.esquemas[esq].flechas.porCasillaSiglaLat || {}).forEach((k) => {
+    if (k.indexOf('4|') === 0) delete sinRegla.esquemas[esq].flechas.porCasillaSiglaLat[k];
+  });
   // Contexto nuevo con esa regla (el bloque guarda la regla cargada en su propio contexto).
   const ctx2 = { fetch: async () => ({ ok: true, json: async () => sinRegla }), FLECHAS: ctx.FLECHAS, PES5_PLANTILLA: PES5_PLANTILLA, SIGLA_LINEA: ctx.SIGLA_LINEA };
   vm.createContext(ctx2);

@@ -31,6 +31,7 @@ const CODIGO = [
   bloque('const TEXTO_COND', '/* Las 8 flechas de ataque'),
   bloque('function condIcono(', 'function condicionesDeEquipos('),
   bloque('function destinosVariante(', 'function miniPitch('),
+  bloque('function previewSlot(', 'function puntosCanchaHTML('),
   bloque('function previewCapaHTML(', 'function refrescarCancha('),
   bloque('function previewDe(', 'function enganchar('),
   bloque('function fvMenu(', 'function fvVolver('),

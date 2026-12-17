@@ -121,6 +121,7 @@ const renderScope = {
 Object.assign(renderScope.D, { capa: 'estado', sel: null, banca: null, salidos: [], ver: null, nombres: false, order: [], menu: null, indSlot: null, prev: null });
 const htmlFns = extract('function condDesconocidaHTML(', '\n/* FV24D: flechas de estado.')
   + extract('function tieneCondiciones(', '\n/* Resistencia:')
+  + extract('function previewSlot(', 'function puntosCanchaHTML(')
   + extract('function puntosCanchaHTML(', '\nfunction canchaHTML(')
   + extract('function filaHTML(', '\n/* FV18: el dorsal')
   + extract('function listaHTML(', '\n/* FV29/FV35D:');

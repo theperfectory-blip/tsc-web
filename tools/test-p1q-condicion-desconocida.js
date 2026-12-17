@@ -17,6 +17,7 @@ const block = (start, end) => {
 
 const unknownFn = block('function condDesconocidaHTML(', '\n/* FV24D: flechas de estado.');
 const previewFn = block('function previewCapaHTML(', '\nfunction refrescarCancha(');
+const helpersFn = block('function previewSlot(', 'function puntosCanchaHTML(');
 const autoFn = block('function autoCapaHTML(', '\n/* Texto de una línea del motivo');
 const svgQuestion = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.4-1.8 3.2"/><path d="M12 17.5h.01"/></svg>';
 const ctx = {
@@ -34,7 +35,7 @@ const ctx = {
   programado: true,
 };
 vm.createContext(ctx);
-vm.runInContext(unknownFn + previewFn + autoFn + `
+vm.runInContext(unknownFn + previewFn + helpersFn + autoFn + `
   this.condDesconocidaHTML = condDesconocidaHTML;
   this.previewCapaHTML = previewCapaHTML;
   this.autoCapaHTML = autoCapaHTML;

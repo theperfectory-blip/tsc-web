@@ -32,6 +32,7 @@ function bloque(desde, hasta){
 const CODIGO = [
   bloque('function varianteSel(', 'function lineasDeVariante('),
   bloque('function destinosVariante(', 'function miniPitch('),
+  bloque('function previewSlot(', 'function puntosCanchaHTML('),
   bloque('function movimientoReducido(', 'function pintar('),
   bloque('function previewCapaHTML(', 'function refrescarCancha('),
   bloque('const MS_TOQUE_LARGO', 'function enganchar('),

@@ -44,6 +44,7 @@ function bloque(texto, desde, hasta){
   const codigo = [
     bloque(vivo, 'function cicloHTML(', 'function ajustesHTML('),
     bloque(vivo, 'function previewDe(', 'function limpiarPreview('),
+    bloque(vivo, 'function previewSlot(', 'function puntosCanchaHTML('),
     bloque(vivo, 'function previewCapaHTML(', 'function refrescarCancha('),
   ].join('\n');
   const ctx = {
@@ -236,7 +237,8 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
   ctx.D.avisoVivo = true;
   ctx.D.order = [{ txt: 'a' }, { txt: 'b' }, { txt: 'c' }];
   const h = ctx.avisoVivoHTML();
-  assert.match(h, /Tu equipo está jugando en vivo\. Los cambios de la formación por defecto no se aplican a este partido\./, 'el texto del aviso');
+  assert.match(h, /Los cambios de la formación por defecto no se aplican a este partido\./, 'el texto del aviso');
+  assert.doesNotMatch(h, /<p[^>]*>Tu equipo está jugando en vivo\./, 'el párrafo no repite el título');
   assert.match(h, /Se perderán los 3 cambios sin enviar\./, 'con 3 cambios sin enviar se dice cuántos');
   assert.match(h, /data-onclick="fvAvisoAbrirVivo\(\)"[^>]*>Abrir en vivo</, 'botón «Abrir en vivo»');
   assert.match(h, /data-onclick="fvAvisoCerrar\(\)"[^>]*>Cerrar</, 'botón «Cerrar»');
@@ -372,7 +374,7 @@ const SIGLAS_JUEGO = { GK: 'PT', CWP: 'LIB', CB: 'CT', SB: 'CA', DMF: 'CCD', WB:
   };
   ctx.D.rival = null;
   vm.createContext(ctx);
-  vm.runInContext(bloque(vivo, 'function previewCapaHTML(', 'function refrescarCancha(') + '\nthis.previewCapaHTML = previewCapaHTML;', ctx);
+  vm.runInContext(bloque(vivo, 'function previewSlot(', 'function puntosCanchaHTML(') + '\n' + bloque(vivo, 'function previewCapaHTML(', 'function refrescarCancha(') + '\nthis.previewCapaHTML = previewCapaHTML;', ctx);
   const m = { slots: [{ x: 1, y: 1 }, { x: 2, y: 2 }] };
   ctx.D.prev = { tipo: 'variante', puntos: [{ casilla: 1, x: 40, y: 30, dorsal: '14' }] };
   const h = ctx.previewCapaHTML(m, false);
