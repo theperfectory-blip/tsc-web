@@ -537,6 +537,16 @@
     GK: 'PT', CB: 'CT', CWP: 'LIB', SB: 'CA', WB: 'LA', DMF: 'CCD', CMF: 'CC',
     AMF: 'MP', SMF: 'VOL', WG: 'EX', SS: 'SD', CF: 'DC',
   };
+  /* Codigo de posicion del save (byte 33 de la formacion, 0..40) -> sigla que se muestra.
+     Tabla completa: incluye las variantes que el juego re-canoniza al guardar. */
+  const POS_POR_CODIGO_COMPLETA = Object.freeze({
+    0: 'PT', 1: 'CT', 2: 'CT', 3: 'CT', 4: 'LIB', 5: 'LIB', 6: 'CT', 7: 'CT',
+    8: 'DI', 9: 'DD', 10: 'CCD', 11: 'CCD', 12: 'CCD', 13: 'CCD', 14: 'CCD',
+    15: 'DLI', 16: 'DLD', 17: 'CC', 18: 'CC', 19: 'CC', 20: 'CC', 21: 'CC',
+    22: 'CIZ', 23: 'CDR', 24: 'MP', 25: 'MP', 26: 'MP', 27: 'MP', 28: 'MP',
+    29: 'EI', 30: 'ED', 31: 'SD', 32: 'SD', 33: 'SD', 34: 'SD',
+    35: 'SD', 36: 'DC', 37: 'DC', 38: 'DC', 39: 'DC', 40: 'DC',
+  });
   /* Casillas que sirven a un jugador (lista vacia si su principal no esta en la tabla). Sin lado, una banda
      sirve a las dos casillas de su banda. */
   function casillasDeJugador(primaryPos, side) {
@@ -571,6 +581,7 @@
     esCasillaEquivalente: esCasillaEquivalente,
     CASILLA_DE_PRINCIPAL: CASILLA_DE_PRINCIPAL,
     SIGLA_JUEGO: SIGLA_JUEGO,
+    POS_POR_CODIGO_COMPLETA: POS_POR_CODIGO_COMPLETA,
     CASILLA_DE_BANDA: CASILLA_DE_BANDA,
     armarPedidoFormacion: armarPedidoFormacion,
     lineasDeFormacion: lineasDeFormacion,

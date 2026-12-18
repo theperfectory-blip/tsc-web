@@ -1139,8 +1139,13 @@ function datosPublicadosPlantilla(plantilla, equipo){
     // formato evita empujar casi todos los titulares al borde al programar.
     const lateral = num(s.lat);
     const fila = lateral == null ? 24 : Math.max(1, Math.min(47, Math.round(1 + (lateral - 6) * 46 / 93)));
+    // POSVAR: si la plantilla publicada no trae posNombre, la sigla sale del
+    // codigo crudo pos con la tabla completa (nunca de la posicion natural/zonas).
     const posNombre = s.posNombre == null ? '' : String(s.posNombre).trim().toUpperCase();
-    return { id: 'r' + s.jugador, x: s.prof, y: fila, pos: posNombre && posNombre !== 'NULL' && posNombre !== 'UNDEFINED' ? posNombre : null };
+    const posValida = posNombre && posNombre !== 'NULL' && posNombre !== 'UNDEFINED' ? posNombre : null;
+    const posCodigo = num(s.pos);
+    const pos = posValida || (posCodigo != null && typeof CODIGO_SIGLA !== 'undefined' ? CODIGO_SIGLA[posCodigo] : null) || null;
+    return { id: 'r' + s.jugador, x: s.prof, y: fila, pos: pos };
   });
   return { tactica: plantilla.formacionCompleta, draft: draft, banca: [], players: plantilla.jugadores || [], equipo: equipo || { name: plantilla.teamName || plantilla.nombre || '' }, nombre: plantilla.teamName || plantilla.nombre || '' };
 }
@@ -2049,7 +2054,9 @@ function posicionCapaPrevia(m, i){
   if (m && m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) return 'LIB';
   const pv = previewSlot(m, i);
   if (pv && pv.tipo === 'variante' && pv.pos) return pv.pos;
-  return m.slots[i].pos;
+  const s = m.slots[i];
+  // POSVAR: si la casilla no trae sigla, sale del codigo crudo del juego.
+  return s.pos || (typeof CODIGO_SIGLA !== 'undefined' && s.codigo != null ? CODIGO_SIGLA[s.codigo] : '') || '';
 }
 function capaInteriorHTML(m, v){
   const u = util();
@@ -2274,7 +2281,9 @@ function posInfoHTML(){
     return '<div class="fv-info-slot"><p class="fv-hint fv-info-vacio fv-info-aviso">Toca un punto para configurar al jugador.</p></div>';
   }
   const i = D.sel, s = m.slots[i];
-  const posVisible = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
+  const posVisible = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i)
+    ? 'LIB'
+    : (s.pos || (typeof CODIGO_SIGLA !== 'undefined' && s.codigo != null ? CODIGO_SIGLA[s.codigo] : '') || '');
   const opciones = u ? u.opcionesPosicion(m.slots, i, i === 0) : [];
   const dorsal = dorsalTexto(jugadorDe(m, m.orden[i]));
   const anterior = m.orden[i === 0 ? Math.min(10, m.orden.length - 1) : i - 1];
@@ -3313,7 +3322,11 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const enOnce = casilla <= 10;
   const jugador = jugadorDe(m, indice);
   const esLibero = enOnce && m.aj && Number(m.aj.sistema) === 1 && casilla > 0 && Number(m.aj.libero) === casilla;
-  const pos = enOnce ? (esLibero ? 'LIB' : m.slots[casilla].pos) : (PPRINCIPAL_SIGLA[jugador && jugador.primaryPos] || (jugador && jugador.primaryPos) || '—');
+  const slotOnce = enOnce ? m.slots[casilla] : null;
+  const posOnce = slotOnce
+    ? (esLibero ? 'LIB' : (slotOnce.pos || (typeof CODIGO_SIGLA !== 'undefined' && slotOnce.codigo != null ? CODIGO_SIGLA[slotOnce.codigo] : '') || ''))
+    : '';
+  const pos = enOnce ? posOnce : (PPRINCIPAL_SIGLA[jugador && jugador.primaryPos] || (jugador && jugador.primaryPos) || '—');
   const linea = enOnce ? (SIGLA_LINEA[pos] || 'mid') : (PPRINCIPAL_LINEA[jugador && jugador.primaryPos] || 'mid');
   const enCola = (m.cola || []).some(function(q){ return q.entra === indice || q.sale === indice; });
   const salio = D.salidos.indexOf(indice) >= 0;

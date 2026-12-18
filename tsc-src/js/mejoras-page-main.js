@@ -548,6 +548,19 @@ function _formationKey(){ return 'tsc_ep_formation_' + (EQUIPO_TSC?.id ?? AUTH?.
 function _filaLateral(lat){
   return Math.max(1, Math.min(47, Math.round(1 + (lat - 6) * 46 / 93)));
 }
+/* POSVAR: sigla de la casilla desde el codigo crudo del save (tabla completa). */
+function _siglaPorCodigoPos(codigo){
+  if (codigo == null || codigo === '') return null;
+  const n = Number(codigo);
+  if (!Number.isInteger(n)) return null;
+  const tabla = PES5_PLANTILLA.POS_POR_CODIGO_COMPLETA;
+  return tabla && Object.prototype.hasOwnProperty.call(tabla, n) ? tabla[n] : null;
+}
+function _siglaDeSlotPublicado(s){
+  const posNombre = s && typeof s.posNombre === 'string' ? s.posNombre.trim().toUpperCase() : '';
+  if (posNombre && posNombre !== 'NULL' && posNombre !== 'UNDEFINED') return posNombre;
+  return _siglaPorCodigoPos(s && s.pos);
+}
 /* Formato publicado por la Tool: { nombre, slots:[{slot,jugador,prof,lat}] }.
    El arquero (slot 0) no guarda lateral y se dibuja al centro, con SU propia
    profundidad: en el save es 1 (la linea de meta), un paso por detras de la
@@ -558,11 +571,12 @@ function formacionDesdePublicada(f){
   const slots = (f && Array.isArray(f.slots) ? f.slots : []).filter(s => s && s.slot >= 0 && s.slot <= 10);
   if (slots.length !== FORMATION_COORDS.length) return null;
   return slots.slice().sort((a, b) => a.slot - b.slot).map(s => {
-    // NULLPOS: la plantilla publicada puede traer posNombre null (codigos
-    // variantes del save que la Tool no traduce); nunca se guarda el texto
-    // "null"/"undefined" como si fuera una sigla.
-    const posNombre = typeof s.posNombre === 'string' ? s.posNombre.trim().toUpperCase() : '';
-    const pos = posNombre && posNombre !== 'NULL' && posNombre !== 'UNDEFINED' ? posNombre : null;
+    // NULLPOS/POSVAR: la plantilla publicada puede traer posNombre null (codigos
+    // variantes del save); la sigla sale del codigo crudo pos con la tabla
+    // completa, nunca de la posicion natural ni de la zona. Nunca se guarda el
+    // texto "null"/"undefined" como si fuera una sigla.
+    const pos = _siglaDeSlotPublicado(s);
+    const codigo = s.pos == null || s.pos === '' ? null : Number(s.pos);
     return {
       id: 'r' + s.jugador,
       // El arquero se dibuja en la MISMA columna que el defensor mas atrasado:
@@ -573,6 +587,7 @@ function formacionDesdePublicada(f){
                       : Math.max(2, Math.min(47, Math.round(s.prof) || 2)),
       y: s.slot === 0 ? 24 : _filaLateral(s.lat),
       pos,
+      codigo: Number.isInteger(codigo) ? codigo : null,
     };
   });
 }
@@ -1482,16 +1497,20 @@ function renderRoster(){
   function item(p){
     const pos = p.primaryPos || 'CB';
     const sp = titularSpot(p.id); // en el 11: la etiqueta es el lugar de la cancha
-    // SIGLAS-1: mismo vocabulario de casilla que la cancha (lado del jugador si se sabe)
-    const codigo = sp ? (sp.pos || PES5_PLANTILLA.siglaDeJugador(pos, p.side)) : PES5_PLANTILLA.siglaDeJugador(pos, p.side);
-    const linea = sp ? (PITCH_POS_LINEA[sp.pos] || LINEA_POS[pos] || 'mid') : (LINEA_POS[pos] || 'mid');
+    // SIGLAS-1/POSVAR: mismo vocabulario de casilla que la cancha. Un titular
+    // sin posNombre se lee por el codigo crudo de su casilla, nunca por su
+    // posicion natural.
+    const codigo = sp
+      ? (sp.pos || _siglaPorCodigoPos(sp.codigo) || '')
+      : PES5_PLANTILLA.siglaDeJugador(pos, p.side);
+    const linea = sp ? (PITCH_POS_LINEA[codigo] || LINEA_POS[pos] || 'mid') : (LINEA_POS[pos] || 'mid');
     const pendiente = (APP.pendientes||[]).some(x => x.playerId === p.id && x.estado === 'pendiente');
     const enCarro = carro[p.id];
     return `<div class="ep-pitem ${p.id===APP.playerId?'active':''}" data-onclick="selectPlayer('${p.id}')">
       <span class="ep-pitem-pos ep-line-${linea}">${escHtml(codigo)}</span>
       <span class="ep-pitem-info">
         <span class="ep-pitem-name">${escHtml(p.name)}${p.heightFixed?' <span class="ep-real-badge">REAL</span>':p.subscriber?' <span class="ep-subs-badge">SUSCRIPTOR</span>':''}</span>
-        <span class="ep-pitem-tag">${escHtml(sp ? _tagLugar(sp.pos || codigo, p.primaryPos) : ((POS_BY_KEY[pos] && POS_BY_KEY[pos].l) || p.tag || ''))}</span>
+        <span class="ep-pitem-tag">${escHtml(sp ? _tagLugar(codigo, p.primaryPos) : ((POS_BY_KEY[pos] && POS_BY_KEY[pos].l) || p.tag || ''))}</span>
       </span>
       ${enCarro ? `<span class="ep-pitem-carro" title="Cambios en espera: ${enCarro.costo.toLocaleString('es-CL')} YC"><i aria-hidden="true"></i>${enCarro.costo.toLocaleString('es-CL')}</span>` : ''}
       ${pendiente ? '<span class="ep-pitem-pedido">Pedido</span>' : ''}
