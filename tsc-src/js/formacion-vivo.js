@@ -5952,13 +5952,17 @@ function enganchar(){
     // mueve este mismo nodo. Repintar acá soltaría el punto que se arrastra.
     const s = D.mio.slots[casilla];
     _arrastre = {
-      casilla: casilla, campo: dot.closest('.ep-pitch-field'), punto: dot,
+      id: e.pointerId,
+      casilla: casilla, campo: dot.closest('.ep-pitch-field'), punto: dot, slot: s,
       x0: e.clientX, y0: e.clientY, activo: false,
       antes: { prof: s.prof, lat: s.lat, pos: s.pos, x: s.x, y: s.y },
+      prevSel: D.sel, prevVer: D.ver,
+      prevModoCambio: D.modoCambio, prevModoIntercambio: D.modoIntercambio, prevBanca: D.banca,
     };
   });
   document.addEventListener('pointermove', function(e){
     if (!_arrastre) return;
+    if (_arrastre.id != null && e.pointerId != null && e.pointerId !== _arrastre.id) return;
     if (!_arrastre.activo){
       if (Math.hypot(e.clientX - _arrastre.x0, e.clientY - _arrastre.y0) < 5) return;
       _arrastre.activo = true;
@@ -5998,8 +6002,22 @@ function enganchar(){
     abrirIndividual(a.casilla);
     pintar();
   };
+  /* SCROLLCANCHA: si el navegador cancela el gesto (p. ej. lo toma como scroll),
+     no se registra el movimiento: se devuelve el jugador a su casilla y la
+     seleccion/estado anterior. Sin jugador a medias ni seleccion colgada. */
+  const cancelar = function(e){
+    if (!_arrastre) return;
+    if (e && e.pointerId != null && _arrastre.id != null && e.pointerId !== _arrastre.id) return;
+    const a = _arrastre;
+    _arrastre = null;
+    if (!a.activo) return;
+    if (a.slot && a.antes) Object.assign(a.slot, a.antes);
+    D.sel = a.prevSel; D.ver = a.prevVer;
+    D.modoCambio = a.prevModoCambio; D.modoIntercambio = a.prevModoIntercambio; D.banca = a.prevBanca;
+    pintar();
+  };
   document.addEventListener('pointerup', soltar);
-  document.addEventListener('pointercancel', soltar);
+  document.addEventListener('pointercancel', cancelar);
   // FV36: en fase de captura, para que el clic no llegue a los data-onclick.
   document.addEventListener('click', function(e){
     if (clicTrasArrastreSuprimido(Date.now())){ e.preventDefault(); e.stopPropagation(); }
