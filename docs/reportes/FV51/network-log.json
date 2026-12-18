@@ -1,0 +1,652 @@
+{
+  "bridgeHits": 40,
+  "bridgeWritesBlocked": 0,
+  "firestoreWritesBlocked": 20,
+  "blockedExternal": 68,
+  "log": [
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784534540/dgvrjerkkeq4szmvgx4s.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735780/ukuzoayxluxh57dpipjz.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734469/cep4qrmz41rp7kycskcw.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794733699/tszks5nj1cknz3hhleve.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734327/jnoegioegjcq0xtny2gc.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734228/owbocw99xzzaw7gi2fic.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784535109/zuoychbhie86ehiabmoi.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734001/tg1je60bvhyw7jigdwae.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784540609/tutul8kq880tgvkkoorz.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794739793/iwde4rtkv8wrk573v1sz.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735129/hypiglql3u2018lf7azu.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784539817/id2pcstqtl6iwv281t27.jpg"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734063/gwadamt1ihcb5taqbyly.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734984/ylp19urqry1v4focjhep.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794984953/ue5m3uudu95vei9kotdl.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1795065822/gnnhljoxjqk5f9uuuehu.jpg"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784540609/tutul8kq880tgvkkoorz.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794733699/tszks5nj1cknz3hhleve.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794984953/ue5m3uudu95vei9kotdl.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784538433/z2lsisbfbzkldwycjjio.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734285/npmvfjzfmar3qrtw46wt.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734228/owbocw99xzzaw7gi2fic.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1795065736/xwoeb4pkvmkho80sclao.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784534003/yfcx9spupqf6fpjhgxqu.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735239/ncfg635y4qeteoahjsc1.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735351/lqjtl4glwlrtl6q80kyz.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784534540/dgvrjerkkeq4szmvgx4s.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784535109/zuoychbhie86ehiabmoi.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784538995/xn6nll5uoxvfzwjfxjjv.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734469/cep4qrmz41rp7kycskcw.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784534287/smr9jsqls0a9skxffky7.jpg"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784541207/gpdfwtpgm2hqagk94lyl.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735052/aseuehunjty1xzs9l3ks.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794733886/ymlqtirz3fgkisdjn69n.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734823/yqtjk6ew8irmh4czwlih.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1792642152/olze6frb34aa30hmy6lz.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734063/gwadamt1ihcb5taqbyly.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734725/dathtlns1rvhhwixfiwf.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734913/bgt1lijxk3jh9hippap5.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784538151/dvhwomy2dhj7cdoogpqd.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734001/tg1je60bvhyw7jigdwae.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735495/xi9tumxvco2gdhypx2ow.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735780/ukuzoayxluxh57dpipjz.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734613/cvossgj5mpttoevlvcf7.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784539817/id2pcstqtl6iwv281t27.jpg"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735129/hypiglql3u2018lf7azu.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784540762/qumo67otjcjaut9jaeqs.jpg"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1795065766/ohojjhky0ac5tltr8yyr.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794740179/ii8thn93yzlgcsriehql.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1784540998/f9pr2xdfy4vve4dx7c5j.jpg"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734984/ylp19urqry1v4focjhep.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734327/jnoegioegjcq0xtny2gc.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794734954/d95uoift9zsc2zengqmv.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794735635/tb8sauqihf1bxgtn5kix.png"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://res.cloudinary.com/dnjijd8mx/image/upload/v1794739793/iwde4rtkv8wrk573v1sz.png"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=57447&CVER=22&X-HTTP-Session-Id=gsessionid&zx=fm8dfvrnp0je&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=ifr8ajjib99k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=21995&CVER=22&X-HTTP-Session-Id=gsessionid&zx=l0vl2srl7d9a&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=p4xaeke12qzp"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=66256&CVER=22&X-HTTP-Session-Id=gsessionid&zx=w5koeuzbr210&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=k3mu89uwt9te"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=42109&CVER=22&X-HTTP-Session-Id=gsessionid&zx=gwqhbl8as053&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=gk5uc0ju81sx"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=47191&CVER=22&X-HTTP-Session-Id=gsessionid&zx=450pe0dva41f&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=pt3o76axnyn2"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=7292&CVER=22&X-HTTP-Session-Id=gsessionid&zx=lckulkydgdwx&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=548pq3uh9jvr"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/leer?lado=ambos"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=95064&CVER=22&X-HTTP-Session-Id=gsessionid&zx=v3s31pie8rtt&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=897skr1euo45"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=434&CVER=22&X-HTTP-Session-Id=gsessionid&zx=4fr9d2biwykj&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=bdacp0asll4r"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=8020&CVER=22&X-HTTP-Session-Id=gsessionid&zx=8us74s29pp2p&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=cqtqz2jo0138"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "bridge",
+      "method": "GET",
+      "path": "/estado"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/google.firestore.v1.Firestore/Write/channel?VER=8&database=projects%2Ftsc-web-yuna%2Fdatabases%2F(default)&RID=99079&CVER=22&X-HTTP-Session-Id=gsessionid&zx=it5b1hxuzhy1&t=1"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://www.google.com/images/cleardot.gif?zx=ra0n2ahhft0r"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap"
+    },
+    {
+      "type": "blocked",
+      "method": "GET",
+      "url": "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    },
+    {
+      "type": "firestore-write-blocked",
+      "method": "POST",
+      "url": "http://localhost:8080/v1/projects/tsc-web-yuna/databases/(default)/documents:commit?key=AIzaSyDmKBTE3EJ6tlgqC7fesoY7DUHnpNRQj9k"
+    }
+  ],
+  "errors": [
+    "pres: Identifier 'SAVE_PUBLICADO' has already been declared",
+    "pres: Identifier 'SAVE_PUBLICADO' has already been declared"
+  ]
+}

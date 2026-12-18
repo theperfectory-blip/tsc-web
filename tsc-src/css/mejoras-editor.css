@@ -528,13 +528,11 @@
   box-shadow:0 0 0 4px rgba(240,123,40,0.3), 0 1px 3px rgba(0,0,0,0.5);}
 .ep-root .ep-pitch-dot.gk{background:#f2d24a;}
 .ep-root .ep-pitch-dot.gk.me{background:#f07b28;}
+.ep-root .ep-pitch-dot.tactica-mode{outline:2px solid rgba(255,255,255,.9);outline-offset:3px;}
 .ep-root .ep-pitch-dot.dragging{transform:translate(-50%,-50%) scale(1.4);z-index:4;cursor:grabbing;}
 /* Arrastre (2.0-2): la cancha no hace scroll ni zoom con el dedo ni selecciona texto */
 .ep-root .ep-pitch-field{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
 .ep-root .ep-pitch-selctl{display:flex;align-items:center;gap:8px;}
-.ep-root .ep-pitch-tag{position:absolute;top:-34px;left:50%;transform:translateX(-50%);white-space:nowrap;
-  background:rgba(10,14,20,0.92);border:1px solid var(--gold-b);color:var(--gold);font-family:'Bebas Neue';
-  font-size:13px;letter-spacing:0.5px;padding:2px 8px;border-radius:4px;}
 .ep-root .ep-pitch-info{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;
   padding:8px 12px;background:var(--card2);border:1px solid var(--brd);border-radius:var(--r);}
 .ep-root .ep-pitch-info-name{flex:1 1 auto;min-width:0;display:flex;align-items:baseline;gap:6px;overflow:hidden;white-space:nowrap;}
@@ -546,6 +544,7 @@
 .ep-root .ep-pgbtn.ep-pgmini:hover,.ep-root .ep-pgbtn.ep-pgmini:focus-visible{color:var(--gold);}
 .ep-root .ep-pitch-info-zone{font-family:'Barlow Condensed';font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--txt3);}
 .ep-root .ep-pitch-posrow{display:flex;align-items:center;gap:6px;}
+.ep-root .ep-pitch-posrow[hidden]{display:none!important;}
 .ep-root .ep-pitch-possel{flex:none;background:var(--card2);border:1px solid var(--gold-b);color:var(--gold);
   font-family:'Bebas Neue';font-size:15px;letter-spacing:0.5px;padding:0 10px;min-height:32px;border-radius:999px;cursor:pointer;max-width:110px;}
 .ep-root .ep-pitch-possel:disabled{opacity:0.6;cursor:default;}

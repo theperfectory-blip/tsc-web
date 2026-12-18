@@ -1,0 +1,11 @@
+**Química de equipo y consejos** (4/4)
+
+**Química:** el juego guarda un vínculo entre cada par de jugadores. Es el promedio del Trabajo en equipo de los dos, y si tienen la **misma nacionalidad** sube un 5 %. Esto lo comprobamos en más de mil pares.
+
+Pero la química **no cambia ninguna estadística**: un jugador con flecha verde juega con sus números exactos, tenga el equipo la química que tenga. Si sirve para algo, es en cómo se mueve y se pasa la pelota la CPU. Eso lo estamos midiendo ahora: el mismo equipo contra sí mismo, un lado con química al máximo y el otro al mínimo. Cuando esté, lo subimos.
+
+**Consejos para el día del partido:**
+1. Mira las flechas antes de empezar. Una roja contra una gris son hasta un 29 % de diferencia en lo físico.
+2. Cuida sobre todo a los **defensas y volantes de marca**: son los que más pierden con azul o gris.
+3. A un delantero o pasador muy bueno con azul todavía se lo puede poner: la puntería y el pase bajan menos.
+4. No confíes en la alineación automática.

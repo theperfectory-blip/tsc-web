@@ -7,7 +7,13 @@ agente (sin Firestore): los pedidos de los presidentes llegarán después.
 - Núcleo: `tools/pes5/pes5_vivo.py` (Python 3, solo biblioteca estándar y
   `ctypes`).
 - CLI: `tools/pes5/live-agent.py`.
-- Pruebas: `tools/pes5/test_pes5_vivo.py` (82 pruebas, sin juego).
+- Puente HTTP local: `tools/pes5/live-bridge.py` (ver [Puente local](#puente-local)).
+- Ejecutable para Luis: `tools/pes5/puente-exe.py` empaquetado con
+  `tools/pes5/build-exe.ps1`. Al iniciar abre `https://teamsubscup.web.app/?ir=formacion-vivo`
+  una sola vez, después de reservar el puerto; admite `--sin-navegador` y
+  `--url`.
+- Pruebas: `tools/pes5/test_pes5_vivo.py` (107) y `tools/pes5/test_live_bridge.py`
+  (20), sin juego.
 - Mapa de referencia: [MAPA_ALINEACION_VIVO.md](MAPA_ALINEACION_VIVO.md).
 - Hallazgos del coordinador: `HALLAZGOS.md` (scratchpad de la sesión).
 
@@ -24,12 +30,17 @@ empezado y en pausa con la pantalla de alineación abierta):
 | `cambio` con el partido empezado (entró Bade por Madsen) | La pareja entró en la cola (`rec-20` / `rec-19` / `rec-6` y sus espejos) y «Supl. Res.» (`rec-42`) bajó de **3 a 2** |
 | El juego aplica la cola | Al volver a abrir la alineación el cambio ya estaba aplicado (Bade en la casilla de Madsen) y la cola quedó vacía sola (`rec-6 = 0`) |
 | `intercambiar` entre titulares | El orden quedó cambiado y el juego lo respetó |
-| `campo` sobre `libero` (= 2, Matip) | Matip quedó como LIB; el espejo de posiciones (`rec+945+c`) lo marca el propio juego, no hay que escribirlo |
+| `campo` sobre `libero` (= 2, Matip) | Matip quedó como LIB; el juego marca LIB (código 4) en el espejo de posiciones (`rec+945+c`) y el puente conserva esa marca en vez de escribir CT |
 | Las tres copias del orden con la pantalla abierta | Ya están llenas en pausa: `intercambiar` no se rechaza |
 | Escribir el contador de la cola y su espejo (`rec-6`, `rec+1840`) | Inocuo: el juego aplicó la cola igual |
 | `cambio` en partido con el capitán y el penal en Madsen (índice 9) | Al aplicarse, el juego dejó `rec+110` (PK) y `rec+111` (capitán) en **11** (Bade, el que entró) y la pantalla lo muestra como capitán/lanzador en la casilla 9 |
 | `intercambiar` las casillas 7 y 8 (Feulner y Streit) | Las marcas de córner y tiro libre siguieron a Feulner a la casilla 8, pero `rec+106..109` se quedaron en **7**: el byte es el índice de Feulner, no la casilla |
 | `intercambiar` válido con capitán y penal ya en 11 | VIVO2 lo rechazaba por compararlos con casillas 0–10; desde VIVO3 un lote que no los escribe no los valida |
+
+FV3 (2026-11-26, solo lecturas): con PES5 abierto en la previa y la pantalla de
+alineación abierta, `GET /estado` devolvió `partidoCargado: true` y
+`GET /leer?lado=ambos` los dos equipos con 11 slots y 32 ids por lado. No se
+escribió nada.
 
 **Fallo detectado:** escribir `sistemaDefensivo = 1` (Líbero) solo, con el
 líbero (`rec+277`) en 0, dejó al **arquero** (casilla 0) como líbero. Desde el
@@ -53,7 +64,7 @@ Cuatro bytes fijos (direcciones absolutas, estables entre reinicios):
 segundo queda en 1 al terminar un partido).
 
 `estado(mem)` devuelve `{alineacionAbierta, partidoEmpezado, pausa,
-balonEnJuego, momento, puedeEscribir}`:
+balonEnJuego, momento, puedeEscribir, partidoCargado}`:
 
 | `momento` | Condición |
 |---|---|
@@ -66,6 +77,22 @@ balonEnJuego, momento, puedeEscribir}`:
 `puedeEscribir` es exactamente `alineacionAbierta`. Los valores de los
 indicadores se devuelven tal cual se leen (0/1 normalmente); el agente decide
 con «distinto de 0».
+
+### ¿Hay un partido cargado?
+
+Con PES5 abierto pero sin partido (menú principal, selección de equipos) el
+registro está en ceros y no hay una alineación real. `partido_cargado(mem)` (y
+`registro_cargado(mem, lado)`) mira, sin escribir nada:
+
+- el **orden** del registro (`rec+4`, 32 bytes) tiene que ser una permutación
+  exacta de `0..31` (cada índice de plantel en una sola casilla);
+- el **plantel** (`rec+36`, 32 u16) tiene que tener al menos
+  `MINIMO_IDS_CARGADOS` (11) ids distintos de 0.
+
+`estado(mem)` devuelve el resultado en `partidoCargado` (verdadero si
+cualquiera de los dos lados tiene un partido cargado). El puente lo usa para
+devolver `equipos: []` en `/leer` y para rechazar `/aplicar` sin escribir un
+solo byte.
 
 ## Regla de escritura: solo con la alineación abierta
 
@@ -97,6 +124,49 @@ bytes que tienen que coincidir antes de escribir:
 tres no coinciden antes (p. ej. una quedó en cero porque la pantalla aún no se
 abrió), la operación se rechaza con «las tres copias del orden no coinciden» y
 no se escribe nada.
+
+## Flechas de ataque: la copia que dibuja el minimapa (FV7)
+
+El bloque principal (`rec+145+9c`) guarda las flechas que se editan y se
+confirman, pero **el minimapa de la pantalla de alineación dibuja la copia de
+pantalla `c2`** (`rec+979+9c`, es decir `c2+72`), no el principal. FV7 lo
+comprobó comparando el volcado con la captura del minimapa: en el mismo estado
+`c2` daba `3:2,6 · 4:2 · 5:2,6 · 6:2 · 7:2 · 8:2,3 · 9:2 · 10:2,3` (lo que
+mostraba el minimapa) y el principal daba `3:1,5 · 4:6 · 5:3,7 · 6:0 · 7:0 ·
+8:1 · 9:2,3 · 10:3`. El juego resincroniza `c2` con el principal al abrir o
+cerrar algunos menús; por eso el puente lee `c2` en cada `/leer` y refleja lo
+que la pantalla tiene en ese momento.
+
+- `c2` = `rec+979..1076`: copia de pantalla (la del minimapa).
+- `c3` = `rec+4238..4335` (`c3+138`, con `c3 = rec+0x1004`): copia de la
+  configuración seleccionada. El offset correcto es **4240**, no 4244.
+- `c3+38` (`rec+4138`) dice qué bloque se está mostrando: 0 principal, 1 A, 2 B.
+
+Al escribir con `campo` una flecha del bloque principal se escribe también en
+`c2` y, si el bloque mostrado es el principal (`rec+4138 == 0`), en `c3`; así la
+web y el minimapa no quedan desincronizados. `variante` borra las flechas de
+los 10 jugadores de campo en el principal y en las dos copias.
+
+## Condición y resistencia
+
+Dos lecturas nuevas (verificadas por el coordinador el 24-11-2026):
+
+| Qué | Dónde | Detalle |
+|---|---|---|
+| Flecha de condición | `rec-1678`, 32 bytes (copia en `rec+1302`) | Un byte por **índice de plantel**: 0 roja, 1 naranja, 2 verde, 3 azul, 4 gris, **10 = lesionado** (FV29). La lectura usa la principal. |
+| Semanas de baja | `rec-1454`, 32 bytes (copia idéntica en `rec+1526`) | Un byte por **índice de plantel**: semanas de baja; **0 = sano** (FV29). Solo tiene valor con la flecha 10. Al curarse, la flecha vuelve a 0..4 y las semanas a 0. |
+| Resistencia actual | `0x3BD3E00`, 836 bytes (`0x344`) por jugador | Entrada `k`: id u16 del jugador en `+0`, resistencia actual (byte) en `+146`. Hasta ~46 entradas; se asocia por id. Vale 0 antes del saque. |
+
+- `leer_equipo()` devuelve `estadoJugador` (32 valores por índice de plantel:
+  0..4 son las flechas y 10 es lesionado), `semanasLesion` (32 valores por
+  índice de plantel, 0 = sano; FV29) y `resistencia` (32 elementos: `null`
+  antes del saque o si el id no está en la tabla, o `{actual, maxSaque}`).
+- El **máximo de resistencia** no está en memoria: lo guarda el llamador. La
+  función `leer_resistencia(mem, ids, maximos, partidoEmpezado)` recibe el
+  diccionario `{id: máximo}` y lo sube la primera vez que ve un valor mayor
+  durante el partido. El puente lo vacía cuando `partidoEmpezado` vuelve a 0.
+- Sin diccionario de máximos, `maxSaque` sale `null` (el CLI `live-agent.py
+  leer` funciona así).
 
 ## Cola de sustituciones (partido empezado)
 
@@ -197,6 +267,123 @@ partido empezado los cambios van por la cola».
   y el modo (`modoEstrategia`: 0 Manual, 1 Semi-automático). Los dos se validan
   solo contra `valores`: un 13 en `estrategiaBoton` o un 2 en `modoEstrategia`
   se rechazan.
+- **Flechas de ataque (FV7):** `campo` con `flechasAtaque` del bloque
+  principal escribe el byte en el principal, en `c2` (`rec+979`, la copia del
+  minimapa) y en `c3` (`rec+4238`) cuando el bloque mostrado es el principal
+  (`rec+4138 == 0`). Así la web y el minimapa no quedan desincronizados. Ver
+  [Flechas de ataque: la copia que dibuja el minimapa](#flechas-de-ataque-la-copia-que-dibuja-el-minimapa-fv7).
+- **Medio por banda (FV8):** `campo` con `posicion` de una sigla de banda
+  (`15` DLI, `16` DLD, `22` CIZ, `23` CDR) se rechaza si el bloque ya declara
+  la otra familia en esa banda. Ver
+  [Medio por banda](#medio-por-banda-cizcdr-y-dlidld-fv8).
+
+### `mover`
+
+```json
+{"op": "mover", "casilla": 6, "prof": 22, "lat": 70, "pos": "MP"}
+```
+
+Mueve a un jugador en la cancha: escribe `profundidad` (`rec+112+c`),
+`lateral` (`rec+122+c`) y el código de `posicion` (`rec+133+c`) de una casilla
+**1–10**. El arquero (casilla 0) no se mueve y se rechaza.
+
+- Rangos: `prof` 2–47 y `lat` 6–99; `casilla` 1–10.
+- `pos` es la sigla (PT, CT, LIB, DI, DD, CCD, DLI, DLD, CC, CIZ, CDR, MP, EI,
+  ED, SD, DC; no distingue mayúsculas). El código se busca en
+  `codificaciones.posicion`: se usa el **primer** código de esa sigla, salvo
+  que la casilla ya tenga un código de la misma sigla, que se conserva (por
+  ejemplo, un DC en 38 sigue en 38).
+- **DLI/DLD y CIZ/CDR (FV8)**: `mover` nunca cambia la familia de la banda,
+  igual que «Editar posición» en el juego (que no escribe el código). Se puede
+  conservar el código que la casilla ya tiene; pedir la familia que la
+  formación **no** usa se rechaza. Ver
+  [Medio por banda](#medio-por-banda-cizcdr-y-dlidld-fv8).
+- Como el resto de operaciones, valida todo antes de escribir: si otra
+  operación del lote falla, `mover` tampoco escribe.
+
+### `variante`
+
+```json
+{"op": "variante", "esquema": "4-4-2", "variante": "A-1"}
+```
+
+Aplica una variante del catálogo
+[`tools/pes5/pes5-variantes.json`](../../tools/pes5/pes5-variantes.json) tal
+como lo hace el juego:
+
+- Escribe profundidad, lateral y código de posición de las 11 casillas (el
+  arquero no tiene lateral).
+- **Borra las flechas de ataque** de los 10 jugadores de campo
+  (`rec+145+9c`, `c2` en `rec+979` y `c3` en `rec+4238`; 8 bytes a 0 por
+  casilla 1–10). Las del arquero no se tocan.
+- Pone la **actitud defensiva** (`rec+243+c`) de las 11 casillas según
+  `reglaActitud` (sigla → 0 Alto, 1 Normal, 2 Bajo), igual que el juego: PT
+  Normal; CT/DI/DD/CCD Alto; DLI/DLD/CC/CIZ/CDR/MP Normal; EI/ED/DC Bajo.
+- El esquema y la variante tienen que existir en el catálogo; si no, se
+  rechaza el lote entero. No se escribe ninguna otra cosa (ni orden, ni
+  cabecera, ni ajustes).
+- Es la **única** operación que cambia la familia de medio por banda: la
+  variante que trae DLI/DLD los escribe en los códigos de posición y desde
+  ahí la lee todo lo demás (`bandas`, `mover`, `campo`). Ver
+  [Medio por banda](#medio-por-banda-cizcdr-y-dlidld-fv8).
+
+### Medio por banda: CIZ/CDR y DLI/DLD (FV8)
+
+DLI y DLD (códigos **15** y **16**) son **mediocampo por banda**: carrileros
+izquierdo y derecho. No son defensa; el juego los dibuja con el color del
+mediocampo y para los topes y mínimos cuentan como medios.
+
+- **La familia la decide la formación de la que se parte.** En una misma banda
+  el juego usa **CIZ/CDR** (interiores, de la mitad de la cancha hacia
+  adelante) o **DLI/DLD** (carrileros, sobre la línea del medio), no las dos.
+- **No hay un byte aparte de «familia base».** Se lee de los **códigos de
+  posición** de las 11 casillas del bloque (`rec+133..143` en el principal),
+  que es lo que escribe la variante y lo que queda al elegir en «Selec.
+  posición». En el catálogo `pes5-variantes.json`, las 100 variantes ponen
+  CIZ/CDR en profundidad **29–31** y DLI/DLD en **24** (la línea del medio).
+- **Mover no cambia la sigla.** «Editar posición» escribe profundidad y
+  lateral, nunca el código: un DLI movido de prof 24 a prof 30 (cruzando la
+  mitad) sigue siendo DLI. Comprobado en el juego (reporte
+  [`docs/reportes/FV8.md`](../../docs/reportes/FV8.md)).
+- **Lectura:** `leer_equipo()` (y `GET /leer`) devuelve
+  `bandas: {"izq": "dl"|"ci", "der": ...}`. Si la banda no declara un medio de
+  banda —o declara las dos, que el juego no crea con una variante— vale
+  `"ci"` (CIZ/CDR): DLI/DLD solo existen si la formación de partida los traía.
+  El valor sale de `familias_banda()` y `modo_bandas()`.
+- **Escritura:** `mover` y `campo` sobre `posicion` **rechazan** el código de
+  la familia que la formación no usa (`la formación usa CIZ/CDR en la banda
+  izq: DLI solo lo pone la variante`); sin familia declarada solo pasan
+  CIZ/CDR. `variante` sí las escribe.
+- **La web recuerda la familia de partida.** Al leer del juego o al aplicar una
+  variante guarda `bandasBase` por banda (o `ci` si no hay ninguna). El
+  selector no la cambia al pasar un medio a otra posición: un DLI pasado a CC
+  puede volver a DLI, y CIZ sigue en gris. Solo se recalcula con otra variante
+  o con una lectura nueva del juego.
+- **La relectura no la borra (FV10).** Al aplicar un cambio desde la web, el
+  juego pasa a tener CC en esa banda y `bandas` informa `ci`; la web conserva
+  `bandasBase` mientras la alineación siga siendo la misma (mismos jugadores en
+  las mismas casillas) y el cambio sea de una sola casilla
+  (`conservarBandasBase`). Una variante reescribe las 11 y un partido nuevo
+  cambia el orden: ahí se recalcula.
+- **`familia` en la op (FV10).** Para devolver DLI/DLD a una banda que ya no
+  declara familia, la web manda `{"op":"mover", ..., "familia":"dl"}`. El
+  puente solo la acepta en una banda **sin** familia: nunca habilita la familia
+  contraria en una banda que ya la tiene.
+- **El espejo de la pantalla (FV10).** La lista de titulares y el minimapa se
+  dibujan desde `rec+945..955` (y `c3+39..49` con el bloque principal), no
+  desde `rec+133..143`: `mover`, `campo` y `variante` escriben las dos, como el
+  juego al confirmar «Selec. posición». Sin eso el juego seguía mostrando la
+  alineación anterior hasta cambiar de pantalla. La única excepción es la marca
+  de LIB del líbero: si el espejo de esa casilla tiene LIB (4/5), no se pisa con
+  el código de CT.
+
+> En el **selector del juego** las posiciones de la banda contraria salen en
+> gris y las de la banda propia en negrita; dentro de la banda propia el juego
+> deja elegir las dos familias (ver
+> [`MAPA_ALINEACION_VIVO.md`](MAPA_ALINEACION_VIVO.md#familia-de-medio-por-banda-fv8)).
+> La web aplica la regla de Jimbo —una sola familia por banda, la de la
+> formación base—: es más estricta que el juego y deja la alineación siempre
+> dentro de la formación de partida.
 
 ### Ejemplo completo
 
@@ -254,8 +441,24 @@ lote entero (sin escribir ningún byte) si:
   los muestra en la casilla donde ese índice esté en el orden y, cuando el
   capitán o un lanzador sale por cambio, él mismo pasa el índice del que entra
   a `rec+106..111`.
-- El espejo de posiciones (`rec+945+c`) lo escribe el juego al marcar el LIB:
-  no se toca.
+- El espejo de posiciones (`rec+945+c`) lo escribe el puente al cambiar
+  posiciones (`mover`, `campo` y `variante`), salvo la marca del líbero.
+  Mientras hay líbero el juego deja LIB (códigos 4 y 5) en el espejo de su
+  casilla aunque el bloque principal tenga CT: esa marca la pone él y no se
+  pisa con el código de CT (solo con sistema Líbero; FV37).
+- **Regla del espejo con sistema Líbero (FV37, medida en el juego, Malvinas
+  local).** Después de escribir `sistemaDefensivo` o `libero` del bloque
+  principal, o de un lote que toca el orden, el puente recalcula
+  `rec+945+c` para las casillas 1–10:
+  - Con sistema `1` (Líbero): la casilla del líbero queda en `4`; las demás
+    con marca 4/5 vuelven al código del bloque principal (`rec+133+c`).
+  - Con sistema distinto de `1`: toda casilla con 4/5 vuelve al código del
+    bloque principal.
+  - El bloque principal y c3 (`rec+4139..`) no se tocan por esta regla.
+  Casos medidos: normal→líbero (sistema 0→1, espejo[2] 1→4); cambio de líbero
+  2→1 (espejo[1] 7→4, espejo[2] 4→1); líbero→normal (sistema 1→0, espejo[2]
+  4→1). La marca siempre fue 4, nunca 5. Tests: `TestEspejoLibero` en
+  `tools/pes5/test_pes5_vivo.py`.
 
 ## CLI `live-agent.py`
 
@@ -318,6 +521,130 @@ DIR/
 - El CLI crea las tres carpetas si no existen y también acepta `id` en el
   nombre del archivo si el JSON no lo trae.
 
+## Puente local
+
+`tools/pes5/live-bridge.py` es el programa que corre en el PC de PES5 y le
+sirve la alineación a la web por HTTP. Usa solo la biblioteca estándar
+(`http.server`), escucha **solo en 127.0.0.1** y aplica el contrato de
+[`tareas/API_PUENTE.md`](../../tareas/API_PUENTE.md).
+
+```bash
+python tools/pes5/live-bridge.py
+python tools/pes5/live-bridge.py --puerto 9000
+python tools/pes5/live-bridge.py --origenes http://localhost:3000,http://localhost:3001
+python tools/pes5/live-bridge.py --desde-bin captura.bin --base 0x3940000
+```
+
+| Opción | Defecto | Qué hace |
+|---|---|---|
+| `--puerto` | `8765` | Puerto local (`0` elige uno libre). |
+| `--origenes` | `http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,https://teamsubscup.web.app,https://tsc-web-yuna.web.app,https://tsc-web-yuna.firebaseapp.com` | Lista CORS exacta, separada por comas. |
+| `--desde-bin ARCHIVO` | — | Usa `MemoriaFalsa` con una captura; no abre el juego. |
+| `--base` | `0x3940000` | Dirección base del `.bin`. |
+| `--proceso` | `PES5.exe` | Ejecutable a leer. |
+
+Con `--desde-bin` los indicadores de estado que caen fuera del volcado valen 0,
+así que `POST /aplicar` responde `cerrada: true`: sirve para probar las
+lecturas, no para escribir. `--help` lista todo.
+
+### Endpoints
+
+| Método y ruta | Respuesta |
+|---|---|
+| `GET /estado` | `{ok, juego, estado}`. Si PES5 no está abierto: `{ok: true, juego: false}`. `estado` es `{alineacionAbierta, partidoEmpezado, pausa, balonEnJuego, momento, puedeEscribir, partidoCargado}`. |
+| `GET /leer?lado=local\|visitante\|ambos` | `{ok, juego, estado, equipos: [EQUIPO]}`. Sin `lado` usa `ambos`. Con `partidoCargado: false` devuelve `equipos: []`. |
+| `POST /aplicar` | `{ok, cerrada, errores, escrito, …}` (lo que devuelve `pes5_vivo.aplicar`). Sin partido cargado: error «No hay un partido cargado en el juego» y no escribe nada. |
+
+`EQUIPO` (contrato completo en `tareas/API_PUENTE.md`):
+
+```json
+{
+  "lado": "local",
+  "ids": [0],
+  "orden": [0],
+  "cambiosRestantes": 3,
+  "cola": [{"entra": 13, "sale": 5}],
+  "slots": [{"casilla": 0, "indice": 0, "id": 0,
+             "prof": 1, "lat": null, "pos": "PT", "codigo": 0,
+             "flechas": [], "act": 1, "mark": 1, "rival": 255}],
+  "cabecera": {"botones": [0, 0, 0, 0], "modo": 0,
+               "lanzadores": {"ckl": 0, "ckr": 0, "tll": 0, "tlc": 0, "pk": 0},
+               "capitan": 0},
+  "ajustes": {"nivel": 2, "sistema": 0, "libero": 0, "linea": 1,
+              "presion": 0, "offside": 2, "contra": 1},
+  "estadoJugador": [2],
+  "semanasLesion": [0],
+  "resistencia": [{"actual": 80, "maxSaque": 90}],
+  "bandas": {"izq": "dl", "der": "dl"}
+}
+```
+
+- `ids` y `orden` tienen 32 elementos; `slots` son las 11 casillas de titular
+  (0 arquero, 1–10 campo). `pos` es la sigla del código de posición y
+  `flechas` los nombres (`izq`, `arriba-izq`, `arriba`, `arriba-dcha`, `dcha`,
+  `abajo-dcha`, `abajo`, `abajo-izq`) que están encendidos **en la copia de
+  pantalla `c2`** (`rec+979`), la misma que dibuja el minimapa del juego
+  (FV7).
+- `estadoJugador` tiene 32 valores por **índice de plantel** (0 roja, 1 naranja,
+  2 verde, 3 azul, 4 gris, 10 lesionado) y `semanasLesion` 32 valores por
+  índice de plantel (semanas de baja, 0 = sano; FV29). `resistencia` tiene 32
+  elementos (`null` antes del saque o si el id no está en la tabla).
+- `cabecera.botones` son los 4 códigos de estrategia; `lanzadores` y
+  `capitan` son **índices de plantel**.
+- `bandas` (FV8) dice qué familia de medio por banda usa la formación:
+  `"dl"` (DLI/DLD) o `"ci"` (CIZ/CDR). Una banda sin medio de banda declarado
+  (o con las dos) vale `"ci"`: DLI/DLD solo si la formación de partida los
+  traía. Sale de los códigos de posición del bloque principal; ver
+  [Medio por banda](#medio-por-banda-cizcdr-y-dlidld-fv8).
+- El puente guarda el **máximo de resistencia** de cada id durante el partido
+  (`maxSaque`) y lo reinicia cuando `partidoEmpezado` vuelve a 0.
+
+`POST /aplicar` recibe:
+
+```json
+{"lado": "local", "ops": [{"op": "mover", "casilla": 3, "prof": 15, "lat": 40, "pos": "MP"}],
+ "salieron": [7]}
+```
+
+Aplica con `pes5_vivo.aplicar`: todo o nada, y solo con la pantalla de
+alineación abierta. Devuelve **200 siempre que el JSON sea válido** (aunque
+`ok` sea `false` por validación) y **400** si el cuerpo no es JSON, no es un
+objeto o falta `lado`/`ops`. `403` para un `Origin` que no esté en
+`--origenes`; `OPTIONS` responde el preflight (204). Si el preflight de un
+origen permitido incluye `Access-Control-Request-Private-Network: true`, la
+respuesta agrega `Access-Control-Allow-Private-Network: true`, que permite a
+Chrome desde la web HTTPS acceder a `127.0.0.1`. El encabezado solo se envía
+cuando se solicita y nunca para orígenes no permitidos.
+Las peticiones sin `Origin` (curl, scripts) requieren un `Host` valido. Esto
+mantiene `GET /estado` disponible para diagnostico local.
+
+### Seguridad
+
+- Solo escucha en `127.0.0.1`, en el PC donde se ejecuta; no queda expuesto
+  a otros equipos de la red.
+- CORS permite los origenes exactos de la web publicada y conserva `localhost`
+  para desarrollo. `Host` debe ser
+  `127.0.0.1:<puerto>` o `localhost:<puerto>`; cualquier otro valor recibe
+  `403` antes de procesar GET, POST u OPTIONS. Sin `Origin`, el `Host` valido
+  permite curl y diagnostico local.
+- `TSC-Puente.exe` solo abre el proceso `PES5.exe`; no ejecuta comandos ni lee
+  archivos personales.
+- Nunca escribe saves ni el option file. `POST /aplicar` solo escribe memoria
+  del proceso con la alineacion abierta.
+- Rechaza POST con `Content-Length` mayor a 64 KB con `413` sin leer el cuerpo.
+- No hay endpoint de escritura fuera de `POST /aplicar`; `GET /estado` y
+  `GET /leer` son de solo lectura.
+- El log va a la consola (`127.0.0.1 "GET /leer?lado=ambos HTTP/1.1" 200 -`).
+
+Prueba rápida con el puente levantado:
+
+```bash
+curl http://127.0.0.1:8765/estado
+curl "http://127.0.0.1:8765/leer?lado=ambos"
+curl -X POST http://127.0.0.1:8765/aplicar -H "Content-Type: application/json" \
+  -d "{\"lado\":\"local\",\"ops\":[{\"op\":\"mover\",\"casilla\":3,\"prof\":15,\"lat\":40,\"pos\":\"MP\"}]}"
+```
+
 ## Cómo probar sin juego
 
 La memoria falsa es un diccionario con la misma interfaz que el proceso
@@ -351,6 +678,7 @@ python tools/pes5/live-agent.py aplicar --desde-bin captura.bin --ops ops.json -
 
 ```bash
 python -I tools/pes5/test_pes5_vivo.py -v
+python -I tools/pes5/test_live_bridge.py -v
 python -m unittest tools/pes5/test_pes5_vivo.py -v
 ```
 
@@ -398,11 +726,48 @@ python -m unittest tools/pes5/test_pes5_vivo.py -v
     puede dejarlos en un índice que en ese momento esté en la banca (el caso
     real, 11 con Bade). El valor 255 de `rivalMarcado` sigue significando
     «ninguno».
-13. **No se escribe el espejo de posiciones**: el juego marca LIB en
-    `rec+945+c` por su cuenta al confirmar el líbero.
+13. **El espejo de posiciones se escribe al cambiar posiciones, salvo la marca
+    del líbero**: `mover`, `campo` y `variante` actualizan `rec+945..955` (y
+    `c3+39..49` si el bloque mostrado es el principal), pero si el espejo de esa
+    casilla tiene LIB (códigos 4 y 5, lo que el juego marca al confirmar el
+    líbero) no se pisa con el código de CT: la marca se conserva. FV37: solo
+    con sistema Líbero; sin él la marca 4/5 vuelve al código del bloque
+    (regla del espejo en la sección de ajustes / CLI).
 14. **`0x39564DA` vale 2 en algunos submenús** (selector de líbero): la pantalla
     está abierta con `!= 0`, no solo con `1`. `estado()` ya lo trataba así; queda
     documentado.
+15. **`mover` solo casillas 1–10** (el arquero no se mueve) con `prof` 2–47 y
+    `lat` 6–99. El código de posición se elige por sigla: se conserva el actual
+    si ya es de la misma sigla y, si no, se usa el primero de esa sigla en la
+    tabla de códigos. Se valida con el lote completo, como el resto.
+16. **`variante` reproduce lo que hace el juego**: las 11 casillas de
+    profundidad/lateral/código, las flechas de ataque de los 10 jugadores de
+    campo a 0 (las del arquero no se tocan) y la actitud de las 11 casillas por
+    `reglaActitud` (solo la sigla decide). Es lo que midió el coordinador al
+    aplicar variantes con flechas marcadas.
+17. **El máximo de resistencia lo guarda el llamador**, no la memoria: es
+    `{id: máximo}` por partido y se reinicia cuando `partidoEmpezado` vuelve a
+    0. Antes del saque, o si el id no está en la tabla, la entrada es `null`.
+    `estadoJugador` se lee de `rec-1678`; la copia `rec+1302` no se usa.
+    `semanasLesion` se lee de `rec-1454` (FV29).
+18. **El puente no escribe saves** y escucha solo en `127.0.0.1`. CORS por
+    lista exacta: un `Origin` no permitido recibe 403. Valida `Host`; las
+    peticiones sin `Origin` requieren un `Host` valido. `POST /aplicar` da
+    200 si falla la validacion del lote, 400 si falta o es invalido el JSON,
+    y 413 si `Content-Length` supera 64 KB.
+19. **DLI/DLD son medio por banda y la familia la fija la formación (FV8).**
+    No hay un byte de «familia base»: se lee de los códigos de posición
+    (`rec+133..143`), que es lo que escribe `variante`. Una banda sin medio de
+    banda declarado vale CIZ/CDR: DLI/DLD solo si la formación de partida los
+    traía. `mover` y `campo` rechazan la familia que la banda no usa; solo
+    `variante` la cambia. Mover nunca cambia el código, como en el juego.
+20. **Sin partido cargado no hay alineación (FV3).** Un registro con el orden
+    en ceros o el plantel vacío es el menú principal, no una alineación: el
+    orden tiene que ser una permutación de 0..31 y el plantel tener al menos 11
+    ids distintos de 0. `/leer` devuelve `equipos: []` y `/aplicar` responde
+    error sin escribir. La web usa `partidoCargado` para mostrar los estados
+    «PES5 está cerrado» / «PES5 está abierto, pero no hay un partido cargado»
+    sin dibujar una cancha inventada.
 
 ## Pendiente de verificar en el juego
 
@@ -430,8 +795,34 @@ solo porque escribir en el juego no es parte de esta tarea):
   principal: confirmar que el juego no lo pisa y qué bloque usa al reanudar.
 - Flechas de ataque y actitud defensiva con el partido empezado (el agente las
   permite; el coordinador solo verificó orden y sistema defensivo).
+- Probar `mover` y `variante` **a través de `aplicar` y del puente** con PES5
+  abierto: el movimiento y el efecto de las variantes están verificados en el
+  juego, pero las operaciones nuevas solo se probaron con `MemoriaFalsa`.
 - `0xD8CCEA` justo en la animación del saque (puede leer 0 un instante): el
   agente puede ver `previa` un instante de más; confirmar que no llega a
   escribir en ese hueco.
 - El comportamiento de `--esperar` cruzando el entretiempo (la pantalla se abre
   y se cierra sola entre tiempos).
+- **Escribir DLI/DLD por el puente (FV8).** La lectura de `bandas` y la
+  conservación del código al mover están comprobadas leyendo el juego; la
+  escritura de `mover`/`campo` con DLI/DLD solo se probó con `MemoriaFalsa`
+  (el juego estaba cerrado al retomar). Falta ver que el juego la acepte y
+  dibuje el carrilero al reanudar.
+- **Selector del juego y familia por banda (FV8).** En las capturas el gris
+  marca la banda contraria y la banda propia ofrece las dos familias (CIZ y
+  DLI). Queda confirmar con Jimbo si su regla —una sola familia por banda— es
+  de la formación base o también del selector; la web aplica la regla estricta
+  y el puente rechaza la otra familia.
+
+## Reglas confirmadas en el juego (FV12)
+
+Probadas en PES5 (previa y pausa, solo teclas, sin guardar). Solo se listan las que se vieron en el juego:
+
+- **Intercambio de titulares** (en la previa y en la pausa, en «Cambios»): el juego solo cambia el orden. Posición (`pos`/`codigo`), profundidad, lateral, flechas de ataque, actitud y marcaje se quedan en la casilla. El puente hace lo mismo con `intercambiar`.
+- **Dorsal** (arreglo de 32 bytes por índice de plantel, en `rec-0x6EE`, `rec+0x4B6`, `rec+0x1107`): no cambia con el intercambio; sigue al jugador. La captura confirma que el número sigue al nombre.
+- **Titular ↔ suplente en pausa**: «Cambios» lo encola (`rec-20` / `rec-19` / `rec-6`; «Supl. Res.» baja). La cola se aplica con un balón parado seguido de reabrir «Ajuste de alineación» en pausa. Sin balón parado, reabrir la alineación no la aplica. Al aplicarse, `rec-6` vuelve a 0 y el que entra ocupa la casilla del que sale.
+- **En pausa, «Ajuste de alineación» no hace intercambios**: «Cambio» abre el selector de formación y «Selec. posición» / «Editar posición» abren el editor de posición. Para intercambiar titulares hay que ir a «Cambios» del menú de pausa.
+- **Resistencia** (`0x3BD3E00`, por jugador): en pausa, idx 1 = 187 y idx 11 = 93, con `maxSaque` igual al actual (primera lectura).
+
+- **Sustitución aplicada (prueba final)**: el que entra ocupa la casilla del que sale. Posición (`codigo`), prof/lat, flechas, actitud y marcaje **se quedan en la casilla** (los toma el que entra). Condición (`estadoJugador`) y resistencia **siguen al índice** (cada uno conserva la suya). El dorsal **sigue al índice**. Capitán, lanzador de penal (`pk`) y tiro libre (`tll`/`tlc`) **pasan al que entra** (índice que queda en la casilla); el que sale los pierde. Córner no cambia si el que sale no lo tenía.
+- Ver [docs/reportes/FV12.md](../reportes/FV12.md).

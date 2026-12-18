@@ -14,7 +14,7 @@
 #       --ejecutar: sin esa bandera solo valida y muestra el plan.
 #   python -I pes5-variantes-scan.py --varact --pid <pid> --capturas <carpeta> --ejecutar [--esquema k] [--desde v] [--limite n]
 #       Aplica cada variante del catalogo ya guardado y lee, ademas de prof/lat/pos,
-#       la actitud defensiva (rec+243..253) y las flechas de ataque (rec+147..234).
+#       la actitud defensiva (rec+243..253) y las flechas de ataque (rec+145..242).
 #       Guarda <carpeta>/varact.json (progreso, se puede reanudar) y una captura por
 #       variante. Compara cada lectura con el catalogo: si no coincide, PARA.
 #   python -I pes5-variantes-scan.py --varact-merge <varact.json> [--salida <json>]
@@ -24,13 +24,15 @@
 # Formato del registro (ver MAPA_ALINEACION_VIVO.md):
 #   rec+112..122 profundidad (11 casillas), rec+123..132 lateral (casillas 1..10,
 #   el arquero no tiene), rec+133..143 codigo de posicion (11 casillas),
-#   rec+147..234 flechas de ataque (11 grupos de 8 bits) y
-#   rec+243..253 actitud defensiva por casilla (0 Alto, 1 Normal, 2 Bajo).
+#   rec+145..242 flechas de ataque (11 bloques de 9 bits: 8 útiles + 1 que no
+#   se lee, FV20F) y rec+243..253 actitud defensiva por casilla (0 Alto, 1 Normal,
+#   2 Bajo; verificado con las 700 medidas de FV20M/FV20F).
 import ctypes, ctypes.wintypes as w, json, os, sys, time
 
 REC = 0x3956F5E
 STATE_ALIN = 0x39564DA
-FLECHAS = 147     # rec+147..234: 11 grupos de 8 bits
+FLECHAS = 145     # rec+145..242: 11 bloques de 9 (se usan 8 por casilla)
+PASO_FLECHAS = 9
 ACTITUD = 243     # rec+243..253: 11 bytes
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -98,9 +100,9 @@ def leer_bloque(rd):
 
 
 def leer_actitud_flechas(rd):
-    """Flechas rec+147..234 (11 x 8 bits) y actitud rec+243..253 (11 bytes)."""
-    f = rd(REC + FLECHAS, 88)
-    return {'flechas': [list(f[c * 8:(c + 1) * 8]) for c in range(11)],
+    """Flechas rec+145..242 (11 bloques de 9, 8 útiles) y actitud rec+243..253."""
+    f = rd(REC + FLECHAS, PASO_FLECHAS * 11)
+    return {'flechas': [list(f[c * PASO_FLECHAS:c * PASO_FLECHAS + 8]) for c in range(11)],
             'actitudes': list(rd(REC + ACTITUD, 11))}
 
 
@@ -493,9 +495,9 @@ def fusionar_varact(ruta_varact, salida):
     doc['varact'] = {
         'fuente': 'Segundo recorrido del menu Alineacion -> Cambio (mismo partido en pausa): cada '
                   'variante aplicada con x/down y lectura de prof/lat/pos (rec+112..143), flechas '
-                  '(rec+147..234) y actitud defensiva (rec+243..253). No se escribio memoria.',
+                  '(rec+145..242, 8 bytes utiles por bloque de 9) y actitud defensiva (rec+243..253). No se escribio memoria.',
         'fecha': '2026-11-24',
-        'registro': {'flechas': 'rec+147..234 (11 grupos de 8 bits)',
+        'registro': {'flechas': 'rec+145..242 (11 bloques de 9; 8 bytes utiles)',
                      'actitud': 'rec+243..253 (0 Alto, 1 Normal, 2 Bajo)'},
         'variantesLeidas': len(idx),
         'variantesConFlechas': no_vacias,

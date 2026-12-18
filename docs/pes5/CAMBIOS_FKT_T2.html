@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mejoras FK TUPADRE · Temporada 2 (1.ª de PES 5)</title>
+<style>
+  :root {
+    --bg: #f3f4f6;
+    --card: #ffffff;
+    --ink: #161a22;
+    --ink-2: #3b4250;
+    --muted: #6b7280;
+    --faint: #9ca3af;
+    --line: #e2e5ea;
+    --accent: #0c6b49;
+    --accent-soft: #e4f2ec;
+    --blue: #2a4fa8;
+    --blue-soft: #e7edfb;
+    --amber: #8a5a00;
+    --amber-soft: #fdf3dc;
+    --gray-soft: #eef0f3;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; line-height: 1.25; }
+  h2 { font-size: 1.05rem; margin: 0 0 10px; }
+  h3 { font-size: 0.95rem; margin: 0; }
+  p { margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0; font-size: 0.95rem; }
+
+  .top { background: var(--card); border-bottom: 1px solid var(--line); }
+  .top .wrap { padding-top: 18px; padding-bottom: 16px; }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--ink-2); background: #f8f9fb; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.total td { font-weight: 700; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; border: 1px solid var(--line); }
+  .table-wrap table { border: 0; }
+  .table-wrap tr:last-child td { border-bottom: 0; }
+
+  .progress-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .progress-head strong { font-size: 1.1rem; }
+  .progress-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar { height: 14px; background: var(--gray-soft); border-radius: 999px; overflow: hidden; }
+  #bar { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .2s ease; }
+
+  .howto ol { margin: 0; padding-left: 20px; }
+  .howto li { margin-bottom: 4px; }
+
+  .toolbar { display: grid; gap: 10px; margin-bottom: 14px; }
+  .search {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    padding: 0 14px; min-height: 48px; color: var(--muted);
+  }
+  .search input {
+    flex: 1; border: 0; outline: 0; font: inherit; font-size: 16px; color: var(--ink);
+    background: transparent; min-height: 46px; min-width: 0;
+  }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button, .reset {
+    min-height: 44px; padding: 8px 14px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink-2);
+    font: inherit; font-size: 0.95rem; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .reset { margin-left: auto; color: #8a1f1f; border-color: #e8c4c4; }
+  .reset:hover { background: #fdf2f2; }
+  .counter-empty { color: var(--muted); padding: 20px 4px; }
+
+  .cards { display: grid; gap: 12px; }
+  .pcard {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+  }
+  .pcard.completo { border-color: #9fd3bf; }
+  .pcard > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px; min-height: 64px;
+  }
+  .pcard > summary::-webkit-details-marker { display: none; }
+  .pcard > summary:focus-visible { outline: 3px solid #9ec5ff; outline-offset: -3px; }
+  .sum-main { flex: 1; min-width: 0; }
+  .sum-title { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .pname { font-weight: 700; font-size: 1.02rem; }
+  .sum-meta { color: var(--muted); font-size: 0.88rem; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 2px 10px; }
+  .sum-meta b { color: var(--ink-2); font-weight: 600; }
+  .sum-side { display: flex; align-items: center; gap: 10px; flex: none; }
+  .cnt { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink-2); font-size: 0.95rem; }
+  .chev { color: var(--muted); transition: transform .15s ease; }
+  .pcard[open] .chev { transform: rotate(180deg); }
+  .pcard-body { padding: 0 16px 16px; border-top: 1px solid var(--line); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 0.76rem; font-weight: 600; line-height: 1;
+    padding: 5px 8px; border-radius: 999px; white-space: nowrap;
+    background: var(--gray-soft); color: var(--ink-2);
+  }
+  .badge .ico { width: 13px; height: 13px; }
+  .badge.rol-titular { background: var(--accent-soft); color: var(--accent); }
+  .badge.rol-recambio { background: var(--blue-soft); color: var(--blue); }
+  .badge.rol-banco { background: var(--amber-soft); color: var(--amber); }
+  .grupo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 22px 2px 8px; }
+  .grupo-head:first-child { margin-top: 4px; }
+  .grupo-head h2 { margin: 0; font-size: 1.05rem; }
+  .grupo-head span { color: var(--muted); font-size: 0.85rem; }
+  .sin-cambios { margin: 2px 2px 6px; color: var(--muted); font-size: 0.88rem; }
+  .badge.sus { background: #f1e9ff; color: #5b2ca8; }
+  .badge.ok { background: var(--accent); color: #fff; }
+
+  .notas { margin: 14px 0 0; padding: 10px 12px; background: #f8f9fb; border-radius: 10px; color: var(--ink-2); font-size: 0.9rem; }
+  .notas p { margin: 0 0 4px; }
+  .notas p:last-child { margin: 0; }
+
+  .sec { margin-top: 16px; }
+  .sec-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; margin-bottom: 4px; }
+  .sec-cost { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; column-gap: 16px; }
+  .item { border-bottom: 1px solid #f0f1f4; }
+  .item label {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 48px; padding: 8px 6px; cursor: pointer; border-radius: 8px;
+  }
+  .item label:hover { background: #f7f8fa; }
+  .item input[type="checkbox"] {
+    width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--accent); cursor: pointer;
+  }
+  .item .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .item.done .name { color: var(--muted); text-decoration: line-through; text-decoration-color: #b5bac3; }
+  .item.done .chg .to { color: var(--muted); }
+
+  .chg { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chg .from { color: var(--faint); font-weight: 400; }
+  .chg .to { color: var(--ink); font-weight: 700; font-size: 1.02rem; }
+  .chg .ico { color: var(--muted); width: 16px; height: 16px; }
+
+  .ya { margin: 14px 0 0; padding: 10px 12px; border: 1px dashed #cfd4dc; border-radius: 10px; color: var(--muted); font-size: 0.9rem; }
+  .ya b { font-weight: 600; color: #7a808c; }
+
+  .ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .extra > summary { list-style: none; cursor: pointer; font-weight: 700; display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-size: 1rem; }
+  .extra > summary::-webkit-details-marker { display: none; }
+  .extra[open] > summary { margin-bottom: 12px; }
+  .extra .chev { transition: transform .15s ease; }
+  .extra[open] .chev { transform: rotate(180deg); }
+  .recambio-note { color: var(--muted); font-size: 0.9rem; margin-bottom: 8px; }
+
+  .suscriptor-note { color: var(--muted); font-size: 0.88rem; margin-top: 6px; }
+
+  @media (min-width: 720px) {
+    .wrap { padding: 24px; }
+    h1 { font-size: 1.7rem; }
+    .toolbar { grid-template-columns: minmax(200px, 1fr); }
+    .filters { flex-wrap: nowrap; }
+    .items { grid-template-columns: 1fr 1fr; }
+    .cards { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 1000px) {
+    .cards { grid-template-columns: 1fr 1fr; align-items: start; }
+    .pcard[open] { grid-column: 1 / -1; }
+  }
+  @media (max-width: 380px) {
+    .wrap { padding: 12px; }
+    .pcard > summary { padding: 12px; gap: 8px; }
+    .sum-side { flex-direction: column; align-items: flex-end; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <h1>Mejoras FK TUPADRE · Temporada 2 (1.ª de PES 5)</h1>
+    <p class="sub">Cambios por jugador para aplicar en el editor de PES 5. Fuente: CAMBIOS_FKT_T2.md.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="panel" aria-labelledby="h-presupuesto">
+    <h2 id="h-presupuesto">Resumen de gasto</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Fondo</th><th class="num">Tope</th><th class="num">Gastado</th><th class="num">Queda</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>General</td><td class="num">120.000</td><td class="num">114.800</td><td class="num">5.200</td></tr>
+          <tr><td>Bono suscriptores</td><td class="num">40.000</td><td class="num">38.750</td><td class="num">1.250</td></tr>
+          <tr class="total"><td>Total</td><td class="num">160.000</td><td class="num">153.550</td><td class="num">6.450</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-progreso">
+    <h2 id="h-progreso" hidden>Progreso</h2>
+    <div class="progress-head">
+      <strong id="progress-text">0 de 251 cambios aplicados</strong>
+      <span id="progress-pct">0 %</span>
+    </div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="251" aria-valuenow="0" aria-labelledby="h-progreso">
+      <div id="bar"></div>
+    </div>
+  </section>
+
+  <section class="panel howto" aria-labelledby="h-como">
+    <h2 id="h-como">Cómo usar</h2>
+    <ol>
+      <li>Abre la tarjeta de un jugador.</li>
+      <li>Aplica cada cambio en el editor de PES 5. Cada línea dice el valor de origen y el nuevo.</li>
+      <li>Marca la casilla del cambio. El avance se guarda en este navegador.</li>
+    </ol>
+    <p class="suscriptor-note">Los cambios de pie hábil son solo para suscriptores y no tienen costo.</p>
+  </section>
+
+  <section class="toolbar" aria-label="Filtros">
+    <label class="search">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+      <input id="buscar" type="search" placeholder="Buscar jugador" autocomplete="off" aria-label="Buscar jugador por nombre">
+    </label>
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Ordenar">
+        <button type="button" data-orden="rol" aria-pressed="true">Titulares, suplentes, reserva</button>
+        <button type="button" data-orden="linea" aria-pressed="false">Por línea</button>
+      </div>
+      <div class="seg" role="group" aria-label="Filtrar por estado">
+        <button type="button" data-estado="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-estado="pendientes" aria-pressed="false">Pendientes</button>
+        <button type="button" data-estado="completos" aria-pressed="false">Completos</button>
+      </div>
+      <div class="seg" role="group" aria-label="Filtrar por línea">
+        <button type="button" data-linea="todas" aria-pressed="true">Todas las líneas</button>
+        <button type="button" data-linea="Porteros" aria-pressed="false">Porteros</button>
+        <button type="button" data-linea="Defensa" aria-pressed="false">Defensa</button>
+        <button type="button" data-linea="Medio campo" aria-pressed="false">Medio</button>
+        <button type="button" data-linea="Delanteros" aria-pressed="false">Delanteros</button>
+      </div>
+      <button type="button" class="reset" id="reiniciar">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        Reiniciar
+      </button>
+    </div>
+  </section>
+
+  <p id="vacio" class="counter-empty" hidden>No hay jugadores con esos filtros.</p>
+  <section id="cards" class="cards" aria-label="Jugadores con cambios"></section>
+
+  <details class="panel extra" style="margin-top:14px">
+    <summary>Formación 3-5-2 <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Puesto</th><th>Titular</th></tr></thead>
+        <tbody>
+          <tr><td>Portero</td><td>SergioJaude <span class="badge sus">Suscriptor</span></td></tr>
+          <tr><td>Central</td><td>Yunifantino <span class="badge sus">Suscriptor</span></td></tr>
+          <tr><td>Central</td><td>Hyypiä</td></tr>
+          <tr><td>Central</td><td>Liberty Prime</td></tr>
+          <tr><td>MCD</td><td>Harureadytoon <span class="badge sus">Suscriptor</span></td></tr>
+          <tr><td>Volante derecho</td><td>Chiqui Tapia</td></tr>
+          <tr><td>Volante izquierdo</td><td>Tonegawa</td></tr>
+          <tr><td>Mediapunta</td><td>M. Laudrup</td></tr>
+          <tr><td>Delantero centro</td><td>JeffreyEpstein <span class="badge sus">Suscriptor</span></td></tr>
+          <tr><td>Delantero centro</td><td>Batistuta</td></tr>
+          <tr><td>Delantero centro (puesto libre)</td><td>Keegan</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <details class="panel extra">
+    <summary>Recambios en orden <svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <p class="recambio-note">(R) = está en la reserva, no en la convocatoria de 23. Orientación.</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Puesto</th><th>1.º</th><th>2.º</th><th>3.º</th><th>4.º</th><th>Criterio</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Portero</td><td>Milad</td><td>Adler (R)</td><td></td><td></td><td>Milad más alto (194)</td></tr>
+          <tr><td>Central (cualquiera de los 3)</td><td>Saylor</td><td>Sheaffer</td><td>Akagi</td><td>Pastor Soto (R)</td><td>Saylor contra delanteros rápidos; Sheaffer y Akagi para el juego aéreo (por Hyypiä)</td></tr>
+          <tr><td>MCD</td><td>—</td><td></td><td></td><td></td><td>Sin recambio natural. Fuera de posición: Chino Rios (MCD secundaria), luego Nakane</td></tr>
+          <tr><td>Volante derecho</td><td>Orozco</td><td>Mr. House</td><td>Chino Rios</td><td></td><td>Orozco y Mr. House son diestros; Chino rinde más pero con el pie cambiado</td></tr>
+          <tr><td>Volante izquierdo</td><td>Chino Rios</td><td>Orozco</td><td>Mr. House</td><td>Rolfes (R)</td><td>Chino es zurdo, como Tonegawa</td></tr>
+          <tr><td>Mediapunta</td><td>—</td><td></td><td></td><td></td><td>Sin recambio natural. Fuera de posición: Amodei, Chiqui, Kurosawa (MP secundaria)</td></tr>
+          <tr><td>Delantero centro (cualquiera de los 3)</td><td>Amodei</td><td>Kaiji</td><td>Jensen (R)</td><td></td><td>Nadie reemplaza la altura de Epstein</td></tr>
+          <tr><td>Puesto libre (alternativas a Keegan)</td><td>Sasel (extremo)</td><td>Nakane (MC)</td><td></td><td></td><td>Sasel para jugar por banda; Nakane para más equilibrio en el medio</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // Datos: cada jugador con cambios. Tuplas de cambios:
+  //  ['pie', etiqueta, de, a]     pie hábil
+  //  ['est', etiqueta, de, a]     Estabilidad o Regularidad (valor numérico)
+  //  ['les', etiqueta, de, a]     Resistencia a lesiones (nivel)
+  //  ['hab', nombre]              habilidad especial a comprar
+  //  ['stat', etiqueta, de, a]    estadística
+  var PLAYERS = [
+    // ---------- Porteros ----------
+    { id: 'jaude', n: 'SergioJaude', linea: 'Porteros', rol: 'Titular', sus: true, pos: 'Portero',
+      costo: '12.250', fondo: 'Bono 10.000 · General 2.250',
+      sec: { est: '2.000', hab: '1.000', stat: '9.250' },
+      ya: [],
+      notas: ['Resistencia a lesiones se queda en B (sin cambio).',
+              'El efecto de Aceleración, Agilidad y Mentalidad en el arquero no está medido: es lo que describe la saga, no algo comprobado en PES5.'],
+      it: [
+        ['est', 'Regularidad', 4, 8], ['est', 'Estabilidad', 4, 8],
+        ['hab', 'Hab. portero 1 a 1'], ['hab', 'Hab. portero penaltis'],
+        ['stat', 'Cualidades de portero', 85, 90], ['stat', 'Respuesta', 85, 90], ['stat', 'Salto', 85, 90],
+        ['stat', 'Equilibrio', 85, 90], ['stat', 'Defensa', 85, 90], ['stat', 'Resistencia', 84, 88],
+        ['stat', 'Aceleración', 84, 88], ['stat', 'Agilidad', 84, 88], ['stat', 'Mentalidad', 84, 88]
+      ] },
+    { id: 'milad', n: 'Pablo Milad', linea: 'Porteros', rol: 'Emergencia', sus: false, pos: 'Portero (2.º arquero)',
+      costo: '3.000', fondo: 'General',
+      sec: { hab: '500', stat: '2.500' },
+      ya: [], notas: [],
+      it: [
+        ['hab', 'Hab. portero 1 a 1'],
+        ['stat', 'Cualidades de portero', 79, 85], ['stat', 'Respuesta', 80, 85], ['stat', 'Salto', 79, 85],
+        ['stat', 'Aceleración', 79, 85], ['stat', 'Agilidad', 79, 85]
+      ] },
+
+    // ---------- Defensa ----------
+    { id: 'yunifantino', n: 'Yunifantino', linea: 'Defensa', rol: 'Titular', sus: true, pos: 'Central',
+      costo: '8.750', fondo: 'Bono 8.750',
+      sec: { pie: '0', est: '2.000', hab: '1.000', stat: '5.750' },
+      ya: [], notas: ['Resistencia a lesiones se queda en B (sin cambio).'],
+      it: [
+        ['pie', 'Pie hábil', 'derecho', 'zurdo'],
+        ['est', 'Regularidad', 4, 8], ['est', 'Estabilidad', 4, 8],
+        ['hab', 'Marcar hombre'], ['hab', 'Marcaje'],
+        ['stat', 'Defensa', 85, 90], ['stat', 'Equilibrio', 85, 90], ['stat', 'Salto', 85, 90],
+        ['stat', 'Respuesta', 84, 90], ['stat', 'Mentalidad', 84, 85], ['stat', 'Aceleración', 84, 88],
+        ['stat', 'Velocidad máxima', 84, 85]
+      ] },
+    { id: 'hyypia', n: 'Hyypiä', linea: 'Defensa', rol: 'Titular', sus: false, pos: 'Central',
+      costo: '8.200', fondo: 'General',
+      sec: { est: '500', hab: '1.000', stat: '6.700' },
+      ya: ['Marcaje', 'Control linea defensa'],
+      notas: ['Regularidad ya está en 8 y no se toca. Solo sube Estabilidad.'],
+      it: [
+        ['est', 'Estabilidad', 6, 8],
+        ['hab', 'Marcar hombre'], ['hab', 'Hab. deslizandose'],
+        ['stat', 'Defensa', 88, 90], ['stat', 'Salto', 82, 90], ['stat', 'Respuesta', 75, 90],
+        ['stat', 'Aceleración', 72, 88], ['stat', 'Velocidad máxima', 70, 85]
+      ] },
+    { id: 'liberty', n: 'Liberty Prime', linea: 'Defensa', rol: 'Titular', sus: false, pos: 'Central',
+      costo: '11.500', fondo: 'General',
+      sec: { est: '1.000', les: '250', hab: '1.000', stat: '9.250' },
+      ya: [], notas: [],
+      it: [
+        ['est', 'Regularidad', 4, 6], ['est', 'Estabilidad', 4, 6],
+        ['les', 'Resistencia a lesiones', 'C', 'B'],
+        ['hab', 'Marcar hombre'], ['hab', 'Marcaje'],
+        ['stat', 'Defensa', 80, 90], ['stat', 'Equilibrio', 80, 90], ['stat', 'Salto', 79, 90],
+        ['stat', 'Respuesta', 80, 90], ['stat', 'Mentalidad', 80, 85], ['stat', 'Aceleración', 79, 88],
+        ['stat', 'Velocidad máxima', 79, 85]
+      ] },
+    { id: 'saylor', n: 'Michael Saylor', linea: 'Defensa', rol: 'Rotación', sus: false, pos: 'Central (1.er recambio)',
+      costo: '4.150', fondo: 'General',
+      sec: { les: '250', hab: '1.000', stat: '2.900' },
+      ya: [], notas: ['Hab. saque largo se compra por si acaso.'],
+      it: [
+        ['les', 'Resistencia a lesiones', 'C', 'B'],
+        ['hab', 'Marcar hombre'], ['hab', 'Hab. saque largo'],
+        ['stat', 'Defensa', 79, 85], ['stat', 'Equilibrio', 80, 85], ['stat', 'Salto', 80, 85],
+        ['stat', 'Respuesta', 80, 85], ['stat', 'Mentalidad', 79, 82], ['stat', 'Aceleración', 79, 85],
+        ['stat', 'Velocidad máxima', 80, 82]
+      ] },
+    { id: 'sheaffer', n: 'Paul Sheaffer', linea: 'Defensa', rol: 'Emergencia', sus: false, pos: 'Central (2.º recambio)',
+      costo: '3.400', fondo: 'General',
+      sec: { hab: '500', stat: '2.900' },
+      ya: [], notas: [],
+      it: [
+        ['hab', 'Marcaje'],
+        ['stat', 'Defensa', 79, 85], ['stat', 'Equilibrio', 80, 85], ['stat', 'Salto', 79, 85],
+        ['stat', 'Respuesta', 79, 85], ['stat', 'Mentalidad', 79, 82], ['stat', 'Aceleración', 79, 85],
+        ['stat', 'Velocidad máxima', 79, 82]
+      ] },
+    { id: 'akagi', n: 'Akagi', linea: 'Defensa', rol: 'Emergencia', sus: false, pos: 'Central (3.er recambio)',
+      costo: '3.400', fondo: 'General',
+      sec: { hab: '500', stat: '2.900' },
+      ya: [], notas: [],
+      it: [
+        ['hab', 'Marcaje'],
+        ['stat', 'Defensa', 79, 85], ['stat', 'Equilibrio', 80, 85], ['stat', 'Salto', 80, 85],
+        ['stat', 'Respuesta', 79, 85], ['stat', 'Mentalidad', 79, 82], ['stat', 'Aceleración', 79, 85],
+        ['stat', 'Velocidad máxima', 79, 82]
+      ] },
+    { id: 'kurosawa', n: 'Kurosawa', linea: 'Defensa', rol: 'Emergencia', sus: false, pos: 'Carrilero',
+      costo: '5.000', fondo: 'General',
+      sec: { hab: '2.000', stat: '3.000' },
+      ya: [],
+      notas: ['Sus habilidades son por si se juega con 4 atrás (la formación todavía no está decidida entre 3 y 4 atrás).'],
+      it: [
+        ['hab', 'Lado'], ['hab', 'Centro'], ['hab', 'Marcaje'], ['hab', 'Hab. deslizandose'],
+        ['stat', 'Defensa', 79, 85], ['stat', 'Respuesta', 79, 85], ['stat', 'Mentalidad', 79, 85],
+        ['stat', 'Aceleración', 79, 83], ['stat', 'Velocidad máxima', 79, 82],
+        ['stat', 'Resistencia', 80, 85], ['stat', 'Velocidad pase largo', 79, 85]
+      ] },
+
+    // ---------- Medio campo ----------
+    { id: 'harureadytoon', n: 'Harureadytoon', linea: 'Medio campo', rol: 'Titular', sus: true, pos: 'MCD',
+      costo: '14.250', fondo: 'Bono 10.000 · General 4.250',
+      sec: { est: '2.000', les: '250', hab: '2.000', stat: '10.000' },
+      ya: [], notas: [],
+      it: [
+        ['est', 'Regularidad', 4, 8], ['est', 'Estabilidad', 4, 8],
+        ['les', 'Resistencia a lesiones', 'B', 'A'],
+        ['hab', 'Marcaje'], ['hab', 'Marcar hombre'], ['hab', 'Pase'], ['hab', 'Centro'],
+        ['stat', 'Defensa', 85, 90], ['stat', 'Respuesta', 85, 90], ['stat', 'Equilibrio', 85, 90],
+        ['stat', 'Resistencia', 85, 90], ['stat', 'Mentalidad', 85, 90], ['stat', 'Agilidad', 84, 88],
+        ['stat', 'Precisión de conducción', 84, 88], ['stat', 'Precisión pase corto', 84, 88],
+        ['stat', 'Velocidad pase corto', 84, 88], ['stat', 'Técnica', 85, 88]
+      ] },
+    { id: 'chiqui', n: 'Chiqui Tapia', linea: 'Medio campo', rol: 'Titular', sus: false, pos: 'Volante derecho',
+      costo: '12.550', fondo: 'General',
+      sec: { est: '1.000', les: '500', hab: '2.000', stat: '9.050' },
+      ya: [], notas: [],
+      it: [
+        ['est', 'Regularidad', 4, 6], ['est', 'Estabilidad', 4, 6],
+        ['les', 'Resistencia a lesiones', 'C', 'A'],
+        ['hab', 'Lado'], ['hab', 'Centro'], ['hab', 'Pase'], ['hab', 'Hab. pase 1 toque'],
+        ['stat', 'Equilibrio', 79, 88], ['stat', 'Resistencia', 80, 88], ['stat', 'Mentalidad', 79, 84],
+        ['stat', 'Agilidad', 79, 84], ['stat', 'Aceleración', 79, 88], ['stat', 'Velocidad máxima', 79, 84],
+        ['stat', 'Precisión de conducción', 80, 84], ['stat', 'Velocidad de conducción', 79, 84],
+        ['stat', 'Velocidad pase corto', 79, 88], ['stat', 'Velocidad pase largo', 80, 88],
+        ['stat', 'Técnica', 80, 84], ['stat', 'Agresividad', 79, 84]
+      ] },
+    { id: 'tonegawa', n: 'Tonegawa', linea: 'Medio campo', rol: 'Titular', sus: false, pos: 'Volante izquierdo',
+      costo: '12.550', fondo: 'General',
+      sec: { est: '1.000', les: '500', hab: '2.000', stat: '9.050' },
+      ya: [], notas: [],
+      it: [
+        ['est', 'Regularidad', 4, 6], ['est', 'Estabilidad', 4, 6],
+        ['les', 'Resistencia a lesiones', 'C', 'A'],
+        ['hab', 'Lado'], ['hab', 'Centro'], ['hab', 'Pase'], ['hab', 'Hab. pase 1 toque'],
+        ['stat', 'Equilibrio', 80, 88], ['stat', 'Resistencia', 80, 88], ['stat', 'Mentalidad', 79, 84],
+        ['stat', 'Agilidad', 80, 84], ['stat', 'Aceleración', 80, 88], ['stat', 'Velocidad máxima', 79, 84],
+        ['stat', 'Precisión de conducción', 79, 84], ['stat', 'Velocidad de conducción', 80, 84],
+        ['stat', 'Velocidad pase corto', 79, 88], ['stat', 'Velocidad pase largo', 80, 88],
+        ['stat', 'Técnica', 80, 84], ['stat', 'Agresividad', 80, 84]
+      ] },
+    { id: 'laudrup', n: 'M. Laudrup', linea: 'Medio campo', rol: 'Titular', sus: false, pos: 'Mediapunta',
+      costo: '10.150', fondo: 'General',
+      sec: { est: '1.000', hab: '2.000', stat: '7.150' },
+      ya: ['Regate', 'Cap. mando', 'Exterior'],
+      notas: ['«Cap. mando» es Playmaking (armador), no capitanía; PES5 no tiene habilidad de capitán.'],
+      it: [
+        ['est', 'Regularidad', 7, 8], ['est', 'Estabilidad', 5, 8],
+        ['hab', 'Hab. regate'], ['hab', 'Hab. pase 1 toque'], ['hab', 'Pase'], ['hab', 'Disparos medios'],
+        ['stat', 'Respuesta', 85, 88], ['stat', 'Equilibrio', 85, 88], ['stat', 'Resistencia', 83, 84],
+        ['stat', 'Mentalidad', 80, 84], ['stat', 'Agilidad', 83, 88], ['stat', 'Velocidad de conducción', 86, 88],
+        ['stat', 'Velocidad pase corto', 86, 88], ['stat', 'Velocidad pase largo', 87, 88],
+        ['stat', 'Agresividad', 79, 84], ['stat', 'Potencia', 85, 88], ['stat', 'Técnica de disparo', 86, 88],
+        ['stat', 'Precisión saque de falta', 80, 88]
+      ] },
+    { id: 'chino', n: 'Chino Rios', linea: 'Medio campo', rol: 'Rotación', sus: false, pos: 'Volante izquierdo (1.er recambio)',
+      costo: '5.100', fondo: 'General',
+      sec: { les: '500', hab: '1.500', stat: '3.100' },
+      ya: [], notas: [],
+      it: [
+        ['les', 'Resistencia a lesiones', 'C', 'A'],
+        ['hab', 'Centro'], ['hab', 'Lado'], ['hab', 'Pase'],
+        ['stat', 'Equilibrio', 80, 85], ['stat', 'Resistencia', 80, 85], ['stat', 'Mentalidad', 79, 82],
+        ['stat', 'Aceleración', 80, 85], ['stat', 'Velocidad máxima', 79, 82],
+        ['stat', 'Velocidad de conducción', 80, 82], ['stat', 'Velocidad pase corto', 79, 85],
+        ['stat', 'Velocidad pase largo', 79, 85]
+      ] },
+    { id: 'orozco', n: 'René Orozco', linea: 'Medio campo', rol: 'Rotación', sus: false, pos: 'Volante derecho (1.er recambio)',
+      costo: '4.850', fondo: 'General',
+      sec: { les: '250', hab: '1.500', stat: '3.100' },
+      ya: [], notas: [],
+      it: [
+        ['les', 'Resistencia a lesiones', 'C', 'B'],
+        ['hab', 'Centro'], ['hab', 'Lado'], ['hab', 'Pase'],
+        ['stat', 'Equilibrio', 79, 85], ['stat', 'Resistencia', 79, 85], ['stat', 'Mentalidad', 79, 82],
+        ['stat', 'Aceleración', 79, 85], ['stat', 'Velocidad máxima', 80, 82],
+        ['stat', 'Velocidad de conducción', 79, 82], ['stat', 'Velocidad pase corto', 79, 85],
+        ['stat', 'Velocidad pase largo', 79, 85]
+      ] },
+
+    // ---------- Delanteros ----------
+    { id: 'epstein', n: 'JeffreyEpstein', linea: 'Delanteros', rol: 'Titular', sus: true, pos: 'Delantero centro',
+      costo: '11.000', fondo: 'Bono 10.000 · General 1.000',
+      sec: { pie: '0', est: '2.000', les: '250', hab: '2.000', stat: '6.750' },
+      ya: [], notas: ['Es el pivote del área (juega de espaldas). Lineas no se compra para él.'],
+      it: [
+        ['pie', 'Pie hábil', 'derecho', 'zurdo'],
+        ['est', 'Regularidad', 4, 8], ['est', 'Estabilidad', 4, 8],
+        ['les', 'Resistencia a lesiones', 'B', 'A'],
+        ['hab', 'Hab. regate'], ['hab', 'Exterior'], ['hab', 'Disparos medios'], ['hab', 'Hab. jugador poste'],
+        ['stat', 'Ataque', 85, 88], ['stat', 'Técnica de disparo', 84, 88], ['stat', 'Potencia', 85, 88],
+        ['stat', 'Respuesta', 85, 88], ['stat', 'Equilibrio', 85, 88], ['stat', 'Salto', 85, 88],
+        ['stat', 'Velocidad de conducción', 84, 88], ['stat', 'Agresividad', 84, 88],
+        ['stat', 'Precisión pie malo', 4, 7]
+      ] },
+    { id: 'batistuta', n: 'Batistuta', linea: 'Delanteros', rol: 'Titular', sus: false, pos: 'Delantero centro',
+      costo: '7.200', fondo: 'General',
+      sec: { est: '500', hab: '1.500', stat: '5.200' },
+      ya: ['Cap. posic.', 'Hab. goleadora', 'Lineas', 'Disparos medios', 'Centro', 'Hab. pase 1 toque'],
+      notas: [],
+      it: [
+        ['est', 'Regularidad', 7, 8], ['est', 'Estabilidad', 7, 8],
+        ['hab', 'Hab. gol. 1 a 1'], ['hab', 'Reaccion'], ['hab', 'Exterior'],
+        ['stat', 'Aceleración', 82, 88], ['stat', 'Velocidad máxima', 80, 84], ['stat', 'Salto', 85, 88],
+        ['stat', 'Resistencia', 78, 85], ['stat', 'Agilidad', 75, 84], ['stat', 'Precisión de conducción', 75, 80],
+        ['stat', 'Velocidad de conducción', 78, 84], ['stat', 'Velocidad pase corto', 78, 84],
+        ['stat', 'Precisión pie malo', 5, 7]
+      ] },
+    { id: 'keegan', n: 'Keegan', linea: 'Delanteros', rol: 'Titular', sus: false, pos: 'Delantero centro (puesto libre)',
+      costo: '8.500', fondo: 'General',
+      sec: { est: '1.000', les: '250', hab: '2.500', stat: '4.750' },
+      ya: ['Regate', 'Hab. regate', 'Pase', 'Hab. goleadora', 'Lado', 'Exterior'],
+      notas: [],
+      it: [
+        ['est', 'Regularidad', 7, 8], ['est', 'Estabilidad', 5, 8],
+        ['les', 'Resistencia a lesiones', 'B', 'A'],
+        ['hab', 'Cap. posic.'], ['hab', 'Hab. gol. 1 a 1'], ['hab', 'Reaccion'], ['hab', 'Lineas'], ['hab', 'Disparos medios'],
+        ['stat', 'Técnica de disparo', 82, 88], ['stat', 'Potencia', 84, 88], ['stat', 'Respuesta', 80, 88],
+        ['stat', 'Velocidad de conducción', 81, 84], ['stat', 'Velocidad pase corto', 78, 84],
+        ['stat', 'Mentalidad', 82, 84], ['stat', 'Agresividad', 83, 84], ['stat', 'Precisión pie malo', 5, 7]
+      ] },
+    { id: 'amodei', n: 'Dario Amodei', linea: 'Delanteros', rol: 'Rotación', sus: false, pos: 'Delantero centro (1.er recambio)',
+      costo: '5.100', fondo: 'General',
+      sec: { les: '500', hab: '1.000', stat: '3.600' },
+      ya: [], notas: [],
+      it: [
+        ['les', 'Resistencia a lesiones', 'C', 'A'],
+        ['hab', 'Lineas'], ['hab', 'Hab. gol. 1 a 1'],
+        ['stat', 'Ataque', 80, 85], ['stat', 'Técnica de disparo', 80, 85], ['stat', 'Potencia', 79, 85],
+        ['stat', 'Respuesta', 79, 85], ['stat', 'Aceleración', 80, 85], ['stat', 'Velocidad de conducción', 80, 82],
+        ['stat', 'Velocidad pase corto', 79, 82], ['stat', 'Agresividad', 80, 82], ['stat', 'Precisión pie malo', 4, 6]
+      ] },
+    { id: 'kaiji', n: 'Kaiji', linea: 'Delanteros', rol: 'Rotación', sus: false, pos: 'Delantero centro (2.º recambio)',
+      costo: '2.650', fondo: 'General',
+      sec: { les: '250', hab: '500', stat: '1.900' },
+      ya: [], notas: [],
+      it: [
+        ['les', 'Resistencia a lesiones', 'C', 'B'],
+        ['hab', 'Disparos medios'],
+        ['stat', 'Técnica de disparo', 79, 85], ['stat', 'Potencia', 80, 85], ['stat', 'Respuesta', 80, 85],
+        ['stat', 'Velocidad de conducción', 79, 82], ['stat', 'Agresividad', 80, 82]
+      ] }
+  ];
+
+  var SECCIONES = {
+    pie: 'Pie hábil (sin costo, solo suscriptores)',
+    est: 'Estabilidad y Regularidad',
+    les: 'Resistencia a lesiones',
+    hab: 'Habilidades especiales',
+    stat: 'Estadísticas'
+  };
+  var ORDEN = ['pie', 'est', 'les', 'hab', 'stat'];
+  var KEY = 'fkt_t2_checks';
+  var ICO = {
+    arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    star: '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+    chevron: '<path d="m6 9 6 6 6-6"/>'
+  };
+
+  function ico(name) {
+    return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">' + ICO[name] + '</svg>';
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function norm(s) {
+    return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  }
+
+  // Estado guardado
+  var checks = {};
+  try { checks = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { checks = {}; }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(checks)); } catch (e) { /* sin almacenamiento */ }
+  }
+
+  function itemsOf(p) {
+    return p.it.map(function (t, idx) {
+      var tipo = t[0];
+      var item = { s: tipo, n: t[1], id: p.id + '|' + tipo + '|' + t[1] };
+      if (t.length > 2) { item.de = t[2]; item.a = t[3]; }
+      return item;
+    });
+  }
+
+  function itemHTML(it) {
+    var done = !!checks[it.id];
+    var chg = '';
+    if (it.de !== undefined) {
+      chg = '<span class="chg"><span class="from">' + esc(it.de) + '</span>' + ico('arrow') +
+            '<span class="to">' + esc(it.a) + '</span></span>';
+    }
+    return '<li class="item' + (done ? ' done' : '') + '">' +
+           '<label><input type="checkbox" data-id="' + esc(it.id) + '"' + (done ? ' checked' : '') + '>' +
+           '<span class="name">' + esc(it.n) + '</span>' + chg + '</label></li>';
+  }
+
+  function rolClass(rol) {
+    if (rol === 'Titular') return 'rol-titular';
+    if (rol === 'Rotación') return 'rol-recambio';
+    return 'rol-banco';
+  }
+
+  function cardHTML(p) {
+    var its = itemsOf(p);
+    var secciones = ORDEN.filter(function (s) {
+      return its.some(function (i) { return i.s === s; });
+    });
+    var body = secciones.map(function (s) {
+      var lista = its.filter(function (i) { return i.s === s; });
+      var costo = p.sec[s];
+      var costoTxt = s === 'pie' ? '' : (costo !== undefined ? '<span class="sec-cost">Costo ' + esc(costo) + '</span>' : '');
+      return '<div class="sec"><div class="sec-head"><h3>' + esc(SECCIONES[s]) + '</h3>' + costoTxt + '</div>' +
+             '<ul class="items">' + lista.map(itemHTML).join('') + '</ul></div>';
+    }).join('');
+
+    var notas = p.notas.length
+      ? '<div class="notas">' + p.notas.map(function (t) { return '<p>' + esc(t) + '</p>'; }).join('') + '</div>'
+      : '';
+    var ya = p.ya.length
+      ? '<p class="ya"><b>Ya tiene:</b> ' + p.ya.map(esc).join(', ') + ' (no se compra, solo información).</p>'
+      : '';
+
+    var susBadge = p.sus ? '<span class="badge sus">' + ico('star') + 'Suscriptor</span>' : '';
+    var meta = '<span>' + esc(p.linea) + '</span><span>' + esc(p.pos) + '</span>' +
+               '<span>Costo total <b>' + esc(p.costo) + '</b></span><span>' + esc(p.fondo) + '</span>';
+
+    return '<details class="pcard" data-linea="' + esc(p.linea) + '" data-nombre="' + esc(norm(p.n)) + '">' +
+      '<summary>' +
+        '<div class="sum-main">' +
+          '<div class="sum-title"><span class="pname">' + esc(p.n) + '</span>' +
+            '<span class="badge ' + rolClass(p.rol) + '">' + esc(p.rol === 'Titular' ? 'Titular' : 'Suplente') + '</span>' + susBadge + '</div>' +
+          '<div class="sum-meta">' + meta + '</div>' +
+        '</div>' +
+        '<div class="sum-side"><span class="cnt" data-cnt></span><span data-ok></span>' +
+          '<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true">' + ICO.chevron + '</svg></div>' +
+      '</summary>' +
+      '<div class="pcard-body">' + notas + body + ya + '</div>' +
+    '</details>';
+  }
+
+  var cardsEl = document.getElementById('cards');
+  var orden = 'rol';
+
+  // Grupos según el plantel del MD: convocatoria de 23 (11 + 12 en el banco) y 6 en la reserva.
+  var GRUPOS_ROL = [
+    { t: 'Titulares', sub: '11 · el once del 3-5-2', rol: 'Titular', sin: [] },
+    { t: 'Suplentes de rotación', sub: 'en el banco · 5', rol: 'Rotación', sin: [] },
+    { t: 'Suplentes de emergencia', sub: 'en el banco · 7', rol: 'Emergencia',
+      sin: ['Mr. House', 'Nakane', 'Sasel'] },
+    { t: 'Reserva', sub: 'fuera de la convocatoria · 6', rol: 'Reserva',
+      sin: ['Pastor Soto', 'Dum', 'Adler', 'Rolfes', 'Jensen Huang', 'Pepe the Frog'] }
+  ];
+  var LINEAS = ['Porteros', 'Defensa', 'Medio campo', 'Delanteros'];
+
+  function grupoHTML(titulo, sub, lista, sin) {
+    var h = '<div class="grupo"><div class="grupo-head"><h2>' + esc(titulo) + '</h2><span>' + esc(sub) + '</span></div>';
+    h += lista.map(cardHTML).join('');
+    if (sin && sin.length) h += '<p class="sin-cambios">Sin cambios esta tanda: ' + sin.map(esc).join(', ') + '.</p>';
+    return h + '</div>';
+  }
+
+  function render() {
+    var html;
+    if (orden === 'rol') {
+      html = GRUPOS_ROL.map(function (g) {
+        var lista = PLAYERS.filter(function (p) { return p.rol === g.rol; });
+        return grupoHTML(g.t, g.sub, lista, g.sin);
+      }).join('');
+    } else {
+      html = LINEAS.map(function (l) {
+        var lista = PLAYERS.filter(function (p) { return p.linea === l; });
+        return grupoHTML(l, lista.length + ' con cambios', lista, []);
+      }).join('');
+    }
+    cardsEl.innerHTML = html;
+  }
+  render();
+
+  function updateCard(card) {
+    var inputs = card.querySelectorAll('input[data-id]');
+    var total = inputs.length;
+    var done = 0;
+    for (var i = 0; i < inputs.length; i++) { if (inputs[i].checked) done++; }
+    card.querySelector('[data-cnt]').textContent = done + ' de ' + total;
+    var completo = total > 0 && done === total;
+    card.classList.toggle('completo', completo);
+    card.querySelector('[data-ok]').innerHTML = completo
+      ? '<span class="badge ok">' + ico('check') + 'Completo</span>' : '';
+  }
+
+  function updateProgress() {
+    var inputs = document.querySelectorAll('input[data-id]');
+    var total = inputs.length;
+    var done = 0;
+    for (var i = 0; i < inputs.length; i++) { if (inputs[i].checked) done++; }
+    var pct = total ? Math.round(done * 100 / total) : 0;
+    document.getElementById('progress-text').textContent = done + ' de ' + total + ' cambios aplicados';
+    document.getElementById('progress-pct').textContent = pct + ' %';
+    document.getElementById('bar').style.width = pct + '%';
+    var bar = document.querySelector('.bar');
+    bar.setAttribute('aria-valuemax', String(total));
+    bar.setAttribute('aria-valuenow', String(done));
+  }
+
+  function refreshAll() {
+    var cards = cardsEl.querySelectorAll('.pcard');
+    for (var i = 0; i < cards.length; i++) {
+      updateCard(cards[i]);
+      var inputs = cards[i].querySelectorAll('input[data-id]');
+      for (var j = 0; j < inputs.length; j++) {
+        inputs[j].closest('li').classList.toggle('done', inputs[j].checked);
+      }
+    }
+    updateProgress();
+    applyFilters();
+  }
+
+  // Marcar / desmarcar
+  cardsEl.addEventListener('change', function (e) {
+    var t = e.target;
+    if (!t || t.tagName !== 'INPUT' || !t.hasAttribute('data-id')) return;
+    if (t.checked) checks[t.getAttribute('data-id')] = true;
+    else delete checks[t.getAttribute('data-id')];
+    save();
+    t.closest('li').classList.toggle('done', t.checked);
+    updateCard(t.closest('.pcard'));
+    updateProgress();
+    applyFilters();
+  });
+
+  // Filtros
+  var estado = 'todos';
+  var linea = 'todas';
+  var texto = '';
+  var vacio = document.getElementById('vacio');
+
+  function setPressed(attr, value) {
+    var botones = document.querySelectorAll('button[' + attr + ']');
+    for (var i = 0; i < botones.length; i++) {
+      botones[i].setAttribute('aria-pressed', String(botones[i].getAttribute(attr) === value));
+    }
+  }
+
+  function applyFilters() {
+    var cards = cardsEl.querySelectorAll('.pcard');
+    var visibles = 0;
+    var q = norm(texto.trim());
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      var completo = c.classList.contains('completo');
+      var okEstado = estado === 'todos' || (estado === 'completos' ? completo : !completo);
+      var okLinea = linea === 'todas' || c.getAttribute('data-linea') === linea;
+      var okTexto = !q || c.getAttribute('data-nombre').indexOf(q) !== -1;
+      var ver = okEstado && okLinea && okTexto;
+      c.hidden = !ver;
+      if (ver) visibles++;
+    }
+    vacio.hidden = visibles > 0;
+    var grupos = cardsEl.querySelectorAll('.grupo');
+    var filtrando = estado !== 'todos' || linea !== 'todas' || !!q;
+    for (var g = 0; g < grupos.length; g++) {
+      var hay = grupos[g].querySelector('.pcard:not([hidden])');
+      grupos[g].hidden = filtrando && !hay;
+      var sc = grupos[g].querySelector('.sin-cambios');
+      if (sc) sc.hidden = filtrando;
+    }
+  }
+
+  document.querySelector('.toolbar').addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.hasAttribute('data-estado')) { estado = b.getAttribute('data-estado'); setPressed('data-estado', estado); }
+    if (b.hasAttribute('data-linea')) { linea = b.getAttribute('data-linea'); setPressed('data-linea', linea); }
+    if (b.hasAttribute('data-orden')) {
+      orden = b.getAttribute('data-orden'); setPressed('data-orden', orden);
+      render(); refreshAll(); return;
+    }
+    applyFilters();
+  });
+
+  document.getElementById('buscar').addEventListener('input', function (e) {
+    texto = e.target.value;
+    applyFilters();
+  });
+
+  document.getElementById('reiniciar').addEventListener('click', function () {
+    var hechos = Object.keys(checks).length;
+    var msg = '¿Desmarcar los ' + hechos + ' cambios aplicados? Se borra el avance guardado en este navegador.';
+    if (!window.confirm(msg)) return;
+    checks = {};
+    save();
+    var inputs = document.querySelectorAll('input[data-id]');
+    for (var i = 0; i < inputs.length; i++) inputs[i].checked = false;
+    refreshAll();
+  });
+
+  refreshAll();
+})();
+</script>
+</body>
+</html>

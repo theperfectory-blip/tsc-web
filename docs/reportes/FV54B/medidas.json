@@ -1,0 +1,1839 @@
+{
+  "admin_vivo": {
+    "cambioSeleccion": {
+      "fuente": "vivo",
+      "estado": {
+        "modoCambio": {
+          "casilla": 6
+        },
+        "modoIntercambio": null,
+        "cmp": null,
+        "banca": null,
+        "sel": 6,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 1,
+        "dots": 1,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 31,
+        "dots": 10,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    },
+    "intercambiarCampo": {
+      "fuente": "vivo",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": {
+          "casilla": 4
+        },
+        "cmp": null,
+        "banca": null,
+        "sel": 4,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 0,
+        "dots": 1,
+        "rowInfo": [],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 0,
+        "dots": 10,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": []
+    },
+    "intercambiarPar": {
+      "fuente": "vivo",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": {
+          "casilla": 4
+        },
+        "cmp": {
+          "tipo": "intercambio",
+          "a": 4,
+          "b": 6
+        },
+        "banca": null,
+        "sel": 4,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 0,
+        "dots": 2,
+        "rowInfo": [],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 0,
+        "dots": 9,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)",
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": []
+    },
+    "bancaSeleccion": {
+      "fuente": "vivo",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": null,
+        "cmp": null,
+        "banca": 11,
+        "sel": null,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 1,
+        "dots": 0,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 31,
+        "dots": 11,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    },
+    "reservaSeleccion": {
+      "fuente": "vivo",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": null,
+        "cmp": null,
+        "banca": 23,
+        "sel": null,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 1,
+        "dots": 0,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-reserva armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 31,
+        "dots": 11,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    },
+    "comparacionCambio": {
+      "fuente": "vivo",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": null,
+        "cmp": {
+          "tipo": "cambio",
+          "casilla": 3,
+          "entra": 11
+        },
+        "banca": 11,
+        "sel": null,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 2,
+        "dots": 1,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 30,
+        "dots": 10,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        },
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    }
+  },
+  "pres_defecto": {
+    "cambioSeleccion": {
+      "fuente": "defecto",
+      "estado": {
+        "modoCambio": {
+          "casilla": 6
+        },
+        "modoIntercambio": null,
+        "cmp": null,
+        "banca": null,
+        "sel": 6,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 1,
+        "dots": 1,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 31,
+        "dots": 10,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    },
+    "intercambiarCampo": {
+      "fuente": "defecto",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": {
+          "casilla": 4
+        },
+        "cmp": null,
+        "banca": null,
+        "sel": 4,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 0,
+        "dots": 1,
+        "rowInfo": [],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 0,
+        "dots": 10,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": []
+    },
+    "intercambiarPar": {
+      "fuente": "defecto",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": {
+          "casilla": 4
+        },
+        "cmp": {
+          "tipo": "intercambio",
+          "a": 4,
+          "b": 6
+        },
+        "banca": null,
+        "sel": 4,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 0,
+        "dots": 2,
+        "rowInfo": [],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 0,
+        "dots": 9,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)",
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": []
+    },
+    "bancaSeleccion": {
+      "fuente": "defecto",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": null,
+        "cmp": null,
+        "banca": 11,
+        "sel": null,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 1,
+        "dots": 0,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 31,
+        "dots": 11,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    },
+    "reservaSeleccion": {
+      "fuente": "defecto",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": null,
+        "cmp": null,
+        "banca": 23,
+        "sel": null,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 1,
+        "dots": 0,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-reserva armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 31,
+        "dots": 11,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    },
+    "comparacionCambio": {
+      "fuente": "defecto",
+      "estado": {
+        "modoCambio": null,
+        "modoIntercambio": null,
+        "cmp": {
+          "tipo": "cambio",
+          "casilla": 3,
+          "entra": 11
+        },
+        "banca": 11,
+        "sel": null,
+        "menu": null,
+        "indSlot": null
+      },
+      "chosen": {
+        "rows": 2,
+        "dots": 1,
+        "rowInfo": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-form-subbtn fv-fila es-suplente armado sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(33, 28, 16)",
+            "border": "rgb(106, 85, 36)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          }
+        ],
+        "dotInfo": [
+          {
+            "cls": "ep-pitch-dot me sel-vivo",
+            "anim": "fv-ind-blink",
+            "anims": [
+              "fv-ind-blink"
+            ],
+            "kf": [
+              [
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "1"
+                },
+                {
+                  "opacity": "0.45"
+                },
+                {
+                  "opacity": "0.45"
+                }
+              ]
+            ],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(226, 181, 74)",
+            "border": "rgb(255, 255, 255)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ],
+        "allBlink": true
+      },
+      "targets": {
+        "rows": 30,
+        "dots": 10,
+        "sinOutline": true,
+        "sample": [
+          {
+            "cls": "ep-form-subbtn fv-fila es-titular",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "grid",
+            "bg": "rgb(22, 31, 44)",
+            "border": "rgba(0, 0, 0, 0)",
+            "borderWidth": "1px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(230, 234, 240)",
+            "boxShadow": "none"
+          },
+          {
+            "cls": "ep-pitch-dot gk",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(242, 210, 74)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          },
+          {
+            "cls": "ep-pitch-dot",
+            "anim": "none",
+            "anims": [],
+            "kf": [],
+            "op": "1",
+            "vis": "visible",
+            "disp": "flex",
+            "bg": "rgb(47, 159, 208)",
+            "border": "rgba(255, 255, 255, 0.85)",
+            "borderWidth": "2px",
+            "outlineStyle": "none",
+            "outlineWidth": "3px",
+            "outlineColor": "rgb(255, 255, 255)",
+            "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+          }
+        ]
+      },
+      "swapClasses": 0,
+      "orangeElements": 0,
+      "orangeInfo": [],
+      "selectedOrange": 0,
+      "noZeroOpacity": true,
+      "allVisible": true,
+      "dotSelectedColor": [
+        "rgb(226, 181, 74)"
+      ],
+      "rowSelectedColor": [
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        },
+        {
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)"
+        }
+      ]
+    }
+  },
+  "pres_reducedMotion": {
+    "fuente": "defecto",
+    "estado": {
+      "modoCambio": {
+        "casilla": 6
+      },
+      "modoIntercambio": null,
+      "cmp": null,
+      "banca": null,
+      "sel": 6,
+      "menu": null,
+      "indSlot": null
+    },
+    "chosen": {
+      "rows": 1,
+      "dots": 1,
+      "rowInfo": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular armado sel-vivo",
+          "anim": "none",
+          "anims": [],
+          "kf": [],
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgb(33, 28, 16)",
+          "border": "rgb(106, 85, 36)",
+          "borderWidth": "1px",
+          "outlineStyle": "solid",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(201, 168, 76)",
+          "boxShadow": "none"
+        }
+      ],
+      "dotInfo": [
+        {
+          "cls": "ep-pitch-dot me sel-vivo",
+          "anim": "none",
+          "anims": [],
+          "kf": [],
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(226, 181, 74)",
+          "border": "rgb(255, 255, 255)",
+          "borderWidth": "2px",
+          "outlineStyle": "solid",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(201, 168, 76)",
+          "boxShadow": "rgba(226, 181, 74, 0.32) 0px 0px 0px 4px, rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+        }
+      ],
+      "allBlink": false
+    },
+    "targets": {
+      "rows": 31,
+      "dots": 10,
+      "sinOutline": true,
+      "sample": [
+        {
+          "cls": "ep-form-subbtn fv-fila es-titular",
+          "anim": "none",
+          "anims": [],
+          "kf": [],
+          "op": "1",
+          "vis": "visible",
+          "disp": "grid",
+          "bg": "rgb(22, 31, 44)",
+          "border": "rgba(0, 0, 0, 0)",
+          "borderWidth": "1px",
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(230, 234, 240)",
+          "boxShadow": "none"
+        },
+        {
+          "cls": "ep-pitch-dot gk",
+          "anim": "none",
+          "anims": [],
+          "kf": [],
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(242, 210, 74)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "borderWidth": "2px",
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(255, 255, 255)",
+          "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+        },
+        {
+          "cls": "ep-pitch-dot",
+          "anim": "none",
+          "anims": [],
+          "kf": [],
+          "op": "1",
+          "vis": "visible",
+          "disp": "flex",
+          "bg": "rgb(47, 159, 208)",
+          "border": "rgba(255, 255, 255, 0.85)",
+          "borderWidth": "2px",
+          "outlineStyle": "none",
+          "outlineWidth": "3px",
+          "outlineColor": "rgb(255, 255, 255)",
+          "boxShadow": "rgba(0, 0, 0, 0.5) 0px 1px 3px 0px"
+        }
+      ]
+    },
+    "swapClasses": 0,
+    "orangeElements": 0,
+    "orangeInfo": [],
+    "selectedOrange": 0,
+    "noZeroOpacity": false,
+    "allVisible": true,
+    "dotSelectedColor": [
+      "rgb(226, 181, 74)"
+    ],
+    "rowSelectedColor": [
+      {
+        "bg": "rgb(33, 28, 16)",
+        "border": "rgb(106, 85, 36)"
+      }
+    ]
+  },
+  "erroresConsola": [],
+  "capturas": [
+    "admin_vivo_1440_banca_seleccion.png",
+    "admin_vivo_1440_cambio_seleccion.png",
+    "admin_vivo_1440_comparacion_cambio.png",
+    "admin_vivo_1440_intercambiar_campo.png",
+    "admin_vivo_1440_intercambiar_par.png",
+    "admin_vivo_1440_reserva_seleccion.png",
+    "pres_defecto_1440_banca_seleccion.png",
+    "pres_defecto_1440_cambio_seleccion.png",
+    "pres_defecto_1440_comparacion_cambio.png",
+    "pres_defecto_1440_intercambiar_campo.png",
+    "pres_defecto_1440_intercambiar_par.png",
+    "pres_defecto_1440_reserva_seleccion.png"
+  ],
+  "bridge": {
+    "hits": 9
+  }
+}

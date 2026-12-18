@@ -76,11 +76,41 @@ const op = {
     });
     return res.status;
   },
+  // Alta con `creadoEn` = request.time (serverTimestamp), que es la única forma
+  // de pasar la regla de pedidos_vivo: el cliente no puede poner la hora.
+  async createTS(path, data, auth){
+    const res = await fetch(`${ROOT}:commit`, {
+      method: 'POST', headers: headers(auth),
+      body: JSON.stringify({ writes: [{
+        update: {
+          name: `projects/${PROJECT}/databases/(default)/documents/${path}`,
+          fields: toFields(data),
+        },
+        updateTransforms: [{ fieldPath: 'creadoEn', setToServerValue: 'REQUEST_TIME' }],
+      }] }),
+    });
+    return res.status;
+  },
   // Modificación de los campos dados sobre un documento existente.
   async update(path, data, auth){
     const mask = Object.keys(data).map(k => 'updateMask.fieldPaths=' + encodeURIComponent(k)).join('&');
     const res = await fetch(`${ROOT}/${path}?${mask}&currentDocument.exists=true`, {
       method: 'PATCH', headers: headers(auth), body: JSON.stringify({ fields: toFields(data) }),
+    });
+    return res.status;
+  },
+  // Escritura completa del documento con `actualizadoEn` = request.time (la
+  // hora del servidor, como hace el publicador de vivo-estado.js).
+  async setTS(path, data, auth){
+    const res = await fetch(`${ROOT}:commit`, {
+      method: 'POST', headers: headers(auth),
+      body: JSON.stringify({ writes: [{
+        update: {
+          name: `projects/${PROJECT}/databases/(default)/documents/${path}`,
+          fields: toFields(data),
+        },
+        updateTransforms: [{ fieldPath: 'actualizadoEn', setToServerValue: 'REQUEST_TIME' }],
+      }] }),
     });
     return res.status;
   },
@@ -118,6 +148,9 @@ async function seed(){
   await put('usernames/mio',       { uid: 'user1' });
   await put('users/legacy', { ...base, uid: 'legacy', displayName: 'Viejo <b>', role: 'president', teamId: null, lockEdits: true });
   await put('teams/5', { name: 'Club Cinco', logo: null });
+  // Las pruebas históricas que esperan acceso a pedidos en vivo representan
+  // cuentas probadoras; la suite rules-fv-key.js cubre aparte los no listados.
+  await put('config/fv_probadores', { uids: ['pres5', 'admin1', 'user1'] });
   await put('teams/6', { name: 'Club Seis', logo: null });
   await put('teams/7', { name: 'Club Siete', logo: null });
   for (const col of TOURNAMENT) await put(`${col}/1`, { name: 'seed', season: 1 });
@@ -340,6 +373,89 @@ add('archivada: admin no crea fase en competición archivada', () => op.create('
 add('abierta: admin sigue creando partidos de la 1', () => op.create('matches/n1', { season: 1, phaseId: 1 }, AS.admin), 200);
 add('abierta: admin crea fase en otra competición', () => op.create('phases/n1', { compId: 1 }, AS.admin), 200);
 add('abierta: lote de 450 bajas con archive/seasons', () => batch(Array.from({ length: 450 }, (_, i) => wDel(`matches/big${i}`)), AS.admin), 200);
+
+// --- Pedidos en vivo de formación (FV23) ---
+// El presidente crea solo el suyo y pendiente; lee los suyos; puede pasar el
+// suyo de pendiente a cancelado y nada más. El admin lee y resuelve todos.
+// Nadie borra. La siembra usa "Bearer owner" para tener documentos en cada
+// estado sin depender del orden de los casos.
+const PED = (over = {}) => ({
+  uid: 'pres5', teamId: '5', lado: 'local',
+  ops: [{ op: 'mover', casilla: 1 }], salieron: [20],
+  resumen: ['Casilla 2: entra 20 por 21'], base: 'v1:0123abcd',
+  venceEn: Date.now() + 600000, estado: 'pendiente', ...over,
+});
+const PED_SEED = async () => {
+  const put = (path, data) => fetch(`${ROOT}/${path}`, { method: 'PATCH', headers: headers('owner'), body: JSON.stringify({ fields: toFields(data) }) });
+  // Los casos de users de más arriba le quitaron el equipo a pres5; acá se
+  // restituye para probar el alta con equipo (después no hay más casos de users).
+  await put('users/pres5', {
+    email: null, username: null, photoURL: null, timezone: 'America/Santiago',
+    createdAt: '2026-06-01T00:00:00.000Z', uid: 'pres5', displayName: 'Presi Cinco',
+    role: 'president', teamId: 5, lockEdits: false,
+  });
+  await put('pedidos_vivo/pv_own',     PED());
+  await put('pedidos_vivo/pv_other',   PED({ uid: 'user1', teamId: null }));
+  await put('pedidos_vivo/pv_cancel',  PED());
+  await put('pedidos_vivo/pv_approve', PED());
+  await put('pedidos_vivo/pv_extra',   PED());
+  await put('pedidos_vivo/pv_sent',    PED({ estado: 'enviado' }));
+  await put('pedidos_vivo/pv_admin',   PED());
+};
+add('pedidos_vivo: (siembra)', () => PED_SEED().then(() => 200), 200);
+add('pedidos_vivo: anónimo no lee',                () => op.get('pedidos_vivo/pv_own', AS.anon), 403);
+add('pedidos_vivo: presidente lee el suyo',        () => op.get('pedidos_vivo/pv_own', AS.pres), 200);
+add('pedidos_vivo: presidente no lee uno ajeno',   () => op.get('pedidos_vivo/pv_other', AS.pres), 403);
+add('pedidos_vivo: admin lee uno ajeno',           () => op.get('pedidos_vivo/pv_other', AS.admin), 200);
+add('pedidos_vivo: anónimo no crea',               () => op.createTS('pedidos_vivo/n_anon', PED(), AS.anon), 403);
+add('pedidos_vivo: usuario sin equipo no crea',    () => op.createTS('pedidos_vivo/n_user', PED(), AS.user), 403);
+add('pedidos_vivo: presidente crea el suyo',       () => op.createTS('pedidos_vivo/n_pres', PED(), AS.pres), 200);
+add('pedidos_vivo: no crea con creadoEn falso',    () => op.create('pedidos_vivo/n_hora', PED({ creadoEn: '2026-06-01T00:00:00.000Z' }), AS.pres), 403);
+add('pedidos_vivo: no crea sin creadoEn',          () => op.create('pedidos_vivo/n_sinhora', PED(), AS.pres), 403);
+add('pedidos_vivo: presidente no crea para otro equipo', () => op.createTS('pedidos_vivo/n_team', PED({ teamId: '6' }), AS.pres), 403);
+add('pedidos_vivo: presidente no crea para otro uid',    () => op.createTS('pedidos_vivo/n_uid', PED({ uid: 'user1' }), AS.pres), 403);
+add('pedidos_vivo: no crea con estado ≠ pendiente',      () => op.createTS('pedidos_vivo/n_estado', PED({ estado: 'enviado' }), AS.pres), 403);
+add('pedidos_vivo: no crea con campos extra',            () => op.createTS('pedidos_vivo/n_extra', PED({ resultado: 'x' }), AS.pres), 403);
+add('pedidos_vivo: no crea sin ops',                     () => op.createTS('pedidos_vivo/n_sinops', PED({ ops: [] }), AS.pres), 403);
+add('pedidos_vivo: no crea con 401 ops',                 () => op.createTS('pedidos_vivo/n_ops', PED({ ops: Array.from({ length: 401 }, () => ({ op: 'mover', casilla: 1 })) }), AS.pres), 403);
+add('pedidos_vivo: no crea con base no string',          () => op.createTS('pedidos_vivo/n_base', PED({ base: 1 }), AS.pres), 403);
+add('pedidos_vivo: no crea con lado inventado',          () => op.createTS('pedidos_vivo/n_lado', PED({ lado: 'ambos' }), AS.pres), 403);
+add('pedidos_vivo: presidente cancela el suyo pendiente', () => op.update('pedidos_vivo/pv_cancel', { estado: 'cancelado', canceladoEn: '2026-06-01T00:00:00.000Z' }, AS.pres), 200);
+add('pedidos_vivo: no cancela uno ya enviado',            () => op.update('pedidos_vivo/pv_sent', { estado: 'cancelado', canceladoEn: '2026-06-01T00:00:00.000Z' }, AS.pres), 403);
+add('pedidos_vivo: no cancela uno ajeno',                 () => op.update('pedidos_vivo/pv_other', { estado: 'cancelado', canceladoEn: '2026-06-01T00:00:00.000Z' }, AS.pres), 403);
+add('pedidos_vivo: presidente no lo aprueba',             () => op.update('pedidos_vivo/pv_approve', { estado: 'enviado' }, AS.pres), 403);
+add('pedidos_vivo: cancela sin tocar otros campos',       () => op.update('pedidos_vivo/pv_extra', { estado: 'cancelado', resumen: ['x'] }, AS.pres), 403);
+add('pedidos_vivo: admin marca cualquiera',               () => op.update('pedidos_vivo/pv_admin', { estado: 'enviado', resueltoPor: 'admin1', resueltoEn: '2026-06-01T00:00:00.000Z', resultado: 'Aplicado' }, AS.admin), 200);
+add('pedidos_vivo: nadie borra (presidente)',             () => op.del('pedidos_vivo/pv_admin', AS.pres), 403);
+add('pedidos_vivo: nadie borra (admin)',                  () => op.del('pedidos_vivo/pv_admin', AS.admin), 403);
+
+// --- FV25: vivo_estado/actual (lectura publicada de la formación en vivo) ---
+// Solo el admin escribe (publicadoPor = su uid, actualizadoEn = hora del
+// servidor, allowlist de campos, tamaños acotados); cualquiera con sesión lee.
+const VIVO = (over = {}) => ({
+  estadoJson: '{"partidoCargado":true,"alineacionAbierta":true}',
+  lecturaJson: '{"equipos":[]}',
+  firmas: { local: 'v1:0123abcd' },
+  publicadoPor: 'admin1', ...over,
+});
+add('vivo_estado: (siembra)', () => fetch(`${ROOT}/vivo_estado/actual`, { method: 'PATCH', headers: headers('owner'), body: JSON.stringify({ fields: toFields(VIVO()) }) }).then(r => r.status), 200);
+add('vivo_estado: anónimo no lee',                 () => op.get('vivo_estado/actual', AS.anon), 403);
+add('vivo_estado: presidente lee la publicación',  () => op.get('vivo_estado/actual', AS.pres), 200);
+add('vivo_estado: usuario sin equipo lee',         () => op.get('vivo_estado/actual', AS.user), 200);
+add('vivo_estado: anónimo no publica',             () => op.setTS('vivo_estado/actual', VIVO(), AS.anon), 403);
+add('vivo_estado: presidente no publica',          () => op.setTS('vivo_estado/actual', VIVO(), AS.pres), 403);
+add('vivo_estado: admin publica (con hora del servidor)', () => op.setTS('vivo_estado/actual', VIVO(), AS.admin), 200);
+add('vivo_estado: admin crea otro doc con su hora',       () => op.setTS('vivo_estado/otro', VIVO(), AS.admin), 200);
+add('vivo_estado: admin latido (mismo contenido)',        () => op.setTS('vivo_estado/actual', VIVO(), AS.admin), 200);
+add('vivo_estado: no acepta actualizadoEn del cliente',   () => op.create('vivo_estado/falsa_hora', VIVO({ actualizadoEn: '2026-06-01T00:00:00.000Z' }), AS.admin), 403);
+add('vivo_estado: no acepta campos extra',                () => op.setTS('vivo_estado/actual', VIVO({ resultado: 'x' }), AS.admin), 403);
+add('vivo_estado: no acepta publicadoPor ajeno',          () => op.setTS('vivo_estado/actual', VIVO({ publicadoPor: 'pres5' }), AS.admin), 403);
+add('vivo_estado: no acepta firma de otro lado',          () => op.setTS('vivo_estado/actual', VIVO({ firmas: { neutral: 'x' } }), AS.admin), 403);
+add('vivo_estado: no acepta estadoJson que no es texto',  () => op.setTS('vivo_estado/actual', VIVO({ estadoJson: { partidoCargado: true } }), AS.admin), 403);
+add('vivo_estado: no acepta lecturaJson de más de 900 KB', () => op.setTS('vivo_estado/actual', VIVO({ lecturaJson: 'x'.repeat(900001) }), AS.admin), 403);
+add('vivo_estado: acepta sin lectura (juego cerrado)',    () => op.setTS('vivo_estado/actual', VIVO({ estadoJson: '{"juego":false}', lecturaJson: null, firmas: {} }), AS.admin), 200);
+add('vivo_estado: nadie borra (admin)',                   () => op.del('vivo_estado/actual', AS.admin), 403);
+add('vivo_estado: nadie borra (presidente)',              () => op.del('vivo_estado/actual', AS.pres), 403);
 
 // --- Colección no declarada: cerrada por defecto ---
 add('colección sin regla: admin no escribe', () => op.create('otra/x', { x: 1 }, AS.admin), 403);

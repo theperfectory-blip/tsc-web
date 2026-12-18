@@ -1,0 +1,35 @@
+📊 **¿Qué estadísticas cambian más con la flecha?** 📊
+
+Medido en 17 partidos. Porcentaje sobre el número del jugador (🔴 roja · 🟠 naranja · 🔵 azul · ⚪ gris; 🟢 verde no cambia nada).
+
+🔥 **Las que MÁS se mueven: físico y marca**
+⚡ Respuesta · 🚀 Aceleración · 🤸 Agilidad · 🧠 Mentalidad
+🔴 +11,4 · 🟠 +5,2 · 🔵 −8,6 · ⚪ −17,6
+⚖️ Equilibrio
+🔴 +11,4 · 🟠 +5,3 · 🔵 −11,4 · ⚪ −17,6
+🛡️ Defensa · ⚔️ Ataque
+🔴 +11,4 · 🟠 +6,2 · 🔵 −7,5 · ⚪ −15,3
+
+💪 **Suben fuerte, bajan medio**
+🔋 Resistencia · 💥 Potencia · 🦘 Salto
+🔴 +11,4 · 🟠 +5,2 · 🔵 −5,3 · ⚪ −11,4
+
+🏃 **Término medio: velocidad y técnica**
+💨 Vel. máxima · Vel. conducción · 🎩 Técnica · 🌀 Efecto · Saque de falta
+🔴 +8,7 · 🟠 +4,0 · 🔵 −5,2 · ⚪ −11,4
+
+🎯 **Se mueven poco: precisión**
+Pase corto y largo · 🥅 Precisión · Téc. de disparo · 🗣️ Cabezazo · Prec. conducción
+🔴 +8,7 · 🟠 +3,9 · 🔵 −3,9 · ⚪ −8,7
+
+🐢 **Casi nada**
+Vel. pase corto y largo
+🔴 +5,2 · 🟠 +2,5 · 🔵 −2,5 · ⚪ −5,2
+
+🔒 **Nunca cambian:** 🤝 Trabajo en equipo · 🧤 Cualidades de portero
+😤 **Agresividad** es rara: baja con todas las flechas (🔴 −6 %, ⚪ −23 %) y cambia entre partidos.
+
+💡 **En la cancha**
+🛡️ Los **defensas y volantes de marca** son los que más sufren: un central de 85 con ⚪ juega con 72 de defensa.
+⚽ Los **delanteros y pasadores** sufren menos: tiro y pase con ⚪ bajan solo un 8,7 %.
+✅ Día de partido: que tu defensa no juegue con 🔵 o ⚪. A un crack de arriba con 🔵 todavía lo puedes poner.

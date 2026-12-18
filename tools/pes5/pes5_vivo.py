@@ -38,6 +38,23 @@ Reglas que respeta el módulo
   lanzadores) también se escribe con ``campo``: ``bloque: "cabecera"`` o, si la
   operación no trae ``bloque`` y el nombre solo existe en la cabecera, ese
   bloque. ``desconocido104`` no se escribe.
+- ``mover`` escribe profundidad, lateral y código de posición de una casilla
+  1–10 (el arquero no se mueve) y conserva el código actual si ya es de la
+  misma sigla.
+- ``variante`` aplica una variante del catálogo ``pes5-variantes.json``: las 11
+  casillas (profundidad, lateral y código), borra las flechas de ataque de los
+  10 jugadores de campo y pone la actitud defensiva según ``reglaActitud``.
+- ``mover``, ``campo posicion`` y ``variante`` escriben también el espejo de
+  códigos de posición que dibuja la pantalla (``rec+945..955``), salvo la marca
+  de LIB del líbero, que pone el juego y no se pisa (FV10).
+- La lectura incluye ``estadoJugador`` (flecha de condición por índice de
+  plantel, en ``rec-1678``; 0..4 flechas, 5..7 vuelve de lesión, 10 lesionado y
+  11 lesión larga; cualquier otro ≥ 8 se trata como lesionado),
+  ``semanasLesion`` (semanas de baja por índice de plantel, en ``rec-1454``;
+  0 = sano), ``fatiga`` (frescura acumulada entre partidos por índice de
+  plantel, en ``rec-1742``; 100 = fresco, con piso 60) y ``resistencia`` (tabla global en ``0x3BD3E00``,
+  asociada por id). El máximo de resistencia no está en memoria: lo guarda el
+  llamador con ``maximos`` y lo reinicia cuando el partido termina.
 
 Nunca toca el option file ni los saves: solo la memoria del proceso.
 """
@@ -50,6 +67,7 @@ import os
 import struct
 import sys
 import time
+import zlib
 
 PROCESO_POR_DEFECTO = "PES5.exe"
 
@@ -65,11 +83,87 @@ LARGO_REGISTRO = 628
 # Las tres copias del orden: A = rec+4, A+0x38B y A+0x1004.
 COPIAS_ORDEN = (REL_ORDEN, REL_ORDEN + 0x38B, REL_ORDEN + 0x1004)
 
+# Flechas de ataque. La copia que dibuja el minimapa de la pantalla de
+# alineación no es la del bloque principal: es la de c2, la «copia de la
+# pantalla» (ver docs/pes5/mapa-vivo/COPIAS.md), en rec+979 (c2+72). FV7
+# comprobó que el bloque principal (rec+145) puede llevar otras flechas
+# (las confirmadas, o las de la Alineación A/B guardada) y que el minimapa
+# muestra c2. c3 (rec+4238 = c3+138, la copia del bloque seleccionado)
+# también puede quedarse atrás; se escribe junto con las otras para no
+# desincronizar, pero solo cuando el bloque seleccionado es el principal.
+# FV20F: cada casilla ocupa 9 bytes y solo los 8 primeros son flechas; el 9.º
+# (+8) no se lee ni se escribe. El bloque principal empieza en rec+145 y las
+# copias dos bytes antes de lo que decía la lectura vieja (c2+72, c3+138).
+REL_FLECHAS_PANTALLA = 979    # c2 + 72: copia de pantalla (la del minimapa)
+REL_FLECHAS_SELECCION = 4238  # c3 + 138: copia de la configuración seleccionada
+REL_BLOQUE_SELECCION = 4138   # c3 + 38: 0 principal, 1 Alineación A, 2 Alineación B
+PASO_FLECHAS_COPIA = 9
+BYTES_FLECHAS = 8
+LARGO_FLECHAS = 99            # 11 bloques de 9; se usan 8 por casilla
+
+# Espejo de los 11 códigos de posición de la pantalla: rec+945 (= c2+38, 945 es
+# PT y 946..955 las casillas 1..10). La lista de titulares y el minimapa se
+# dibujan desde acá, no desde el bloque principal, así que el puente lo escribe
+# junto con la posición (FV10): el juego lo hace al confirmar «Selec. posición»
+# y al aplicar una variante. c3 (rec+4139..4149) es la copia del bloque
+# seleccionado: se escribe solo cuando el bloque es el principal.
+REL_POSICION_PANTALLA = 945    # c2 + 38
+REL_POSICION_SELECCION = 4139  # c3 + 39
+# Mientras hay líbero, el juego marca LIB (códigos 4 y 5) en el espejo de la
+# casilla del líbero aunque el bloque principal deje CT. Esa marca la pone él:
+# al escribir una posición no se pisa con el código de CT (FV10).
+CODIGOS_LIBERO_ESPEJO = (4, 5)
+# FV37: con sistema Líbero el juego deja 4 en el espejo del líbero (nunca 5).
+CODIGO_LIBERO_ESPEJO = 4
+
 # Indicadores de estado (direcciones absolutas, 1 byte cada uno).
 IND_ALINEACION = 0x39564DA   # 1 = pantalla de alineación abierta
 IND_PARTIDO = 0xD8CCEA       # 1 = desde el saque inicial
 IND_PAUSA = 0xD8CD16         # 1 = menú de pausa / alineación dentro de la pausa
 IND_BALON = 0x100541C        # 1 = balón en juego
+
+# Un partido cargado tiene el plantel con sus ids (al menos 11 distintos de 0,
+# el mínimo para una alineación); por debajo, el registro todavía no es una
+# alineación real (menú principal, selección de equipos a medio cargar).
+MINIMO_IDS_CARGADOS = 11
+
+# Estado (flecha de condición) por índice de plantel: 32 bytes relativos a rec.
+# 0 roja, 1 naranja, 2 verde, 3 azul, 4 gris. La copia de rec+1302 la mantiene
+# el juego; para leer se usa la principal (rec-1678).
+REL_ESTADO_JUGADOR = -1678
+REL_ESTADO_COPIA = 1302
+LARGO_ESTADO = 32
+NOMBRES_ESTADO = {0: "roja", 1: "naranja", 2: "verde", 3: "azul", 4: "gris"}
+# FV29/FV35/FV35D: en esa misma tabla, 5..7 son «vuelve de una lesión» (en
+# pantalla, flecha gris horizontal: se trata como la gris), 10 es «lesionado»
+# (cruz amarilla) y 11 es «lesión larga» (cruz roja; caso real: 6 semanas de
+# baja). 8, 9 y ≥ 12 no se vieron: se tratan como lesionado. El puente lo
+# devuelve tal cual; la web lo interpreta.
+ESTADO_VUELVE = 7
+ESTADO_LESIONADO = 10
+ESTADO_LESION_LARGA = 11
+
+# FV35: fatiga acumulada entre partidos por índice de plantel, 32 bytes
+# relativos a rec (rec-1742, 0x40 antes de las flechas). 100 = fresco; baja con
+# cada partido jugado y sube al descansar. Tiene piso en 60 (el byte no baja de
+# ahí, aunque el jugador acumule más partidos). Es el % que multiplica la
+# resistencia inicial del partido; en amistosos vale siempre 100.
+REL_FATIGA = -1742
+
+# FV29: semanas de baja por índice de plantel, 32 bytes relativos a rec
+# (rec-1454). 0 = sano. Al curarse, el jugador vuelve a su flecha 0..4 y las
+# semanas a 0. La copia de rec+1526 es idéntica; no se lee.
+REL_SEMANAS_LESION = -1454
+
+# Resistencia en partido: una tabla global con una entrada por jugador.
+# Cada entrada mide 836 bytes (0x344); en +0 va el id u16 del jugador y en +146
+# la resistencia actual (0 antes del saque). El máximo no está en memoria: lo
+# guarda el llamador (el puente) la primera vez que ve un valor > 0.
+TABLA_RESISTENCIA = 0x3BD3E00
+PASO_RESISTENCIA = 836
+ENTRADAS_RESISTENCIA = 46
+OFF_RESISTENCIA_ID = 0
+OFF_RESISTENCIA_ACTUAL = 146
 
 # Cola de sustituciones (relativa a rec).
 COLA_ENTRA = -20
@@ -90,6 +184,26 @@ RESERVAS = range(23, 32)     # casillas 23..31
 
 CAMPOS_PROHIBIDOS = ("orden", "idsPlantel")
 BLOQUES_ESCRIBIBLES = ("principal", "A", "B")
+
+# Medio por banda (FV8). DLI/DLD (códigos 15/16) y CIZ/CDR (22/23) son
+# mediocampo por banda y en una banda el juego usa UNA familia: la de la
+# formación de la que se parte. El juego lo deja escrito en el código de
+# posición de esos jugadores (lo que escribe `variante`), así que el modo se
+# lee de `rec+133..143` y no se adivina: mover nunca cambia la sigla. Una banda
+# sin medio de banda declarado vale CIZ/CDR: DLI/DLD solo si la formación de
+# partida los traía.
+CODIGOS_DLI = 15
+CODIGOS_DLD = 16
+CODIGOS_CIZ = 22
+CODIGOS_CDR = 23
+SIGLA_BANDA = {"DI": "izq", "DLI": "izq", "CIZ": "izq", "EI": "izq",
+               "DD": "der", "DLD": "der", "CDR": "der", "ED": "der"}
+FAMILIA_DE_SIGLA = {"DLI": "dl", "DLD": "dl", "CIZ": "ci", "CDR": "ci"}
+CODIGO_BANDA_FAMILIA = {
+    CODIGOS_DLI: ("izq", "dl"), CODIGOS_DLD: ("der", "dl"),
+    CODIGOS_CIZ: ("izq", "ci"), CODIGOS_CDR: ("der", "ci"),
+}
+NOMBRE_FAMILIA = {"dl": "DLI/DLD", "ci": "CIZ/CDR"}
 
 # Coherencia del estado final del lote (ver ``_comprobar_coherencia``).
 SISTEMA_LIBERO = 1
@@ -328,6 +442,56 @@ def campo_de(nombre, bloque="principal"):
 # ------------------------------------------------------------------ estado
 
 
+def registro_cargado(mem, lado):
+    """True si el registro del lado parece un partido cargado.
+
+    Con PES5 en el menú principal (sin partido) el registro está en ceros: el
+    orden no es una permutación de 0..31 y los ids del plantel son todos 0. Un
+    partido cargado deja el orden completo (cada índice de plantel en una sola
+    casilla) y el plantel con sus ids.
+    """
+    rec = rec_de(lado)
+    # 32 bytes de orden (rec+4) + 32 u16 de ids (rec+36): 96 en total.
+    buf = mem.leer(rec + REL_ORDEN, 96)
+    orden = list(buf[0:32])
+    if sorted(orden) != list(range(32)):
+        return False
+    ids = [u16(buf, 32 + 2 * k) for k in range(32)]
+    return len({ident for ident in ids if ident}) >= MINIMO_IDS_CARGADOS
+
+
+def partido_cargado(mem):
+    """True si al menos un lado tiene un partido cargado."""
+    return any(registro_cargado(mem, lado) for lado in ("local", "visitante"))
+
+
+# FV38: huella de lo que la web muestra de cada lado. Cambia si cambia algo en
+# el registro (ajustes incluidos), el espejo de posiciones, las flechas de la
+# copia de pantalla o el estado por jugador. Solo lectura.
+HUELLA_REGIONES = ((0, 628), (REL_POSICION_PANTALLA, 11),
+                   (REL_FLECHAS_PANTALLA, LARGO_FLECHAS), (-1678, 32))
+
+
+def huella(mem):
+    """FV38: ``{local, visitante}`` con CRC32 hex de cada lado, o None sin partido.
+
+    Un lado sin registro cargado queda en None. Misma memoria, misma huella.
+    """
+    if not partido_cargado(mem):
+        return None
+    salida = {}
+    for lado in ("local", "visitante"):
+        if not registro_cargado(mem, lado):
+            salida[lado] = None
+            continue
+        rec = rec_de(lado)
+        crc = 0
+        for relativo, largo in HUELLA_REGIONES:
+            crc = zlib.crc32(mem.leer(rec + relativo, largo), crc)
+        salida[lado] = "%08x" % (crc & 0xFFFFFFFF)
+    return salida
+
+
 def estado(mem):
     """Devuelve en qué momento está el juego.
 
@@ -338,6 +502,10 @@ def estado(mem):
       - ``jugando``: partido empezado, balón en juego y sin pantalla de alineación.
       - ``menu``: cualquier otro caso (menú principal, menú de pausa sin la
         pantalla de alineación, entretiempo con la pantalla cerrada...).
+
+    ``partidoCargado`` es falso mientras el juego no tenga un partido cargado
+    (menú principal, selección de equipos): en ese momento el registro no
+    tiene una alineación real y ``/leer`` no devuelve equipos.
     """
     alineacion = _byte(mem, IND_ALINEACION)
     partido = _byte(mem, IND_PARTIDO)
@@ -364,6 +532,7 @@ def estado(mem):
         "balonEnJuego": balon,
         "momento": momento,
         "puedeEscribir": abierta,
+        "partidoCargado": partido_cargado(mem),
     }
 
 
@@ -375,13 +544,99 @@ def copias_orden(mem, rec):
     return [mem.leer(rec + rel, 32) for rel in COPIAS_ORDEN]
 
 
-def leer_equipo(mem, lado):
+def leer_estado_jugador(mem, lado):
+    """Flecha de condición de los 32 índices de plantel de un lado.
+
+    Los valores son los del juego: 0 roja, 1 naranja, 2 verde, 3 azul y
+    4 gris; 5..7 = vuelve de una lesión (se trata como gris), 10 = lesionado
+    (cruz amarilla) y 11 = lesión larga (cruz roja). Cualquier otro ≥ 8 se trata
+    como lesionado. La tabla principal está en ``rec-1678``; el juego mantiene
+    una copia en ``rec+1302`` que no se usa para leer.
+    """
+    rec = rec_de(lado)
+    return list(mem.leer(rec + REL_ESTADO_JUGADOR, LARGO_ESTADO))
+
+
+def leer_semanas_lesion(mem, lado):
+    """Semanas de baja de los 32 índices de plantel de un lado (0 = sano).
+
+    Viven en ``rec-1454``. Solo tienen sentido cuando la flecha del jugador es
+    de lesión (≥ 8); con cualquier otra flecha el valor es 0.
+    """
+    rec = rec_de(lado)
+    return list(mem.leer(rec + REL_SEMANAS_LESION, LARGO_ESTADO))
+
+
+def leer_fatiga(mem, lado):
+    """Frescura acumulada de los 32 índices de plantel de un lado (100 = fresco).
+
+    Vive en ``rec-1742`` (0x40 antes de las flechas) y es el % que multiplica
+    la resistencia inicial del partido. Tiene piso en 60: el byte no baja de
+    ahí. En amistosos vale siempre 100.
+    """
+    rec = rec_de(lado)
+    return list(mem.leer(rec + REL_FATIGA, LARGO_ESTADO))
+
+
+def _tabla_resistencia(mem):
+    """``{id: resistencia actual}`` de la tabla global del partido.
+
+    Recorre hasta ``ENTRADAS_RESISTENCIA`` entradas y salta las que no tienen
+    id. Si una entrada no se puede leer (la tabla puede no estar asignada
+    antes del partido) se ignora: el jugador simplemente no aparece.
+    """
+    valores = {}
+    for k in range(ENTRADAS_RESISTENCIA):
+        base = TABLA_RESISTENCIA + k * PASO_RESISTENCIA
+        try:
+            ident = u16(mem.leer(base + OFF_RESISTENCIA_ID, 2), 0)
+            if ident == 0:
+                continue
+            actual = mem.leer(base + OFF_RESISTENCIA_ACTUAL, 1)[0]
+        except ErrorMemoria:
+            continue
+        valores[ident] = actual
+    return valores
+
+
+def leer_resistencia(mem, ids, maximos=None, partidoEmpezado=True):
+    """Resistencia de los 32 índices de plantel, asociada por id de jugador.
+
+    ``ids`` es la lista de 32 ids del plantel (``leer_equipo()["ids"]``).
+    Devuelve una lista de 32 elementos: ``None`` antes del saque o si el
+    jugador no está en la tabla, y ``{actual, maxSaque}`` en el resto.
+
+    ``maximos`` es el estado guardado por el llamador (``{id: máximo}``). Si se
+    pasa, se actualiza la primera vez que aparece un ``actual`` mayor durante
+    el partido; el llamador tiene que vaciarlo cuando ``partidoEmpezado``
+    vuelve a 0. Sin ``maximos`` el máximo sale ``None``.
+    """
+    tabla = _tabla_resistencia(mem)
+    salida = []
+    for ident in ids:
+        actual = tabla.get(ident)
+        if actual is None or actual == 0:
+            salida.append(None)
+            continue
+        if maximos is not None and partidoEmpezado:
+            if actual > maximos.get(ident, 0):
+                maximos[ident] = actual
+        salida.append({"actual": actual,
+                       "maxSaque": maximos.get(ident) if maximos is not None else None})
+    return salida
+
+
+def leer_equipo(mem, lado, maximos=None):
     """Lee el registro de un lado y lo devuelve decodificado.
 
     Incluye el orden, los ids, los tres grupos de casillas (titulares, banca y
     reservas), la cabecera (capitán y lanzadores con índice, id y casilla),
-    todos los campos del bloque principal del mapa, la cola de cambios y los
-    cambios restantes.
+    todos los campos del bloque principal del mapa, la cola de cambios, los
+    cambios restantes, la flecha de condición por índice de plantel
+    (``estadoJugador``), las semanas de baja (``semanasLesion``), la fatiga
+    acumulada (``fatiga``, 100 = fresco, ver ``leer_fatiga``) y la
+    resistencia (``resistencia``, ver
+    ``leer_resistencia``). Con ``maximos`` se actualiza ese diccionario.
     """
     rec = rec_de(lado)
     buf = mem.leer(rec, LARGO_REGISTRO)
@@ -412,10 +667,12 @@ def leer_equipo(mem, lado):
             inicial = campo.get("casillaInicial", 0)
             stride = campo.get("stride", 1)
             valores = {}
+            ancho = campo.get("bytes", stride)
             if stride > 1:
-                for j in range(campo["len"] // stride):
+                grupos = campo.get("casillas", campo["len"] // stride)
+                for j in range(grupos):
                     inicio = offset + j * stride
-                    valores[inicial + j] = list(buf[inicio:inicio + stride])
+                    valores[inicial + j] = list(buf[inicio:inicio + ancho])
             else:
                 for j in range(campo["len"]):
                     valores[inicial + j] = buf[offset + j]
@@ -424,6 +681,14 @@ def leer_equipo(mem, lado):
             campos[nombre] = buf[offset]
         else:
             campos[nombre] = list(buf[offset:offset + campo["len"]])
+
+    # FV7: el minimapa de la pantalla de alineación dibuja las flechas de
+    # ataque de la copia de pantalla (c2, rec+979), no las del bloque
+    # principal. Se leen aparte con la misma forma que flechasAtaque.
+    campos["flechasAtaquePantalla"] = {
+        j: list(mem.leer(rec + REL_FLECHAS_PANTALLA + PASO_FLECHAS_COPIA * j, BYTES_FLECHAS))
+        for j in range(11)
+    }
 
     declarados = mem.leer(rec + COLA_CONTADOR, 1)[0]
     parejas = min(declarados, COLA_MAX)
@@ -445,6 +710,15 @@ def leer_equipo(mem, lado):
             continue
         cabecera[nombre] = jugador_por_indice(buf[campo["offset"]])
 
+    # Resto de la cabecera que usa el puente: botones de estrategia y modo.
+    campo_botones = campo_de("estrategiaBoton", "cabecera")
+    if campo_botones is not None:
+        cabecera["estrategiaBoton"] = list(
+            buf[campo_botones["offset"]:campo_botones["offset"] + campo_botones["len"]])
+    campo_modo = campo_de("modoEstrategia", "cabecera")
+    if campo_modo is not None:
+        cabecera["modoEstrategia"] = buf[campo_modo["offset"]]
+
     return {
         "lado": str(lado).strip().lower(),
         "rec": hex(rec),
@@ -459,6 +733,14 @@ def leer_equipo(mem, lado):
         "colaDeclarada": declarados,
         "cambiosRestantes": cambios_restantes,
         "cambiosRestantesByte": restantes_byte,
+        "estadoJugador": list(mem.leer(rec + REL_ESTADO_JUGADOR, LARGO_ESTADO)),
+        "semanasLesion": list(mem.leer(rec + REL_SEMANAS_LESION, LARGO_ESTADO)),
+        # FV35: frescura acumulada entre partidos (100 = fresco).
+        "fatiga": list(mem.leer(rec + REL_FATIGA, LARGO_ESTADO)),
+        "resistencia": leer_resistencia(mem, ids, maximos,
+                                        bool(estado(mem)["partidoEmpezado"])),
+        # FV8: familia de medio por banda que usa la formación ("dl", "ci" o None).
+        "bandas": modo_bandas(mem, rec),
     }
 
 
@@ -643,6 +925,75 @@ def _bloque_de(nombre, op):
     return "principal"
 
 
+def _escribir_flechas_copias(vista, rec, desplazamiento, valor):
+    """Escribe una flecha de ataque en las copias que usa la pantalla.
+
+    ``c2`` (``REL_FLECHAS_PANTALLA``) es la copia que dibuja el minimapa y se
+    escribe siempre. ``c3`` (``REL_FLECHAS_SELECCION``) es la copia de la
+    configuración seleccionada: solo se toca cuando el juego muestra el bloque
+    principal (``c3+38 == 0``), para no pisar la previsualización de A o B.
+    """
+    vista.escribir(rec + REL_FLECHAS_PANTALLA + desplazamiento, valor)
+    if vista.leer(rec + REL_BLOQUE_SELECCION, 1)[0] == 0:
+        vista.escribir(rec + REL_FLECHAS_SELECCION + desplazamiento, valor)
+
+
+def _sistema_libero_activo(vista, rec):
+    campo = campo_de("sistemaDefensivo", "principal")
+    return vista.leer(rec + campo["offset"], 1)[0] == SISTEMA_LIBERO
+
+
+def _escribir_posicion_copias(vista, rec, desplazamiento, valor):
+    """Escribe un código de posición en el espejo de la pantalla (FV10).
+
+    La lista de titulares y el minimapa se dibujan desde ``rec+945..955``; el
+    bloque principal (``rec+133..143``) puede quedarse sin reflejar en pantalla.
+    El juego escribe las dos al confirmar «Selec. posición» y al aplicar una
+    variante; el puente hace lo mismo. ``c3`` solo se toca con el bloque
+    principal seleccionado, como las flechas.
+
+    El líbero es la excepción: el juego marca LIB (códigos 4 y 5) en el espejo
+    de su casilla aunque el bloque principal deje CT, y esa marca no se pisa
+    con el código de CT (FV10). Sigue siendo una casilla 1–10 con posición CT
+    o LIB en el bloque principal (ver ``_comprobar_coherencia``).
+    """
+    nuevo = valor[0] if isinstance(valor, (bytes, bytearray)) else int(valor)
+    # FV37: la protección solo vale con sistema Líbero; sin él, la marca 4/5 es
+    # sobra y se reescribe con el código del bloque (ver _sincronizar_espejo_libero).
+    marca_libero = _sistema_libero_activo(vista, rec) and vista.leer(
+        rec + REL_POSICION_PANTALLA + desplazamiento, 1)[0] in CODIGOS_LIBERO_ESPEJO
+    if marca_libero and nuevo not in CODIGOS_LIBERO_ESPEJO:
+        return
+    vista.escribir(rec + REL_POSICION_PANTALLA + desplazamiento, valor)
+    if vista.leer(rec + REL_BLOQUE_SELECCION, 1)[0] == 0:
+        vista.escribir(rec + REL_POSICION_SELECCION + desplazamiento, valor)
+
+
+def _sincronizar_espejo_libero(vista, rec):
+    """FV37: el espejo de la pantalla con el sistema Líbero (medido en el juego).
+
+    Con sistema Líbero el juego marca LIB (código 4) en el espejo de la casilla
+    del líbero; las demás casillas con marca 4/5 vuelven al código del bloque
+    principal (``rec+133+c``). Sin sistema Líbero no queda ninguna marca 4/5: toda
+    casilla con 4/5 vuelve al código del bloque. El bloque principal y c3 no se
+    tocan. Solo escribe donde el espejo cambia.
+    """
+    sistema = _sistema_libero_activo(vista, rec)
+    libero = vista.leer(rec + campo_de("libero", "principal")["offset"], 1)[0]
+    pos = campo_de("posicion", "principal")
+    for casilla in CASILLAS_LIBERO:
+        espejo = rec + REL_POSICION_PANTALLA + casilla
+        actual = vista.leer(espejo, 1)[0]
+        if sistema and casilla == libero:
+            nuevo = CODIGO_LIBERO_ESPEJO
+        elif actual in CODIGOS_LIBERO_ESPEJO:
+            nuevo = vista.leer(rec + pos["offset"] + casilla, 1)[0]
+        else:
+            continue
+        if nuevo != actual:
+            vista.escribir(espejo, bytes([nuevo]))
+
+
 def _campo(vista, rec, op, campos_escritos=None):
     nombre = op.get("nombre")
     if not isinstance(nombre, str) or not nombre:
@@ -670,17 +1021,20 @@ def _campo(vista, rec, op, campos_escritos=None):
         casilla = _entero(op, "casilla", 0, 31)
         inicial = campo.get("casillaInicial", 0)
         stride = campo.get("stride", 1)
-        grupos = campo["len"] // stride if stride > 1 else campo["len"]
+        grupos = campo.get("casillas", campo["len"] // stride if stride > 1 else campo["len"])
         if not inicial <= casilla < inicial + grupos:
             raise ErrorOperacion("casilla %d fuera de rango (%d..%d) para «%s»" % (
                 casilla, inicial, inicial + grupos - 1, nombre))
         if stride > 1:
-            indice = _entero(op, "indice", 0, stride - 1)
-            direccion = rec + campo["offset"] + (casilla - inicial) * stride + indice
+            ancho = campo.get("bytes", stride)
+            indice = _entero(op, "indice", 0, ancho - 1)
+            desplazamiento = (casilla - inicial) * stride + indice
+            direccion = rec + campo["offset"] + desplazamiento
         else:
             if op.get("indice") is not None:
                 raise ErrorOperacion("el campo «%s» no usa «indice»" % nombre)
-            direccion = rec + campo["offset"] + (casilla - inicial)
+            desplazamiento = casilla - inicial
+            direccion = rec + campo["offset"] + desplazamiento
     else:
         if op.get("casilla") is not None:
             raise ErrorOperacion("el campo «%s» no es por casilla" % nombre)
@@ -693,9 +1047,230 @@ def _campo(vista, rec, op, campos_escritos=None):
             direccion = rec + campo["offset"]
 
     _validar_valor(campo, op["valor"])
+    # FV8: el código de posición de banda (15/16 DLI/DLD, 22/23 CIZ/CDR) solo
+    # se escribe si la formación usa esa familia en esa banda.
+    if nombre == "posicion":
+        dato = CODIGO_BANDA_FAMILIA.get(int(op["valor"]))
+        if dato:
+            _comprobar_familia_banda(vista, rec, bloque, dato[1], dato[0],
+                                     "el código %d" % int(op["valor"]), _familia_declarada(op))
     vista.escribir(direccion, bytes([op["valor"]]))
+    # FV7: las flechas de ataque del bloque principal se escriben también en
+    # la copia de pantalla (c2, la que dibuja el minimapa) y, si el juego está
+    # mostrando el bloque principal, en la copia de la configuración
+    # seleccionada (c3), para que el juego y la web no queden desincronizados.
+    if nombre == "flechasAtaque" and bloque == "principal":
+        _escribir_flechas_copias(vista, rec, desplazamiento, bytes([op["valor"]]))
+    # FV10: lo mismo con el código de posición (la lista de titulares y el
+    # minimapa se dibujan desde el espejo de la pantalla, no del bloque).
+    if nombre == "posicion" and bloque == "principal":
+        _escribir_posicion_copias(vista, rec, desplazamiento, bytes([op["valor"]]))
     if campos_escritos is not None:
         campos_escritos.add((bloque, nombre))
+
+
+_VARIANTES = None
+
+
+def variantes():
+    """Carga (una vez) ``pes5-variantes.json``, el catálogo de esquemas."""
+    global _VARIANTES
+    if _VARIANTES is None:
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pes5-variantes.json")
+        with open(ruta, "r", encoding="utf-8") as f:
+            _VARIANTES = json.load(f)
+    return _VARIANTES
+
+
+def _codigos_posicion():
+    return mapa().get("codificaciones", {}).get("posicion", {})
+
+
+def _sigla_de_codigo(codigo):
+    return _codigos_posicion().get(str(int(codigo)))
+
+
+def _codigo_para_sigla(sigla, actual):
+    """Código de la tabla para ``sigla``, conservando el de la casilla si sirve."""
+    if _sigla_de_codigo(actual) == sigla:
+        return actual
+    codigos = _codigos_posicion()
+    for clave in sorted(codigos, key=int):
+        if codigos[clave] == sigla:
+            return int(clave)
+    raise ErrorOperacion("sigla de posición desconocida: %r (usa PT, CT, LIB, DI, DD, "
+                         "CCD, DLI, DLD, CC, CIZ, CDR, MP, EI, ED, SD o DC)" % (sigla,))
+
+
+def _campo_principal(nombre):
+    campo = campo_de(nombre, "principal")
+    if campo is None:  # pragma: no cover - el mapa siempre los trae
+        raise ErrorOperacion("el mapa no trae el campo «%s» del bloque principal" % nombre)
+    return campo
+
+
+def familias_banda(mem, rec, bloque="principal"):
+    """Familias de medio por banda declaradas en el bloque: ``{izq, der}`` de sets.
+
+    Cada familia es ``"dl"`` (DLI/DLD) o ``"ci"`` (CIZ/CDR). Se leen de los
+    códigos de posición (``rec+133+c`` para el principal), que es lo que deja
+    escrito la variante; no hay un byte aparte con la «familia base» (FV8).
+    """
+    salida = {"izq": set(), "der": set()}
+    campo = campo_de("posicion", bloque)
+    if campo is None:  # pragma: no cover - el mapa siempre los trae
+        return salida
+    for casilla in range(1, 11):
+        codigo = mem.leer(rec + campo["offset"] + casilla, 1)[0]
+        dato = CODIGO_BANDA_FAMILIA.get(codigo)
+        if not dato:
+            continue
+        banda, familia = dato
+        salida[banda].add(familia)
+    return salida
+
+
+def modo_bandas(mem, rec, bloque="principal"):
+    """Familia de medio por banda que usa la formación: ``{izq, der}``.
+
+    Cada valor es ``"dl"`` (DLI/DLD) o ``"ci"`` (CIZ/CDR). Una banda sin medio
+    de banda declarado —o con las dos, que el juego no crea desde la
+    variante— vale ``"ci"``: DLI/DLD solo existen si la formación de partida
+    los traía (regla de Jimbo, FV8). Se lee de los códigos de posición del
+    bloque, lo que deja escrito la variante.
+    """
+    salida = {"izq": "ci", "der": "ci"}
+    for banda, familias in familias_banda(mem, rec, bloque).items():
+        if len(familias) == 1:
+            salida[banda] = next(iter(familias))
+    return salida
+
+
+def _comprobar_familia_banda(mem, rec, bloque, familia, banda, etiqueta, declarada=None):
+    """Rechaza escribir CIZ/DLI de la familia que la formación no usa.
+
+    El juego mantiene una familia por banda (CIZ/CDR o DLI/DLD): la que trajo
+    la formación de partida. Escribir la otra a mano deja una alineación que
+    el juego no permitiría. Si la banda no declara un medio de banda vale
+    ``"ci"``: DLI/DLD no se pueden escribir (solo los pone ``variante``).
+
+    FV10: el cliente puede declarar la familia de partida de esa banda
+    (``familia: "dl"``) cuando el propio panel pasó su DLI a otra posición y la
+    banda ya no declara ninguna familia. Solo sirve para devolver DLI/DLD a una
+    banda sin familia: nunca para meter la familia contraria en una banda que ya
+    la declara.
+    """
+    familias = familias_banda(mem, rec, bloque)[banda]
+    modo = next(iter(familias)) if len(familias) == 1 else "ci"
+    if modo != familia and not (declarada == familia and not familias):
+        raise ErrorOperacion(
+            "la formación usa %s en la banda %s: %s solo lo pone la variante "
+            "(no se puede escribir a mano)" % (NOMBRE_FAMILIA[modo], banda, etiqueta))
+
+
+def _familia_declarada(op):
+    """Familia de banda que declara la operación (FV10), validada o None."""
+    familia = op.get("familia")
+    if familia is None:
+        return None
+    if familia not in ("dl", "ci"):
+        raise ErrorOperacion("«familia» tiene que ser «dl» o «ci»")
+    return familia
+
+
+def _mover(vista, rec, op):
+    """Escribe profundidad, lateral y código de posición de una casilla 1..10."""
+    casilla = _entero(op, "casilla", 1, 10)
+    prof = _entero(op, "prof", 2, 47)
+    lat = _entero(op, "lat", 6, 99)
+    sigla_escrita = op.get("pos")
+    if not isinstance(sigla_escrita, str) or not sigla_escrita.strip():
+        raise ErrorOperacion("falta el campo «pos» (sigla de posición)")
+    sigla = sigla_escrita.strip().upper()
+
+    campo_prof = _campo_principal("profundidad")
+    campo_lat = _campo_principal("lateral")
+    campo_pos = _campo_principal("posicion")
+    actual = vista.leer(rec + campo_pos["offset"] + casilla, 1)[0]
+    codigo = _codigo_para_sigla(sigla, actual)
+    # FV8: DLI/DLD (y CIZ/CDR) solo si la formación usa esa familia en la banda.
+    # Mover no cambia la sigla: el código actual se conserva cuando coincide.
+    if CODIGO_BANDA_FAMILIA.get(codigo):
+        familia = FAMILIA_DE_SIGLA[sigla]
+        _comprobar_familia_banda(vista, rec, "principal", familia, SIGLA_BANDA[sigla], sigla,
+                                 _familia_declarada(op))
+
+    inicial = campo_lat.get("casillaInicial", 0)
+    vista.escribir(rec + campo_prof["offset"] + casilla, bytes([prof]))
+    vista.escribir(rec + campo_lat["offset"] + (casilla - inicial), bytes([lat]))
+    vista.escribir(rec + campo_pos["offset"] + casilla, bytes([codigo]))
+    _escribir_posicion_copias(vista, rec, casilla, bytes([codigo]))
+
+
+def _buscar_variante(esquema, nombre):
+    if not isinstance(esquema, str) or not esquema.strip():
+        raise ErrorOperacion("falta el campo «esquema»")
+    if not isinstance(nombre, str) or not nombre.strip():
+        raise ErrorOperacion("falta el campo «variante»")
+    buscado_esquema = esquema.strip().upper()
+    buscado_variante = nombre.strip().upper()
+    for entrada in variantes().get("esquemas", []):
+        if str(entrada.get("nombre", "")).strip().upper() != buscado_esquema:
+            continue
+        for variante in entrada.get("variantes", []):
+            if str(variante.get("nombre", "")).strip().upper() == buscado_variante:
+                return entrada, variante
+        raise ErrorOperacion("la variante %r no existe en el esquema %r" % (
+            nombre, entrada.get("nombre")))
+    raise ErrorOperacion("esquema desconocido: %r (consulta tools/pes5/pes5-variantes.json)" % (esquema,))
+
+
+def _variante(vista, rec, op):
+    """Aplica una variante completa: prof/lat/código, flechas y actitud."""
+    _entrada, variante = _buscar_variante(op.get("esquema"), op.get("variante"))
+    puestos = variante.get("puestos")
+    if not isinstance(puestos, list) or len(puestos) != 11:
+        raise ErrorOperacion("la variante %r no trae los 11 puestos" % (variante.get("nombre"),))
+
+    regla = variantes().get("reglaActitud")
+    if not isinstance(regla, dict):
+        raise ErrorOperacion("pes5-variantes.json no trae «reglaActitud»")
+
+    campo_prof = _campo_principal("profundidad")
+    campo_lat = _campo_principal("lateral")
+    campo_pos = _campo_principal("posicion")
+    campo_flechas = _campo_principal("flechasAtaque")
+    campo_act = _campo_principal("actitudDefensiva")
+    inicial_lat = campo_lat.get("casillaInicial", 0)
+
+    for casilla, puesto in enumerate(puestos):
+        if not isinstance(puesto, dict):
+            raise ErrorOperacion("el puesto %d de la variante no es un objeto" % casilla)
+        prof = _entero(puesto, "prof", 0, 255)
+        codigo = _entero(puesto, "codigo", 0, 255)
+        sigla = puesto.get("sigla")
+        if not isinstance(sigla, str) or not sigla:
+            raise ErrorOperacion("el puesto %d de la variante no trae sigla" % casilla)
+        vista.escribir(rec + campo_prof["offset"] + casilla, bytes([prof]))
+        if casilla >= 1:
+            lat = _entero(puesto, "lat", 6, 99)
+            vista.escribir(rec + campo_lat["offset"] + (casilla - inicial_lat), bytes([lat]))
+        vista.escribir(rec + campo_pos["offset"] + casilla, bytes([codigo]))
+        _escribir_posicion_copias(vista, rec, casilla - campo_pos.get("casillaInicial", 0), bytes([codigo]))
+        actitud = regla.get(sigla)
+        if actitud is None:
+            raise ErrorOperacion("no hay actitud para la sigla %r en «reglaActitud»" % sigla)
+        vista.escribir(rec + campo_act["offset"] + casilla, bytes([int(actitud)]))
+
+    # El juego deja vacías las flechas de ataque de los 10 jugadores de campo
+    # (y sus copias de pantalla y de la configuración seleccionada). FV20F: se
+    # borran los 8 bytes útiles de cada casilla, nunca el 9.º del bloque.
+    stride = campo_flechas.get("stride", PASO_FLECHAS_COPIA)
+    ancho = campo_flechas.get("bytes", BYTES_FLECHAS)
+    for casilla in range(1, 11):
+        inicio = campo_flechas["offset"] + casilla * stride
+        vista.escribir(rec + inicio, bytes([0] * ancho))
+        _escribir_flechas_copias(vista, rec, casilla * stride, bytes([0] * ancho))
 
 
 def _validar_op(vista, rec, st, op, salieron, nuevos_salidos, campos_escritos=None):
@@ -718,7 +1293,14 @@ def _validar_op(vista, rec, st, op, salieron, nuevos_salidos, campos_escritos=No
     if tipo == "campo":
         _campo(vista, rec, op, campos_escritos)
         return False
-    raise ErrorOperacion("operación desconocida: %r (usa intercambiar, cambio o campo)" % (tipo,))
+    if tipo == "mover":
+        _mover(vista, rec, op)
+        return False
+    if tipo == "variante":
+        _variante(vista, rec, op)
+        return False
+    raise ErrorOperacion("operación desconocida: %r (usa intercambiar, cambio, campo, "
+                         "mover o variante)" % (tipo,))
 
 
 def _salidos(salieron):
@@ -887,6 +1469,11 @@ def validar(mem, lado, ops, salieron=None):
             errores.append("operación %d: %s" % (numero, e))
 
     salidos |= nuevos_salidos
+    # FV37: sistemaDefensivo/libero del bloque principal o un lote que toca el orden.
+    toca_libero = any(b == "principal" and n in ("sistemaDefensivo", "libero")
+                      for b, n in campos_escritos)
+    if not errores and (toca_orden or toca_libero):
+        _sincronizar_espejo_libero(vista, rec)
     if not errores:
         errores.extend(_comprobar_coherencia(vista, rec, campos_escritos, toca_orden))
     if errores:

@@ -269,10 +269,20 @@ async function adminSetUserLock(uid, locked){
   }
 }
 
+/* LECT2 §2: si la Tool PES5 ya cargó usuarios en memoria, refleja el cambio
+   sin obligarla a releer la colección completa. */
+function _uaAvisarCacheTool(uid, cambios){
+  try {
+    if (window.PES5_TOOL && typeof window.PES5_TOOL.actualizarCacheUsuario === 'function') {
+      window.PES5_TOOL.actualizarCacheUsuario(uid, cambios);
+    }
+  } catch(_){}
+}
 async function adminSetUserRole(uid, role){
   if(role!=='president' && role!=='admin'){ renderAdmUsuarios(); return; }
   try {
     await firebase.firestore().collection('users').doc(uid).update({ role });
+    _uaAvisarCacheTool(uid, { role });
     showToast('Rol actualizado');
   } catch(e){
     showToast('Error al actualizar rol: '+dbErrorMsg(e), 'error');
@@ -292,6 +302,8 @@ async function _uaApplyTeam(uid, teamId, unlinkUid, extra){
     if(extra && Array.isArray(extra.clubesVinculados)) datos.clubesVinculados = extra.clubesVinculados;
     batch.update(fs.collection('users').doc(uid), datos);
     await batch.commit();
+    _uaAvisarCacheTool(uid, datos);
+    if (unlinkUid) _uaAvisarCacheTool(unlinkUid, { teamId: null });
     showToast(teamId ? 'Club activo actualizado' : 'Sin club activo');
   } catch(e){
     showToast('Error al vincular club: '+dbErrorMsg(e), 'error');

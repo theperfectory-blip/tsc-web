@@ -617,6 +617,66 @@ function dbGetAll(store, filter){
   });
 }
 
+/* ------------------------------------------------------------
+   LECT2 §1 — consulta puntual por igualdad (sin abrir el espejo)
+   ------------------------------------------------------------
+   `condiciones` es un objeto { campo: valor } o una lista de pares
+   [campo, valor]. Hace where(campo, '==', valor) en Firestore con
+   `source:'server'` (nunca lectura de caché vacía), suma las filas de
+   temporadas archivadas que cumplan las condiciones y lanza si no hay
+   conexión. No abre el espejo de la colección completa.
+   En `coins` (y en general en los datos reales del sandbox) `teamId` y
+   `season` son enteros; si el llamador pasa un texto numérico se normaliza
+   a número para consultar y comparar, sin reescribir documentos. */
+function _dbQueryLista(condiciones){
+  if (Array.isArray(condiciones)){
+    return condiciones.map(c => Array.isArray(c) ? [String(c[0]), c[1]] : [String(c && c.campo), c && c.valor]);
+  }
+  if (condiciones && typeof condiciones === 'object'){
+    return Object.keys(condiciones).map(k => [k, condiciones[k]]);
+  }
+  return [];
+}
+function _dbQueryValor(campo, valor){
+  if ((campo === 'teamId' || campo === 'season') && typeof valor === 'string' && valor.trim() !== '' && Number.isFinite(Number(valor))){
+    return Number(valor);
+  }
+  return valor;
+}
+function _dbQueryCumple(rec, conds){
+  if (!rec || typeof rec !== 'object') return false;
+  return conds.every(([campo, valor]) => {
+    const v = _dbQueryValor(campo, valor);
+    if (campo === 'teamId' || campo === 'season'){
+      return rec[campo] != null && String(rec[campo]) === String(v);
+    }
+    return rec[campo] === v;
+  });
+}
+function dbQuery(store, condiciones, filter){
+  if (!_isFS() || !db) {
+    const err = new Error('Sin conexión con el servidor (no cargó Firebase)');
+    err.code = 'offline';
+    return Promise.reject(err);
+  }
+  const conds = _dbQueryLista(condiciones).map(([campo, valor]) => [campo, _dbQueryValor(campo, valor)]);
+  let q = db.collection(store);
+  conds.forEach(([campo, valor]) => { q = q.where(campo, '==', valor); });
+  return q.get({ source: 'server' }).then(snap => {
+    let rows = snap.docs.map(d => d.data());
+    if (filter) rows = rows.filter(filter);
+    const arch = _ARCH.rows[store];
+    if (!arch || !arch.length) return rows;
+    const archRows = arch.filter(r => _dbQueryCumple(r, conds))
+      .map(r => ({ ...r }))
+      .filter(r => !filter || filter(r));
+    const archIds = new Set(archRows.map(r => String(r.id)));
+    const out = rows.filter(r => !archIds.has(String(r.id))).concat(archRows);
+    out.sort((a, b) => { const x = String(a.id), y = String(b.id); return x < y ? -1 : x > y ? 1 : 0; });
+    return out;
+  });
+}
+
 
 function dbGet(store, id){
   if(_ARCH.keys.has(store+'/'+id)){

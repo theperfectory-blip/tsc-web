@@ -70,7 +70,7 @@ LARGO_REGISTRO = 628
 BLOQ_PROF = 0             # 11 bytes, casillas 0..10
 BLOQ_LAT = 11             # 10 bytes, casillas 1..10
 BLOQ_POS = 21             # 11 bytes, codigo de posicion
-BLOQ_FLECHAS = 35         # 12 grupos de 8 bytes (casilla 0..11)
+BLOQ_FLECHAS = 33         # 11 bloques de 9 bytes; se usan 8 por casilla (FV20F)
 BLOQ_ACTITUD = 131        # 11 bytes
 BLOQ_MARCAJE = 142        # 11 bytes: 1 zonas, 0 al hombre
 BLOQ_RIVAL = 153          # 11 bytes: casilla del rival, 255 = ninguno
@@ -88,7 +88,8 @@ NIVELES = ["Manual", "Auto defensa", "Normal", "Auto ataque"]
 SISTEMAS = {0: "Normal", 1: "Libero", 2: "Defensa en linea"}
 ABC = ["A", "B", "C"]
 ACTITUDES = ["Alto", "Normal", "Bajo"]
-FLECHAS = ["izq", "izq-arriba", "arriba", "arriba-dcha", "dcha", "dcha-abajo", "abajo", "abajo-izq"]
+FLECHAS = ["abajo", "abajo-izq", "izq", "arriba-izq", "arriba", "arriba-dcha", "dcha", "abajo-dcha"]
+PASO_FLECHAS = 9
 
 PROCESS_VM_READ = 0x0010
 PROCESS_QUERY_INFORMATION = 0x0400
@@ -276,7 +277,7 @@ def leer_bloque(buf, offset, orden, ids):
         indice = orden[c] if c < len(orden) else None
         flechas = []
         for k, dirn in enumerate(FLECHAS):
-            if buf[offset + BLOQ_FLECHAS + 8 * c + k]:
+            if buf[offset + BLOQ_FLECHAS + PASO_FLECHAS * c + k]:
                 flechas.append(dirn)
         actitud = buf[offset + BLOQ_ACTITUD + c]
         marcaje = buf[offset + BLOQ_MARCAJE + c]

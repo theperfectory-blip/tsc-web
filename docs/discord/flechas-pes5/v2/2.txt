@@ -1,0 +1,13 @@
+🎲 **El sorteo de flechas** (30 sorteos, 1.770 flechas)
+🟥 13 % · 🟧 21 % · 🟩 46 % · 🟦 16 % · ⬜ 4 %
+
+❌ **Estabilidad y Regularidad NO cambian el sorteo.**
+Los jugadores con 4, 5, 6 y 7 sacaron las mismas proporciones (con 8 hubo muy pocos casos para afirmarlo). Gastar YuNaCoins ahí no sirve. 💸
+
+🤖 **Ojo con la Alineación automática del juego:** no arma «el mejor once según la flecha». Usa un criterio fijo y llegó a dejar afuera a un 85 con flecha naranja para poner a un 79 con verde. Revisa el once a mano. ✋
+
+🧪 **Cómo lo medimos**
+1️⃣ Leímos la memoria de PES5 durante el partido: la ficha base y la ficha ajustada de los 64 jugadores.
+2️⃣ Un bot repitió el inicio del partido 30 veces para que el juego volviera a sortear las flechas.
+3️⃣ Comparamos base contra ajustada, estadística por estadística. El porcentaje es el mismo en todos los jugadores y en todos los partidos: es una regla fija del juego, no suerte.
+4️⃣ Dos análisis por separado dieron los mismos números. ✅

@@ -1,0 +1,391 @@
+{
+  "previa": {
+    "admin_vivo_1440": {
+      "previa": {
+        "prev": "variante",
+        "dots": 11,
+        "chips": 11,
+        "tapados": 0,
+        "allVisible": true,
+        "styles": [
+          "visible|flex|1"
+        ],
+        "movedChips": 10,
+        "activeDotAnim": 0
+      },
+      "durante": {
+        "count": 10,
+        "durs": [
+          600
+        ],
+        "tapados": 0,
+        "allVisible": true,
+        "styles": [
+          "visible|flex|1"
+        ],
+        "rootClass": true,
+        "modalInert": true,
+        "modalBusy": "true",
+        "rootBusy": "true",
+        "menu": "alineacion",
+        "order": 1
+      },
+      "despues": {
+        "rootClass": false,
+        "modalInert": false,
+        "modalBusy": null,
+        "tapados": 0,
+        "allVisible": true,
+        "waapi": 0
+      }
+    },
+    "pres_defecto_1440": {
+      "previa": {
+        "prev": "variante",
+        "dots": 11,
+        "chips": 11,
+        "tapados": 0,
+        "allVisible": true,
+        "styles": [
+          "visible|flex|1"
+        ],
+        "movedChips": 10,
+        "activeDotAnim": 0
+      },
+      "durante": {
+        "count": 10,
+        "durs": [
+          600
+        ],
+        "tapados": 0,
+        "allVisible": true,
+        "styles": [
+          "visible|flex|1"
+        ],
+        "rootClass": true,
+        "modalInert": true,
+        "modalBusy": "true",
+        "rootBusy": "true",
+        "menu": "alineacion",
+        "order": 1
+      },
+      "despues": {
+        "rootClass": false,
+        "modalInert": false,
+        "modalBusy": null,
+        "tapados": 0,
+        "allVisible": true,
+        "waapi": 0
+      }
+    }
+  },
+  "intercambio": {
+    "admin_vivo_1440": {
+      "antes": {
+        "cmp": {
+          "a": 1,
+          "b": 2
+        },
+        "flechas": 0,
+        "nombres": [
+          "Leonardo Sosa",
+          "Samuel"
+        ]
+      },
+      "despues": {
+        "cmp": {
+          "a": 1,
+          "b": 3
+        },
+        "flechas": 0,
+        "nombres": [
+          "Leonardo Sosa",
+          "Mateo Ibarra"
+        ]
+      }
+    },
+    "pres_defecto_1440": {
+      "antes": {
+        "cmp": {
+          "a": 1,
+          "b": 2
+        },
+        "flechas": 0,
+        "nombres": [
+          "Leonardo Sosa",
+          "Samuel"
+        ]
+      },
+      "despues": {
+        "cmp": {
+          "a": 1,
+          "b": 3
+        },
+        "flechas": 0,
+        "nombres": [
+          "Leonardo Sosa",
+          "Mateo Ibarra"
+        ]
+      }
+    }
+  },
+  "banca": {
+    "admin_vivo_1440": {
+      "seleccion": {
+        "banca": 11,
+        "menu": null,
+        "ver": null,
+        "panelPlantel": true,
+        "fichaEnPanel": false,
+        "clase": "ep-form-subbtn fv-fila es-suplente armado sel-vivo fv-intercambio-sel",
+        "animationName": "fv-ind-blink",
+        "colorFondo": "rgba(240, 123, 40, 0.18)",
+        "borde": "rgb(240, 123, 40)",
+        "filaTexto": "1\nArrieta\nPT"
+      },
+      "reordenada": {
+        "suplentes": [
+          "Vasco Medina",
+          "Arrieta",
+          "$Gemini"
+        ],
+        "reservas": [
+          "Rubén Almirón",
+          "H. Valdiviezo"
+        ],
+        "banca": null,
+        "order": [
+          "Banca: Arrieta ↔ Vasco Medina"
+        ]
+      },
+      "reserva": {
+        "suplentes": [
+          "Rubén Almirón",
+          "Arrieta",
+          "$Gemini"
+        ],
+        "reservas": [
+          "Vasco Medina",
+          "H. Valdiviezo",
+          "Raúl Cárdenas"
+        ],
+        "banca": null,
+        "order": [
+          "Banca: Arrieta ↔ Vasco Medina",
+          "Banca: Vasco Medina ↔ Rubén Almirón"
+        ]
+      }
+    },
+    "pres_defecto_1440": {
+      "seleccion": {
+        "banca": 11,
+        "menu": null,
+        "ver": null,
+        "panelPlantel": true,
+        "fichaEnPanel": false,
+        "clase": "ep-form-subbtn fv-fila es-suplente armado sel-vivo fv-intercambio-sel",
+        "animationName": "fv-ind-blink",
+        "colorFondo": "rgba(240, 123, 40, 0.18)",
+        "borde": "rgb(240, 123, 40)",
+        "filaTexto": "1\nArrieta\nPT"
+      },
+      "reordenada": {
+        "suplentes": [
+          "Vasco Medina",
+          "Arrieta",
+          "$Gemini"
+        ],
+        "reservas": [
+          "Rubén Almirón",
+          "H. Valdiviezo"
+        ],
+        "banca": null,
+        "order": [
+          "Banca: Arrieta ↔ Vasco Medina"
+        ]
+      },
+      "reserva": {
+        "suplentes": [
+          "Rubén Almirón",
+          "Arrieta",
+          "$Gemini"
+        ],
+        "reservas": [
+          "Vasco Medina",
+          "H. Valdiviezo",
+          "Raúl Cárdenas"
+        ],
+        "banca": null,
+        "order": [
+          "Banca: Arrieta ↔ Vasco Medina",
+          "Banca: Vasco Medina ↔ Rubén Almirón"
+        ]
+      }
+    }
+  },
+  "pendientes": {
+    "admin_vivo_1440": {
+      "abierto": true,
+      "textoCabecera": "CAMBIOS PENDIENTES",
+      "tieneSeEnvia": false,
+      "tieneEstado": false,
+      "cerrar": {
+        "w": 44,
+        "h": 44,
+        "border": "0px",
+        "radius": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "aria": "Cerrar cambios pendientes"
+      },
+      "items": [
+        "Fernando Arce: Actitud defensiva Alto\nDeshacer",
+        "Redondo: Actitud defensiva Normal\nDeshacer"
+      ],
+      "claseItem": "fv-pedido-item",
+      "undo": {
+        "border": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "texto": "Deshacer",
+        "clase": "fv-pedido-undo"
+      },
+      "popRect": {
+        "left": 251,
+        "right": 771,
+        "top": 597,
+        "bottom": 767,
+        "w": 520,
+        "h": 170
+      },
+      "cerrarFocoVisible": false
+    },
+    "admin_vivo_375": {
+      "abierto": true,
+      "textoCabecera": "CAMBIOS PENDIENTES",
+      "tieneSeEnvia": false,
+      "tieneEstado": false,
+      "cerrar": {
+        "w": 44,
+        "h": 44,
+        "border": "0px",
+        "radius": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "aria": "Cerrar cambios pendientes"
+      },
+      "items": [
+        "Fernando Arce: Actitud defensiva Alto\nDeshacer",
+        "Redondo: Actitud defensiva Normal\nDeshacer"
+      ],
+      "claseItem": "fv-pedido-item",
+      "undo": {
+        "border": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "texto": "Deshacer",
+        "clase": "fv-pedido-undo"
+      },
+      "popRect": {
+        "left": 10,
+        "right": 365,
+        "top": 494,
+        "bottom": 664,
+        "w": 355,
+        "h": 170
+      },
+      "cerrarFocoVisible": false
+    },
+    "pres_defecto_1440": {
+      "abierto": true,
+      "textoCabecera": "CAMBIOS PENDIENTES",
+      "tieneSeEnvia": false,
+      "tieneEstado": false,
+      "cerrar": {
+        "w": 44,
+        "h": 44,
+        "border": "0px",
+        "radius": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "aria": "Cerrar cambios pendientes"
+      },
+      "items": [
+        "Fernando Arce: Actitud defensiva Bajo\nDeshacer",
+        "Redondo: Actitud defensiva Alto\nDeshacer"
+      ],
+      "claseItem": "fv-pedido-item",
+      "undo": {
+        "border": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "texto": "Deshacer",
+        "clase": "fv-pedido-undo"
+      },
+      "popRect": {
+        "left": 147,
+        "right": 667,
+        "top": 621,
+        "bottom": 791,
+        "w": 520,
+        "h": 170
+      },
+      "cerrarFocoVisible": false
+    },
+    "pres_defecto_375": {
+      "abierto": true,
+      "textoCabecera": "CAMBIOS PENDIENTES",
+      "tieneSeEnvia": false,
+      "tieneEstado": false,
+      "cerrar": {
+        "w": 44,
+        "h": 44,
+        "border": "0px",
+        "radius": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "aria": "Cerrar cambios pendientes"
+      },
+      "items": [
+        "Fernando Arce: Actitud defensiva Bajo\nDeshacer",
+        "Redondo: Actitud defensiva Alto\nDeshacer"
+      ],
+      "claseItem": "fv-pedido-item",
+      "undo": {
+        "border": "0px",
+        "bg": "rgba(0, 0, 0, 0)",
+        "texto": "Deshacer",
+        "clase": "fv-pedido-undo"
+      },
+      "popRect": {
+        "left": 10,
+        "right": 365,
+        "top": 522,
+        "bottom": 692,
+        "w": 355,
+        "h": 170
+      },
+      "cerrarFocoVisible": false
+    }
+  },
+  "erroresConsola": [],
+  "capturas": [
+    "admin_vivo_1440_banca_reordenada.png",
+    "admin_vivo_1440_intercambio_antes.png",
+    "admin_vivo_1440_intercambio_despues.png",
+    "admin_vivo_1440_pendientes_1440.png",
+    "admin_vivo_1440_pendientes_375.png",
+    "admin_vivo_1440_previa_antes.png",
+    "admin_vivo_1440_previa_despues.png",
+    "admin_vivo_1440_previa_durante.png",
+    "admin_vivo_1440_reserva_subido_banca.png",
+    "admin_vivo_1440_suplente_parpadeando.png",
+    "pres_defecto_1440_banca_reordenada.png",
+    "pres_defecto_1440_intercambio_antes.png",
+    "pres_defecto_1440_intercambio_despues.png",
+    "pres_defecto_1440_pendientes_1440.png",
+    "pres_defecto_1440_pendientes_375.png",
+    "pres_defecto_1440_previa_antes.png",
+    "pres_defecto_1440_previa_despues.png",
+    "pres_defecto_1440_previa_durante.png",
+    "pres_defecto_1440_reserva_subido_banca.png",
+    "pres_defecto_1440_suplente_parpadeando.png"
+  ],
+  "bridge": {
+    "hits": 29,
+    "writesBlocked": 0
+  }
+}

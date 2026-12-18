@@ -40,45 +40,47 @@
 window.MEJORAS_CAMBIO = (function(){
 'use strict';
 
-/* Atributos principales, en el orden del editor. */
+/* Atributos principales, en el orden del editor. `d` es la descripción
+   oficial del juego, copiada de MAIN_STATS (js/mejoras-page.js). */
 const PRINCIPALES = [
-  { k:'atk', l:'Ataque',              src:'stats' },
-  { k:'def', l:'Defensa',             src:'stats' },
-  { k:'equ', l:'Equilibrio',          src:'stats' },
-  { k:'res', l:'Resistencia',         src:'stats' },
-  { k:'vm',  l:'Vel. máxima',         src:'stats' },
-  { k:'ace', l:'Aceleración',         src:'stats' },
-  { k:'rsp', l:'Respuesta',           src:'stats' },
-  { k:'agi', l:'Agilidad',            src:'stats' },
-  { k:'pcd', l:'Prec. conducción',    src:'stats' },
-  { k:'vcd', l:'Vel. conducción',     src:'stats' },
-  { k:'ppc', l:'Prec. p.c.',          src:'stats' },
-  { k:'vpc', l:'Vel. p.c.',           src:'stats' },
-  { k:'ppl', l:'Prec. p.l.',          src:'stats' },
-  { k:'vpl', l:'Vel. p.l.',           src:'stats' },
-  { k:'pre', l:'Precisión',           src:'stats' },
-  { k:'pot', l:'Potencia',            src:'stats' },
-  { k:'ted', l:'Tec. disp',           src:'stats' },
-  { k:'psf', l:'Prec. saq. fta.',     src:'stats' },
-  { k:'efe', l:'Efecto',              src:'stats' },
-  { k:'cab', l:'Cabezazo',            src:'stats' },
-  { k:'sal', l:'Salto',               src:'stats' },
-  { k:'tec', l:'Técnica',             src:'stats' },
-  { k:'agr', l:'Agresividad',         src:'stats' },
+  { k:'atk', n:'Ataque', l:'Ataque',              src:'stats', d:'Un valor mas alto favorece las posiciones atacantes.' },
+  { k:'def', n:'Defensa', l:'Defensa',             src:'stats', d:'Un valor mas alto favorece las posiciones defensivas.' },
+  { k:'equ', n:'Equilibrio', l:'Equilibrio',          src:'stats', d:'Indica la resistencia de un jugador ante las cargas del contrario.' },
+  { k:'res', n:'Resistencia', l:'Resistencia',         src:'stats', d:'Si este valor es menor que 1/2, la velocidad y carreras pierden intensidad.' },
+  { k:'vm', n:'Velocidad máxima', l:'Vel. máxima',         src:'stats', d:'Un valor mas alto aumenta la velocidad de carrera.' },
+  { k:'ace', n:'Aceleración', l:'Aceleración',         src:'stats', d:'Rapidez con la que el jugador alcanza su velocidad maxima.' },
+  { k:'rsp', n:'Respuesta', l:'Respuesta',           src:'stats', d:'Un valor mas alto aumenta la sensibilidad hacia balones sueltos y altos.' },
+  { k:'agi', n:'Agilidad', l:'Agilidad',            src:'stats', d:'Cuanto mas alto sea este valor, mayor sera la agilidad del jugador.' },
+  { k:'pcd', n:'Precisión conducción', l:'Prec. conducción',    src:'stats', d:'Mejora la capacidad de posesion del balon del jugador al regatear.' },
+  { k:'vcd', n:'Velocidad conducción', l:'Vel. conducción',     src:'stats', d:'Reduce la diferencia en velocidad entre movimiento normal y regate.' },
+  { k:'ppc', n:'Precisión pase corto', l:'Prec. p.c.',          src:'stats', d:'Aumenta la precision y el exito en pases ras del suelo.' },
+  { k:'vpc', n:'Velocidad pase corto', l:'Vel. p.c.',           src:'stats', d:'Reduce la posibilidad de que el contrario intercepte el pase corto.' },
+  { k:'ppl', n:'Precisión pase largo', l:'Prec. p.l.',          src:'stats', d:'Aumenta la precision y el exito del pase largo.' },
+  { k:'vpl', n:'Velocidad pase largo', l:'Vel. p.l.',           src:'stats', d:'Aumenta la velocidad del pase largo y centros.' },
+  { k:'pre', n:'Precisión', l:'Precisión',           src:'stats', d:'Un valor mas alto aumenta la precision ante el gol.' },
+  { k:'pot', n:'Potencia', l:'Potencia',            src:'stats', d:'Aumenta la potencia del disparo.' },
+  { k:'ted', n:'Técnica de disparo', l:'Tec. disp',           src:'stats', d:'Efectivo al tirar a la porteria desde posiciones dificiles.' },
+  { k:'psf', n:'Precisión saque de falta', l:'Prec. saq. fta.',     src:'stats', d:'Configura los niveles de precision de los saques de falta.' },
+  { k:'efe', n:'Efecto', l:'Efecto',              src:'stats', d:'Un valor mas alto aumenta el efecto curvado de la trayectoria del balon.' },
+  { k:'cab', n:'Cabezazo', l:'Cabezazo',            src:'stats', d:'Determina la capacidad de juego aereo del jugador.' },
+  { k:'sal', n:'Salto', l:'Salto',               src:'stats', d:'Determina la altura de salto del jugador.' },
+  { k:'tec', n:'Técnica', l:'Técnica',             src:'stats', d:'Valores bajos tienden a botar la pelota al atraparla, perdiendo tiempo.' },
+  { k:'agr', n:'Agresividad', l:'Agresividad',         src:'stats', d:'Un valor mas alto aumenta la actitud atacante del jugador.' },
 ];
 
 /* Secundarios del editor (SEC_NEW): los tres de escala 99 y los cuatro
    parámetros 1–8 (regularidad, estabilidad y pie malo), más la resistencia
-   a lesiones (letra A/B/C). «max» fija la escala de la barra y del resaltado. */
+   a lesiones (letra A/B/C). «max» fija la escala de la barra y del resaltado.
+   `d` es la descripción oficial de SEC_NEW (js/mejoras-page.js). */
 const SECUNDARIOS = [
-  { k:'ment', l:'Mentalidad',              src:'sec', max:99   },
-  { k:'cons', l:'Regularidad en el juego', src:'sec', max:8    },
-  { k:'gk',   l:'Cualidades de portero',   src:'sec', max:99   },
-  { k:'teq',  l:'Trabajo en equipo',       src:'sec', max:99   },
-  { k:'cond', l:'Estabilidad',             src:'sec', max:8    },
-  { k:'wff',  l:'Frec. pie malo',          src:'sec', max:8    },
-  { k:'wfa',  l:'Prec. pie malo',          src:'sec', max:8    },
-  { k:'inj',  l:'Res. lesión',             src:'sec', max:'inj' },
+  { k:'ment', n:'Mentalidad', l:'Mentalidad',              src:'sec', max:99, d:'A mas alto, menor efecto de la fatiga; mejora cuando el equipo pierde.' },
+  { k:'cons', n:'Regularidad en el juego', l:'Regularidad en el juego', src:'sec', max:8, d:'Cuanto mas alto, mayor consistencia del jugador.' },
+  { k:'gk', n:'Cualidades de portero', l:'Cualidades de portero',   src:'sec', max:99, d:'Nivel general de las cualidades de guardameta.' },
+  { k:'teq', n:'Trabajo en equipo', l:'Trabajo en equipo',       src:'sec', max:99, d:'Un valor mas alto aumenta las posibilidades de exito del pase.' },
+  { k:'cond', n:'Estabilidad', l:'Estabilidad',             src:'sec', max:8, d:'Mantiene mejor su condicion jugando partidos consecutivos.' },
+  { k:'wff', n:'Frecuencia pie malo', l:'Frec. pie malo',          src:'sec', max:8, d:'Determina cada cuanto usa la pierna no dominante.' },
+  { k:'wfa', n:'Precisión pie malo', l:'Prec. pie malo',          src:'sec', max:8, d:'Determina la precision con la pierna no dominante.' },
+  { k:'inj', n:'Resistencia a lesiones', l:'Res. lesión',             src:'sec', max:'inj', d:'Determina la resistencia del jugador a sufrir lesiones.' },
 ];
 
 /* Atributos que entran en el promedio: los 23 principales + ment/gk/teq.
@@ -89,47 +91,66 @@ const ATRIBUTOS = PRINCIPALES.concat(SECUNDARIOS.filter(s => s.max === 99));
 /* Posiciones del juego, en el orden de la página «Posiciones» del editor.
    «linea» decide el color del chip: portero amarillo, defensa azul,
    mediocampo verde, ataque rojo. */
+/* FV28: `k` es la clave interna del editor (los datos la guardan así: no se
+   toca). `j` es la sigla que se MUESTRA, la del juego (pantalla de posiciones
+   de PES5). Única fuente de la traducción: ficha, chips y encabezados la usan. */
 const POSICIONES = [
-  { k:'CF',  l:'Delantero centro',         linea:'att' },
-  { k:'SS',  l:'Segundo delantero',        linea:'att' },
-  { k:'WG',  l:'Extremo',                  linea:'att' },
-  { k:'AMF', l:'Mediapunta',               linea:'mid' },
-  { k:'SMF', l:'Volante',                  linea:'mid' },
-  { k:'CMF', l:'Centrocampista central',   linea:'mid' },
-  { k:'WB',  l:'Lateral',                  linea:'def' },
-  { k:'DMF', l:'Centrocampista defensivo', linea:'mid' },
-  { k:'SB',  l:'Carrilero',                linea:'def' },
-  { k:'CB',  l:'Central',                  linea:'def' },
-  { k:'CWP', l:'Líbero',                   linea:'def' },
-  { k:'GK',  l:'Portero',                  linea:'gk'  },
+  { k:'CF',  j:'DC',  l:'Delantero centro',         linea:'att' },
+  { k:'SS',  j:'SD',  l:'Segundo delantero',        linea:'att' },
+  { k:'WG',  j:'EX',  l:'Extremo',                  linea:'att' },
+  { k:'AMF', j:'MP',  l:'Mediapunta',               linea:'mid' },
+  { k:'SMF', j:'VOL', l:'Volante',                  linea:'mid' },
+  { k:'CMF', j:'CC',  l:'Centrocampista central',   linea:'mid' },
+  { k:'WB',  j:'LA',  l:'Lateral',                  linea:'def' },
+  { k:'DMF', j:'CCD', l:'Centrocampista defensivo', linea:'mid' },
+  { k:'SB',  j:'CA',  l:'Carrilero',                linea:'def' },
+  { k:'CB',  j:'CT',  l:'Central',                  linea:'def' },
+  { k:'CWP', j:'LIB', l:'Líbero',                   linea:'def' },
+  { k:'GK',  j:'PT',  l:'Portero',                  linea:'gk'  },
 ];
 
+/* FV24B: qué posiciones del editor cubren cada casilla de la cancha (las
+   siglas que devuelve el puente). Si el jugador no tiene ninguna marcada, vale
+   su posición principal. Una casilla sin tabla (un código nuevo) no avisa. */
+const POSICIONES_CASILLA = {
+  PT: ['GK'],
+  CT: ['CB', 'CWP'],
+  LIB: ['CWP', 'CB'],
+  DI: ['SB', 'WB'], DD: ['SB', 'WB'],
+  CAR: ['SB', 'WB'], LAT: ['WB', 'SB'],
+  CCD: ['DMF', 'CMF'], CC: ['CMF', 'DMF'],
+  CIZ: ['SMF', 'AMF'], CDR: ['SMF', 'AMF'], MP: ['AMF', 'SMF', 'CMF'],
+  DLI: ['WB', 'SB', 'SMF'], DLD: ['WB', 'SB', 'SMF'],
+  EI: ['WG', 'SS'], ED: ['WG', 'SS'], SD: ['SS', 'CF'], DC: ['CF', 'SS'],
+};
+
 /* Habilidades especiales, en el orden de bits del juego (igual que
-   ALL_ABILITIES en mejoras-page.js). Solo se muestran las que tiene. */
+   ALL_ABILITIES en mejoras-page.js). `d` es la descripción oficial del juego
+   para el tooltip. */
 const HABILIDADES = [
-  { k:'dribbling',       l:'Regate' },
-  { k:'dribbleKeeping',  l:'Habilidades de regate' },
-  { k:'positioning',     l:'Cap. posic.' },
-  { k:'reaction',        l:'Reacción' },
-  { k:'playmaker',       l:'Cap. mando' },
-  { k:'passing',         l:'Pase' },
-  { k:'striker',         l:'Hab. goleadora' },
-  { k:'oneVOneShoot',    l:'Hab. gol. 1 a 1' },
-  { k:'postPlayer',      l:'Hab. jugador poste' },
-  { k:'linePos',         l:'Líneas' },
-  { k:'midRange',        l:'Disparos medios' },
-  { k:'side',            l:'Lado' },
-  { k:'center',          l:'Centro' },
-  { k:'pkKick',          l:'Hab. lanza penaltis' },
-  { k:'oneTouchPass',    l:'Hab. pase 1 toque' },
-  { k:'outside',         l:'Exterior' },
-  { k:'manMarkClose',    l:'Marcar hombre' },
-  { k:'sliding',         l:'Hab. deslizándose' },
-  { k:'manMark',         l:'Marcaje' },
-  { k:'dfLine',          l:'Ctrl. línea defensa' },
-  { k:'pkKeeper',        l:'Hab. portero penaltis' },
-  { k:'oneVOneKeeper',   l:'Hab. port 1 a 1' },
-  { k:'longThrow',       l:'Hab. saque largo' },
+  { k:'dribbling',       l:'Regate', d:'Los jugadores COM favorecen el regate cuando tienen la pelota.' },
+  { k:'dribbleKeeping',  l:'Habilidades de regate', d:'Puede proteger el balon con regates dificiles.' },
+  { k:'positioning',     l:'Cap. posic.', d:'Posiciona bien al jugador al recibir pases y centros.' },
+  { k:'reaction',        l:'Reacción', d:'Mas riesgo de fuera de juego, pero mas oportunidades de gol.' },
+  { k:'playmaker',       l:'Cap. mando', d:'Aumenta la percepcion de la formacion de ataque del equipo.' },
+  { k:'passing',         l:'Pase', d:'Permite pases atrasados casi infalibles que conducen a goles.' },
+  { k:'striker',         l:'Hab. goleadora', d:'Posiciona al jugador en la linea delantera buscando el gol.' },
+  { k:'oneVOneShoot',    l:'Hab. gol. 1 a 1', d:'Mejora la precision del disparo mano a mano ante el portero.' },
+  { k:'postPlayer',      l:'Hab. jugador poste', d:'Mejora la posesion en la boca de la porteria y el pase directo.' },
+  { k:'linePos',         l:'Líneas', d:'Mejora ataque/defensa en la linea de fuera de juego.' },
+  { k:'midRange',        l:'Disparos medios', d:'Mejora la precision y el exito de los disparos desde media distancia.' },
+  { k:'side',            l:'Lado', d:'Mejora el juego en las areas cerca de la linea de banda.' },
+  { k:'center',          l:'Centro', d:'Mejora el juego en las areas centrales.' },
+  { k:'pkKick',          l:'Hab. lanza penaltis', d:'Mejora la precision al lanzar penaltis.' },
+  { k:'oneTouchPass',    l:'Hab. pase 1 toque', d:'Mejora la precision en el juego directo (paredes).' },
+  { k:'outside',         l:'Exterior', d:'Usa la parte externa del pie para golpear el balon.' },
+  { k:'manMarkClose',    l:'Marcar hombre', d:'Mejora la capacidad de marcar de cerca a un rival especifico.' },
+  { k:'sliding',         l:'Hab. deslizándose', d:'Mejora la precision en los cortes (entradas).' },
+  { k:'manMark',         l:'Marcaje', d:'Buena colocacion y capacidad de permanecer con el hombre marcado.' },
+  { k:'dfLine',          l:'Ctrl. línea defensa', d:'Ajusta la linea defensiva para atrapar al rival en fuera de juego.' },
+  { k:'pkKeeper',        l:'Hab. portero penaltis', d:'Mejora la habilidad para detener penaltis.' },
+  { k:'oneVOneKeeper',   l:'Hab. port 1 a 1', d:'Buena respuesta y mayor habilidad para parar 1 contra 1.' },
+  { k:'longThrow',       l:'Hab. saque largo', d:'Aumenta la distancia del saque de banda.' },
 ];
 
 /* ---------- lectura de valores ---------- */
@@ -207,9 +228,10 @@ function _pct(v, max){
 }
 
 /* Barra de un atributo: ancho según su escala y color según el lado.
-   «out» = rojo (el que sale), «in» = verde (el que entra). */
-function _barra(lado, pct){
-  return '<span class="mc-bar mc-bar-' + lado + '" aria-hidden="true">'
+   «out» = rojo (el que sale), «in» = verde (el que entra). R7: en la
+   comparación solo la barra del mejor de la fila lleva el color fuerte. */
+function _barra(lado, pct, mejor){
+  return '<span class="mc-bar mc-bar-' + lado + (mejor ? ' mc-bar-best' : '') + '" aria-hidden="true">'
     + '<i style="width:' + pct.toFixed(1) + '%"></i></span>';
 }
 
@@ -221,9 +243,11 @@ function _grupo(titulo, contenido, clase){
     + '</section>';
 }
 
-/* Una fila comparada: valor del que sale, barra hacia la izquierda, nombre al
-   centro, barra hacia la derecha y valor del que entra. Se resalta el mayor
-   (en las lesiones, la letra que protege más). */
+/* Una fila comparada: valor del que sale, barra hacia la izquierda, nombre
+   completo al centro, barra hacia la derecha y valor del que entra. Se resalta
+   el mejor de la fila (en las lesiones, la letra que protege más): rojo donde
+   pierde el que entra y verde donde gana. La barra y el valor del ganador
+   llevan el color fuerte; el resto queda apagado. */
 function _fila(atr, sale, entra){
   const max = atr.max == null ? 99 : atr.max;
   const a = _valor(sale, atr);
@@ -238,9 +262,9 @@ function _fila(atr, sale, entra){
   const clase = atr.max == null || atr.max === 99 ? 'mc-row' : 'mc-row mc-row-sm';
   return '<div class="' + clase + '">'
     + '<span class="mc-val mc-val-out' + bestA + '">' + escHtml(_txt(a)) + '</span>'
-    + _barra('out', _pct(a, max))
-    + '<span class="mc-lbl">' + escHtml(atr.l) + '</span>'
-    + _barra('in', _pct(b, max))
+    + _barra('out', _pct(a, max), !!bestA)
+    + _etiquetaEstadistica(atr)
+    + _barra('in', _pct(b, max), !!bestB)
     + '<span class="mc-val mc-val-in' + bestB + '">' + escHtml(_txt(b)) + '</span>'
     + '</div>';
 }
@@ -250,6 +274,17 @@ function _filas(atrs, sale, entra){
   return atrs.map(atr => _fila(atr, sale, entra)).join('');
 }
 
+/* FV39: la etiqueta lleva el nombre completo y la abreviatura. La hoja de estilos
+   muestra el completo cuando la lista tiene ancho para él (consulta de contenedor)
+   y si no, la abreviatura; el título siempre dice el nombre completo. */
+function _etiquetaEstadistica(atr){
+  const completo = atr.n || atr.l;
+  const tip = atr.d ? ' data-mctip="' + escAttr(atr.d) + '"' : '';
+  return '<span class="mc-lbl" title="' + escAttr(completo) + '"' + tip + '>'
+    + '<span class="mc-n-full">' + escHtml(completo) + '</span>'
+    + '<span class="mc-n-abbr">' + escHtml(atr.l) + '</span>'
+    + '</span>';
+}
 /* Fila de la ficha de un solo jugador: etiqueta, barra a todo el ancho y valor a
    la derecha. Usa las mismas clases que la comparación (mc-row, mc-bar, mc-val);
    el lado ('out' | 'in') decide el color. */
@@ -257,7 +292,7 @@ function _filaUnica(atr, jugador, lado){
   const max = atr.max == null ? 99 : atr.max;
   const clase = atr.max == null || atr.max === 99 ? 'mc-row' : 'mc-row mc-row-sm';
   return '<div class="' + clase + '">'
-    + '<span class="mc-lbl">' + escHtml(atr.l) + '</span>'
+    + _etiquetaEstadistica(atr)
     + _barra(lado, _pct(_valor(jugador, atr), max))
     + '<span class="mc-val mc-val-' + lado + '">' + escHtml(_txt(_valor(jugador, atr))) + '</span>'
     + '</div>';
@@ -288,6 +323,15 @@ function _posiciones(jugador){
   return out;
 }
 
+/* Posiciones en el orden de la ficha: la principal primero y después las
+   secundarias marcadas (sin repetir la principal). */
+function _posicionesOrdenadas(jugador){
+  if (!jugador) return [];
+  const principal = POSICIONES.find(p => p.k === jugador.primaryPos) || null;
+  const otras = _posiciones(jugador).filter(p => !principal || p.k !== principal.k);
+  return (principal ? [principal] : []).concat(otras);
+}
+
 /* PLAYERS-CHIPS: chips de TODAS las posiciones habilitadas del jugador para la cabecera del editor: la principal
    primero (marcada como en la ficha) y luego las secundarias, con la misma píldora y la sigla del juego. */
 function htmlChipsPosicionesPrincipal(jugador){
@@ -312,49 +356,116 @@ function _sigla(codigo){
   const tabla = (typeof window !== 'undefined' && window.PES5_PLANTILLA && window.PES5_PLANTILLA.SIGLA_JUEGO) || null;
   return (tabla && tabla[codigo]) || codigo || '—';
 }
-function _chipsPosiciones(jugador){
-  const pos = _posiciones(jugador);
+/* R7: claves del editor que corresponden a una casilla del titular. Si la
+   casilla coincide con una sigla visible (CC, CT…), se marca esa posición; si
+   es una casilla compuesta (CIZ, DI…) se usan las posiciones que cubre. */
+function _clavesDeCasilla(casilla){
+  const c = String(casilla == null ? '' : casilla).trim().toUpperCase();
+  if (!c || c === 'BANCA') return [];
+  const exactas = POSICIONES.filter(p => p.k === c || p.j === c).map(p => p.k);
+  if (exactas.length) return exactas;
+  return (POSICIONES_CASILLA[c] || []).slice();
+}
+function _tienePosicion(jugador, k){
+  if (!jugador) return false;
+  if (jugador.primaryPos === k) return true;
+  return !!(jugador.positions && jugador.positions[k]);
+}
+/* Si los dos jugadores comparten la posición de la casilla del titular (la que
+   ocupa el que entra en un cambio normal), esa posición se resalta en las dos
+   tarjetas; si no la comparten, ninguna. */
+function _clavesCompartidas(sale, entra, casillas){
+  if (!sale || !entra || !casillas) return [];
+  const cruda = casillas.entra && String(casillas.entra).toUpperCase() !== 'BANCA'
+    ? casillas.entra : casillas.sale;
+  const claves = _clavesDeCasilla(cruda);
+  if (!claves.length) return [];
+  const cubre = j => claves.some(k => _tienePosicion(j, k));
+  return (cubre(sale) && cubre(entra)) ? claves : [];
+}
+function _chipsPosiciones(jugador, op){
+  const pos = _posicionesOrdenadas(jugador);
   if (!pos.length) return '<li class="mc-none">—</li>';
+  const o = op || {};
   return pos.map(p => {
-    const principal = jugador && jugador.primaryPos === p.k;
-    return '<li class="mc-pos mc-pos-' + p.linea + (principal ? ' mc-pos-main' : '') + '"'
-      + ' title="' + escAttr(p.l + (principal ? ' · Principal' : '')) + '">'
+    const principal = !!jugador && jugador.primaryPos === p.k;
+    const comparte = !!(o.compartida && o.clavesComp && o.clavesComp.indexOf(p.k) >= 0);
+    let title = p.l + (principal ? ' · Principal' : '');
+    if (comparte) title += o.rol === 'entra' ? ' · misma posición que el titular' : ' · la comparte el que entra';
+    return '<li class="mc-pos mc-pos-' + p.linea + (principal ? ' mc-pos-main' : '') + (comparte ? ' mc-pos-shared' : '') + '"'
+      + ' title="' + escAttr(title) + '">'
       + escHtml(_sigla(p.k)) + (principal ? SVG_ESTRELLA : '')
       + '</li>';
   }).join('');
 }
 
-/* Chips de las habilidades que tiene ('' si no tiene ninguna). */
+/* Chips de las habilidades que tiene ('' si no tiene ninguna). Cada chip lleva
+   la descripción oficial de la habilidad para el tooltip (data-mctip). */
 function _chipsHabilidades(jugador){
   const tiene = jugador && jugador.abilities ? jugador.abilities : null;
   if (!tiene) return '';
   return HABILIDADES
     .filter(a => tiene[a.k])
-    .map(a => '<li class="mc-hab">' + escHtml(a.l) + '</li>')
+    .map(a => '<li class="mc-hab" data-mctip="' + escAttr(a.d || a.l) + '">' + escHtml(a.l) + '</li>')
     .join('');
 }
 
-/* Etiqueta de posición para el encabezado: usa la del editor si viene; si no,
-   el nombre largo de la posición principal. */
-function _metaJugador(jugador){
-  if (!jugador) return '—';
-  let pos = '';
-  if (jugador.tag) pos = String(jugador.tag);
-  else {
-    const p = POSICIONES.find(x => x.k === jugador.primaryPos);
-    pos = p ? p.l : '';
+/* FV24B: ¿el jugador cubre la casilla (sigla del juego)? Sin datos de
+   posiciones no se avisa: el aviso es orientativo y no bloquea. */
+function _juegaDe(jugador, sigla){
+  if (!jugador || !sigla || sigla === 'Banca') return true;
+  const validas = POSICIONES_CASILLA[String(sigla).toUpperCase()];
+  if (!validas) return true;
+  const marcadas = jugador.positions || null;
+  if (marcadas && Object.keys(marcadas).some(k => marcadas[k])) {
+    return validas.some(k => !!marcadas[k]);
   }
-  const dorsal = jugador.dorsal == null || jugador.dorsal === '' ? '' : ' · #' + jugador.dorsal;
-  return pos + dorsal;
+  return !!jugador.primaryPos && validas.indexOf(jugador.primaryPos) >= 0;
 }
 
-/* Columna del encabezado (SALE o ENTRA). */
-function _lado(jugador, clase, rotulo){
+/* R7: avisos de fuera de posición (sin la antigua fila «Sale de / Entra a»:
+   las posiciones viven en las tarjetas de arriba). */
+function _avisosFueraDePosicion(sale, entra, casillas){
+  if (!casillas) return [];
+  const avisos = [];
+  if (entra && !_juegaDe(entra, casillas.entra)) {
+    avisos.push('Fuera de posición: ' + entra.name + ' no juega de ' + casillas.entra);
+  }
+  if (casillas.sale !== 'Banca' && sale && !_juegaDe(sale, casillas.sale)) {
+    avisos.push('Fuera de posición: ' + sale.name + ' no juega de ' + casillas.sale);
+  }
+  return avisos;
+}
+
+/* Línea de identidad del jugador: #dorsal · sigla · edad · pie. */
+function _metaJugador(jugador){
+  if (!jugador) return '—';
+  const partes = [];
+  if (jugador.dorsal != null && jugador.dorsal !== ''){
+    partes.push('<span class="mc-fdorsal">#' + escHtml(String(jugador.dorsal)) + '</span>');
+  }
+  const prin = POSICIONES.find(x => x.k === jugador.primaryPos) || null;
+  if (prin){
+    partes.push('<span class="mc-fpos mc-pos-' + prin.linea + '">' + escHtml(_sigla(prin.k)) + '</span>');
+  }
+  if (jugador.age != null && jugador.age !== ''){
+    partes.push(escHtml(String(jugador.age)) + ' años');
+  }
+  if (jugador.foot != null && jugador.foot !== ''){
+    partes.push(escHtml(String(jugador.foot)));
+  }
+  return partes.length ? partes.join(' · ') : '—';
+}
+
+/* Tarjeta del encabezado (SALE o ENTRA / PASA A <sigla>). El segundo jugador
+   del intercambio se cambia tocando otro punto de la cancha. */
+function _lado(jugador, clase, rotulo, op){
   const nombre = jugador && jugador.name != null ? String(jugador.name) : '—';
   return '<div class="mc-side mc-side-' + clase + '">'
     + '<span class="mc-tag">' + escHtml(rotulo) + '</span>'
     + '<span class="mc-name">' + escHtml(nombre) + '</span>'
-    + '<span class="mc-meta">' + escHtml(_metaJugador(jugador)) + '</span>'
+    + '<span class="mc-meta">' + _metaJugador(jugador) + '</span>'
+    + '<ul class="mc-list mc-poslist" aria-label="Posiciones">' + _chipsPosiciones(jugador, op) + '</ul>'
     + '</div>';
 }
 
@@ -365,7 +476,7 @@ function _datos(jugador){
   if (jugador.height != null && jugador.height !== '') out.push({ l:'Altura', v: jugador.height + ' cm' });
   if (jugador.age != null && jugador.age !== '') out.push({ l:'Edad', v: jugador.age });
   if (jugador.foot != null && jugador.foot !== '') out.push({ l:'Pie', v: jugador.foot });
-  if (jugador.side != null && jugador.side !== '') out.push({ l:'Banda', v: jugador.side });
+  if (jugador.side != null && jugador.side !== '') out.push({ l:'Banda', v: ({ I:'Izq.', D:'Der.', A:'Ambas' })[jugador.side] || '—' });
   return out;
 }
 
@@ -377,17 +488,14 @@ function _ayuda(op){
 
 /* Dos mitades convierten una sección de listas: lo del que sale a la
    izquierda y lo del que entra a la derecha. */
-function _dosMitades(titulo, out, entra, op){
-  const conEtiquetas = op && op.etiquetas;
+function _dosMitades(titulo, out, entra){
   return '<section class="mc-grp mc-grp-listas">'
     + '<h3 class="mc-grp-hd">' + escHtml(titulo) + '</h3>'
     + '<div class="mc-halves">'
       + '<div class="mc-half mc-half-out">'
-        + (conEtiquetas ? '<span class="mc-half-tag mc-pl-out">Sale</span>' : '')
         + '<ul class="mc-list">' + (out || '<li class="mc-none">—</li>') + '</ul>'
       + '</div>'
       + '<div class="mc-half mc-half-in">'
-        + (conEtiquetas ? '<span class="mc-half-tag mc-pl-in">Entra</span>' : '')
         + '<ul class="mc-list">' + (entra || '<li class="mc-none">—</li>') + '</ul>'
       + '</div>'
     + '</div>'
@@ -396,34 +504,24 @@ function _dosMitades(titulo, out, entra, op){
 
 /* ---------- ficha de un solo jugador ---------- */
 
-/* Encabezado de la ficha: nombre, posición principal, dorsal y etiqueta, más el
-   promedio a la derecha. El color del rol lo pone la clase mc-ficha-sale /
-   mc-ficha-entra del contenedor (CSS). */
+/* Encabezado de la ficha de un solo jugador (R7): tarjeta con nombre,
+   identidad #dorsal · sigla · edad · pie, chips de posiciones y promedio. */
 function _fichaHead(p){
-  const prin = POSICIONES.find(x => x.k === p.primaryPos) || null;
-  const linea = prin ? prin.linea : 'mid';
-  const cod = _sigla(prin ? prin.k : p.primaryPos);
-  const dorsal = p.dorsal == null || p.dorsal === '' ? ''
-    : '<span class="mc-fdorsal">#' + escHtml(p.dorsal) + '</span>';
   return '<header class="mc-fhead">'
     + '<div class="mc-fid">'
       + '<span class="mc-fname">' + escHtml(p.name) + '</span>'
-      + '<span class="mc-fsub"><span class="mc-fpos mc-pos-' + linea + '">' + escHtml(cod) + '</span>' + dorsal
-        + '<span class="mc-ftag">' + escHtml(p.tag || (prin ? prin.l : '')) + '</span></span>'
+      + '<span class="mc-meta">' + _metaJugador(p) + '</span>'
+      + '<ul class="mc-list mc-poslist" aria-label="Posiciones">' + _chipsPosiciones(p) + '</ul>'
     + '</div>'
     + '<span class="mc-delta mc-eq" title="Promedio de atributos">' + promedio(p) + '</span>'
     + '</header>';
 }
 
-/* HTML de la ficha de un solo jugador: las MISMAS piezas que la comparación
-   (filas, títulos chicos, chips), con un jugador ocupando todo el ancho: la
-   barra va de izquierda a derecha y el valor queda a la derecha.
-   opciones = { rol:'sale'|'entra', ayuda:'…' }.
-     rol 'sale'  titular del 11, el que saldría → rojo.
-     rol 'entra' suplente o reserva, el que entraría → verde.
-   Muestra TODO lo que tiene el editor: principales, secundarios y
-   parámetros 1–8, resistencia a lesiones, habilidades que posee, posiciones
-   con la principal marcada y, si están, altura, edad y pie. */
+/* HTML de la ficha de un solo jugador: mismo estilo que la comparación en una
+   columna (tarjeta arriba, lista de estadísticas con nombre completo y
+   deslizamiento interno, datos y habilidades). opciones = { rol, ayuda }.
+     rol 'sale'  titular del 11, el que saldría.
+     rol 'entra' suplente o reserva, el que entraría. */
 function htmlFicha(jugador, opciones){
   const op = opciones || {};
   const p = jugador || null;
@@ -431,40 +529,38 @@ function htmlFicha(jugador, opciones){
   const lado = op.rol === 'entra' ? 'in' : 'out';
   const rol = lado === 'in' ? 'entra' : 'sale';
 
-  const principales = PRINCIPALES.map(a => _filaUnica(a, p, lado)).join('');
-  const secundarios = SECUNDARIOS.map(a => _filaUnica(a, p, lado)).join('');
+  /* FV39: una sola lista de estadísticas (sin Principales / Secundarios). */
+  const estadisticas = PRINCIPALES.concat(SECUNDARIOS).map(a => _filaUnica(a, p, lado)).join('');
   const hab = _chipsHabilidades(p);
-  const pos = _chipsPosiciones(p);
   const datos = _datos(p);
   const ayuda = _ayuda(op);
 
   return '<section class="mc-panel mc-ficha mc-ficha-' + rol + '" aria-label="Ficha del jugador">'
     + _fichaHead(p)
     + (ayuda ? '<div class="mc-ayuda">' + escHtml(ayuda) + '</div>' : '')
-    + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')
-    + _grupo('Secundarios', '<div class="mc-stats">' + secundarios + '</div>')
-    + (datos.length
-        ? _grupo('Datos', '<div class="mc-stats">'
-          + datos.map(d => _filaDato(d.l, d.v)).join('') + '</div>')
-        : '')
-    + (hab
-        ? _grupo('Habilidades', '<ul class="mc-list">' + hab + '</ul>', 'mc-grp-listas')
-        : '')
-    + _grupo('Posiciones', '<ul class="mc-list">' + pos + '</ul>', 'mc-grp-listas')
+    + '<div class="mc-scroll">'
+      + _grupo('Estadísticas', '<div class="mc-stats mc-stats-ficha">' + estadisticas + '</div>')
+      + _grupo('Habilidades especiales',
+          '<ul class="mc-list">' + (hab || '<li class="mc-none">Ninguna</li>') + '</ul>', 'mc-grp-listas')
+      + (datos.length
+          ? _grupo('Datos', '<div class="mc-stats">'
+            + datos.map(d => _filaDato(d.l, d.v)).join('') + '</div>')
+          : '')
+    + '</div>'
     + '</section>';
 }
 
 /* ---------- comparación ---------- */
 
-/* HTML de la comparación. Sin botones: «Elegir otro» y «Hacer cambio» van en el pie del modal
-   de formación (mejoras-page.js). opciones se acepta por compatibilidad y no se usa. En la tarjeta, todo lo del que sale va a la izquierda (rojo) y
-   todo lo del que entra a la derecha (verde), también las posiciones y habilidades
-   de abajo. */
+/* HTML de la comparación (R7). Sin botones: «Volver» y «Confirmar» viven en el
+   pie fijo de la ventana (formacion-vivo.js). Arriba, fijas, las dos tarjetas
+   SALE / ENTRA (o PASA A <sigla> en dorado para intercambio) con nombre,
+   identidad, posiciones y estrella en la principal; si comparten la posición
+   de la casilla del titular, queda con marco dorado en las dos. Debajo el
+   promedio y el aviso de fuera de posición; solo hace scroll la sección
+   Estadísticas (23 + 8 seguidas), Datos y Habilidades. */
 function htmlPanel(sale, entra, opciones){
   const op = opciones || {};
-  /* modo «intercambio» (dos titulares que cambian de lugar): sin rojo ni verde, todo en dorado, y cada
-     lado dice a qué posición pasa: opciones.pasaA = { sale: sigla del lugar del otro, entra: idem }.
-     Sin ese modo (por defecto) el panel es el de siempre: SALE en rojo y ENTRA en verde. */
   const intercambio = op.modo === 'intercambio';
   const rotSale = intercambio && op.pasaA && op.pasaA.sale ? 'PASA A ' + op.pasaA.sale : 'SALE';
   const rotEntra = intercambio && op.pasaA && op.pasaA.entra ? 'PASA A ' + op.pasaA.entra : 'ENTRA';
@@ -473,14 +569,21 @@ function htmlPanel(sale, entra, opciones){
     return htmlFicha(uno, Object.assign({}, op, { rol: sale ? 'sale' : 'entra' }));
   }
 
-  const principales = _filas(PRINCIPALES, sale, entra);
-  const secundarios = _filas(SECUNDARIOS, sale, entra);
+  const clavesComp = _clavesCompartidas(sale, entra, op.casillas);
+  const compartida = clavesComp.length > 0;
+  const opSale = { clavesComp: clavesComp, compartida: compartida, rol: 'sale' };
+  const opEntra = { clavesComp: clavesComp, compartida: compartida, rol: 'entra' };
+
+  /* R7: una sola lista con las 23 principales y los 8 secundarios seguidos. */
+  const estadisticas = PRINCIPALES.concat(SECUNDARIOS).map(a => _fila(a, sale, entra)).join('');
   const habSale = _chipsHabilidades(sale);
   const habEntra = _chipsHabilidades(entra);
+  const avisos = _avisosFueraDePosicion(sale, entra, op.casillas);
 
   /* Filas de datos que no se comparan con barra (altura, edad, pie, banda): el
      valor del que sale queda en la columna izquierda y el del que entra en la
-     derecha. Solo las etiquetas que trae alguno de los dos. */
+     derecha, alineados con los valores de las estadísticas. Solo las etiquetas
+     que trae alguno de los dos. */
   const etiquetasDatos = [];
   for (const j of [sale, entra]){
     for (const d of _datos(j)){
@@ -503,24 +606,25 @@ function htmlPanel(sale, entra, opciones){
 
   return '<section class="mc-panel mc-cmp' + (intercambio ? ' mc-cmp-neutral' : '') + '" role="region" aria-label="Comparar antes de cambiar">'
     + '<header class="mc-head">'
-      + _lado(sale, 'out', rotSale)
+      + _lado(sale, 'out', rotSale, opSale)
       + '<div class="mc-swap" aria-hidden="true">'
         + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'
         + '<path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/>'
         + '</svg>'
       + '</div>'
-      + _lado(entra, 'in', rotEntra)
+      + _lado(entra, 'in', rotEntra, opEntra)
     + '</header>'
-    + '<div class="mc-deltaline">' + htmlDelta(sale, entra) + '</div>'
-    + _grupo('Principales', '<div class="mc-stats">' + principales + '</div>')
-    + _grupo('Secundarios', '<div class="mc-stats">' + secundarios + '</div>')
-    + (filasDatos.length
-        ? _grupo('Datos', '<div class="mc-stats">' + filasDatos.join('') + '</div>')
-        : '')
-    + (habSale || habEntra
-        ? _dosMitades('Habilidades', habSale, habEntra, { etiquetas:true })
-        : '')
-    + _dosMitades('Posiciones', _chipsPosiciones(sale), _chipsPosiciones(entra), { etiquetas:true })
+    + '<div class="mc-deltaline"><span class="mc-deltaline-lbl">Promedio</span>' + htmlDelta(sale, entra) + '</div>'
+    + (avisos.length ? '<p class="mc-outpos" role="status">' + avisos.map(escHtml).join(' · ') + '</p>' : '')
+    + '<div class="mc-scroll">'
+      + _grupo('Estadísticas', '<div class="mc-stats mc-stats-cmp">' + estadisticas + '</div>')
+      + _dosMitades('Habilidades especiales',
+          habSale || '<li class="mc-none">Ninguna</li>',
+          habEntra || '<li class="mc-none">Ninguna</li>')
+      + (filasDatos.length
+          ? _grupo('Datos', '<div class="mc-stats">' + filasDatos.join('') + '</div>')
+          : '')
+    + '</div>'
     + '</section>';
 }
 

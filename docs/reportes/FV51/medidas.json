@@ -1,0 +1,1018 @@
+{
+  "measures": [
+    {
+      "role": "admin",
+      "theme": "oscuro",
+      "width": "1920",
+      "height": 1080,
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 40,
+        "bottom": 1000,
+        "left": 260,
+        "right": 1860,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 114,
+        "bottom": 906,
+        "left": 261,
+        "right": 1859,
+        "height": 792,
+        "width": 1598
+      },
+      "crest": {
+        "top": 126,
+        "bottom": 154,
+        "left": 277,
+        "right": 1328,
+        "height": 28,
+        "width": 1051
+      },
+      "lineup": {
+        "top": 128,
+        "bottom": 153,
+        "left": 541,
+        "right": 607,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 236,
+        "bottom": 814,
+        "left": 354,
+        "right": 1251,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 906,
+        "bottom": 999,
+        "left": 261,
+        "right": 1859,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1599,
+        1080,
+        363
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "admin",
+      "theme": "oscuro",
+      "width": "960",
+      "height": 900,
+      "vw": 960,
+      "vh": 900,
+      "modal": {
+        "top": 40,
+        "bottom": 868,
+        "left": 234,
+        "right": 926,
+        "height": 828,
+        "width": 692
+      },
+      "body": {
+        "top": 160,
+        "bottom": 774,
+        "left": 235,
+        "right": 925,
+        "height": 615,
+        "width": 690
+      },
+      "crest": {
+        "top": 172,
+        "bottom": 200,
+        "left": 251,
+        "right": 575,
+        "height": 28,
+        "width": 324
+      },
+      "lineup": {
+        "top": 173,
+        "bottom": 198,
+        "left": 509,
+        "right": 575,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 272,
+        "bottom": 455,
+        "left": 270,
+        "right": 556,
+        "height": 184,
+        "width": 285
+      },
+      "info": {
+        "top": 467,
+        "bottom": 565,
+        "left": 251,
+        "right": 575,
+        "height": 98,
+        "width": 324
+      },
+      "line": {
+        "top": 467,
+        "bottom": 565,
+        "left": 251,
+        "right": 575,
+        "height": 98,
+        "width": 324
+      },
+      "foot": {
+        "top": 774,
+        "bottom": 867,
+        "left": 235,
+        "right": 925,
+        "height": 93,
+        "width": 690
+      },
+      "pitchScroll": [
+        591,
+        591,
+        0
+      ],
+      "docScroll": [
+        1558,
+        900,
+        454
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "admin",
+      "theme": "oscuro",
+      "width": "375",
+      "height": 812,
+      "vw": 375,
+      "vh": 812,
+      "modal": {
+        "top": 0,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 812,
+        "width": 375
+      },
+      "body": {
+        "top": 184,
+        "bottom": 619,
+        "left": 0,
+        "right": 375,
+        "height": 435,
+        "width": 375
+      },
+      "crest": {
+        "top": 28,
+        "bottom": 56,
+        "left": 10,
+        "right": 365,
+        "height": 28,
+        "width": 355
+      },
+      "lineup": {
+        "top": 32,
+        "bottom": 52,
+        "left": 238,
+        "right": 294,
+        "height": 20,
+        "width": 57
+      },
+      "field": {
+        "top": 126,
+        "bottom": 677,
+        "left": 10,
+        "right": 365,
+        "height": 551,
+        "width": 355
+      },
+      "info": {
+        "top": 685,
+        "bottom": 735,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "line": {
+        "top": 685,
+        "bottom": 735,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "foot": {
+        "top": 619,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 193,
+        "width": 375
+      },
+      "pitchScroll": [
+        707,
+        707,
+        0
+      ],
+      "docScroll": [
+        941,
+        812,
+        0
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "admin",
+      "theme": "claro",
+      "width": "1920",
+      "height": 1080,
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 40,
+        "bottom": 1000,
+        "left": 260,
+        "right": 1860,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 114,
+        "bottom": 906,
+        "left": 261,
+        "right": 1859,
+        "height": 792,
+        "width": 1598
+      },
+      "crest": {
+        "top": 126,
+        "bottom": 154,
+        "left": 277,
+        "right": 1328,
+        "height": 28,
+        "width": 1051
+      },
+      "lineup": {
+        "top": 128,
+        "bottom": 153,
+        "left": 541,
+        "right": 607,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 236,
+        "bottom": 814,
+        "left": 354,
+        "right": 1251,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 840,
+        "bottom": 894,
+        "left": 277,
+        "right": 1328,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 906,
+        "bottom": 999,
+        "left": 261,
+        "right": 1859,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1599,
+        1080,
+        363
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "admin",
+      "theme": "claro",
+      "width": "960",
+      "height": 900,
+      "vw": 960,
+      "vh": 900,
+      "modal": {
+        "top": 40,
+        "bottom": 868,
+        "left": 234,
+        "right": 926,
+        "height": 828,
+        "width": 692
+      },
+      "body": {
+        "top": 160,
+        "bottom": 774,
+        "left": 235,
+        "right": 925,
+        "height": 615,
+        "width": 690
+      },
+      "crest": {
+        "top": 172,
+        "bottom": 200,
+        "left": 251,
+        "right": 575,
+        "height": 28,
+        "width": 324
+      },
+      "lineup": {
+        "top": 173,
+        "bottom": 198,
+        "left": 509,
+        "right": 575,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 272,
+        "bottom": 455,
+        "left": 270,
+        "right": 556,
+        "height": 184,
+        "width": 285
+      },
+      "info": {
+        "top": 467,
+        "bottom": 565,
+        "left": 251,
+        "right": 575,
+        "height": 98,
+        "width": 324
+      },
+      "line": {
+        "top": 467,
+        "bottom": 565,
+        "left": 251,
+        "right": 575,
+        "height": 98,
+        "width": 324
+      },
+      "foot": {
+        "top": 774,
+        "bottom": 867,
+        "left": 235,
+        "right": 925,
+        "height": 93,
+        "width": 690
+      },
+      "pitchScroll": [
+        591,
+        591,
+        0
+      ],
+      "docScroll": [
+        1558,
+        900,
+        454
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "admin",
+      "theme": "claro",
+      "width": "375",
+      "height": 812,
+      "vw": 375,
+      "vh": 812,
+      "modal": {
+        "top": 0,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 812,
+        "width": 375
+      },
+      "body": {
+        "top": 184,
+        "bottom": 619,
+        "left": 0,
+        "right": 375,
+        "height": 435,
+        "width": 375
+      },
+      "crest": {
+        "top": 28,
+        "bottom": 56,
+        "left": 10,
+        "right": 365,
+        "height": 28,
+        "width": 355
+      },
+      "lineup": {
+        "top": 32,
+        "bottom": 52,
+        "left": 238,
+        "right": 294,
+        "height": 20,
+        "width": 57
+      },
+      "field": {
+        "top": 126,
+        "bottom": 677,
+        "left": 10,
+        "right": 365,
+        "height": 551,
+        "width": 355
+      },
+      "info": {
+        "top": 685,
+        "bottom": 735,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "line": {
+        "top": 685,
+        "bottom": 735,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "foot": {
+        "top": 619,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 193,
+        "width": 375
+      },
+      "pitchScroll": [
+        707,
+        707,
+        0
+      ],
+      "docScroll": [
+        941,
+        812,
+        0
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "pres",
+      "theme": "oscuro",
+      "width": "1920",
+      "height": 1080,
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 60,
+        "bottom": 1020,
+        "left": 160,
+        "right": 1760,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 134,
+        "bottom": 926,
+        "left": 161,
+        "right": 1759,
+        "height": 792,
+        "width": 1598
+      },
+      "crest": {
+        "top": 146,
+        "bottom": 174,
+        "left": 177,
+        "right": 1228,
+        "height": 28,
+        "width": 1051
+      },
+      "lineup": {
+        "top": 148,
+        "bottom": 173,
+        "left": 441,
+        "right": 507,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 256,
+        "bottom": 834,
+        "left": 254,
+        "right": 1151,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 926,
+        "bottom": 1019,
+        "left": 161,
+        "right": 1759,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1371,
+        1080,
+        20
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "pres",
+      "theme": "oscuro",
+      "width": "960",
+      "height": 900,
+      "vw": 960,
+      "vh": 900,
+      "modal": {
+        "top": 36,
+        "bottom": 864,
+        "left": 16,
+        "right": 944,
+        "height": 828,
+        "width": 928
+      },
+      "body": {
+        "top": 110,
+        "bottom": 770,
+        "left": 17,
+        "right": 943,
+        "height": 660,
+        "width": 926
+      },
+      "crest": {
+        "top": 122,
+        "bottom": 150,
+        "left": 33,
+        "right": 521,
+        "height": 28,
+        "width": 488
+      },
+      "lineup": {
+        "top": 124,
+        "bottom": 149,
+        "left": 297,
+        "right": 363,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 218,
+        "bottom": 495,
+        "left": 62,
+        "right": 492,
+        "height": 277,
+        "width": 429
+      },
+      "info": {
+        "top": 510,
+        "bottom": 564,
+        "left": 33,
+        "right": 521,
+        "height": 54,
+        "width": 488
+      },
+      "line": {
+        "top": 510,
+        "bottom": 564,
+        "left": 33,
+        "right": 521,
+        "height": 54,
+        "width": 488
+      },
+      "foot": {
+        "top": 770,
+        "bottom": 863,
+        "left": 17,
+        "right": 943,
+        "height": 93,
+        "width": 926
+      },
+      "pitchScroll": [
+        636,
+        636,
+        0
+      ],
+      "docScroll": [
+        1308,
+        900,
+        0
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "pres",
+      "theme": "oscuro",
+      "width": "375",
+      "height": 812,
+      "vw": 375,
+      "vh": 812,
+      "modal": {
+        "top": 0,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 812,
+        "width": 375
+      },
+      "body": {
+        "top": 162,
+        "bottom": 619,
+        "left": 0,
+        "right": 375,
+        "height": 457,
+        "width": 375
+      },
+      "crest": {
+        "top": 17,
+        "bottom": 45,
+        "left": 10,
+        "right": 365,
+        "height": 28,
+        "width": 355
+      },
+      "lineup": {
+        "top": 21,
+        "bottom": 41,
+        "left": 238,
+        "right": 294,
+        "height": 20,
+        "width": 57
+      },
+      "field": {
+        "top": 115,
+        "bottom": 666,
+        "left": 10,
+        "right": 365,
+        "height": 551,
+        "width": 355
+      },
+      "info": {
+        "top": 674,
+        "bottom": 724,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "line": {
+        "top": 674,
+        "bottom": 724,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "foot": {
+        "top": 619,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 193,
+        "width": 375
+      },
+      "pitchScroll": [
+        707,
+        707,
+        0
+      ],
+      "docScroll": [
+        1405,
+        812,
+        0
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "pres",
+      "theme": "claro",
+      "width": "1920",
+      "height": 1080,
+      "vw": 1920,
+      "vh": 1080,
+      "modal": {
+        "top": 60,
+        "bottom": 1020,
+        "left": 160,
+        "right": 1760,
+        "height": 960,
+        "width": 1600
+      },
+      "body": {
+        "top": 134,
+        "bottom": 926,
+        "left": 161,
+        "right": 1759,
+        "height": 792,
+        "width": 1598
+      },
+      "crest": {
+        "top": 146,
+        "bottom": 174,
+        "left": 177,
+        "right": 1228,
+        "height": 28,
+        "width": 1051
+      },
+      "lineup": {
+        "top": 148,
+        "bottom": 173,
+        "left": 441,
+        "right": 507,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 256,
+        "bottom": 834,
+        "left": 254,
+        "right": 1151,
+        "height": 578,
+        "width": 897
+      },
+      "info": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "line": {
+        "top": 860,
+        "bottom": 914,
+        "left": 177,
+        "right": 1228,
+        "height": 54,
+        "width": 1051
+      },
+      "foot": {
+        "top": 926,
+        "bottom": 1019,
+        "left": 161,
+        "right": 1759,
+        "height": 93,
+        "width": 1598
+      },
+      "pitchScroll": [
+        768,
+        768,
+        0
+      ],
+      "docScroll": [
+        1371,
+        1080,
+        20
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "pres",
+      "theme": "claro",
+      "width": "960",
+      "height": 900,
+      "vw": 960,
+      "vh": 900,
+      "modal": {
+        "top": 36,
+        "bottom": 864,
+        "left": 16,
+        "right": 944,
+        "height": 828,
+        "width": 928
+      },
+      "body": {
+        "top": 110,
+        "bottom": 770,
+        "left": 17,
+        "right": 943,
+        "height": 660,
+        "width": 926
+      },
+      "crest": {
+        "top": 122,
+        "bottom": 150,
+        "left": 33,
+        "right": 521,
+        "height": 28,
+        "width": 488
+      },
+      "lineup": {
+        "top": 124,
+        "bottom": 149,
+        "left": 297,
+        "right": 363,
+        "height": 25,
+        "width": 66
+      },
+      "field": {
+        "top": 218,
+        "bottom": 495,
+        "left": 62,
+        "right": 492,
+        "height": 277,
+        "width": 429
+      },
+      "info": {
+        "top": 510,
+        "bottom": 564,
+        "left": 33,
+        "right": 521,
+        "height": 54,
+        "width": 488
+      },
+      "line": {
+        "top": 510,
+        "bottom": 564,
+        "left": 33,
+        "right": 521,
+        "height": 54,
+        "width": 488
+      },
+      "foot": {
+        "top": 770,
+        "bottom": 863,
+        "left": 17,
+        "right": 943,
+        "height": 93,
+        "width": 926
+      },
+      "pitchScroll": [
+        636,
+        636,
+        0
+      ],
+      "docScroll": [
+        1308,
+        900,
+        0
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    },
+    {
+      "role": "pres",
+      "theme": "claro",
+      "width": "375",
+      "height": 812,
+      "vw": 375,
+      "vh": 812,
+      "modal": {
+        "top": 0,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 812,
+        "width": 375
+      },
+      "body": {
+        "top": 162,
+        "bottom": 619,
+        "left": 0,
+        "right": 375,
+        "height": 457,
+        "width": 375
+      },
+      "crest": {
+        "top": 17,
+        "bottom": 45,
+        "left": 10,
+        "right": 365,
+        "height": 28,
+        "width": 355
+      },
+      "lineup": {
+        "top": 21,
+        "bottom": 41,
+        "left": 238,
+        "right": 294,
+        "height": 20,
+        "width": 57
+      },
+      "field": {
+        "top": 115,
+        "bottom": 666,
+        "left": 10,
+        "right": 365,
+        "height": 551,
+        "width": 355
+      },
+      "info": {
+        "top": 674,
+        "bottom": 724,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "line": {
+        "top": 674,
+        "bottom": 724,
+        "left": 10,
+        "right": 365,
+        "height": 50,
+        "width": 355
+      },
+      "foot": {
+        "top": 619,
+        "bottom": 812,
+        "left": 0,
+        "right": 375,
+        "height": 193,
+        "width": 375
+      },
+      "pitchScroll": [
+        707,
+        707,
+        0
+      ],
+      "docScroll": [
+        1405,
+        812,
+        0
+      ],
+      "fuente": "vivo",
+      "nombre": "Óscar Ferreira"
+    }
+  ],
+  "errors": [
+    "pres: Identifier 'SAVE_PUBLICADO' has already been declared",
+    "pres: Identifier 'SAVE_PUBLICADO' has already been declared"
+  ],
+  "dups": [],
+  "total": 132
+}

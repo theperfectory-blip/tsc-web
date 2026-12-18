@@ -19,7 +19,7 @@ FILE_NAMES = {
     "history.js": "Historial y H2H", "profile.js": "Perfil del presidente", "auth.js": "Auth y registro",
     "calendar.js": "Calendario", "public.js": "Panel publico", "nav.js": "Navegacion",
     "redesign-shell.js": "Topnav y secciones", "push.js": "Push", "ui-utils.js": "Ajustes y arranque",
-    "updater.js": "Actualizador", "teams.js": "Equipos", "motion.js": "Animacion de UI",
+    "alineacion-auto.js": "Alineacion auto. (FV30)", "updater.js": "Actualizador", "teams.js": "Equipos", "motion.js": "Animacion de UI",
     "sounds.js": "Sonido", "bracket.js": "Bracket", "db.js": "Capa de datos", "data.js": "Export / import",
     "public-bracket.js": "Bracket publico", "standings.js": "Tablas de posiciones", "coins.js": "YuNaCoins",
     "users-admin.js": "Usuarios (admin)", "competitions.js": "Competiciones", "fixture-gen.js": "Generador de fechas",

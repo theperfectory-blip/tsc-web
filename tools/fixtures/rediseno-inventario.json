@@ -1,0 +1,781 @@
+{
+  "version": 1,
+  "actualizado": "R0",
+  "pantallas": {
+    "1_cabecera_estado_aviso": {
+      "funciones": [
+        "panelHTML",
+        "estadoLineaHTML",
+        "avisoCambioHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvLado",
+          "ejemplos": [
+            "fvLado(this.value)"
+          ]
+        },
+        {
+          "attr": "data-onchange",
+          "fn": "fvUrl",
+          "ejemplos": [
+            "fvUrl(this.value)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCancelar",
+          "ejemplos": [
+            "fvCancelar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCapa",
+          "ejemplos": [
+            "fvCapa(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCerrar",
+          "ejemplos": [
+            "fvCerrar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCerrarConexion",
+          "ejemplos": [
+            "fvCerrarConexion()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvConexionPanel",
+          "ejemplos": [
+            "fvConexionPanel()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvEnviar",
+          "ejemplos": [
+            "fvEnviar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFila",
+          "ejemplos": [
+            "fvFila(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFondo",
+          "ejemplos": [
+            "fvFondo(event)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvIntercambiar",
+          "ejemplos": [
+            "fvIntercambiar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvMenu",
+          "ejemplos": [
+            "fvMenu(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPedidoAbrir",
+          "ejemplos": [
+            "fvPedidoAbrir(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvProbar",
+          "ejemplos": [
+            "fvProbar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPunto",
+          "ejemplos": [
+            "fvPunto(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvRecargarCambio",
+          "ejemplos": [
+            "fvRecargarCambio()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvRestablecer",
+          "ejemplos": [
+            "fvRestablecer()"
+          ]
+        }
+      ]
+    },
+    "2_cancha_capas": {
+      "funciones": [
+        "canchaCardHTML",
+        "capasHTML",
+        "capaInteriorHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvSelPos",
+          "ejemplos": [
+            "fvSelPos(this.value)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCapa",
+          "ejemplos": [
+            "fvCapa(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvIntercambiar",
+          "ejemplos": [
+            "fvIntercambiar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPunto",
+          "ejemplos": [
+            "fvPunto(this)"
+          ]
+        }
+      ]
+    },
+    "3_tarjeta_jugador": {
+      "funciones": [
+        "posInfoHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvSelPos",
+          "ejemplos": [
+            "fvSelPos(this.value)"
+          ]
+        }
+      ]
+    },
+    "4_menu_ruta": {
+      "funciones": [
+        "menuHTML",
+        "rutaHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvEstrategia",
+          "ejemplos": [
+            "fvEstrategia(this)"
+          ]
+        },
+        {
+          "attr": "data-onchange",
+          "fn": "fvIndSlot",
+          "ejemplos": [
+            "fvIndSlot(this.value)"
+          ]
+        },
+        {
+          "attr": "data-onchange",
+          "fn": "fvLanzador",
+          "ejemplos": [
+            "fvLanzador(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAutoAbrir",
+          "ejemplos": [
+            "fvAutoAbrir()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCiclo",
+          "ejemplos": [
+            "fvCiclo(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvEsqEsquema",
+          "ejemplos": [
+            "fvEsqEsquema(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFila",
+          "ejemplos": [
+            "fvFila(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFlecha",
+          "ejemplos": [
+            "fvFlecha(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvMenu",
+          "ejemplos": [
+            "fvMenu(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPreset",
+          "ejemplos": [
+            "fvPreset(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvVolver",
+          "ejemplos": [
+            "fvVolver()"
+          ]
+        }
+      ]
+    },
+    "5_alineacion_esquemas": {
+      "funciones": [
+        "esquemaSubHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onclick",
+          "fn": "fvAutoAbrir",
+          "ejemplos": [
+            "fvAutoAbrir()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvEsqEsquema",
+          "ejemplos": [
+            "fvEsqEsquema(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvEsqVariante",
+          "ejemplos": [
+            "fvEsqVariante(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvEsqVolver",
+          "ejemplos": [
+            "fvEsqVolver()"
+          ]
+        }
+      ]
+    },
+    "6_ajustes_equipo": {
+      "funciones": [
+        "ajustesHTML",
+        "cicloHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvLibero",
+          "ejemplos": [
+            "fvLibero(this.value)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCiclo",
+          "ejemplos": [
+            "fvCiclo(this)"
+          ]
+        }
+      ]
+    },
+    "7_ajustes_estrategia": {
+      "funciones": [
+        "estrategiaHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvEstrategia",
+          "ejemplos": [
+            "fvEstrategia(this)"
+          ]
+        }
+      ]
+    },
+    "8_config_individual_rival": {
+      "funciones": [
+        "individualHTML",
+        "rivalesHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvIndSlot",
+          "ejemplos": [
+            "fvIndSlot(this.value)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCiclo",
+          "ejemplos": [
+            "fvCiclo(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFlecha",
+          "ejemplos": [
+            "fvFlecha(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvRivalElegir",
+          "ejemplos": [
+            "fvRivalElegir(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvRivalLista",
+          "ejemplos": [
+            "fvRivalLista()"
+          ]
+        }
+      ]
+    },
+    "9_lanzador_capitan": {
+      "funciones": [
+        "lanzadoresHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvLanzador",
+          "ejemplos": [
+            "fvLanzador(this)"
+          ]
+        }
+      ]
+    },
+    "10_config_rapida": {
+      "funciones": [
+        "rapidaHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onclick",
+          "fn": "fvPreset",
+          "ejemplos": [
+            "fvPreset(this)"
+          ]
+        }
+      ]
+    },
+    "11_rival": {
+      "funciones": [
+        "rivalCardHTML"
+      ],
+      "handlers": []
+    },
+    "12_lista_plantel": {
+      "funciones": [
+        "listaHTML",
+        "filaHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onclick",
+          "fn": "fvFila",
+          "ejemplos": [
+            "fvFila(this)"
+          ]
+        }
+      ]
+    },
+    "13_ficha_comparacion": {
+      "funciones": [
+        "fichaHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onclick",
+          "fn": "fvCmpConfirmar",
+          "ejemplos": [
+            "fvCmpConfirmar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCmpVolver",
+          "ejemplos": [
+            "fvCmpVolver()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFichaCerrar",
+          "ejemplos": [
+            "fvFichaCerrar()"
+          ]
+        }
+      ]
+    },
+    "14_pedido_y_pedidos_admin": {
+      "funciones": [
+        "pedidoHTML",
+        "pedidosAdminHTML",
+        "pedidoEstadoHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onclick",
+          "fn": "fvAprobarPedido",
+          "ejemplos": [
+            "fvAprobarPedido(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCancelarEnviado",
+          "ejemplos": [
+            "fvCancelarEnviado(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCancelarPedido",
+          "ejemplos": [
+            "fvCancelarPedido()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvDeshacer",
+          "ejemplos": [
+            "fvDeshacer(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvEnviar",
+          "ejemplos": [
+            "fvEnviar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPedidoAbrir",
+          "ejemplos": [
+            "fvPedidoAbrir(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPedidoCerrar",
+          "ejemplos": [
+            "fvPedidoCerrar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPedidoFondo",
+          "ejemplos": [
+            "fvPedidoFondo(event)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvRechazarPedido",
+          "ejemplos": [
+            "fvRechazarPedido(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvRestablecer",
+          "ejemplos": [
+            "fvRestablecer()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvVerPedido",
+          "ejemplos": [
+            "fvVerPedido(this)"
+          ]
+        }
+      ]
+    },
+    "15_alineacion_auto": {
+      "funciones": [
+        "autoPanelHTML",
+        "autoCapaHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvAutoMarcar",
+          "ejemplos": [
+            "fvAutoMarcar(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAutoAbrir",
+          "ejemplos": [
+            "fvAutoAbrir()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAutoAplicar",
+          "ejemplos": [
+            "fvAutoAplicar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAutoCalcular",
+          "ejemplos": [
+            "fvAutoCalcular('acomodar')",
+            "fvAutoCalcular('mejor')"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAutoCerrar",
+          "ejemplos": [
+            "fvAutoCerrar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAutoComo",
+          "ejemplos": [
+            "fvAutoComo()"
+          ]
+        },
+        {
+          "attr": "data-onmouseout",
+          "fn": "fvAutoSalir",
+          "ejemplos": [
+            "fvAutoSalir(this, event)"
+          ]
+        },
+        {
+          "attr": "data-onmouseover",
+          "fn": "fvAutoResaltar",
+          "ejemplos": [
+            "fvAutoResaltar(this)"
+          ]
+        },
+        {
+          "attr": "data-onpointerdown",
+          "fn": "fvAutoResaltar",
+          "ejemplos": [
+            "fvAutoResaltar(this)"
+          ]
+        }
+      ]
+    },
+    "16_vacios_conexion_admin": {
+      "funciones": [
+        "estadoVacioHTML",
+        "conexionPanelHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onchange",
+          "fn": "fvUrl",
+          "ejemplos": [
+            "fvUrl(this.value)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAvisoAbrirVivo",
+          "ejemplos": [
+            "fvAvisoAbrirVivo()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAvisoCerrar",
+          "ejemplos": [
+            "fvAvisoCerrar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCerrarConexion",
+          "ejemplos": [
+            "fvCerrarConexion()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvProbar",
+          "ejemplos": [
+            "fvProbar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvReintentar",
+          "ejemplos": [
+            "fvReintentar()"
+          ]
+        }
+      ]
+    },
+    "17_formacion_por_defecto": {
+      "funciones": [
+        "panelHTML"
+      ],
+      "handlers": [
+        {
+          "attr": "data-onclick",
+          "fn": "fvAvisoAbrirVivo",
+          "ejemplos": [
+            "fvAvisoAbrirVivo()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvAvisoCerrar",
+          "ejemplos": [
+            "fvAvisoCerrar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCancelar",
+          "ejemplos": [
+            "fvCancelar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCancelarEnviado",
+          "ejemplos": [
+            "fvCancelarEnviado(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCapa",
+          "ejemplos": [
+            "fvCapa(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvCerrar",
+          "ejemplos": [
+            "fvCerrar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvDeshacer",
+          "ejemplos": [
+            "fvDeshacer(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvEnviar",
+          "ejemplos": [
+            "fvEnviar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFila",
+          "ejemplos": [
+            "fvFila(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvFondo",
+          "ejemplos": [
+            "fvFondo(event)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvIntercambiar",
+          "ejemplos": [
+            "fvIntercambiar()"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvMenu",
+          "ejemplos": [
+            "fvMenu(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPedidoAbrir",
+          "ejemplos": [
+            "fvPedidoAbrir(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvPunto",
+          "ejemplos": [
+            "fvPunto(this)"
+          ]
+        },
+        {
+          "attr": "data-onclick",
+          "fn": "fvRestablecer",
+          "ejemplos": [
+            "fvRestablecer()"
+          ]
+        }
+      ]
+    }
+  }
+}

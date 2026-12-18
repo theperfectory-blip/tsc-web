@@ -22,6 +22,216 @@
   }
 })(typeof self !== 'undefined' ? self : this, function () {
 
+  /* Los ocho bytes de flechas de una casilla, en el orden del juego (FV20F).
+     Índice 0 = atrás, 2 = lado bajo (DLI/EI, lateral 24-32), 4 = adelante,
+     6 = lado alto (DLD/ED, lateral 72-80); 1/3/5/7 son las diagonales.
+     El juego dibuja el lado bajo a la «dcha» y el alto a la «izq»; la cancha
+     de la web pinta el lateral bajo a la izquierda (vertical) o arriba
+     (horizontal), así que aquí se traduce a la nomenclatura de la web.
+     Mantener este orden sincronizado con pes5-map.json > bloques >
+     campos_relativos > flechasAtaque > ordenWeb (lo comprueba
+     tools/test-pes5-formacion.js). */
+  const FLECHAS_ATAQUE = Object.freeze(['abajo', 'abajo-izq', 'izq', 'arriba-izq', 'arriba', 'arriba-dcha', 'dcha', 'abajo-dcha']);
+  const NOMBRES_ESTRATEGIA = Object.freeze(['Sin estrategia','Normal','Ataque centro','Ataque drcha','Ataque izqda','Atq. lado opuesto','Cambio banda','Desborde DC','Zona presión','Contraataque','Fuera de juego','Alineación A','Alineación B']);
+  const CAMPOS_TACTICA = Object.freeze({
+    sistemaDef: 'Sistema defensivo', liberoSlot: 'Líbero', nivel: 'Nivel ataque/defensa',
+    linea: 'Línea', presion: 'Presión', fueraJuego: 'Fuera de juego', contra: 'Contraataque',
+    actitudDef: 'Actitud defensiva', modo: 'Modo de estrategia',
+    flechasAtaque: 'Flechas de ataque', estrategiasBotones: 'Estrategias de botones',
+    cornerIzq: 'Córner izquierdo', cornerDer: 'Córner derecho', tlLargo: 'Tiro libre largo',
+    tlCorto: 'Tiro libre corto', penal: 'Penal', capitan: 'Capitán',
+  });
+  const VALORES_TACTICA = Object.freeze({
+    sistemaDef: ['Normal', 'Líbero', 'Defensa en línea'],
+    nivel: ['Manual', 'Auto defensa', 'Normal', 'Auto ataque'],
+    linea: ['A', 'B', 'C'], presion: ['A', 'B', 'C'],
+    fueraJuego: ['A', 'B', 'C'], contra: ['A', 'B', 'C'],
+    actitudDef: ['Alta', 'Normal', 'Baja'], modo: ['Manual', 'Semiautomático'],
+  });
+  const TEXTO_FLECHA = Object.freeze({
+    izq: 'izquierda', 'arriba-izq': 'arriba izquierda', arriba: 'arriba',
+    'arriba-dcha': 'arriba derecha', dcha: 'derecha',
+    'abajo-dcha': 'abajo derecha', abajo: 'abajo', 'abajo-izq': 'abajo izquierda',
+  });
+  const BRUJULA_FLECHAS = Object.freeze([
+    Object.freeze(['arriba-izq', 'M17 17 7 7M7 16V7h9']),
+    Object.freeze(['arriba', 'M12 19V5M5 12l7-7 7 7']),
+    Object.freeze(['arriba-dcha', 'M7 17 17 7M8 7h9v9']),
+    Object.freeze(['izq', 'M19 12H5M12 19l-7-7 7-7']),
+    null,
+    Object.freeze(['dcha', 'M5 12h14M12 5l7 7-7 7']),
+    Object.freeze(['abajo-izq', 'M17 7 7 17M16 17H7V8']),
+    Object.freeze(['abajo', 'M12 5v14M19 12l-7 7-7-7']),
+    Object.freeze(['abajo-dcha', 'M7 7l10 10M17 8v9H8']),
+  ]);
+
+  /* Vectores de la cruz del juego llevados a la cancha y posición del origen
+     de la flecha. El origen está en el centro del jugador; el SVG se desplaza
+     media longitud más el radio para que el asta empiece en el borde del círculo. */
+  const VECTOR_CRUZ = Object.freeze({
+    izq: Object.freeze([-1, 0]), 'arriba-izq': Object.freeze([-1, -1]),
+    arriba: Object.freeze([0, -1]), 'arriba-dcha': Object.freeze([1, -1]),
+    dcha: Object.freeze([1, 0]), 'abajo-dcha': Object.freeze([1, 1]),
+    abajo: Object.freeze([0, 1]), 'abajo-izq': Object.freeze([-1, 1]),
+  });
+
+  function vectorFlechaCancha(direccion, vertical) {
+    const vector = VECTOR_CRUZ[direccion];
+    if (!vector) return null;
+    return vertical ? vector.slice() : [-vector[1], vector[0]];
+  }
+
+  function origenFlechaCancha(diametros) {
+    const largo = Math.max(0.9, Number(diametros) || 1.45);
+    return Object.freeze({ x: 0, y: 0, desplazamiento: 0.5 + largo / 2, largo });
+  }
+
+  function diametroPuntoCancha(ancho) {
+    const px = Number(ancho);
+    return Number.isFinite(px) && px > 0 ? Number((px * 0.034).toFixed(2)) : 0;
+  }
+
+  function etiquetaCampoTactica(campo) {
+    return CAMPOS_TACTICA[campo] || campo;
+  }
+
+  function etiquetaValorTactica(campo, valor) {
+    const valores = VALORES_TACTICA[campo];
+    return valores && valores[valor] != null ? valores[valor] : String(valor == null ? '' : valor);
+  }
+
+  /* Copia un bloque de formación sin mutar la entrada. Se comparte entre la
+     página del presidente y el editor del save para mantener una sola lógica. */
+  function copiarBloque(datos, origen, destino) {
+    const error = (mensaje) => {
+      const e = new Error(mensaje);
+      e.codigo = 'bloque';
+      return e;
+    };
+    if (origen !== 'principal' || (destino !== 'a' && destino !== 'b')) {
+      throw error('Solo se puede copiar principal a A o B.');
+    }
+    if (!datos || !datos.bloques || !datos.bloques[origen] || !datos.bloques[destino]) {
+      throw error('No existen los bloques para copiar.');
+    }
+    const copia = JSON.parse(JSON.stringify(datos));
+    copia.bloques[destino] = JSON.parse(JSON.stringify(copia.bloques[origen]));
+    return copia;
+  }
+
+  function direccionFlechaCancha(direccion, vertical) {
+    const vector = vectorFlechaCancha(direccion, vertical !== false);
+    if (!vector) return direccion;
+    return FLECHAS_ATAQUE.find(function(candidato){
+      const visible = vectorFlechaCancha(candidato, true);
+      return visible[0] === vector[0] && visible[1] === vector[1];
+    }) || direccion;
+  }
+
+  function resolverPlantillaRival(equipo, equiposTsc, plantillas) {
+    if (!equipo) return null;
+    const ids = new Set();
+    (Array.isArray(equipo.ids) ? equipo.ids : []).forEach(function(v){
+      const n = Number(String(v == null ? '' : v).replace(/^r/i, ''));
+      if (Number.isInteger(n) && n > 0) ids.add(n);
+    });
+    (Array.isArray(equipo.slots) ? equipo.slots : []).forEach(function(slot){
+      const n = Number(String(slot && slot.id != null ? slot.id : '').replace(/^r/i, ''));
+      if (Number.isInteger(n) && n > 0) ids.add(n);
+    });
+    const docs = new Map();
+    (Array.isArray(plantillas) ? plantillas : []).forEach(function(item){
+      if (!item || !item.data) return;
+      const teamId = item.teamId != null ? item.teamId : item.id;
+      if (teamId != null) docs.set(String(teamId), item.data);
+    });
+    let candidatos = (Array.isArray(equiposTsc) ? equiposTsc : []).filter(function(team){
+      if (!team || team.pes5ClubIdx == null) return false;
+      const teamId = team.id != null ? team.id : team._id;
+      const plantilla = teamId == null ? null : docs.get(String(teamId));
+      return !!(plantilla && Number(plantilla.pes5ClubIdx) === Number(team.pes5ClubIdx)
+        && Array.isArray(plantilla.jugadores));
+    }).map(function(team){
+      const teamId = team.id != null ? team.id : team._id;
+      const plantilla = docs.get(String(teamId));
+      const rosterIds = new Set();
+      plantilla.jugadores.forEach(function(jugador){
+        const n = Number(String(jugador && jugador.id != null ? jugador.id : '').replace(/^r/i, ''));
+        if (Number.isInteger(n) && n > 0) rosterIds.add(n);
+      });
+      let coincidencias = 0;
+      ids.forEach(function(id){ if (rosterIds.has(id)) coincidencias++; });
+      return { team: team, teamId: teamId, plantilla: plantilla, coincidencias: coincidencias };
+    });
+    const clubIdx = equipo.pes5ClubIdx == null ? null : Number(equipo.pes5ClubIdx);
+    if (clubIdx != null && Number.isFinite(clubIdx)) {
+      candidatos = candidatos.filter(function(c){ return Number(c.team.pes5ClubIdx) === clubIdx; });
+      if (candidatos.length === 1) return candidatos[0];
+    } else {
+      if (ids.size < 11) return null;
+      candidatos = candidatos.filter(function(c){ return c.coincidencias > ids.size / 2; });
+      if (candidatos.length === 1) return candidatos[0];
+      return null;
+    }
+    if (ids.size < 11) return null;
+    candidatos = candidatos.filter(function(c){ return c.coincidencias > ids.size / 2; });
+    return candidatos.length === 1 ? candidatos[0] : null;
+  }
+
+  function brujulaFlechasHTML(direcciones, centro, handler, vertical) {
+    const activas = new Set(direcciones || []);
+    const accion = 'data-onclick="fvFlecha(this)"';
+    // `centro` lo pasan escHtml/esc desde cada vista; no se duplica el escape aquí.
+    const flechaPorDireccion = new Map(BRUJULA_FLECHAS.filter(Boolean).map(d => [d[0], d]));
+    const visual = new Map();
+    FLECHAS_ATAQUE.forEach(direccion => {
+      const vista = direccionFlechaCancha(direccion, vertical !== false);
+      visual.set(vista, { direccion, icono: flechaPorDireccion.get(vista) });
+    });
+    return '<div class="fv-compass" role="group" aria-label="Flechas de ataque">'
+      + BRUJULA_FLECHAS.map(d => {
+        if (!d) return '<span class="fv-centro">' + (centro || '') + '</span>';
+        const item = visual.get(d[0]);
+        const direccion = item ? item.direccion : d[0];
+        const icono = item && item.icono ? item.icono : d;
+        const on = activas.has(direccion);
+        return '<button type="button" class="' + (on ? 'on' : '') + '" ' + accion
+          + ' data-dir="' + direccion + '" aria-pressed="' + on + '" aria-label="Flecha '
+          + TEXTO_FLECHA[d[0]] + '"><svg viewBox="0 0 24 24"><path d="' + icono[1]
+          + '"/></svg></button>';
+      }).join('') + '</div>';
+  }
+
+  function flechaAtaqueHTML(direccion, vertical) {
+    const vector = vectorFlechaCancha(direccion, vertical);
+    if (!vector) return '';
+    return flechaVectorHTML(vector[0], vector[1], '#FFFFFF', 1.1);
+  }
+
+  /* Actitud defensiva: dirección al arco propio y correspondencia de color y
+     longitud compartidas por En vivo y la formación predeterminada. */
+  const COLOR_ACTITUD_DEF = Object.freeze(['#2F7DE1', '#7FD3F7', '#FFFFFF']);
+  const LARGO_ACTITUD_DEF = Object.freeze([1.4, 1.1, 0.9]);
+  function flechaDefensaHTML(actitud, vertical) {
+    const valor = Number(actitud);
+    const indice = Number.isFinite(valor) ? Math.max(0, Math.min(2, valor)) : 1;
+    const vector = vectorFlechaCancha('abajo', vertical);
+    return flechaVectorHTML(vector[0], vector[1], COLOR_ACTITUD_DEF[indice], LARGO_ACTITUD_DEF[indice]);
+  }
+
+  function flechaVectorHTML(dx, dy, color, diametros) {
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const origen = origenFlechaCancha(diametros);
+    const largo = origen.largo;
+    const ancho = Math.round(largo / 1.15 * 100);
+    const cabeza = Math.min(48, Math.round(ancho * 0.55));
+    const codo = ancho - cabeza;
+    const path = 'M2 32H' + codo + 'V0L' + (ancho - 1) + ' 50L' + codo + ' 100V68H2Z';
+    return '<svg class="fv-arr" viewBox="0 0 ' + ancho + ' 100" aria-hidden="true" focusable="false"'
+      + ' style="color:' + color + ';--fv-ang:' + angle + 'deg;--fv-d:' + largo
+      + ';--fv-offset:' + origen.desplazamiento.toFixed(3) + '"><path d="' + path + '"></path></svg>';
+  }
+
   const STAT_MAP = { atk:'Ataque', def:'Defensa', equ:'Equilibrio', res:'Resistencia', vm:'Vel. maxima',
     ace:'Aceleracion', rsp:'Respuesta', agi:'Agilidad', pcd:'Prec. conduccion', vcd:'Vel. conduccion',
     ppc:'Prec. pase corto', vpc:'Vel. pase corto', ppl:'Prec. pase largo', vpl:'Vel. pase largo',
@@ -231,8 +441,10 @@
   }
   /* Lo que se publica de UN equipo (jugadores + formacion). Solo depende de los registros de ESE
      club: el teamHash cambia cuando cambia este equipo, no cuando cambia otro. */
-  function contenidoDelEquipo(jugadores, formacion) {
-    return canonicoJSON({ jugadores: jugadores || [], formacion: formacion == null ? null : formacion });
+  function contenidoDelEquipo(jugadores, formacion, formacionCompleta) {
+    const contenido = { jugadores: jugadores || [], formacion: formacion == null ? null : formacion };
+    if (formacionCompleta !== undefined) contenido.formacionCompleta = formacionCompleta == null ? null : formacionCompleta;
+    return canonicoJSON(contenido);
   }
   /* Plantilla publicada (pes5_plantillas/{teamId}) frente al save abierto. Desactualizada =
      el contenido del equipo cambio (teamHash distinto), o el club vinculado cambio (pes5ClubIdx
@@ -268,6 +480,7 @@
     if (v == null) return null;
     if (typeof v.toMillis === 'function') return v.toMillis();
     if (typeof v.toDate === 'function') return v.toDate().getTime();
+    if (v instanceof Date) { const d = v.getTime(); return Number.isFinite(d) ? d : null; }
     const t = typeof v === 'string' ? Date.parse(v) : (typeof v === 'number' ? v : NaN);
     return Number.isFinite(t) ? t : null;
   }
@@ -464,6 +677,49 @@
       .map(x => x.p);
   }
 
+  /* FV18: selector de alineación compartido (Formación en vivo y por defecto).
+     catalogo: { esquemas: [{ nombre, variantes: [{ nombre, puestos }] }] }.
+     codigos: códigos de posición de las 11 casillas de la alineación actual.
+     Devuelve la lista de esquemas; al elegir uno, solo sus variantes y «Volver».
+     Las acciones son nombres de funciones globales (data-onclick), no código. */
+  function esquemaActualDe(catalogo, codigos, siglas) {
+    const esquemas = (catalogo && catalogo.esquemas) || [];
+    const porSigla = Array.isArray(siglas) && siglas.length >= 11;
+    if (!porSigla && (!Array.isArray(codigos) || codigos.length < 11)) return null;
+    for (let e = 0; e < esquemas.length; e++) {
+      const vs = esquemas[e].variantes || [];
+      for (let v = 0; v < vs.length; v++) {
+        const pu = vs[v].puestos || [];
+        const igual = porSigla
+          ? function (p, i) { return String(p.sigla) === String(siglas[i]); }
+          : function (p, i) { return Number(p.codigo) === Number(codigos[i]); };
+        if (pu.length === 11 && pu.every(igual)) return { e: e, v: v };
+      }
+    }
+    return null;
+  }
+  function selectorAlineacionHTML(o) {
+    const esc = o.esc, escA = o.escA, ac = o.acciones;
+    const E = (o.catalogo && o.catalogo.esquemas) || [];
+    if (!o.catalogo) return '<div class="fv-sub"><p class="fv-hint">Cargando el catálogo del juego…</p></div>';
+    if (!E.length) return '<div class="fv-sub"><p class="fv-hint">No se pudo cargar el catálogo de esquemas.</p></div>';
+    const act = esquemaActualDe(o.catalogo, o.codigos, o.siglas);
+    const e = o.esqSel != null ? E[o.esqSel] : null;
+    if (!e) {
+      return '<div class="fv-sub"><p class="fv-hint">Elige un esquema. Luego verás solo sus variantes; al tocar una se aplica en la cancha.</p>'
+        + '<div class="fv-esq-lista" role="group" aria-label="Esquemas">' + E.map(function (x, i) {
+          const esta = !!act && act.e === i;
+          return '<button type="button" class="fv-mi" ' + ac.esquema + ' data-i="' + i + '" aria-pressed="' + (o.esqSel === i) + '">' + esc(x.nombre) + (esta ? '<small>Actual</small>' : '') + '</button>';
+        }).join('') + '</div></div>';
+    }
+    return '<div class="fv-sub"><button type="button" class="fv-mi fv-esq-volver" ' + ac.volver + ' aria-label="Volver a la lista de esquemas">' + o.icono + '<span>Volver</span></button>'
+      + '<p class="fv-hint">' + esc(e.nombre) + ': toca una variante para aplicarla.</p>'
+      + '<div class="fv-esq-vars" role="group" aria-label="Variantes ' + escA(e.nombre) + '">' + (e.variantes || []).map(function (v, i) {
+        const esta = !!act && act.e === o.esqSel && act.v === i;
+        const prevAttr = o.prevVariante ? o.prevVariante(o.esqSel, i) : '';
+        return '<button type="button" class="fv-esq-var' + (esta ? ' on' : '') + '" ' + ac.variante + ' data-i="' + i + '" aria-pressed="' + esta + '"' + prevAttr + '>' + esc(v.nombre) + '</button>';
+      }).join('') + '</div></div>';
+  }
   /* FORM-LOTE: en un lote (los pedidos de UN equipo que la Tool aplica de una vez), solo vale la
      formacion mas reciente. Los demas pedidos `tipo:'formacion'` del lote quedan reemplazados: no se
      aplican ni cuentan como error. «Mas reciente» = `creadoEn` mayor (igual criterio que
@@ -563,6 +819,26 @@
   }
 
   return {
+    FLECHAS_ATAQUE,
+    esquemaActualDe,
+    selectorAlineacionHTML,
+    direccionFlechaCancha,
+    resolverPlantillaRival,
+    vectorFlechaCancha,
+    origenFlechaCancha,
+    diametroPuntoCancha,
+    NOMBRES_ESTRATEGIA,
+    CAMPOS_TACTICA,
+    VALORES_TACTICA,
+    etiquetaCampoTactica,
+    etiquetaValorTactica,
+    copiarBloque,
+    BRUJULA_FLECHAS,
+    TEXTO_FLECHA,
+    brujulaFlechasHTML,
+    flechaAtaqueHTML,
+    flechaDefensaHTML,
+    flechaVectorHTML,
     publicadoConAplicados: publicadoConAplicados,
     formacionesDelLote: formacionesDelLote,
     casillasDeJugador: casillasDeJugador,

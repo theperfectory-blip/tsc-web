@@ -115,13 +115,13 @@
       "1": "Semi-automático"
     },
     "flechas": [
-      "←",
-      "↖",
-      "↑",
-      "↗",
-      "→",
-      "↘",
       "↓",
+      "↘",
+      "→",
+      "↗",
+      "↑",
+      "↖",
+      "←",
       "↙"
     ],
     "flechaValor": {
@@ -404,11 +404,13 @@
       "descripcion": "Código de posición de cada casilla 0..10; el juego lo recalcula al cambiar líbero o sistema."
     },
     {
-      "offset": 147,
-      "len": 88,
+      "offset": 145,
+      "len": 98,
       "nombre": "flechasAtaque",
       "porCasilla": true,
-      "stride": 8,
+      "stride": 9,
+      "bytes": 8,
+      "casillas": 11,
       "valores": {
         "0": "apagada",
         "1": "encendida"
@@ -416,7 +418,7 @@
       "menu": "Config. individual > Actitud atacante",
       "seEscribe": "confirmar",
       "bloque": "principal",
-      "descripcion": "8 bytes por casilla, en el orden ← ↖ ↑ ↗ → ↘ ↓ ↙ (0/1). Cada dirección se marca con X; no hace falta el OK del submenú (una captura de la serie puede quedar un paso por detrás).",
+      "descripcion": "8 bytes útiles por casilla en bloques de 9 (rec+145+9*casilla); el 9.º byte no se lee ni se escribe (FV20F). Orden: abajo, abajo-izq, izq, arriba-izq, arriba, arriba-dcha, dcha, abajo-dcha, ya traducido a la cancha de la web (el juego dibuja el lado bajo a la dcha).",
       "unidad": "bits8"
     },
     {
@@ -660,11 +662,13 @@
       "descripcion": "Código de posición de cada casilla 0..10; el juego lo recalcula al cambiar líbero o sistema."
     },
     {
-      "offset": 318,
-      "len": 88,
+      "offset": 316,
+      "len": 98,
       "nombre": "flechasAtaque",
       "porCasilla": true,
-      "stride": 8,
+      "stride": 9,
+      "bytes": 8,
+      "casillas": 11,
       "valores": {
         "0": "apagada",
         "1": "encendida"
@@ -672,7 +676,7 @@
       "menu": "Config. individual > Actitud atacante",
       "seEscribe": "confirmar",
       "bloque": "A",
-      "descripcion": "8 bytes por casilla, en el orden ← ↖ ↑ ↗ → ↘ ↓ ↙ (0/1). Cada dirección se marca con X; no hace falta el OK del submenú (una captura de la serie puede quedar un paso por detrás).",
+      "descripcion": "8 bytes útiles por casilla en bloques de 9 (rec+145+171+9*casilla); el 9.º byte no se lee ni se escribe (FV20F). Mismo orden que el bloque principal.",
       "unidad": "bits8"
     },
     {
@@ -916,11 +920,13 @@
       "descripcion": "Código de posición de cada casilla 0..10; el juego lo recalcula al cambiar líbero o sistema."
     },
     {
-      "offset": 489,
-      "len": 88,
+      "offset": 487,
+      "len": 98,
       "nombre": "flechasAtaque",
       "porCasilla": true,
-      "stride": 8,
+      "stride": 9,
+      "bytes": 8,
+      "casillas": 11,
       "valores": {
         "0": "apagada",
         "1": "encendida"
@@ -928,7 +934,7 @@
       "menu": "Config. individual > Actitud atacante",
       "seEscribe": "confirmar",
       "bloque": "B",
-      "descripcion": "8 bytes por casilla, en el orden ← ↖ ↑ ↗ → ↘ ↓ ↙ (0/1). Cada dirección se marca con X; no hace falta el OK del submenú (una captura de la serie puede quedar un paso por detrás).",
+      "descripcion": "8 bytes útiles por casilla en bloques de 9 (rec+145+342+9*casilla); el 9.º byte no se lee ni se escribe (FV20F). Mismo orden que el bloque principal.",
       "unidad": "bits8"
     },
     {

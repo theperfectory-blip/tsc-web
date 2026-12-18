@@ -107,9 +107,13 @@ for (const f of campos) {
     id + ': valores debe ser objeto o null');
   if (f && f.unidad) exigir(unidades.includes(f.unidad), id + ': unidad invalida (' + f.unidad + ')');
   if (f && f.porCasilla && Number.isInteger(f.len) && Number.isInteger(f.stride)) {
-    exigir(f.len % f.stride === 0, id + ': len no es multiplo de stride');
+    const grupos = f.casillas || Math.floor(f.len / f.stride);
+    if (!f.casillas) exigir(f.len % f.stride === 0, id + ': len no es multiplo de stride');
+    else exigir(f.offset + (grupos - 1) * f.stride + (f.bytes || f.stride) <= f.offset + f.len,
+      id + ': las casillas no caben en len');
     if (f.unidad === 'u16le') exigir(f.stride === 2, id + ': u16le necesita stride 2');
-    if (f.unidad === 'bits8') exigir(f.stride === 8, id + ': bits8 necesita stride 8');
+    if (f.unidad === 'bits8') exigir(f.stride === 8 || (f.stride === 9 && f.bytes === 8),
+      id + ': bits8 necesita stride 8 (o 9 con bytes 8, como flechasAtaque)');
   }
   const clave = (f && f.bloque) + '/' + (f && f.nombre);
   exigir(!nombres.has(clave), id + ': nombre repetido en el bloque ' + (f && f.bloque));
@@ -153,7 +157,7 @@ for (const f of campos) {
   const delta = (f.bloque === 'A' ? bases.A : bases.B) - bases.principal;
   exigir(f.offset === p.offset + delta,
     f.bloque + '.' + f.nombre + ' = ' + f.offset + '; se esperaba ' + (p.offset + delta));
-  for (const k of ['len', 'porCasilla', 'stride', 'valores', 'menu', 'seEscribe', 'unidad', 'casillaInicial', 'etiquetas', 'rango']) {
+  for (const k of ['len', 'porCasilla', 'stride', 'bytes', 'casillas', 'valores', 'menu', 'seEscribe', 'unidad', 'casillaInicial', 'etiquetas', 'rango']) {
     exigir(mismo(f[k], p[k]), f.bloque + '.' + f.nombre + ': ' + k + ' no coincide con el principal');
   }
 }
@@ -181,8 +185,8 @@ for (const [nombre, max] of TABLAS) {
       'codificaciones.' + nombre + ' sin el codigo ' + i);
   }
 }
-const FLECHAS_ESPERADAS = ['←', '↖', '↑', '↗', '→', '↘', '↓', '↙'];
-exigir(mismo(cod.flechas, FLECHAS_ESPERADAS), 'codificaciones.flechas debe ser ← ↖ ↑ ↗ → ↘ ↓ ↙');
+const FLECHAS_ESPERADAS = ['↓', '↘', '→', '↗', '↑', '↖', '←', '↙'];
+exigir(mismo(cod.flechas, FLECHAS_ESPERADAS), 'codificaciones.flechas debe ser ↓ ↘ → ↗ ↑ ↖ ← ↙ (orden del juego, FV20F)');
 
 const TABLA_DE_CAMPO = {
   posicion: 'posicion',
@@ -212,12 +216,13 @@ function leerCrudo(rec, f) {
     return out;
   }
   if (f.porCasilla) {
-    const n = f.len / f.stride;
+    const n = f.casillas || f.len / f.stride;
     const out = [];
     for (let i = 0; i < n; i++) {
       if (f.unidad === 'bits8') {
         const grupo = [];
-        for (let k = 0; k < f.stride; k++) grupo.push(rec[f.offset + i * f.stride + k]);
+        const ancho = f.bytes || f.stride;
+        for (let k = 0; k < ancho; k++) grupo.push(rec[f.offset + i * f.stride + k]);
         out.push(grupo);
       } else {
         out.push(rec[f.offset + i * f.stride]);
@@ -285,8 +290,10 @@ function comprobarRegistro(origen, crudo, bloque) {
   d.lateral.forEach((v, i) => exigir(v >= 6 && v <= 99,
     origen + '/' + bloque + ': lateral casilla ' + (i + 1) + ' = ' + v + ' fuera de 6..99'));
   exigir(d.flechasAtaque.length === 11, origen + '/' + bloque + ': flechasAtaque no tiene 11 casillas');
+  const campoFlechas = campos.find((f) => f.bloque === bloque && f.nombre === 'flechasAtaque');
+  const anchoFlechas = campoFlechas && campoFlechas.bytes ? campoFlechas.bytes : 8;
   d.flechasAtaque.forEach((grupo, i) => {
-    exigir(grupo.length === 8, origen + '/' + bloque + ': flechas de la casilla ' + i + ' no son 8');
+    exigir(grupo.length === anchoFlechas, origen + '/' + bloque + ': flechas de la casilla ' + i + ' no son ' + anchoFlechas);
     grupo.forEach((v, k) => exigir(v === 0 || v === 1,
       origen + '/' + bloque + ': flecha ' + FLECHAS_ESPERADAS[k] + ' de la casilla ' + i + ' = ' + v));
   });

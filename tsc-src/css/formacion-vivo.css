@@ -1,0 +1,1532 @@
+/* ============================================================
+   FORMACIÓN (FV24) — un solo componente para la formación por defecto y la
+   formación en vivo.
+
+   La cancha, el plantel, los menús del juego, la cola y la ficha son los mismos
+   en las dos fuentes. La pantalla es fija: en PC la cancha y la cola a la
+   izquierda y el panel de menús a la derecha; en el teléfono la cancha y la
+   línea de la cola arriba y el panel ocupa el resto del alto (100dvh) y es lo
+   único que se desplaza por dentro.
+   ============================================================ */
+
+/* ============================================================
+   R0 · tokens del prototipo (oscuro y claro) y esqueleto base
+   ============================================================
+   Los tokens salen de sandbox/fvui/project/Pantalla.dc.html (objeto `t`).
+   El tema claro sigue el mecanismo de la app (:root[data-theme="light"]) y
+   además admite .fv-root[data-tema="claro"] para forzarlo en pruebas. */
+.fv-root{
+  --fv-fondo:#0E131B;
+  --fv-cab:#111824;
+  --fv-panel:#121A25;
+  --fv-caja:#161F2C;
+  --fv-borde:#243040;
+  --fv-texto:#E6EAF0;
+  --fv-apagado:#9AA6B8;
+  --fv-oro:#E2B54A;
+  --fv-oro-fondo:#211C10;
+  --fv-oro-borde:#6A5524;
+  --fv-oro-texto:#F3E3A8;
+  --fv-boton:#161E2B;
+  --fv-rojo:#FF8A80;
+  --fv-rojo-fondo:#3A1416;
+  --fv-rojo-borde:#7A2A2D;
+  --fv-rojo-boton:#D93D3D;
+  --fv-rojo-boton-texto:#FFFFFF;
+  --fv-verde:#4FD08E;
+  --fv-verde-fondo:#12261C;
+  --fv-verde-borde:#2C6B4A;
+  --fv-celeste:#8CC4F0;
+  /* alias camelCase del prototipo */
+  --fv-oroFondo:var(--fv-oro-fondo);
+  --fv-oroBorde:var(--fv-oro-borde);
+  --fv-oroTexto:var(--fv-oro-texto);
+  --fv-rojoFondo:var(--fv-rojo-fondo);
+  --fv-rojoBorde:var(--fv-rojo-borde);
+  --fv-verdeFondo:var(--fv-verde-fondo);
+  --fv-verdeBorde:var(--fv-verde-borde);
+  /* condición r / n / v / a / g */
+  --fv-cond-r:#E5484D;
+  --fv-cond-n:#E8912D;
+  --fv-cond-v:#2FA35A;
+  --fv-cond-a:#2F7FD1;
+  --fv-cond-g:#7C8696;
+  /* siglas por línea: fondo y texto */
+  --fv-sig-gk-fondo:#4A3F14; --fv-sig-gk-texto:#F3D36B;
+  --fv-sig-def-fondo:#1C3554; --fv-sig-def-texto:#8DB6DA;
+  --fv-sig-mid-fondo:#1B3F27; --fv-sig-mid-texto:#A6E3A1;
+  --fv-sig-att-fondo:#4A2618; --fv-sig-att-texto:#F5B17A;
+  /* R2 · cancha, capas y tarjeta del jugador */
+  --fv-oro-activo:#E2B54A;
+  --fv-oro-activo-texto:#1A1405;
+  --fv-zona-def:rgba(55,115,205,.5);
+  --fv-zona-mid:rgba(70,185,95,.42);
+  --fv-zona-att:rgba(215,70,55,.5);
+  --fv-campo-linea:rgba(255,255,255,.72);
+  --fv-campo-borde:#D9DEE5;
+  --fv-cesped-a:#2F6B3F;
+  --fv-cesped-b:#2A6139;
+  --fv-sombra-panel:rgba(0,0,0,.35);
+  /* R6 · Config. individual y Rival */
+  --fv-blanco:#FFFFFF;
+  --fv-rival-dot:#9B2C2C;
+  --fv-rival-dot-borde:#FFFFFF;
+  --fv-rival-dot-texto:#FFFFFF;
+  box-sizing:border-box;
+  color:var(--fv-texto);
+  font-family:'Barlow',sans-serif;
+}
+:root[data-theme="light"] .fv-root,
+.fv-root[data-tema="claro"]{
+  --fv-fondo:#F3F5F8;
+  --fv-cab:#FFFFFF;
+  --fv-panel:#FFFFFF;
+  --fv-caja:#F5F7FA;
+  --fv-borde:#D8DEE6;
+  --fv-texto:#17202B;
+  --fv-apagado:#556173;
+  --fv-oro:#B8861B;
+  --fv-oro-fondo:#FBF3DF;
+  --fv-oro-borde:#D9B45A;
+  --fv-oro-texto:#7A5A0E;
+  --fv-boton:#FFFFFF;
+  --fv-rojo:#B42318;
+  --fv-rojo-fondo:#FDECEA;
+  --fv-rojo-borde:#F2B8B5;
+  --fv-rojo-boton:#B42318;
+  --fv-rojo-boton-texto:#FFFFFF;
+  --fv-verde:#17784A;
+  --fv-verde-fondo:#E8F7EF;
+  --fv-verde-borde:#9ED7B8;
+  --fv-celeste:#1E5E9C;
+  --fv-cond-r:#E5484D;
+  --fv-cond-n:#E8912D;
+  --fv-cond-v:#2FA35A;
+  --fv-cond-a:#2F7FD1;
+  --fv-cond-g:#7C8696;
+  --fv-sig-gk-fondo:#F6E7B0; --fv-sig-gk-texto:#6B5200;
+  --fv-sig-def-fondo:#D9E7F6; --fv-sig-def-texto:#1E4F86;
+  --fv-sig-mid-fondo:#DDF1DD; --fv-sig-mid-texto:#1F6B2E;
+  --fv-sig-att-fondo:#F8E0D2; --fv-sig-att-texto:#8A3B12;
+  --fv-oro-activo:#E2B54A;
+  --fv-oro-activo-texto:#1A1405;
+  --fv-zona-def:rgba(55,115,205,.5);
+  --fv-zona-mid:rgba(70,185,95,.42);
+  --fv-zona-att:rgba(215,70,55,.5);
+  --fv-campo-linea:rgba(255,255,255,.72);
+  --fv-campo-borde:#D9DEE5;
+  --fv-cesped-a:#2F6B3F;
+  --fv-cesped-b:#2A6139;
+  --fv-sombra-panel:rgba(0,0,0,.35);
+  --fv-blanco:#FFFFFF;
+  --fv-rival-dot:#9B2C2C;
+  --fv-rival-dot-borde:#FFFFFF;
+  --fv-rival-dot-texto:#FFFFFF;
+}
+.fv-root *,.fv-root *::before,.fv-root *::after{box-sizing:border-box;}
+
+/* Esqueleto: raíz (cabecera / cuerpo en dos columnas / pie). R1: admin
+   (inline) y presidente (overlay) comparten exactamente la misma tarjeta y el
+   mismo ancho disponible de su contenedor, hasta 1180 px. */
+.fv-root.fv-inline{display:block;}
+.fv-root.fv-inline .fv-modal-inline{width:100%;max-width:1180px;margin:0 auto;max-height:none;
+  border:1px solid var(--fv-borde);border-radius:var(--rl);background:var(--fv-fondo);overflow:visible;}
+.fv-root.fv-inline .fv-body{overflow:visible;}
+.fv-root .fv-modal{background:var(--fv-fondo);border-color:var(--fv-borde);color:var(--fv-texto);}
+.fv-root .fv-hd{background:var(--fv-cab);border-bottom-color:var(--fv-borde);}
+.fv-root .fv-body{background:var(--fv-fondo);}
+.fv-root .fv-foot{background:var(--fv-cab);border-top-color:var(--fv-borde);}
+
+/* Aislamiento dentro de la Tool PES5: #page-pes5-admin .icn tiene un ID y
+   pisaba los tamaños de los íconos de la Formación en la vista admin. */
+#page-pes5-admin .fv-root .icn{width:15px;height:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
+#page-pes5-admin .fv-root .fv-hd-t .icn{width:20px;height:20px;}
+#page-pes5-admin .fv-root .fv-cerrar .icn{width:20px;height:20px;}
+#page-pes5-admin .fv-root .fv-gear .icn{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-h3-t .icn{width:17px;height:17px;}
+#page-pes5-admin .fv-root .fv-aviso-ic .icn{width:20px;height:20px;}
+#page-pes5-admin .fv-root .fv-crest .icn{width:16px;height:16px;}
+#page-pes5-admin .fv-root .fv-ficha-cerrar .icn{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-pedido-cerrar .icn{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-aviso-cambio-ico svg{width:18px;height:18px;}
+#page-pes5-admin .fv-root .fv-aviso-cambio-btn .icn{width:16px;height:16px;}
+
+/* ---------- botón «Estrategia» del editor de mejoras ---------- */
+.ep-root .ep-acc.live{border-color:rgba(198,67,63,.45);}
+.ep-root .ep-acc.live .ep-acc-t{display:inline-flex;align-items:center;gap:6px;}
+.ep-root .ep-acc.live .ep-acc-t::before{content:'';width:7px;height:7px;border-radius:50%;
+  background:#C6433F;box-shadow:0 0 0 2px rgba(198,67,63,.22);}
+
+/* ---------- ventana ---------- */
+.fv-root .fv-velo{padding:16px;}
+.fv-root .fv-modal{position:relative;display:flex;flex-direction:column;width:100%;max-width:1180px;
+  height:min(92vh,960px);max-height:92vh;
+  background:var(--fv-fondo);border:1px solid var(--fv-borde);border-radius:var(--rl);overflow:hidden;color:var(--fv-texto);
+  box-shadow:0 24px 70px rgba(0,0,0,.5);}
+/* R1 · cabecera única del prototipo: escudo + título Bebas Neue + estado
+   debajo; a la derecha chip de estado, selector de lado (admin), engranaje
+   de conexión (solo admin) y cerrar. */
+.fv-root .fv-hd{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px;
+  border-bottom:1px solid var(--fv-borde);background:var(--fv-cab);}
+.fv-root .fv-hd-t{display:flex;align-items:center;gap:12px;flex:1 1 220px;min-width:0;}
+.fv-root .fv-hd-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto;}
+.fv-root .fv-hd-t h2{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:24px;
+  letter-spacing:.04em;line-height:1;color:var(--fv-texto);white-space:normal;overflow-wrap:anywhere;}
+.fv-root .fv-hd-t .icn{width:20px;height:20px;flex:none;color:var(--fv-oro);}
+/* R9: subtítulo de la formación por defecto (mismo lugar que la línea de estado en vivo). */
+.fv-root .fv-hd-sub{margin:0;font-size:13px;line-height:1.25;color:var(--fv-apagado);}
+.fv-root .fv-hd-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-left:auto;}
+.fv-root .fv-lado{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-cerrar{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;margin-left:0;
+  border:1px solid var(--fv-borde);border-radius:10px;background:var(--fv-boton);color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-cerrar:hover,.fv-root .fv-cerrar:focus-visible{color:var(--fv-oro);border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-cerrar .icn{width:20px;height:20px;}
+.fv-root .fv-body{flex:1 1 auto;min-height:0;overflow:hidden;overscroll-behavior:contain;padding:12px 16px;
+  display:flex;flex-direction:column;gap:10px;}
+.fv-root .fv-foot{position:relative;flex:none;display:flex;flex-direction:column;align-items:stretch;gap:6px;
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--fv-borde);background:var(--fv-cab);}
+.fv-root .fv-pie-fila{display:flex;align-items:center;gap:8px;min-width:0;}
+.fv-root .fv-foot .ep-btn{min-width:0;height:44px;padding:0 12px;font-family:'Barlow Condensed',sans-serif;
+  font-weight:700;font-size:15px;border-radius:10px;}
+.fv-root .fv-foot .ep-btn.primary{padding:0 18px;font-size:16px;}
+
+/* ---------- FV24: pantalla fija (cancha siempre visible) ----------
+   PC: cancha + cola a la izquierda, panel de menús a la derecha. La página no
+   se desplaza al navegar menús: solo el contenido del panel lo hace por dentro.
+   Teléfono: cancha y línea de cola arriba, panel debajo con el resto del alto. */
+.fv-root .fv-work{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);
+  gap:12px;align-items:stretch;}
+/* FV24C: la columna izquierda es un flujo normal que se desplaza por dentro.
+   La tarjeta de la cancha ya no se estira ni se encoge: las capas van arriba,
+   la cancha conserva su relación de aspecto con el ancho de la columna, y la
+   ficha y la cola van debajo. Nada se superpone. */
+.fv-root .fv-pitchcol{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0;
+  overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding-right:2px;}
+/* FV24D: la tarjeta de la cancha mide lo que mide su contenido. Las capas y la
+   cancha van pegadas, y el aviso (o la ficha) queda en una línea compacta
+   encima de «Pedido», sin el hueco de 96 px de FV22. */
+.fv-root .fv-pitchcol .fv-card-cancha{flex:none;overflow:visible;justify-content:flex-start;gap:5px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;}
+.fv-root .fv-pitchcol .fv-cancha{display:block;min-height:0;overflow:visible;}
+.fv-root .fv-pitchcol .fv-card-cancha .ep-pitch-field{width:100%;}
+.fv-root .fv-panelcol{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;}
+.fv-root .fv-menu-card{display:flex;flex-direction:column;flex:1 0 0;flex-shrink:0;min-height:0;overflow:hidden;padding:10px;}
+.fv-root .fv-panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
+.fv-root .fv-menu-card .fv-panel-scroll{margin-top:8px;}
+.fv-root .fv-prevcapa{position:absolute;inset:0;z-index:6;pointer-events:none;}
+/* FV42: misma regla de tamaño que .ep-pitch-dot (6.8 % del ancho de la cancha;
+   ídem en vertical). El número va fuera del flujo para que su alto no estire la
+   ficha y el círculo quede perfecto. */
+.fv-root .fv-prev-prof{position:absolute;width:6.8%;aspect-ratio:1/1;min-width:0;min-height:0;border-radius:50%;transform:translate(-50%,-50%);
+  border:2px dashed #FFD45A;background:rgba(42,35,14,.94);box-shadow:0 0 0 2px rgba(0,0,0,.45);}
+.fv-root .fv-prev-op{filter:drop-shadow(0 0 4px rgba(255,212,90,.95));}
+/* FV28: aviso bloqueante sobre la formación por defecto (equipo jugando en vivo).
+   Tapa el panel; el modelo defecto no se toca mientras está visible. */
+.fv-root .fv-aviso-vivo{position:absolute;inset:0;z-index:200;display:grid;place-items:center;padding:16px;
+  background:rgba(5,8,12,.72);}
+.fv-root .fv-aviso-vivo-box{width:min(460px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;
+  border:1px solid var(--brd2);border-radius:16px;background:var(--card);color:var(--txt);box-shadow:0 24px 70px rgba(0,0,0,.5);}
+.fv-root .fv-aviso-vivo-box h3{margin:0;display:flex;align-items:center;gap:8px;font-family:'Bebas Neue',Impact,sans-serif;
+  font-weight:400;font-size:22px;line-height:1.1;white-space:nowrap;}
+.fv-root .fv-aviso-vivo-box h3 svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;color:var(--fv-wait);}
+.fv-root .fv-aviso-vivo-box p{margin:0;font-size:14px;line-height:1.4;}
+.fv-root .fv-aviso-vivo-n{color:var(--fv-wait);font-weight:700;}
+.fv-root .fv-aviso-vivo-box .fv-acts{justify-content:flex-end;}
+
+/* FV28: vista previa de variante (Alineación) con el estilo de ficha de Config.
+   rápida (.fv-prev-prof): círculo amarillo punteado con el dorsal dentro. El
+   número es más grande que el de los puntos normales (dorsal de la cancha). */
+.fv-root .fv-prev-prof.fv-prev-ficha{display:grid;place-items:center;box-sizing:border-box;}
+.fv-root .fv-prev-prof.fv-prev-ficha .fv-prev-num{position:absolute;inset:0;display:grid;place-items:center;
+  font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(10px,1.6vw,17px);
+  line-height:1;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
+@media (max-width:859.98px){
+  .fv-root .fv-prev-prof.fv-prev-ficha{width:5.8%;}
+  .fv-root .fv-prev-prof.fv-prev-ficha .fv-prev-num{font-size:clamp(11px,3.4vw,16px);}
+}
+
+/* ---------- piezas comunes ---------- */
+.fv-root .fv-card{background:var(--card2);border:1px solid var(--brd);border-radius:14px;padding:12px;
+  display:flex;flex-direction:column;gap:10px;min-width:0;}
+.fv-root .fv-card h3{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0;
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:18px;letter-spacing:.04em;color:var(--txt);}
+.fv-root .fv-hint{margin:0;font-size:12.5px;line-height:1.4;color:var(--txt2);}
+.fv-root .fv-txt{margin:0;font-size:13px;line-height:1.45;color:var(--txt2);}
+.fv-root .fv-sum{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--txt2);}
+.fv-root .fv-sum b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;letter-spacing:.04em;color:var(--gold-ink);}
+.fv-root .fv-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;}
+
+/* ---------- chips y avisos ---------- */
+.fv-root{--fv-ok:#3EA36B;--fv-wait:#B4791B;--fv-live:#C6433F;--fv-line:#9FE7F5;}
+:root[data-theme="light"] .fv-root,.fv-root[data-tema="claro"]{--fv-ok:#166F42;--fv-wait:#8A5A00;--fv-live:#B3261E;--fv-line:#1E7C90;}
+.fv-root .fv-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:3px 10px;border-radius:999px;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11.5px;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-chip.live{color:var(--fv-rojo);border-color:var(--fv-rojo-borde);background:var(--fv-rojo-fondo);}
+.fv-root .fv-chip.ok{color:var(--fv-verde);border-color:var(--fv-verde-borde);background:var(--fv-verde-fondo);}
+.fv-root .fv-chip.wait{color:var(--fv-oro);border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
+.fv-root .fv-chip.ro{color:var(--fv-apagado);border-color:var(--fv-borde);background:var(--fv-caja);}
+.fv-root{--fv-programado:#8CC4F0;--fv-programado-fondo:#132536;--fv-programado-borde:#315B7A;}
+:root[data-theme="light"] .fv-root,.fv-root[data-tema="claro"]{--fv-programado:#185B83;--fv-programado-fondo:#EAF5FC;--fv-programado-borde:#9CC9E3;}
+.fv-root .fv-chip-programado{color:var(--fv-programado);border-color:var(--fv-programado-borde);background:var(--fv-programado-fondo);}
+.fv-root .fv-modo{align-self:stretch;display:flex;justify-content:center;gap:3px;padding:8px 12px;background:var(--fv-cab);border-bottom:1px solid var(--fv-borde);}
+.fv-root .fv-modo button{min-height:36px;padding:7px 14px;border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-apagado);font:600 13px 'Barlow',sans-serif;cursor:pointer;}
+.fv-root .fv-modo button:first-child{border-radius:8px 0 0 8px;}
+.fv-root .fv-modo button:last-child{border-radius:0 8px 8px 0;}
+.fv-root .fv-modo button.on{background:var(--fv-oro-fondo);border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-aviso-programado{margin:8px 0;padding:10px 12px;border:1px solid var(--fv-programado-borde);border-radius:8px;background:var(--fv-programado-fondo);color:var(--fv-programado);font-size:12.5px;line-height:1.4;}
+.fv-root .fv-hd-chips .fv-chip{font-size:13px;padding:5px 10px;letter-spacing:.06em;}
+.fv-root .fv-msg{display:block;font-size:12.5px;line-height:1.4;color:var(--fv-ok);}
+.fv-root .fv-msg.wait{color:var(--fv-wait);}
+.fv-root .fv-vacio{font-size:12.5px;color:var(--txt3);}
+.fv-root .fv-error{font-size:12px;color:var(--fv-wait);min-width:0;overflow-wrap:anywhere;}
+
+/* ---------- conexión ---------- */
+/* ---------- estado compacto (FV24E) ----------
+   «Conectado al juego» y «Estado del partido» en una sola línea sobre la
+   cancha: punto, momento, indicadores y modo de aplicación. El texto largo va
+   en el `title`, así la cancha entra sin desplazar en 800×600. */
+.fv-root .fv-estado-linea{flex:none;display:flex;align-items:center;gap:6px;min-width:0;min-height:30px;
+  padding:3px 12px;background:var(--fv-caja);border:1px solid var(--fv-borde);border-radius:999px;
+  font-size:12.5px;color:var(--fv-apagado);}
+.fv-root .fv-hd .fv-estado-linea{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:0;padding:0;
+  background:none;border:0;border-radius:0;font-size:13px;line-height:1.25;color:var(--fv-apagado);}
+.fv-root .fv-estado-linea .fv-dot{flex:none;}
+.fv-root .fv-estado-mom{flex:none;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--fv-texto);}
+.fv-root .fv-estado-sep{flex:none;color:var(--fv-apagado);}
+.fv-root .fv-estado-det{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-estado-edad{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-estado-linea .fv-chip{flex:none;margin-left:auto;padding:1px 8px;font-size:10.5px;}
+.fv-root .fv-hd .fv-estado-linea .fv-chip{margin-left:0;}
+.fv-root .fv-estado-linea .fv-error{flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--fv-apagado);}
+.fv-root .fv-dot.ok{background:var(--fv-verde);animation:fv-pulso 1.8s infinite;}
+.fv-root .fv-dot.warn{background:var(--fv-oro);}
+.fv-root .fv-dot.off{background:var(--fv-rojo);}
+@keyframes fv-pulso{0%{box-shadow:0 0 0 0 rgba(62,163,107,.5)}70%{box-shadow:0 0 0 6px rgba(62,163,107,0)}100%{box-shadow:0 0 0 0 rgba(62,163,107,0)}}
+.fv-root .fv-url-lbl{display:inline-flex;align-items:center;gap:6px;font-family:'Barlow Condensed',sans-serif;
+  font-weight:700;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt3);min-width:0;}
+.fv-root .fv-url{width:190px;max-width:100%;background:var(--card3);color:var(--txt);border:1px solid var(--brd2);
+  border-radius:8px;font:inherit;font-family:'Barlow',sans-serif;font-size:12.5px;padding:6px 8px;text-transform:none;letter-spacing:0;}
+.fv-root .fv-btn-mini{min-height:36px;padding:0 12px;font-size:12.5px;}
+.fv-root .fv-nota{flex:1 1 220px;min-width:0;font-size:11.5px;color:var(--txt3);}
+
+/* ---------- botón de engranaje y panel de conexión (solo admin) ---------- */
+.fv-root .fv-gear{width:44px;height:44px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  padding:0;border-radius:10px;border:1px solid var(--fv-borde);background:var(--fv-boton);color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-gear:hover,.fv-root .fv-gear:focus-visible,.fv-root .fv-gear[aria-expanded="true"]{color:var(--fv-oro);
+  border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-gear .icn{width:18px;height:18px;}
+.fv-root .fv-h3-t{display:inline-flex;align-items:center;gap:8px;}
+.fv-root .fv-h3-t .icn{width:17px;height:17px;color:var(--gold);}
+.fv-root .fv-panel-conexion{border-color:var(--gold-b);}
+.fv-root .fv-panel-conexion .fv-url-lbl{flex-wrap:wrap;}
+.fv-root .fv-panel-conexion .fv-url{width:min(320px,100%);}
+.fv-root .fv-panel-conexion code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--txt);
+  background:var(--card3);padding:0 4px;border-radius:4px;}
+
+/* ---------- estados vacíos (R8, pantalla 16) ----------
+   Tarjeta centrada con ícono Lucide, título y una línea de qué hacer. Los
+   textos se conservan; el estilo usa tokens --fv-* en oscuro y claro. */
+.fv-root .fv-body-vacio{justify-content:center;align-items:center;gap:12px;}
+.fv-root .fv-vacio-estado{align-items:center;text-align:center;gap:8px;padding:24px 20px;
+  margin:0 auto;max-width:480px;width:100%;background:var(--fv-panel);border:1px solid var(--fv-borde);
+  border-radius:14px;color:var(--fv-texto);}
+.fv-root .fv-vacio-ic{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);color:var(--fv-apagado);}
+.fv-root .fv-vacio-ic svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-vacio-ic.gira svg{animation:fv-gira 1.4s linear infinite;}
+.fv-root .fv-vacio-estado h3{justify-content:center;margin:2px 0 0;font-family:'Barlow',sans-serif;
+  font-weight:700;font-size:18px;letter-spacing:0;line-height:1.2;color:var(--fv-texto);}
+.fv-root .fv-vacio-estado .fv-txt{max-width:46ch;color:var(--fv-apagado);}
+.fv-root .fv-vacio-estado .fv-nota{flex:none;max-width:46ch;color:var(--fv-apagado);}
+.fv-root .fv-vacio-estado .fv-hint{color:var(--fv-apagado);}
+.fv-root .fv-vacio-pie{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:4px;}
+.fv-root .fv-reconectando{display:inline-flex;align-items:center;gap:6px;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-reconectando svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;animation:fv-gira 1.4s linear infinite;}
+.fv-root .fv-vacio-nota{font-size:12px;color:var(--fv-apagado);}
+.fv-root .fv-tono-off .fv-vacio-ic{color:var(--fv-rojo);border-color:var(--fv-rojo-borde);background:var(--fv-rojo-fondo);}
+.fv-root .fv-tono-warn .fv-vacio-ic{color:var(--fv-oro);border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
+.fv-root .fv-tono-info .fv-vacio-ic{color:var(--fv-oro);border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
+.fv-root .fv-vacio-estado .fv-error{text-align:center;}
+@keyframes fv-gira{to{transform:rotate(360deg)}}
+
+/* ---------- aviso de solo lectura (partido que no es del presidente) ---------- */
+.fv-root .fv-aviso-equipo{flex-direction:column;align-items:center;text-align:center;gap:8px;
+  border-color:var(--fv-oro-borde);background:var(--fv-panel);margin:0 auto;}
+.fv-root .fv-aviso-ic{width:46px;height:46px;border-radius:12px;}
+.fv-root .fv-aviso-t{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;}
+.fv-root .fv-aviso-t h3{justify-content:center;font-size:18px;}
+
+/* ---------- cancha ---------- */
+/* R2 · rótulo + chip del esquema (prototipo: Barlow Condensed apagado y
+   Bebas Neue dorado) */
+.fv-root .fv-crest{display:flex;align-items:center;gap:10px;min-height:28px;min-width:0;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-crest>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-crest .icn{width:16px;height:16px;color:var(--fv-oro);}
+.fv-root .fv-lineup{flex:none;display:inline-flex;align-items:center;padding:1px 9px;border-radius:8px;
+  background:var(--fv-oro-fondo);border:1px solid var(--fv-oro-borde);
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;line-height:1.05;
+  letter-spacing:.04em;color:var(--fv-oro-texto);}
+.fv-root .fv-crest .fv-sum{margin-left:auto;}
+/* FV9: margen interno para que la flecha salga de la cancha sin tocar el borde
+   de la pantalla (y sin scroll horizontal en móvil). Las flechas se miden en
+   diámetros del punto, así que el lugar que necesitan es un % del ancho: 6 %
+   a los lados (la flecha defensiva del arquero) y 2,5 % arriba (FV24D: menos
+   hueco entre las capas y la cancha; las flechas siguen visibles). */
+.fv-root .fv-cancha{padding:2.5% 6% 2%;min-width:0;}
+.fv-root .fv-cancha.vert{padding:6px 6% 0;}
+/* R2 · control segmentado pegado sobre la cancha: Posición/Ataque/Defensa/
+   Marcaje (solo en vivo) + Intercambiar, con icono y texto; activo en dorado. */
+.fv-root .fv-capas{display:flex;flex-wrap:nowrap;gap:3px;padding:4px;background:var(--fv-panel);
+  border:1px solid var(--fv-borde);border-radius:12px;min-width:0;}
+.fv-root .fv-capas button{flex:1 1 0;min-width:0;min-height:36px;height:36px;padding:0 4px;border-radius:9px;
+  border:0;background:transparent;color:var(--fv-apagado);cursor:pointer;display:inline-flex;align-items:center;
+  justify-content:center;gap:5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14.5px;
+  letter-spacing:0;text-transform:none;white-space:nowrap;line-height:1;}
+.fv-root .fv-capas button svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;
+  stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-capas button[aria-pressed="true"]{background:var(--fv-oro-activo);border-color:var(--fv-oro-activo);
+  color:var(--fv-oro-activo-texto);}
+.fv-root .fv-capas button:disabled{opacity:.45;cursor:not-allowed;}
+/* R2 · cancha del prototipo: cesped rayado, tres zonas por tercio más opacas
+   (azul defensa, verde medio, roja ataque), líneas, áreas grandes y chicas y
+   semicírculo en ambas áreas. Proporción 560:361 horizontal y 361:560 vertical. */
+.fv-root .ep-pitch-field{aspect-ratio:560/361;border:2px solid var(--fv-campo-borde);border-radius:12px;
+  background:repeating-linear-gradient(90deg,var(--fv-cesped-a) 0 10%,var(--fv-cesped-b) 10% 20%);
+  box-shadow:0 0 0 1px rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.35);}
+.fv-root .ep-pitch-field::after{background:none;}
+.fv-root .ep-pitch-field>.ep-pitch-zone:nth-child(1){background:var(--fv-zona-def)!important;}
+.fv-root .ep-pitch-field>.ep-pitch-zone:nth-child(2){background:var(--fv-zona-mid)!important;}
+.fv-root .ep-pitch-field>.ep-pitch-zone:nth-child(3){background:var(--fv-zona-att)!important;}
+.fv-root .ep-pitch-halfline{background:var(--fv-campo-linea);}
+.fv-root .ep-pitch-circle{border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-box{border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-box::before{content:'';position:absolute;top:50%;transform:translateY(-50%);
+  width:38.46%;height:40%;border:2px solid var(--fv-campo-linea);pointer-events:none;}
+.fv-root .ep-pitch-box.left::before{left:0;border-left:none;}
+.fv-root .ep-pitch-box.right::before{right:0;border-right:none;}
+/* FV49: la portería/arco se dibujaba dentro de la cancha casi encima del
+   área chica (dos veces). Queda solo el área chica de .ep-pitch-box::before. */
+.fv-root .ep-pitch-goal{display:none;border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-arc{border-color:var(--fv-campo-linea);}
+.fv-root .ep-pitch-field.vertical{aspect-ratio:361/560;
+  background:repeating-linear-gradient(180deg,var(--fv-cesped-a) 0 10%,var(--fv-cesped-b) 10% 20%);}
+.fv-root .ep-pitch-field.vertical .ep-pitch-box::before{left:50%;right:auto;top:auto;transform:translate(-50%,-50%);
+  width:40%;height:38.46%;border:2px solid var(--fv-campo-linea);}
+.fv-root .ep-pitch-field.vertical .ep-pitch-box.left::before{top:auto;bottom:0;transform:translate(-50%,0);
+  border-bottom:none;border-left:2px solid var(--fv-campo-linea);border-right:2px solid var(--fv-campo-linea);border-top:2px solid var(--fv-campo-linea);}
+.fv-root .ep-pitch-field.vertical .ep-pitch-box.right::before{top:0;bottom:auto;transform:translate(-50%,0);
+  border-top:none;border-left:2px solid var(--fv-campo-linea);border-right:2px solid var(--fv-campo-linea);border-bottom:2px solid var(--fv-campo-linea);}
+.fv-root .fv-mini .ep-pitch-dot{width:3.2%;cursor:default;pointer-events:none;}
+.fv-root .ep-pitch-dot.ro{cursor:default;pointer-events:none;}
+.fv-root .fv-mini .ep-pitch-dot.rv{background:#E05A55;}
+.fv-root .fv-mini .ep-pitch-dot.rv.gk{background:#F2D24A;}
+.fv-root .fv-rival{display:flex;flex-direction:column;gap:8px;min-width:0;}
+.fv-root .fv-rival-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.fv-root .fv-rival-cab .fv-sum{min-width:0;}
+.fv-root .fv-rival-cab .fv-sum>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival .fv-cancha{padding:2% 4% 1%;}
+.fv-root .fv-rival .ep-pitch-field{pointer-events:none;}
+/* Zona de toque de los puntos: el punto se ve de ~12 px y el área de ~44 px
+   (el pseudo-elemento es parte del botón, así que también recibe el toque). */
+.fv-root #fv-pitch-dots .ep-pitch-dot::before{content:'';position:absolute;inset:-9px;border-radius:50%;}
+/* FV54 · zona natural del jugador seleccionado: rectángulo translúcido de la
+   misma familia que las franjas de línea, debajo de los puntos y sin bloquear
+   clics. El drag la actualiza en vivo desde #fv-pitch-pos. */
+.fv-root .fv-zona-nat{position:absolute;box-sizing:border-box;pointer-events:none;border-radius:3px;
+  border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15);opacity:.65;}
+.fv-root .fv-zona-nat.zn-def{background:var(--fv-zona-def);}
+.fv-root .fv-zona-nat.zn-mid{background:var(--fv-zona-mid);}
+.fv-root .fv-zona-nat.zn-att{background:var(--fv-zona-att);}
+
+/* capas dibujadas sobre la cancha, como las muestra el juego.
+   FV9: sin `overflow:hidden`. Todo lo que se dibuja sobre los jugadores
+   (flechas, línea de marcaje, siglas, condiciones) puede salir de la cancha y
+   se sigue viendo por fuera, como en el minimapa del juego. El margen interno
+   que deja lugar a las flechas está en `.fv-cancha`. */
+.fv-root .fv-capa{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:visible;--fv-diam:12px;}
+.fv-ov{position:absolute;width:0;height:0;}
+/* Flecha de FV9: largo en diámetros del punto (`--fv-d`, lo escribe flechaHTML)
+   y diámetro real del punto en `--fv-diam` (lo mide ajustarFlechas). El viewBox
+   de la flecha usa 100 de alto = 1,15 diámetros: punta más alta que el punto y
+   asta de 0,41, como el juego. Arranca pegada al borde del punto y el borde
+   oscuro va en el mismo trazo. */
+.fv-arr{position:absolute;left:0;top:0;width:calc(var(--fv-diam) * var(--fv-d,1.45));height:calc(var(--fv-diam) * 1.15);
+  fill:currentColor;stroke:rgba(0,0,0,.62);stroke-width:16;stroke-linejoin:round;transform-origin:50% 50%;
+  transform:translate(-50%,-50%) rotate(var(--fv-ang,0deg))
+    translateX(calc(var(--fv-diam) * var(--fv-offset, calc(0.5 + var(--fv-d,1.45) * 0.5))))
+    translateY(calc(var(--fv-diam) * var(--fv-lado, 0)));
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));pointer-events:none;}
+.fv-root .fv-sig,.ep-root .fv-sig{transform:translate(-50%,-135%);width:auto;height:auto;font-family:'Bebas Neue',Impact,sans-serif;
+  font-size:max(13px,calc(var(--fv-diam,12px) * 1.3));letter-spacing:.5px;line-height:1;text-shadow:0 0 3px #000,0 0 2px #000;white-space:nowrap;}
+.fv-root .fv-sig.m0{color:#FFD45A;} .fv-root .fv-sig.m1{color:#7FD3F7;}
+.fv-root .fv-sig.m2{color:#5FCB8B;} .fv-root .fv-sig.m3{color:#FF8B6B;}
+/* FV8: la sigla de la capa «Posición» y la etiqueta del jugador llevan el color
+   de su línea (mediocampo verde también para DLI/DLD). */
+/* FV18: las siglas sobre la cancha van con fondo oscuro y colores fijos: se leen igual en claro y oscuro */
+.fv-root .fv-sig{background:rgba(8,12,18,.78);padding:1px 4px;border-radius:4px;}
+.fv-root .fv-sig.l-def,.ep-root .fv-sig.l-def{color:#8DB6DA;}
+.fv-root .fv-sig.l-mid,.ep-root .fv-sig.l-mid{color:#A6E3A1;}
+.fv-root .fv-sig.l-att,.ep-root .fv-sig.l-att{color:#F5B17A;}
+.fv-root .fv-mkline{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+/* FV9: la línea de marcaje también es proporcional al punto del jugador. */
+.fv-root .fv-mkline line{stroke:var(--fv-line);stroke-width:calc(var(--fv-diam) * .34);stroke-linecap:round;vector-effect:non-scaling-stroke;}
+.fv-root .fv-rdot{position:absolute;width:2.6%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
+  background:#2B3442;border:2px solid #E05A55;box-shadow:0 1px 2px rgba(0,0,0,.5);}
+.fv-root .fv-rdot.ep-line-gk,.fv-root .fv-prev-op.ep-line-gk{background:#7A5E12;border-color:#F2D24A;}
+.fv-root .fv-rdot.ep-line-def,.fv-root .fv-prev-op.ep-line-def{background:#315D86;border-color:#8DB6DA;}
+.fv-root .fv-rdot.ep-line-mid,.fv-root .fv-prev-op.ep-line-mid{background:#28664B;border-color:#A6E3A1;}
+.fv-root .fv-rdot.ep-line-att,.fv-root .fv-prev-op.ep-line-att{background:#8C372E;border-color:#F5B17A;}
+.fv-root .fv-rdot.is-target,.fv-root .fv-prev-op{filter:drop-shadow(0 0 4px rgba(255,212,90,.95));outline:2px solid var(--fv-oro);outline-offset:2px;}
+.fv-root .ep-pitch-field.vertical .fv-rdot{width:4.2%;}
+.fv-root .fv-prev{position:absolute;inset:0;z-index:6;pointer-events:none;}
+.fv-root .fv-prev-dot{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;
+  display:grid;place-items:center;background:rgba(201,168,76,.92);color:var(--ep-on-gold,#0C0F14);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.66rem;letter-spacing:.02em;line-height:1;
+  box-shadow:0 0 0 2px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.45);}
+.fv-root .fv-prev-dot.gk{background:rgba(255,214,92,.95);}
+
+/* estado (flechas de condición) del juego */
+.fv-root .fv-cond,.ep-root .fv-cond{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:5px;flex:none;}
+.fv-root .fv-cond svg,.ep-root .fv-cond svg{width:16px;height:16px;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+/* FV49: la flecha/«?» de condición escala con la cancha igual que el punto
+   (proporción fija respecto del círculo del jugador, 6,8 % → 3,95 % del ancho;
+   5,8 % → 3,36 % en vertical). Antes tenía 14 px fijos y a 1080 se metía en el
+   círculo. El desplazamiento es relativo al propio chip, así que conserva la
+   posición arriba a la derecha y fuera del círculo en todos los tamaños. */
+.fv-root .fv-dotcond{position:absolute;transform:translate(35%,-120%);width:3.95%;min-width:8px;aspect-ratio:1/1;height:auto;border-radius:22%;
+  z-index:3;pointer-events:none;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.6);}
+.fv-root .fv-dotcond svg{width:70%;height:70%;stroke:#fff;stroke-width:3.2;fill:none;stroke-linecap:round;stroke-linejoin:round;}
+/* FV18: los colores de la flecha de estado en la cancha son los mismos que en la lista */
+.fv-root .fv-dotcond.c0{background:#E2452B;} .fv-root .fv-dotcond.c1{background:#E89A1E;} .fv-root .fv-dotcond.c2{background:#2FA84F;}
+.fv-root .fv-dotcond.c3{background:#2D86C9;} .fv-root .fv-dotcond.c4{background:#6B7280;}
+/* FV35: «vuelve de lesión» es gris (la más baja), con un borde fino que la
+   distingue de la gris de siempre. */
+.fv-root .fv-dotcond.c6{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55,0 1px 2px rgba(0,0,0,.6);}
+.fv-root .fv-dotcond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A,0 1px 2px rgba(0,0,0,.6);}
+.fv-root .fv-dotcond.c5 svg{stroke:#F2D24A;}
+/* FV35D: lesión larga (código 11) es la misma cruz, en rojo (cruz y borde). */
+.fv-root .fv-dotcond.c7{background:#1B1F27;box-shadow:inset 0 0 0 2px #E2452B,0 1px 2px rgba(0,0,0,.6);}
+.fv-root .fv-dotcond.c7 svg{stroke:#E2452B;}
+.fv-root .fv-cond-desconocida{background:var(--fv-cond-g);color:#fff;}
+.fv-root .fv-cond-desconocida svg{stroke:currentColor;}
+.fv-root .fv-lesion{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;}
+.fv-root .fv-dorsal{flex:none;min-width:24px;text-align:right;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;line-height:1;color:var(--txt2);font-variant-numeric:tabular-nums;}
+.fv-root .fv-sincond{width:24px;height:24px;flex:none;}
+/* colores del juego (flecha roja, naranja, verde, azul, gris y cruz amarilla) */
+.fv-root .fv-cond.c0,.ep-root .fv-cond.c0{background:#E2452B;} .fv-root .fv-cond.c1,.ep-root .fv-cond.c1{background:#E89A1E;} .fv-root .fv-cond.c2,.ep-root .fv-cond.c2{background:#2FA84F;}
+.fv-root .fv-cond.c3,.ep-root .fv-cond.c3{background:#2D86C9;} .fv-root .fv-cond.c4,.ep-root .fv-cond.c4{background:#6B7280;}
+.fv-root .fv-cond.c5,.ep-root .fv-cond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A;}
+.fv-root .fv-cond.c5 svg,.ep-root .fv-cond.c5 svg{stroke:#F2D24A;}
+/* FV35D: lesión larga (código 11): misma cruz, en rojo (cruz y borde). */
+.fv-root .fv-cond.c7,.ep-root .fv-cond.c7{background:#1B1F27;box-shadow:inset 0 0 0 2px #E2452B;}
+.fv-root .fv-cond.c7 svg,.ep-root .fv-cond.c7 svg{stroke:#E2452B;}
+.fv-root .fv-cond.c6,.ep-root .fv-cond.c6{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55;}
+/* FV35/FV35B: bajo la flecha, la barra de energía de la lista (barrita + número)
+   y la línea con barra de la ficha. El relleno marrón mide el CANSANCIO del
+   juego: se llena entero a los 40 puntos de gasto (byte ≤ 60), por eso el número
+   del byte va siempre al lado. La barrita + número caben en la celda de la flecha
+   (24 px; 22 px en ≤ 600 px), así la fila de una sola línea no cambia de rejilla
+   ni se rompe a 375 px. */
+.fv-root .fv-condbox{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:24px;flex:none;}
+.fv-root .fv-fat{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;}
+.fv-root .fv-fat-bar{flex:0 1 160px;height:6px;border-radius:3px;background:rgba(127,127,127,.22);
+  overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);}
+.fv-root .fv-fat-bar i{display:block;height:100%;background:#8B5A2B;}
+
+/* ---------- filas de la lista (mismas clases del editor) ---------- */
+/* FV7: una sola línea — condición · nombre · posición — con la tarjeta
+   compacta. La condición y la posición se centran verticalmente. El selector
+   incluye .fv-bench y .ep-form-subbtn para ganarle a mejoras-cambio.css
+   (44px/1fr/44px/auto), que si no impone su propia rejilla. */
+.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:26px 24px minmax(0,1fr) 36px auto;gap:6px;
+  min-height:34px;padding:3px 8px 3px 6px;position:relative;}
+.fv-root .fv-fila .ep-form-cmpd{justify-content:flex-end;min-width:0;overflow:hidden;}
+.fv-root .fv-fila .ep-form-cmpd .mc-delta{white-space:nowrap;}
+/* FV24D: sin ninguna condición en el plantel, la fila no reserva la celda de
+   la flecha. */
+.fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:26px minmax(0,1fr) 36px auto;}
+.fv-root .fv-fila .ep-form-subname{line-height:1.15;}
+.fv-root .fv-fila .ep-form-cod{min-width:0;height:24px;font-size:11.5px;}
+.fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:24px;height:24px;}
+.fv-root .fv-fila .fv-cond svg{width:15px;height:15px;}
+/* La resistencia no ocupa una celda de la rejilla: va como línea fina al pie
+   de la tarjeta, así la fila sigue siendo de una sola línea. */
+.fv-root .fv-fila .fv-st{position:absolute;left:8px;right:8px;bottom:2px;height:3px;border-radius:2px;
+  background:rgba(127,127,127,.22);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);}
+.fv-root .fv-fila .fv-st i{display:block;height:100%;background:linear-gradient(180deg,#7BE35A,#2E9E2A);}
+.fv-root .fv-fila .fv-st.md i{background:linear-gradient(180deg,#F2D24A,#C9A21E);}
+.fv-root .fv-fila .fv-st.lo i{background:linear-gradient(180deg,#F26B4A,#C0391E);}
+.fv-root .fv-fila.queued .ep-form-subname::after{content:' · en cola';color:var(--fv-wait);font-size:.82em;}
+.fv-root .fv-fila.salio{opacity:.42;cursor:not-allowed;}
+.fv-root .fv-fila.salio .ep-form-subname::after{content:' · salió';color:var(--txt3);font-size:.82em;}
+.fv-root .fv-fila.ro{cursor:default;}
+.fv-root .fv-fila.ro:hover{border-color:var(--brd);}
+.fv-root .fv-bench .ep-form-subbtn.fv-fila{min-height:34px;}
+/* FV22: plantel como en PES. Titulares a la izquierda (casillas 1..11) y
+   suplentes a la derecha (banca); las reservas en un bloque aparte debajo.
+   A 375 px las dos columnas siguen lado a lado (los nombres recortan con
+   elipsis); solo se apilan en pantallas muy angostas. */
+.fv-root .fv-bench{display:flex;flex-direction:column;gap:8px;}
+.fv-root .fv-plantel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start;}
+.fv-root .fv-plantel-col{display:flex;flex-direction:column;min-width:0;gap:4px;}
+.fv-root .fv-plantel-col .ep-form-grp{padding:2px 0 0;}
+.fv-root .fv-plantel .fv-fila{width:100%;min-width:0;overflow:hidden;}
+.fv-root .fv-plantel .ep-form-subname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-bloque-reservas{margin-top:10px;padding:8px 10px 10px;border:1px dashed var(--gold-b);border-radius:12px;
+  background:var(--card3);display:flex;flex-direction:column;gap:4px;}
+.fv-root .fv-bloque-reservas>.ep-form-grp{padding:0;color:var(--gold-ink);}
+.fv-root .fv-bloque-reservas .fv-fila{width:100%;min-width:0;overflow:hidden;}
+.fv-root .fv-bloque-reservas .ep-form-subname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* R3 · lista del plantel: barra PLANTEL con botón «i» (nombres completos),
+   titulares y suplentes en dos columnas, reservas punteadas debajo y filas
+   compactas con número gris a la derecha, cuadrado de condición, nombre y
+   sigla con los tokens --fv-sig-* de su línea. Con «i» el nombre se ve entero
+   y debajo aparece la barrita de energía de FV35. Solo la lista hace scroll
+   dentro del panel y sin barra visible. */
+.fv-root .fv-plantel-barra{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:8px;border-top:1px solid var(--fv-borde);}
+.fv-root .fv-rotulo,.fv-root .fv-bench .ep-form-grp{font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;line-height:1.2;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-bench .ep-form-grp{padding:2px 0 0;}
+.fv-root .fv-plantel{margin-top:8px;gap:8px;}
+.fv-root .fv-plantel-col{gap:3px;}
+.fv-root .fv-plantel .ep-form-subname,
+.fv-root .fv-bloque-reservas .ep-form-subname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-bloque-reservas{margin-top:10px;padding:8px;border:1px dashed var(--fv-borde);border-radius:10px;
+  background:transparent;gap:3px;}
+.fv-root .fv-bloque-reservas>.ep-form-grp{color:var(--fv-apagado);padding:0;}
+.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:20px 20px minmax(0,1fr) 28px auto;
+  min-height:32px;padding:3px 6px;gap:4px;border-radius:8px;
+  background:var(--fv-caja);border:1px solid transparent;font-family:'Barlow',sans-serif;color:var(--fv-texto);}
+.fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:20px minmax(0,1fr) 28px auto;}
+.fv-root .fv-bench .ep-form-subbtn.fv-fila:hover,
+.fv-root .fv-bench .ep-form-subbtn.fv-fila:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-bench .ep-form-subbtn.fv-fila.armado,
+.fv-root .fv-bench .ep-form-subbtn.fv-fila.ver{background:var(--fv-oro-fondo);border-color:var(--fv-oro-borde);box-shadow:none;}
+.fv-root .fv-fila .fv-dorsal{width:100%;min-width:0;text-align:right;font-family:'Barlow',sans-serif;
+  font-weight:600;font-size:12px;line-height:1;color:var(--fv-apagado);font-variant-numeric:tabular-nums;}
+.fv-root .fv-fila .fv-condbox{width:20px;display:flex;align-items:center;justify-content:center;gap:0;}
+
+.fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:20px;height:20px;border-radius:5px;}
+.fv-root .fv-fila .fv-cond svg{width:12px;height:12px;}
+.fv-root .fv-fila .fv-sincond{display:block;}
+.fv-root .fv-fila-txt{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;}
+.fv-root .fv-fila .ep-form-subname{font-family:'Barlow',sans-serif;font-weight:600;font-size:13px;
+  line-height:1.15;letter-spacing:0;}
+.fv-root .fv-bench .fv-fila.es-titular .ep-form-subname{color:var(--fv-texto);}
+.fv-root .fv-bench .fv-fila.es-suplente .ep-form-subname,
+.fv-root .fv-bench .fv-fila.es-reserva .ep-form-subname{color:var(--fv-celeste);}
+.fv-root .fv-fila .ep-form-cod{min-width:0;width:100%;height:20px;border-radius:5px;padding:2px 0;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;line-height:1;
+  background:var(--fv-sig-mid-fondo);color:var(--fv-sig-mid-texto);}
+.fv-root .fv-fila .ep-form-cod.ep-line-gk{background:var(--fv-sig-gk-fondo);color:var(--fv-sig-gk-texto);}
+.fv-root .fv-fila .ep-form-cod.ep-line-def{background:var(--fv-sig-def-fondo);color:var(--fv-sig-def-texto);}
+.fv-root .fv-fila .ep-form-cod.ep-line-mid{background:var(--fv-sig-mid-fondo);color:var(--fv-sig-mid-texto);}
+.fv-root .fv-fila .ep-form-cod.ep-line-att{background:var(--fv-sig-att-fondo);color:var(--fv-sig-att-texto);}
+.fv-root .fv-fila.queued .ep-form-subname::after{color:var(--fv-oro);}
+.fv-root .fv-fila.salio .ep-form-subname::after{color:var(--fv-apagado);}
+.fv-root .fv-fila.ro:hover{border-color:transparent;}
+.fv-root .fv-panel-scroll{scrollbar-width:none;-ms-overflow-style:none;}
+.fv-root .fv-panel-scroll::-webkit-scrollbar{display:none;}
+/* FV22 / R7: la ficha y la comparación se abren en una ventana centrada sobre
+   toda la Formación, con velo oscuro; en celular, a pantalla completa. La
+   cabecera, el promedio y el pie quedan fijos: solo .mc-scroll hace scroll. */
+.fv-root .fv-ficha-velo{position:fixed;inset:0;z-index:900;background:rgba(5,8,12,.55);}
+.fv-root .fv-ficha-pop{position:fixed;z-index:901;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;width:min(640px,calc(100vw - 24px));
+  max-height:min(800px,calc(100dvh - 24px));overflow:hidden;padding:0;
+  background:var(--fv-cab);border:1px solid var(--fv-oro-borde);border-radius:16px;
+  box-shadow:0 24px 60px rgba(0,0,0,.5);color:var(--fv-texto);}
+.fv-root .fv-ficha-pop .fv-ficha{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px;
+  margin:0;background:transparent;border:0;border-radius:0;padding:52px 18px 8px;}
+.fv-root .fv-ficha-pop .fv-ficha-simple{margin:0;}
+.fv-root .fv-ficha-pop .fv-ficha>.fv-lesion,
+.fv-root .fv-ficha-pop .fv-ficha>.fv-fat{flex:none;margin:0;padding:6px 10px;border-radius:10px;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);}
+.fv-root .fv-ficha-pop .fv-ficha>.fv-lesion{margin-top:-4px;}
+.fv-root .fv-ficha-pop .fv-ficha>.mc-panel{flex:1 1 auto;min-height:0;}
+.fv-root .fv-ficha-pop .fv-ficha>.fv-hint{flex:none;padding:4px 2px;}
+.fv-root .fv-ficha-acciones{flex:none;display:flex;gap:8px;justify-content:flex-end;align-items:center;
+  padding:10px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--fv-borde);
+  background:var(--fv-cab);}
+.fv-root .fv-ficha-acciones .ep-btn{min-height:40px;padding:0 14px;border-radius:10px;
+  border:1px solid var(--fv-borde);background:var(--fv-boton);color:var(--fv-texto);font-weight:700;}
+.fv-root .fv-ficha-acciones .ep-btn.primary{background:var(--fv-oro-activo);border-color:var(--fv-oro-activo);
+  color:var(--fv-oro-activo-texto);}
+.fv-root .fv-ficha-acciones .ep-btn:hover,.fv-root .fv-ficha-acciones .ep-btn:focus-visible{opacity:.9;outline:none;}
+.fv-root .fv-ficha-cerrar{position:absolute;top:8px;right:8px;z-index:3;display:grid;place-items:center;width:40px;height:40px;
+  padding:0;border:0;border-radius:0;background:transparent;
+  color:var(--fv-apagado);cursor:pointer;box-shadow:none;}
+.fv-root .fv-ficha-cerrar:hover{color:var(--fv-oro);}
+.fv-root .fv-ficha-cerrar:focus-visible{color:var(--fv-oro);outline:2px solid var(--fv-oro);outline-offset:2px;border-radius:5px;}
+.fv-root .fv-ficha-cerrar .icn{width:18px;height:18px;}
+@media (max-width: 767.98px){
+  .fv-root .fv-ficha-velo{padding:0;}
+  .fv-root .fv-ficha-pop{left:0;top:0;transform:none;width:100vw;height:100dvh;max-width:none;max-height:none;
+    border:0;border-radius:0;}
+  .fv-root .fv-ficha-pop .fv-ficha{padding:52px 12px 6px;gap:6px;}
+  .fv-root .fv-ficha-cerrar{top:8px;right:8px;box-shadow:none;}
+  .fv-root .fv-ficha-acciones{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
+  .fv-root .fv-ficha-acciones .ep-btn{flex:1 1 0;min-height:44px;}
+}
+.fv-root .fv-swapbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:10px;
+  background:var(--card3);border:1px solid var(--gold-b);font-size:12.5px;color:var(--txt);}
+.fv-root .fv-swapbar span{flex:1 1 180px;min-width:0;}
+
+/* ---------- FV24B: intercambiar (solo dos titulares) ---------- */
+.fv-root .fv-menu-libre{justify-content:center;align-items:center;text-align:center;}
+.fv-root .fv-menu-intercambio{justify-content:flex-start;align-items:stretch;text-align:left;}
+.fv-root .fv-panelcol-libre{justify-content:flex-start;}
+.fv-root .fv-ind-ficha{margin-top:4px;padding-top:8px;border-top:1px solid var(--brd);}
+/* FV49: en el panel (no en la ventana modal) la ficha es parte del mismo
+   scroll que el panel. El .mc-scroll interno no debe atrapar la rueda ni el
+   gesto táctil (overscroll-behavior:contain bloqueaba subir al pasar sobre la
+   ficha). */
+.fv-root .fv-menu-card .mc-panel{flex:none;}
+.fv-root .fv-menu-card .mc-scroll{flex:none;min-height:auto;overflow:visible;overscroll-behavior:auto;}
+.fv-root .fv-intercambio-panel{display:flex;flex-direction:column;gap:8px;min-height:0;}
+.fv-root .fv-intercambio-panel .mc-panel{flex:none;}
+.fv-root .fv-menu-card .fv-ficha-acciones{padding:10px 0 0;background:transparent;}
+.fv-root .fv-menu-intercambio .fv-intercambio-acciones{flex:none;margin-top:6px;border-top:1px solid var(--fv-borde);}
+.fv-root .fv-ind-acciones{display:flex;flex-wrap:wrap;gap:8px;}
+.fv-root .fv-ind-cambiar{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;
+  padding:0 12px;border-radius:10px;border:1px solid var(--fv-oro-borde);background:var(--fv-oro-fondo);
+  color:var(--fv-oro-texto);font-weight:700;cursor:pointer;}
+.fv-root .fv-ind-cambiar:hover,.fv-root .fv-ind-cambiar:focus-visible{border-color:var(--fv-oro);outline:none;}
+.fv-root .fv-ind-cambiar svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;
+  stroke-linecap:round;stroke-linejoin:round;}
+
+/* ---------- FV24B: cambios restantes junto a la cancha ---------- */
+.fv-root .fv-cambios{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  padding:3px 9px;border-radius:999px;border:1px solid var(--brd2);background:var(--card3);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.05em;
+  color:var(--txt2);}
+.fv-root .fv-cambios.libre{color:var(--fv-ok);border-color:currentColor;}
+.fv-root .fv-cambios.sin{color:var(--fv-live);border-color:currentColor;font-weight:700;}
+.fv-root .fv-cambios-linea{display:flex;flex-wrap:wrap;gap:6px;}
+
+/* ---------- menú del juego ---------- */
+.fv-root .fv-menu-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none;}
+/* Los menús son cinco: dos filas (3 + 2), sin huecos. */
+.fv-root .fv-mi{display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;min-height:44px;
+  padding:7px 10px;border-radius:10px;border:1px solid var(--brd);background:var(--card3);color:var(--txt);
+  cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;line-height:1.1;}
+/* FV24D: el texto de los botones del menú va centrado (horizontal y
+   vertical), también cuando son chips en el teléfono. */
+.fv-root .fv-menu-bar .fv-mi{justify-content:center;text-align:center;}
+.fv-root .fv-mi:hover{border-color:var(--gold-b);}
+.fv-root .fv-mi:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.fv-root .fv-mi.on{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold-b);}
+.fv-root .fv-mi small{font-size:10px;font-weight:700;color:var(--txt3);text-transform:uppercase;letter-spacing:.06em;}
+.fv-root .fv-sub{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
+/* R6/FV44: cada sección de la Config. individual es una caja y zona de capa
+   (data-fvcapa). La activa va con fondo y borde dorados. */
+.fv-root .fv-seccion{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:12px;cursor:pointer;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);}
+.fv-root .fv-seccion.is-capa{border-color:var(--fv-oro-borde);background:var(--fv-oro-fondo);}
+.fv-root .fv-seccion .fv-linea{background:transparent;border:0;padding:0;border-radius:0;min-height:44px;
+  font-family:'Barlow Condensed',sans-serif;}
+.fv-root .fv-seccion .fv-leader{display:none;}
+.fv-root .fv-seccion .fv-fila-ajuste .fv-etq{font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-apagado);}
+.fv-root .fv-seccion.is-capa .fv-fila-ajuste .fv-etq{color:var(--fv-oro);}
+.fv-root .fv-linea{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:44px;
+  padding:6px 10px;border-radius:10px;background:var(--card3);border:1px solid var(--brd);
+  font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;color:var(--txt);}
+.fv-root .fv-linea>span:first-child{min-width:0;}
+.fv-root .fv-ciclo{display:inline-flex;align-items:center;gap:4px;}
+.fv-root .fv-ciclo button{width:44px;height:44px;border-radius:8px;border:1px solid var(--brd2);background:var(--card2);
+  color:var(--txt);cursor:pointer;display:grid;place-items:center;padding:0;}
+.fv-root .fv-ciclo button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-ciclo output{min-width:96px;text-align:center;font-weight:700;color:var(--gold-ink);}
+.fv-root .fv-sel{background:var(--card2);color:var(--txt);border:1px solid var(--brd2);border-radius:8px;
+  font:inherit;font-size:12.5px;padding:6px;max-width:180px;}
+/* R6/FV36: «Marca a» como lista propia visible (nombre + sigla con color;
+   la elegida en dorado). */
+.fv-root .fv-marca-a{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.fv-root .fv-marca-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;}
+.fv-root .fv-marca-row{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 10px;border-radius:8px;
+  border:1px solid transparent;background:var(--fv-caja);color:var(--fv-texto);cursor:pointer;
+  font-family:'Barlow',sans-serif;font-size:13.5px;font-weight:600;line-height:1.2;text-align:left;}
+.fv-root .fv-marca-row:hover,.fv-root .fv-marca-row:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-marca-row.on,.fv-root .fv-marca-row[aria-selected="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-marca-nombre{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-compass{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px);gap:6px;
+  justify-content:center;}
+.fv-root .fv-compass button{width:44px;height:44px;border-radius:10px;border:1px solid var(--fv-borde);
+  background:var(--fv-caja);color:var(--fv-apagado);cursor:pointer;display:grid;place-items:center;padding:0;}
+.fv-root .fv-compass button svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-compass button:hover,.fv-root .fv-compass button:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-compass button.on,.fv-root .fv-compass button[aria-pressed="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+/* FV52: con dos flechas activas, las otras seis quedan atenuadas y sin acción
+   hasta marcar una de las activas; la marcada parpadea en fase con el jugador. */
+.fv-root .fv-compass button.fv-flecha-inerte{opacity:.35;cursor:not-allowed;}
+.fv-root .fv-compass button.fv-flecha-inerte:hover,.fv-root .fv-compass button.fv-flecha-inerte:focus-visible{border-color:var(--fv-borde);}
+.fv-root .fv-compass button.fv-flecha-marcada{background:rgba(255,138,61,.22);border-color:#FF8A3D;color:#FF8A3D;
+  animation:fv-ind-blink 1s steps(1,end) infinite;}
+.fv-root .fv-compass .fv-centro{display:grid;place-items:center;justify-self:center;align-self:center;width:34px;height:34px;
+  box-sizing:border-box;border-radius:50%;background:var(--fv-oro-activo);color:var(--fv-oro-activo-texto);
+  border:2px solid var(--fv-blanco);font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;line-height:1;
+  text-align:center;pointer-events:none;cursor:default;}
+.fv-root .fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
+/* FV54/FV54B: el parpadeo nunca oculta filas ni puntos: alterna entre dos
+   estados visibles. Solo lo lleva el jugador seleccionado, también en los
+   flujos de intercambio, cambio, comparación y banca. */
+@keyframes fv-ind-blink{0%,49%{opacity:1}50%,100%{opacity:.45}}
+/* FV54B: el punto seleccionado usa el dorado de la app (no el naranja heredado
+   del editor) y se ve igual en la selección normal y en las de intercambio. */
+.fv-root .ep-pitch-dot.me,
+.fv-root .ep-pitch-dot.gk.me{background:var(--fv-oro-activo);border:2px solid #fff;z-index:2;
+  box-shadow:0 0 0 4px rgba(226,181,74,.32),0 1px 3px rgba(0,0,0,.5);}
+.fv-root .ep-pitch-dot.me .fv-dot-dorsal{color:#171A1F;text-shadow:none;}
+/* FV22: el jugador elegido parpadea en la lista y en la cancha con la misma
+   animación de Config. individual. El selector de la fila y el del círculo
+   suben la especificidad para ganarle a los estilos de la tarjeta. */
+.fv-root .fv-bench .ep-form-subbtn.fv-fila.sel-vivo,
+.fv-root .ep-pitch-dot.sel-vivo{animation:fv-ind-blink 1s steps(1,end) infinite;}
+/* FV44B: la marca del elegido en la capa activa parpadea con la misma regla
+   que su punto; los demás jugadores no. */
+.fv-root .fv-ov.is-sel,
+.fv-root .fv-mkline line.is-sel{animation:fv-ind-blink 1s steps(1,end) infinite;}
+/* FV49: el chip de condición (flecha o «?») parpadea junto con el círculo del
+   jugador seleccionado, con la misma animación y timing. */
+.fv-root .fv-dotcond.sel-vivo,
+.fv-root .fv-dotcond.fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
+/* FV22: dorsal dentro del círculo de la cancha. Chico, centrado y legible en
+   los colores del punto; el del arquero va oscuro sobre el amarillo. */
+.fv-root .ep-pitch-dot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(7px,1.1vw,13px);line-height:1;letter-spacing:.02em;
+  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
+.fv-root .ep-pitch-dot.gk .fv-dot-dorsal{color:#171A1F;text-shadow:none;}
+/* FV24D: ficha/aviso compacto pegado a la cancha (alto según contenido). El
+   aviso vacío es una sola línea chica; la ficha del jugador elegido conserva
+   sus datos sin reservar 96 px cuando no hay nada que mostrar. */
+.fv-root .fv-info-slot{height:auto;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;overflow:visible;position:relative;}
+.fv-root .fv-info-slot .ep-pitch-info{width:100%;margin-top:0;padding:5px 8px;gap:6px;}
+.fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;
+  min-height:52px;padding:8px 10px;}
+.fv-root .fv-info-vacio{margin:0;display:block;height:auto;min-height:0;color:var(--fv-apagado);line-height:1.25;}
+.fv-root .fv-info-vacio.fv-info-aviso{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* R2 · tarjeta del jugador en una línea (estilo FORM-LOTE): jugador anterior,
+   nombre, #dorsal, chip de posición con lista y jugador siguiente. */
+.fv-root .ep-pitch-info.fv-info-sel{background:var(--fv-oro-fondo);border:1px solid var(--fv-oro-borde);
+  border-left:1px solid var(--fv-oro-borde);border-radius:12px;box-shadow:none;min-width:0;}
+.fv-root .fv-jugador-paso{flex:none;width:36px;height:36px;display:grid;place-items:center;padding:0;border-radius:9px;
+  border:1px solid var(--fv-borde);background:var(--fv-boton);color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-jugador-paso:hover,.fv-root .fv-jugador-paso:focus-visible{border-color:var(--fv-oro-borde);color:var(--fv-oro);outline:none;}
+.fv-root .fv-jugador-paso svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-jugador-nombre{flex:1 1 auto;min-width:0;font-weight:700;font-size:16px;line-height:1.2;color:var(--fv-texto);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+/* FV52: ‹ pegada al dorsal y › en la esquina derecha; el dorsal tiene ancho
+   fijo de dos dígitos con cifras tabulares para que los botones no se muevan. */
+.fv-root .fv-jugador-par{display:inline-flex;align-items:center;gap:2px;flex:none;min-width:0;}
+.fv-root .fv-jugador-linea .fv-jugador-dorsal{flex:none;display:inline-block;min-width:2.4ch;text-align:center;
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-variant-numeric:tabular-nums;
+  font-size:20px;line-height:1;letter-spacing:.04em;color:var(--fv-oro);}
+.fv-root .fv-possel{position:relative;flex:none;}
+.fv-root .fv-possel summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:space-between;gap:6px;height:36px;
+  min-width:54px;padding:0 10px;border-radius:9px;border:1px solid var(--fv-oro-borde);background:var(--fv-panel);
+  color:var(--fv-oro-texto);font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:16px;line-height:1;
+  user-select:none;}
+.fv-root .fv-possel summary::-webkit-details-marker{display:none;}
+.fv-root .fv-possel summary::marker{content:'';}
+.fv-root .fv-possel summary svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-possel summary:hover,.fv-root .fv-possel summary:focus-visible,
+.fv-root .fv-possel[open] summary{border-color:var(--fv-oro);outline:none;}
+/* FV51: posiciones en el flujo. La fila nombre ‹ › #dorsal [pos ▾] mantiene
+   su disposición; la lista es hermana del details y solo se muestra abierta,
+   ocupando la línea siguiente sin posiciones absolutas ni márgenes fijos. */
+.fv-root .fv-possel{position:static;flex:none;}
+.fv-root .fv-pos-lista{position:static;right:auto;bottom:auto;z-index:20;display:none;
+  grid-template-columns:repeat(2,minmax(84px,1fr));gap:4px;padding:6px;border:1px solid var(--fv-borde);
+  flex:1 0 100%;order:10;width:100%;margin:5px 0 2px;border-radius:12px;background:var(--fv-panel);box-shadow:0 8px 20px var(--fv-sombra-panel);}
+.fv-root .fv-jugador-linea:has(.fv-possel[open]) .fv-pos-lista{display:grid;}
+.fv-root .fv-jugador-linea{flex-wrap:wrap;}
+.fv-root .fv-pitchcol{container-type:inline-size;}
+@container (max-width:430px){
+  .fv-root .fv-capas button{flex-direction:column;font-size:10.5px;gap:2px;height:44px;padding:0;}
+  .fv-root .fv-capas button:last-child{flex-grow:1.3;}
+}
+.fv-root .mc-cmp .mc-row-data{grid-template-columns:minmax(54px,auto) 1fr minmax(90px,34%) 1fr minmax(54px,auto);}
+.fv-root .fv-pos-op{display:flex;align-items:center;height:34px;padding:0 10px;border-radius:8px;
+  border:1px solid transparent;background:var(--fv-caja);color:var(--fv-texto);cursor:pointer;text-align:left;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;}
+.fv-root .fv-pos-op:hover,.fv-root .fv-pos-op:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-pos-op.on,.fv-root .fv-pos-op[aria-selected="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-pos-op[disabled]{opacity:.45;cursor:not-allowed;}
+.fv-root .fv-info-dorsal{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;letter-spacing:.04em;
+  color:var(--fv-oro);}
+.fv-root .fv-pedido-contador{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;
+  border:1px solid var(--fv-borde);border-radius:10px;background:var(--fv-caja);color:var(--fv-apagado);
+  font-family:'Barlow',sans-serif;font-size:14px;text-align:left;cursor:pointer;}
+.fv-root .fv-pedido-contador:hover,.fv-root .fv-pedido-contador:focus-visible{border-color:var(--fv-oro-borde);
+  outline:2px solid var(--fv-oro);outline-offset:1px;}
+.fv-root .fv-pedido-contador[aria-expanded="true"]{border-color:var(--fv-oro-borde);}
+.fv-root .fv-pedido-contador[disabled]{opacity:.55;cursor:not-allowed;}
+.fv-root .fv-pedido-contador-ico{flex:none;display:inline-flex;align-items:center;color:var(--fv-oro);}
+.fv-root .fv-pedido-contador-ico .icn{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-pedido-contador[disabled] .fv-pedido-contador-ico{color:var(--fv-apagado);}
+.fv-root .fv-pedido-contador-txt{flex:none;display:inline-flex;align-items:baseline;gap:5px;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;
+  color:var(--fv-texto);white-space:nowrap;}
+.fv-root .fv-pedido-contador .fv-pedido-n{font-size:20px;color:var(--fv-oro);}
+.fv-root .fv-pedido-contador[disabled] .fv-pedido-n{color:var(--fv-apagado);}
+.fv-root .fv-pedido-ultimo{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font-weight:600;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-pedido-chev{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
+.fv-root .fv-pedido-contador[aria-expanded="true"] .fv-pedido-chev{transform:rotate(180deg);}
+.fv-root .fv-pedido-fondo[hidden],.fv-root .fv-pedido-pop[hidden]{display:none !important;}
+.fv-root .fv-pedido-fondo{position:fixed;inset:0;z-index:150;background:transparent;pointer-events:none;}
+.fv-root .fv-pedido-pop{position:absolute;left:16px;right:auto;bottom:calc(100% + 8px);z-index:160;
+  width:min(520px,calc(100% - 32px));max-height:min(50vh,360px);overflow:auto;display:flex;flex-direction:column;gap:8px;
+  padding:12px;border:1px solid var(--fv-oro-borde);border-radius:14px;background:var(--fv-cab);color:var(--fv-texto);
+  box-shadow:0 18px 40px rgba(0,0,0,.35);}
+.fv-root .fv-pedido-pop-cab{display:flex;align-items:center;gap:8px;min-height:44px;margin:-10px -10px 0 0;}
+.fv-root .fv-pedido-pop-rotulo{flex:1 1 auto;min-width:0;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--fv-oro);}
+.fv-root .fv-pedido-pop .fv-ol{margin:0;}
+.fv-root .fv-pedido-pop .fv-pedido-lista{gap:6px;}
+.fv-root .fv-pedido-pop .fv-pedido-item{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:38px;
+  padding:7px 10px;border-radius:9px;background:var(--fv-caja);border:1px solid var(--fv-borde);
+  font-family:'Barlow',sans-serif;font-weight:600;font-size:13px;line-height:1.3;color:var(--fv-texto);}
+.fv-root .fv-pedido-pop .fv-pedido-item.wait{border-color:var(--fv-wait);}
+.fv-root .fv-pedido-item-txt{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;}
+.fv-root .fv-pedido-undo{flex:none;min-height:32px;padding:4px 6px;border:0;border-radius:6px;background:transparent;
+  color:var(--fv-apagado);font:600 12px 'Barlow',sans-serif;text-decoration:underline;text-underline-offset:2px;cursor:pointer;}
+.fv-root .fv-pedido-undo:hover{color:var(--fv-oro);}
+.fv-root .fv-pedido-undo:focus-visible{outline:2px solid var(--fv-oro);outline-offset:1px;color:var(--fv-oro);}
+.fv-root .fv-pedido-undo[disabled]{opacity:.45;cursor:not-allowed;text-decoration:none;}
+.fv-root .fv-pedido-pop .fv-pedido-sub{color:var(--fv-apagado);}
+.fv-root .fv-pedido-cerrar{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;
+  border-radius:0;background:transparent;color:var(--fv-apagado);cursor:pointer;}
+.fv-root .fv-pedido-cerrar:hover,.fv-root .fv-pedido-cerrar:focus-visible{color:var(--fv-oro);outline:2px solid var(--fv-oro);outline-offset:-4px;}
+.fv-root .fv-pedido-cerrar .icn{width:18px;height:18px;}
+.fv-root .fv-foot-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;}
+.fv-root .fv-foot-meta .fv-msg{flex:1 1 auto;min-width:0;}
+.fv-root .fv-foot-meta .fv-cambios{flex:none;justify-content:center;}
+/* R8: el pie concentra contador, detalle desplegable y botones; no hay
+   tarjeta de pedido debajo de la cancha. */
+.fv-root .fv-pedido-deshacer{flex:none;}
+.fv-root .fv-pedido-deshacer[aria-disabled="true"]{opacity:.55;cursor:not-allowed;}
+.fv-root .fv-pedido-cancelar{flex:none;color:var(--fv-apagado);}
+.fv-root .fv-pedido-enviar{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;}
+
+/* ---------- pedido en vivo ---------- */
+.fv-root .fv-ol{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;}
+.fv-root .fv-ol li{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:42px;
+  padding:6px 6px 6px 12px;border-radius:10px;background:var(--fv-caja);border:1px solid var(--fv-borde);
+  font-family:'Barlow Condensed',sans-serif;font-weight:600;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-ol li span{min-width:0;overflow-wrap:anywhere;}
+.fv-root .fv-ol li.wait{border-color:var(--fv-wait);}
+.fv-root .fv-pedido-bloque{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.fv-root .fv-pedido-sub{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:11px;letter-spacing:1px;
+  text-transform:uppercase;color:var(--fv-apagado);padding:2px 2px 0;}
+.fv-root .fv-pedido-n{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;line-height:1;color:var(--fv-oro);}
+.fv-root .fv-ol-compacta li{min-height:30px;padding:2px 4px 2px 9px;border-radius:8px;font-size:12.5px;gap:6px;}
+.fv-root .fv-ol-compacta li span{flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-ol-compacta li .fv-x{min-height:44px;padding:2px 8px;font-size:11.5px;}
+/* FV22: aviso de Config. rápida junto al menú. */
+.fv-root .fv-aviso-rapida{display:flex;align-items:flex-start;gap:8px;margin:0;padding:8px 10px;border-radius:10px;
+  background:rgba(180,121,27,.12);border:1px solid var(--fv-wait);color:var(--txt);font-size:12.5px;line-height:1.4;}
+.fv-root .fv-aviso-rapida svg{flex:none;width:18px;height:18px;stroke:var(--fv-wait);fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-rapida-msg{margin-top:2px;}
+.fv-root .fv-x{flex:none;min-height:44px;padding:4px 10px;border-radius:8px;border:1px solid var(--brd2);
+  background:transparent;color:var(--txt2);cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:12.5px;}
+.fv-root .fv-x:hover{color:var(--txt);border-color:var(--gold-b);}
+.fv-root .fv-x[disabled]{opacity:.5;cursor:default;}
+
+/* FV23B · estado del pedido propio en la línea de la cola. */
+.fv-root .fv-pedido-estado{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;min-height:32px;
+  padding:4px 10px;border-radius:999px;border:1px solid var(--fv-borde);background:var(--fv-caja);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12.5px;letter-spacing:.03em;color:var(--fv-apagado);}
+.fv-root .fv-pedido-estado.ok{border-color:var(--fv-verde-borde);color:var(--fv-verde);background:var(--fv-verde-fondo);}
+.fv-root .fv-pedido-estado.wait{border-color:var(--fv-oro-borde);color:var(--fv-oro);background:var(--fv-oro-fondo);}
+.fv-root .fv-pedido-estado.bad{border-color:var(--fv-rojo-borde);color:var(--fv-rojo);background:var(--fv-rojo-fondo);}
+.fv-root .fv-pedido-estado b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;line-height:1;color:inherit;}
+.fv-root .fv-pedido-estado .fv-x{min-height:32px;padding:2px 8px;font-size:11.5px;}
+/* R8 · pedidos pendientes del admin: una tarjeta por pedido, con la lista de
+   cambios visible (siglas de posición con el color de su línea) y los mismos
+   handlers de aprobar / rechazar / ver cambios. */
+.fv-root .fv-pedidos-admin{border-color:var(--fv-oro-borde);background:var(--fv-panel);}
+.fv-root .fv-pedidos-admin h3{display:flex;align-items:center;gap:8px;color:var(--fv-texto);}
+.fv-root .fv-pedidos-admin .fv-hint{color:var(--fv-apagado);}
+.fv-root .fv-pedido-admin{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);min-width:0;}
+.fv-root .fv-pedido-admin.vencido{opacity:.8;border-style:dashed;}
+.fv-root .fv-pedido-admin-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-pedido-admin-cab .fv-pedido-admin-eq{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:var(--fv-oro-texto);}
+.fv-root .fv-pedido-admin-hora{flex:none;font-weight:600;color:var(--fv-apagado);}
+.fv-root .fv-pedido-admin .fv-pedido-resta{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;color:var(--fv-oro);}
+.fv-root .fv-pedido-admin.vencido .fv-pedido-resta{color:var(--fv-rojo);}
+.fv-root .fv-pedido-admin-aviso{display:flex;align-items:flex-start;gap:6px;margin:0;padding:6px 8px;border-radius:8px;
+  background:var(--fv-rojo-fondo);border:1px solid var(--fv-rojo-borde);color:var(--fv-rojo);
+  font-size:12px;line-height:1.35;font-weight:600;}
+.fv-root .fv-pedido-admin-aviso svg{flex:none;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-pedido-admin-acciones{justify-content:flex-start;}
+.fv-root .fv-pedido-admin-acciones .ep-btn{height:38px;padding:0 12px;font-size:13px;}
+.fv-root .fv-pedidos-cambios{margin:0;max-height:92px;overflow:auto;padding-right:2px;}
+.fv-root .fv-pedido-admin.abierto .fv-pedidos-cambios{max-height:none;overflow:visible;}
+.fv-root .fv-pedidos-cambios li{min-height:28px;padding:3px 8px;font-size:12.5px;gap:6px;background:var(--fv-panel);}
+.fv-root .fv-pedidos-cambios li span{flex:1 1 auto;white-space:normal;overflow-wrap:anywhere;line-height:1.35;}
+.fv-root .fv-cambio-sigla{display:inline-flex;align-items:center;justify-content:center;min-width:0;width:auto;
+  margin:0 1px;padding:1px 5px;border-radius:5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;
+  font-size:11.5px;line-height:1.15;vertical-align:baseline;}
+
+/* ---------- Alineación dentro del menú (FV19) ---------- */
+.fv-root .fv-esq-lista{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;}
+.fv-root .fv-esq-lista .fv-mi{min-height:44px;}
+.fv-root .fv-esq-volver{justify-content:flex-start;min-height:44px;}
+.fv-root .fv-esq-volver svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+.fv-root .fv-esq-vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;}
+.fv-root .fv-esq-var{min-height:44px;padding:6px 4px;border-radius:9px;border:1px solid var(--brd);
+  background:var(--card3);color:var(--txt);cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:14px;}
+.fv-root .fv-esq-var:hover{border-color:var(--gold-b);}
+.fv-root .fv-esq-var:focus-visible,.fv-root .fv-esq-volver:focus-visible,.fv-root .fv-esq-lista .fv-mi:focus-visible{outline:2px solid var(--gold);outline-offset:2px;}
+.fv-root .fv-esq-var.on{background:var(--gold);border-color:var(--gold);color:var(--ep-on-gold,#0C0F14);}
+
+/* ---------- adaptación ---------- */
+@media (max-width: 899.98px){
+  .fv-root .fv-work{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);}
+  /* FV24C: en el teléfono la cancha y la línea de la cola ocupan su alto
+     natural y el panel se queda con el resto; ya no hay un tope del 58 %. */
+  .fv-root .fv-pitchcol{overflow:visible;max-height:none;padding-right:0;}
+  .fv-root .fv-pitchcol .fv-card-cancha{flex:none;}
+  /* R4: el menú conserva la rejilla 3×2 también en el teléfono (la miga
+     reemplaza el menú al entrar en un submenú). */
+  .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
+  .fv-root .fv-pie-fila{flex-wrap:wrap;}
+  .fv-root .fv-pedido-contador{flex:1 1 100%;order:-1;}
+  .fv-root .fv-pedido-deshacer,.fv-root .fv-pedido-enviar{flex:1 1 auto;padding:0 10px;font-size:14px;}
+  .fv-root .fv-pedido-cancelar{flex:none;padding:0 10px;font-size:13px;}
+  .fv-root .fv-pedido-pop{left:10px;right:10px;width:auto;}
+  .fv-root .fv-capas{gap:3px;}
+  .fv-root .fv-capas button{min-height:44px;padding:3px 8px;font-size:10.5px;}
+  .fv-root .fv-crest{font-size:11px;gap:6px;}
+  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
+  .fv-root .fv-info-slot:has(.fv-info-vacio){display:none;}
+  .fv-root .fv-info-vacio{font-size:11.5px;}
+}
+@media (max-width: 600px){
+  .fv-root .fv-plantel{gap:6px;}
+  .fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:20px 20px minmax(0,1fr) 28px auto;gap:4px;padding:3px 5px;}
+  .fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:20px minmax(0,1fr) 28px auto;}
+  .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:20px;height:20px;}
+  .fv-root .fv-condbox{width:20px;}
+  .fv-root .fv-fila .ep-form-cod{height:20px;font-size:11.5px;}
+  .fv-root .fv-url{width:150px;}
+  .fv-root .fv-foot .ep-btn{flex:1 1 auto;}
+  .fv-root .fv-esq-lista{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .fv-root .fv-esq-vars{grid-template-columns:repeat(auto-fit,minmax(56px,1fr));}
+  .fv-root .fv-capa .fv-arr{transform-origin:50% 50%;}
+  .fv-root .fv-sig{font-size:13px;}
+  /* R2 · control segmentado y tarjeta del jugador a 375 px */
+  .fv-root .fv-capas{gap:2px;padding:3px;}
+  .fv-root .fv-capas button{height:44px;min-height:44px;padding:0 2px;font-size:10.5px;gap:3px;}
+  .fv-root .fv-capas button svg{width:13px;height:13px;}
+  .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{gap:6px;padding:6px 8px;min-height:48px;}
+  .fv-root .fv-jugador-paso{width:36px;height:36px;}
+  .fv-root .fv-jugador-nombre{font-size:14px;}
+  .fv-root .fv-jugador-linea .fv-jugador-dorsal{font-size:18px;}
+  .fv-root .fv-possel summary{height:34px;padding:0 8px;font-size:15px;}
+}
+/* teléfono: el panel ocupa la pantalla, como los modales del editor */
+@media (max-width: 859.98px){
+  .fv-root .fv-velo{padding:0;align-items:stretch;}
+  .fv-root .fv-modal{max-width:none;max-height:none;height:100vh;border:none;border-radius:0;}
+  /* R8: en línea (pestaña del Tool) en el teléfono también es una pantalla
+     fija a todo el viewport con el cuerpo desplazándose por dentro y el pie
+     siempre visible (igual que la ventana del presidente). */
+  .fv-root.fv-inline{position:fixed;inset:0;z-index:1200;width:100vw;max-width:none;margin:0;
+    background:var(--fv-fondo);overflow:hidden;}
+  .fv-root.fv-inline .fv-modal{width:100vw;max-width:none;height:100vh;max-height:none;min-height:0;margin:0;
+    border:0;border-radius:0;overflow:hidden;background:var(--fv-fondo);}
+  .fv-root.fv-inline .fv-body{overflow-y:auto;overflow-x:hidden;min-height:0;}
+  @supports (height: 100dvh){
+    .fv-root .fv-modal{height:100dvh;}
+    .fv-root.fv-inline .fv-modal{height:100dvh;}
+  }
+  .fv-root .fv-hd{padding:10px 12px;gap:8px;}
+  .fv-root .fv-hd-t{gap:8px;flex:1 1 140px;}
+  .fv-root .fv-hd-t h2{font-size:20px;white-space:normal;}
+  .fv-root .fv-hd-chips{gap:6px;}
+  /* FV24C: los chips de la cabecera no roban una fila entera en el teléfono.
+     R1: el chip de estado (SE APLICA YA / En espera / Solo lectura) sí queda
+     visible y se acomoda al costado, como en el prototipo móvil. */
+  .fv-root .fv-hd-chips .fv-chip{display:none;}
+  .fv-root .fv-hd-chips .fv-chip.fv-chip-estado{display:inline-flex;}
+  .fv-root .fv-hd .fv-estado-linea{font-size:12px;gap:5px;}
+  .fv-root .fv-hd .fv-estado-det{display:inline;overflow:visible;white-space:normal;}
+  .fv-root .fv-body{padding:8px 10px;}
+  .fv-root .fv-body>.fv-estado-linea{min-height:0;padding:2px 10px;font-size:11.5px;}
+  .fv-root .fv-estado-det{display:none;}
+  .fv-root .fv-body:not(.fv-body-vacio)>.fv-aviso-equipo{margin:0;}
+  .fv-root .fv-pitchcol{gap:6px;}
+  .fv-root .fv-pitchcol .fv-card-cancha{padding:0;gap:8px;}
+  .fv-root .fv-pitchcol .fv-crest{font-size:10.5px;gap:5px;}
+  .fv-root .fv-pitchcol .fv-lineup{font-size:17px;padding:0 8px;}
+  /* FV24C: cancha vertical a todo el ancho y con el alto pedido (45 % del alto
+     visible). El campo se estira a lo ancho; los puntos y el dorsal crecen para
+     seguir siendo legibles. */
+  .fv-root .fv-cancha.vert{width:100%;padding:2px 0 0;}
+  .fv-root .fv-cancha.vert>.ep-pitch-field.vertical{height:var(--campo-h,45dvh);width:100%;max-width:100%;margin:0 auto;}
+  /* R2: mantiene la proporción vertical del prototipo (361:560) a todo el ancho. */
+  .fv-root .fv-cancha.vert>.ep-pitch-field.vertical{height:auto;aspect-ratio:361/560;}
+  .fv-root #fv-pitch-dots .ep-pitch-dot{width:5.8%;}
+  .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(9px,2.7vw,12px);}
+  .fv-root .fv-dotcond{width:3.36%;}
+  .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
+  .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{gap:6px;}
+  /* FV24C: con el panel del jugador abierto, su ficha de la cancha es
+     redundante; se oculta para que el panel tenga alto para su scroll. */
+  .fv-root .fv-work-menu .fv-info-slot{display:none;}
+  /* R2: la tarjeta del jugador (nombre, dorsal, chip de posición) sí queda
+     visible en el teléfono: es el único control para cambiar la posición. */
+  .fv-root .fv-work-menu .fv-info-slot.fv-info-jugador{display:flex;}
+  .fv-root .fv-menu-card{padding:6px;gap:6px;}
+  .fv-root .fv-menu-card .fv-panel-scroll{margin-top:0;}
+  .fv-root .fv-foot{padding:8px 12px calc(8px + env(safe-area-inset-bottom));}
+}
+@media (max-width: 359.98px){
+  /* Solo cuando de verdad no caben: titulares y después suplentes, cada bloque
+     con su título. A 375 px siguen las dos columnas. */
+  .fv-root .fv-plantel{grid-template-columns:1fr;}
+}
+/* FV24E: ventanas anchas pero bajas (por ejemplo 800×600) siguen en dos
+   columnas aunque el ancho caiga bajo el corte del teléfono. Así la cancha
+   entra completa y el panel conserva menú + plantel con su propio scroll; en
+   una sola columna, la cancha se comía todo el alto y el menú quedaba en 0. */
+@media (min-width: 700px) and (max-width: 899.98px) and (max-height: 700px) and (orientation: landscape){
+  .fv-root .fv-work{grid-template-columns:minmax(0,1.15fr) minmax(280px,1fr);grid-template-rows:minmax(0,1fr);}
+  .fv-root .fv-pitchcol{overflow-y:auto;overflow-x:hidden;max-height:none;padding-right:2px;}
+  .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
+}
+@media (prefers-reduced-motion: reduce){
+  .fv-root .fv-ind-focus{animation:none;outline:2px solid rgba(255,255,255,.9);outline-offset:3px;}
+  .fv-root .fv-bench .ep-form-subbtn.fv-fila.sel-vivo,
+  .fv-root .ep-pitch-dot.sel-vivo{animation:none;outline:3px solid var(--gold);outline-offset:2px;}
+  .fv-root .fv-compass button.fv-flecha-marcada{animation:none;outline:2px solid #FF8A3D;outline-offset:1px;}
+  .fv-root .fv-ov.is-sel,
+  .fv-root .fv-ov.is-marcada,
+  .fv-root .fv-mkline line.is-sel{animation:none;}
+  .fv-root .fv-dotcond.sel-vivo,
+  .fv-root .fv-dotcond.fv-ind-focus{animation:none;outline:2px solid var(--gold,var(--fv-oro));outline-offset:1px;}
+  .fv-root .fv-ov.is-sel .fv-arr{stroke:var(--gold);}
+  .fv-root .fv-sig.is-sel{box-shadow:0 0 0 2px var(--gold);}
+  .fv-root .fv-mkline line.is-sel{stroke:var(--gold);}
+  .fv-root .fv-dot.ok{animation:none;}
+  .fv-root .fv-vacio-ic.gira svg,.fv-root .fv-reconectando svg{animation:none;}
+}
+
+/* FV30 / R5: Alineación auto. dentro de Alineación (caja, dos desplegables,
+   vista previa con motivos y dorsal). Tokens --fv-* (oscuro y claro). */
+.fv-root .fv-auto-box{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);min-width:0;}
+.fv-root .fv-auto-box-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--fv-texto);}
+.fv-root .fv-auto-box-head svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--fv-oro);stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-auto-drop{display:flex;flex-direction:column;border-radius:10px;overflow:hidden;
+  background:var(--fv-panel);border:1px solid var(--fv-borde);}
+.fv-root .fv-auto-drop.is-abierto{border-color:var(--fv-oro-borde);}
+.fv-root .fv-auto-toggle{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 10px;
+  border:0;background:transparent;color:var(--fv-texto);font-family:'Barlow',sans-serif;font-weight:700;
+  font-size:14px;text-align:left;cursor:pointer;}
+.fv-root .fv-auto-toggle[aria-expanded="true"]{color:var(--fv-oro-texto);}
+.fv-root .fv-auto-toggle:focus-visible{outline:2px solid var(--fv-oro);outline-offset:-2px;}
+.fv-root .fv-auto-num{width:24px;height:24px;flex:none;display:grid;place-items:center;border-radius:6px;
+  font-family:'Bebas Neue',Impact,sans-serif;font-size:16px;line-height:1;
+  background:var(--fv-caja);color:var(--fv-apagado);}
+.fv-root .fv-auto-toggle[aria-expanded="true"] .fv-auto-num{background:var(--fv-oro-activo);color:var(--fv-oro-activo-texto);}
+.fv-root .fv-auto-toggle-nombre{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-auto-toggle-res{flex:none;font-size:12px;font-weight:600;color:var(--fv-apagado);}
+.fv-root .fv-auto-toggle svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-auto-toggle[aria-expanded="true"] svg{transform:rotate(180deg);}
+.fv-root .fv-auto-body{display:flex;flex-direction:column;gap:6px;padding:0 8px 8px;}
+.fv-root .fv-auto-lista{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:50vh;overflow:auto;}
+.fv-root .fv-auto-item label{display:grid;grid-template-columns:auto auto 1fr;gap:8px;align-items:start;font-size:13px;line-height:1.4;cursor:pointer;}
+.fv-root .fv-auto-item input{width:18px;height:18px;margin-top:2px;accent-color:var(--fv-oro-activo);}
+.fv-root .fv-auto-dorsal{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 4px;box-sizing:border-box;border-radius:50%;border:1px dashed currentColor;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;}
+.fv-root .fv-auto-acciones{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;}
+.fv-root .fv-auto-acciones .ep-btn{min-height:40px;}
+.fv-root .fv-auto-como{align-self:flex-start;min-height:32px;padding:0;border:0;background:transparent;
+  color:var(--fv-oro);font-weight:700;text-align:left;}
+.fv-root .fv-auto-como:hover,.fv-root .fv-auto-como:focus-visible{text-decoration:underline;outline:none;}
+.fv-root .fv-auto-reglas{margin:0;padding-left:18px;font-size:12.5px;line-height:1.45;color:var(--fv-apagado);display:grid;gap:6px;}
+/* FV30B: cabecera corta, una línea por movimiento y resaltado en la cancha. */
+.fv-root .fv-auto-item{background:var(--fv-caja);border:1px solid var(--fv-oro-borde);border-radius:12px;padding:10px 12px;}
+.fv-root .fv-auto-motivo{display:grid;gap:4px;min-width:0;color:var(--fv-texto);}
+.fv-root .fv-auto-cab{font-weight:700;font-size:13.5px;}
+.fv-root .fv-auto-lineas{margin:0;padding-left:16px;display:grid;gap:3px;font-size:12.5px;line-height:1.4;color:var(--fv-apagado);}
+.fv-root .fv-auto-item.is-hl{background:var(--fv-oro-fondo);border-radius:8px;}
+.fv-root .fv-prev-prof.fv-prev-ficha.is-hl{box-shadow:0 0 0 3px rgba(255,212,90,.45);}
+.fv-root .fv-prev-prof.fv-prev-ficha.is-dim{opacity:.35;}
+/* FV53: marca vieja compartida por todas las previas (Alineación, Config.
+   rápida y cualquier vista): círculo translúcido de la familia celeste de las
+   fichas titulares, no un atenuado opaco que cambia a verde azulado. Un solo
+   estilo y una sola variable para todas las vistas. */
+.fv-root{--fv-viejo-fondo:rgba(91,190,240,.46);--fv-viejo-borde:rgba(196,236,255,.8);
+  --fv-viejo-tinta:rgba(255,255,255,.88);}
+.fv-root .ep-pitch-dot.is-dim-prev,
+.fv-root .ep-pitch-dot.gk.is-dim-prev{background:var(--fv-viejo-fondo);border-color:var(--fv-viejo-borde);
+  color:var(--fv-viejo-tinta);box-shadow:none;opacity:1;}
+.fv-root .ep-pitch-dot.is-dim-prev .fv-dot-dorsal,
+.fv-root .ep-pitch-dot.gk.is-dim-prev .fv-dot-dorsal{color:var(--fv-viejo-tinta);text-shadow:none;}
+/* FV52: al aplicar una variante o Config. rápida, las fichas azules reales se
+   muestran y deslizan durante 600 ms; los chips dorados de la previa no tapan
+   la animación. Al terminar vuelve la vista normal. FV52B: la previa de una
+   variante deja las azules visibles en su posición actual y dibuja los chips
+   dorados encima (el chip siempre por encima del punto). */
+.fv-root.fv-animando-puntos .fv-capa .fv-prev-prof{visibility:hidden;}
+
+/* FV33: celular. El cuerpo del modal es el único que se desplaza: la cabecera
+   queda fija y las columnas toman su alto natural. Antes el cuerpo tenía
+   overflow hidden y las columnas se encogían (min-height:0 y flex 1 0 0), así
+   que ni el dedo ni la rueda movían nada. La cancha conserva touch-action:none
+   solo en .ep-pitch-field (arrastrar jugadores); el resto del modal usa pan-y.
+   Los scrollers horizontales (menú de chips y tablas) admiten pan-x para que su
+   propio gesto no quede bloqueado. Fuera de este corte (800×600 horizontal,
+   FV24E y escritorio) no cambia nada. */
+@media (max-width: 899.98px) and (orientation: portrait), (max-width: 699.98px){
+  .fv-root .fv-hd{flex:none;}
+  .fv-root .fv-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}
+  .fv-root .fv-body>*{flex:none;min-height:auto;}
+  .fv-root .fv-work{flex:none;min-height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:start;}
+  .fv-root .fv-pitchcol,.fv-root .fv-panelcol{flex:none;min-height:auto;}
+  .fv-root .fv-pitchcol{overflow:visible;}
+  .fv-root .fv-menu-card{flex:none;min-height:auto;overflow:visible;}
+  .fv-root .fv-panel-scroll{flex:none;min-height:auto;overflow:visible;}
+  .fv-root .fv-foot{flex:none;}
+  .fv-root .fv-menu-bar{touch-action:pan-x pan-y;}
+  .fv-root .fv-card-cancha .ep-pitch-field{touch-action:none;}
+}
+
+/* ---------- FV38/R1: franja roja «Luis cambió la formación en el juego» ----------
+   Va a todo el ancho bajo la cabecera (fuera del cuerpo con padding), con
+   ícono de alerta y botón rojo «Recargar». */
+.fv-root .fv-aviso-cambio{flex:none;display:flex;align-items:center;gap:10px;width:100%;
+  padding:10px 20px;background:var(--fv-rojo-fondo);color:var(--fv-rojo);
+  border-bottom:1px solid var(--fv-rojo-borde);font-size:14px;line-height:1.3;}
+.fv-root .fv-aviso-cambio-ico{display:inline-flex;align-items:center;flex:none;}
+.fv-root .fv-aviso-cambio-ico svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-aviso-cambio-txt{flex:1 1 auto;min-width:0;font-weight:700;}
+.fv-root .fv-aviso-cambio-btn{flex:none;height:36px;padding:0 12px;border-radius:9px;border:0;
+  background:var(--fv-rojo-boton);color:var(--fv-rojo-boton-texto);
+  font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.fv-root .fv-aviso-cambio-btn:hover,.fv-root .fv-aviso-cambio-btn:focus-visible{opacity:.92;outline:2px solid var(--fv-rojo);outline-offset:1px;}
+.fv-root .fv-aviso-cambio-btn .icn{flex:none;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
+@media (max-width:520px){
+  .fv-root .fv-aviso-cambio{padding:10px 12px;flex-wrap:wrap;}
+  .fv-root .fv-aviso-cambio-btn{width:100%;}
+}
+
+/* ---------- R0 · esqueleto adaptable (corte 768 px) ----------
+   ≥ 768 px: cancha a la izquierda y panel a la derecha (dos columnas).
+   < 768 px: cancha arriba a todo el ancho y panel abajo (una columna).
+   El override 768–899.98 recupera las dos columnas que el bloque FV24 de
+   899.98 apilaba; el de 767.98 anula la excepción de 700–767 horizontal. */
+@media (min-width: 768px) and (max-width: 899.98px){
+  .fv-root .fv-work{grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr);}
+  .fv-root .fv-pitchcol{overflow-y:auto;overflow-x:hidden;padding-right:2px;}
+  .fv-root .fv-panelcol{min-height:0;}
+  .fv-root .fv-menu-card{flex:1 0 0;min-height:0;overflow:hidden;}
+  .fv-root .fv-panel-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;}
+}
+@media (max-width: 767.98px){
+  .fv-root .fv-work{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:start;}
+  .fv-root .fv-pitchcol,.fv-root .fv-panelcol{width:100%;min-width:0;}
+  .fv-root .fv-pitchcol{overflow:visible;}
+}
+/* R1 · ancho: cada vista usa todo el ancho disponible de su contenedor hasta
+   1180 px (sin el tope artificial 100vw - 268px de R0, que angostaba al
+   presidente en Mejoras, donde no hay sidebar). Overlay: 100% del velo
+   (padding 16 px por lado) con máximo 1180. Inline: 100% de #pt-tabcontent
+   (viewport - sidebar 200 - 36 de #main - 32 de .pt-shell) con máximo 1180.
+   A igual ancho disponible, las dos vistas son idénticas. */
+.fv-root .fv-modal{max-width:1180px;}
+.fv-root.fv-inline .fv-modal{width:100%;max-width:1180px;margin:0 auto;}
+@media (min-width: 769px) and (max-width: 859.98px){
+  /* 769–859.98: se conserva la tarjeta del modal de escritorio (el bloque
+     FV24C de ≤859.98 la volvía pantalla completa) y las dos columnas. */
+  .fv-root .fv-velo{padding:16px;align-items:center;}
+  .fv-root .fv-modal{max-width:1180px;max-height:92vh;height:min(92vh,960px);border:1px solid var(--fv-borde);border-radius:var(--rl);}
+  .fv-root.fv-inline .fv-modal{height:min(92vh,960px);max-height:92vh;}
+  .fv-root.fv-inline .fv-modal-inline{max-width:1180px;border:1px solid var(--fv-borde);border-radius:var(--rl);background:var(--fv-fondo);}
+}
+@media (max-width: 768px){
+  /* R8: en el teléfono la vista en línea del admin es pantalla completa fija
+     (igual que el overlay del presidente), sin desplazar la página de fondo. */
+  .fv-root.fv-inline{position:fixed;inset:0;width:100vw;max-width:none;margin:0;z-index:1200;
+    background:var(--fv-fondo);overflow:hidden;}
+  .fv-root.fv-inline .fv-modal{width:100%;max-width:none;margin:0;}
+  .fv-root.fv-inline .fv-modal-inline{max-width:none;border:none;border-radius:0;background:transparent;}
+}
+/* R2 · pantallas grandes (1920): la cancha crece con su columna. El prototipo
+   grande mide ~900 px de ancho a 1920; en media pantalla se queda en ~560. */
+/* FV51/FV52: en escritorio (dos columnas) la cancha no debe desbordar la
+   columna cuando hay un jugador seleccionado (la barra inferior quedaría
+   cortada por el pie y, al desplazarse, el encabezado quedaría fuera). El
+   campo conserva su proporción 560:361 y se centra; el cálculo deja alto para
+   cabecera, capas, márgenes de flechas y barra del jugador dentro del modal
+   de 960 px. Aplica desde 900 px (no solo a 1500) para las dos fuentes, con y
+   sin pendientes, también con el escalado de Windows que achica el viewport. */
+@media (min-width: 900px){
+  .fv-root .fv-pitchcol .fv-cancha .ep-pitch-field{max-width:min(100%, calc((min(92vh, 960px) - 382px) * 1.55125));margin-inline:auto;}
+}
+@media (min-width: 1500px){
+  .fv-root .fv-modal{max-width:1600px;}
+  .fv-root.fv-inline .fv-modal,
+  .fv-root.fv-inline .fv-modal-inline{max-width:1600px;}
+  #page-pes5-admin .pt-shell:has(.fv-root.fv-inline){max-width:1660px;}
+  .fv-root .fv-work{grid-template-columns:minmax(0,2.1fr) minmax(360px,1fr);}
+}
+
+/* ---------- FV49: tooltip de estadísticas y habilidades (Formación) ---------- */
+.fv-mctip{position:fixed;z-index:2000;max-width:280px;padding:8px 10px;border-radius:9px;
+  background:#111824;color:#E6EAF0;border:1px solid #243040;box-shadow:0 10px 28px rgba(0,0,0,.45);
+  font-family:'Barlow',sans-serif;font-size:12px;font-weight:500;line-height:1.35;text-align:left;
+  white-space:normal;pointer-events:none;}
+.fv-mctip[hidden]{display:none!important;}
+:root[data-theme="light"] .fv-mctip{background:#FFFFFF;color:#17202B;border-color:#D8DEE6;}
+
+/* ---------- R4: menú de 6, miga y submenús simples ----------
+   Menú inicial en rejilla 3×2 (ícono Lucide arriba, texto abajo). Al abrir un
+   submenú queda la miga «‹ Menú / Alineación» y el contenido. Ajustes equipo,
+   estrategia y lanzadores usan filas compactas «etiqueta ……… [‹ valor ›]».
+   Todo con tokens --fv-* (oscuro y claro). */
+.fv-root .fv-menu-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex:none;}
+.fv-root .fv-menu-bar .fv-mi-menu{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;height:50px;min-height:50px;padding:0 4px;border-radius:10px;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-texto);
+  font-family:'Barlow',sans-serif;font-weight:600;font-size:12.5px;line-height:1.05;text-align:center;}
+.fv-root .fv-mi-menu svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-mi-menu .fv-mi-txt{display:block;max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;}
+.fv-root .fv-mi-menu:hover,.fv-root .fv-mi-menu:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-mi-menu.on,.fv-root .fv-mi-menu[aria-current="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-ruta{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 0 4px;
+  border-bottom:1px solid var(--fv-borde);font-size:13px;color:var(--fv-apagado);}
+.fv-root .fv-miga-btn{display:inline-flex;align-items:center;gap:4px;height:32px;flex:none;
+  padding:0 10px 0 4px;border:0;border-radius:8px;background:transparent;color:var(--fv-oro);
+  font-family:'Barlow',sans-serif;font-weight:700;font-size:13px;cursor:pointer;}
+.fv-root .fv-miga-btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-miga-btn:hover,.fv-root .fv-miga-btn:focus-visible{background:var(--fv-caja);outline:none;}
+.fv-root .fv-ruta-sep{flex:none;color:var(--fv-apagado);}
+.fv-root .fv-ruta-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:'Barlow',sans-serif;font-weight:700;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-ruta-txt i{font-style:normal;font-weight:600;color:var(--fv-apagado);padding:0 3px;}
+.fv-root .fv-fila-ajuste{display:flex;align-items:center;gap:8px;min-height:40px;padding:2px;
+  background:transparent;border:0;border-radius:0;font-size:13.5px;color:var(--fv-texto);}
+.fv-root .fv-fila-ajuste .fv-etq{flex:0 1 auto;min-width:0;font-weight:600;color:var(--fv-texto);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-fila-ajuste .fv-leader{flex:1 1 auto;min-width:8px;align-self:center;margin-top:4px;
+  border-bottom:1px dotted var(--fv-borde);}
+.fv-root .fv-fila-ajuste .fv-ciclo{display:inline-flex;align-items:center;gap:2px;flex:none;padding:3px;
+  border:1px solid var(--fv-borde);border-radius:10px;background:var(--fv-caja);}
+.fv-root .fv-fila-ajuste .fv-ciclo button{width:34px;height:34px;display:grid;place-items:center;padding:0;
+  border:0;border-radius:8px;background:transparent;color:var(--fv-texto);cursor:pointer;}
+.fv-root .fv-fila-ajuste .fv-ciclo button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;
+  stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-fila-ajuste .fv-ciclo button:hover,.fv-root .fv-fila-ajuste .fv-ciclo button:focus-visible{
+  background:var(--fv-boton);border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-fila-ajuste .fv-ciclo output{min-width:112px;text-align:center;font-weight:700;font-size:14px;
+  line-height:1.2;color:var(--fv-texto);}
+.fv-root .fv-fila-ajuste .fv-selector{flex:0 1 auto;min-width:0;max-width:170px;min-height:34px;padding:0 8px;
+  border:1px solid var(--fv-borde);border-radius:8px;background:var(--fv-caja);color:var(--fv-texto);
+  font-family:'Barlow',sans-serif;font-weight:600;font-size:13px;}
+.fv-root .fv-fila-ajuste .fv-selector:focus-visible{border-color:var(--fv-oro-borde);outline:2px solid var(--fv-oro-borde);
+  outline-offset:1px;}
+.fv-root .fv-marca{width:26px;height:22px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--fv-oro-borde);border-radius:6px;background:var(--fv-oro-fondo);color:var(--fv-oro-texto);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;line-height:1;}
+.fv-root .fv-fila-lanzador .fv-etq{flex:1 1 auto;}
+.fv-root .fv-fila-lanzador .fv-leader{flex:0 1 24px;min-width:4px;}
+.fv-root .fv-lanzador-bloque{padding:5px 0;border-bottom:1px solid var(--fv-borde);}
+.fv-root .fv-lanzador-bloque:last-child{border-bottom:0;}
+.fv-root .fv-fila-lanzador{display:grid;grid-template-columns:26px minmax(65px,1fr) auto minmax(90px,42%);gap:6px;}
+.fv-root .fv-fila-lanzador .fv-leader{display:none;}
+.fv-root .fv-fila-lanzador .fv-etq{grid-column:2;grid-row:1;white-space:normal;line-height:1.15;}
+.fv-root .fv-lanzador-meta{grid-column:2/5;grid-row:2;min-width:0;font-size:11px;color:var(--fv-apagado);line-height:1.25;}
+.fv-root .fv-lanzador-sugerencia{display:block;color:var(--fv-oro-texto);}
+.fv-root .fv-lanzador-ver{grid-column:3;grid-row:1;min-height:32px;padding:0 7px;border:1px solid var(--fv-borde);border-radius:7px;background:var(--fv-caja);color:var(--fv-texto);font:600 11px 'Barlow',sans-serif;cursor:pointer;}
+.fv-root .fv-lanzador-ver:hover,.fv-root .fv-lanzador-ver:focus-visible{border-color:var(--fv-oro-borde);outline:2px solid var(--fv-oro-borde);outline-offset:1px;}
+.fv-root .fv-fila-lanzador .fv-lanzador-sel{grid-column:4;grid-row:1;max-width:none;width:100%;}
+.fv-root .fv-lanzador-comparacion{display:flex;flex-direction:column;gap:4px;padding:8px 4px 3px;}
+.fv-root .fv-lanzador-comparacion label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--fv-apagado);}
+.fv-root .fv-lanzador-comparacion select{min-width:0;max-width:65%;padding:5px 7px;border:1px solid var(--fv-borde);border-radius:7px;background:var(--fv-caja);color:var(--fv-texto);}
+.fv-root .fv-lanzador-comp-head,.fv-root .fv-lanzador-comp-row{display:grid;grid-template-columns:minmax(100px,1fr) repeat(2,minmax(0,1fr));gap:7px;align-items:center;font-size:11px;}
+.fv-root .fv-lanzador-comp-head{padding:4px 0;border-bottom:1px solid var(--fv-borde);color:var(--fv-apagado);}
+.fv-root .fv-lanzador-comp-head b{text-align:center;overflow-wrap:anywhere;}
+.fv-root .fv-lanzador-comp-row>span:not(:first-child){text-align:center;font-variant-numeric:tabular-nums;}
+.fv-root .fv-lanzador-comp-row>span:first-child{color:var(--fv-apagado);}
+@media(max-width:479.98px){
+  .fv-root .fv-fila-lanzador{grid-template-columns:26px minmax(65px,1fr) auto minmax(90px,42%);gap:4px;}
+  .fv-root .fv-lanzador-comp-head,.fv-root .fv-lanzador-comp-row{grid-template-columns:minmax(85px,.8fr) repeat(2,minmax(0,1fr));gap:4px;font-size:10.5px;}
+}
+@media (max-width: 479.98px){
+  .fv-root .fv-fila-ajuste .fv-ciclo output{min-width:88px;font-size:13px;}
+  .fv-root .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+  .fv-root .fv-fila-ajuste .fv-selector{max-width:132px;font-size:12.5px;}
+  .fv-root .fv-menu-bar .fv-mi-menu{height:48px;min-height:48px;font-size:12px;}
+}
+/* En la vista admin (inline) el panel mide ~320 px a 960: las flechas se
+   aprietan un poco para que «Sistema defensivo» y «Tiro libre largo» entren
+   completos. El teléfono ya tiene su propio corte de 479,98 px. */
+@media (min-width: 480px) and (max-width: 1100px){
+  .fv-root.fv-inline .fv-fila-ajuste .fv-ciclo output{min-width:96px;font-size:13px;}
+  .fv-root.fv-inline .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+  .fv-root.fv-inline .fv-fila-ajuste .fv-selector{max-width:148px;}
+}
+
+
+/* ---------- R5: Alineación (esquemas, variantes, auto) y Config. rápida ----------
+   Rótulo + rejilla de 4 columnas de esquemas en Bebas Neue, variantes debajo,
+   Alineación auto. en caja con dos desplegables y Config. rápida en rejilla
+   2 columnas con activo dorado y caja «<preset> CAMBIA». Todo con tokens --fv-*. */
+.fv-root .fv-esq-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.fv-root .fv-esq-btn{min-height:44px;height:44px;padding:0 4px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-texto);
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.04em;line-height:1;}
+.fv-root .fv-esq-btn:hover,.fv-root .fv-esq-btn:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-esq-btn.on,.fv-root .fv-esq-btn[aria-pressed="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-esq-vars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.fv-root .fv-esq-var{min-height:44px;padding:6px 4px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-texto);
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.04em;line-height:1;}
+.fv-root .fv-esq-var:hover,.fv-root .fv-esq-var:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-esq-var.on,.fv-root .fv-esq-var[aria-pressed="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-esq-volver{justify-content:flex-start;min-height:44px;background:var(--fv-caja);
+  border-color:var(--fv-borde);color:var(--fv-texto);}
+.fv-root .fv-esq-volver:hover,.fv-root .fv-esq-volver:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
+
+.fv-root .fv-rapida-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+.fv-root .fv-rapida-grid .fv-rapida-btn{justify-content:center;text-align:center;min-height:44px;height:44px;
+  padding:0 8px;border-radius:10px;border:1px solid var(--fv-borde);background:var(--fv-caja);
+  color:var(--fv-texto);font-family:'Barlow',sans-serif;font-weight:700;font-size:14px;line-height:1.1;
+  cursor:pointer;}
+.fv-root .fv-rapida-grid .fv-rapida-btn:hover,.fv-root .fv-rapida-grid .fv-rapida-btn:focus-visible{
+  border-color:var(--fv-oro-borde);outline:none;}
+.fv-root .fv-rapida-grid .fv-rapida-btn.on,
+.fv-root .fv-rapida-grid .fv-rapida-btn[aria-pressed="true"]{background:var(--fv-oro-fondo);
+  border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+.fv-root .fv-rapida-grid .fv-rapida-btn:disabled{opacity:.5;cursor:not-allowed;}
+.fv-root .fv-rapida-resumen{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px;
+  background:var(--fv-caja);border:1px solid var(--fv-borde);}
+.fv-root .fv-rapida-resumen[hidden]{display:none;}
+.fv-root .fv-rapida-resumen .fv-rotulo{color:var(--fv-apagado);}
+.fv-root .fv-rapida-resumen-lineas{display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.35;
+  color:var(--fv-texto);}
+
+/* ---------- R6: Config. individual y Rival (pantallas 8 y 11) ----------
+   Cabecera con nombre, dorsal dorado y sigla con color de línea; tres
+   secciones en cajas con la activa en dorado; cruz 3×3 de 44 px con el
+   centro como punto del jugador; «Marca a» visible. Rival con cancha mini
+   espejada (defensa azul a la derecha, verde centro, ataque rojo a la
+   izquierda), puntos rojos con dorsal y lista de solo lectura con quién
+   lo marca. Todo con tokens --fv-* (oscuro y claro). */
+.fv-root .fv-sigla-linea{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:32px;
+  padding:2px 6px;border-radius:5px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;
+  line-height:1.2;letter-spacing:.02em;text-transform:uppercase;}
+.fv-root .fv-sigla-linea.ep-line-gk{background:var(--fv-sig-gk-fondo);color:var(--fv-sig-gk-texto);}
+.fv-root .fv-sigla-linea.ep-line-def{background:var(--fv-sig-def-fondo);color:var(--fv-sig-def-texto);}
+.fv-root .fv-sigla-linea.ep-line-mid{background:var(--fv-sig-mid-fondo);color:var(--fv-sig-mid-texto);}
+.fv-root .fv-sigla-linea.ep-line-att{background:var(--fv-sig-att-fondo);color:var(--fv-sig-att-texto);}
+
+.fv-root .fv-ind-cab{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;}
+.fv-root .fv-ind-nombre{min-width:0;font-weight:700;font-size:16px;line-height:1.2;color:var(--fv-texto);
+  overflow-wrap:anywhere;}
+.fv-root .fv-ind-dorsal{flex:none;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;
+  line-height:1;letter-spacing:.04em;color:var(--fv-oro);}
+.fv-root .fv-ind-jugador{background:var(--fv-caja);border-color:var(--fv-borde);color:var(--fv-texto);}
+.fv-root .fv-ind-jugador .fv-sel{background:var(--fv-boton);border-color:var(--fv-borde);color:var(--fv-texto);}
+
+.fv-root .fv-rival-cab{justify-content:flex-start;align-items:center;gap:8px;}
+.fv-root .fv-rival-nombre{min-width:0;font-weight:700;font-size:16px;line-height:1.2;color:var(--fv-texto);
+  overflow-wrap:anywhere;}
+.fv-root .fv-rival-esquema{flex:none;display:inline-flex;align-items:center;padding:1px 8px;border-radius:7px;
+  border:1px solid var(--fv-oro-borde);background:var(--fv-oro-fondo);color:var(--fv-oro-texto);
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:17px;letter-spacing:.04em;line-height:1.1;}
+.fv-root .fv-rival-cambios{flex:none;display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;
+  border:1px solid var(--fv-borde);background:var(--fv-caja);color:var(--fv-apagado);
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;letter-spacing:.04em;line-height:1.2;}
+.fv-root .fv-rival-cambios b{font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:16px;line-height:1;color:var(--fv-texto);}
+.fv-root .fv-rival-mini{position:relative;width:100%;height:clamp(140px,30vw,170px);border-radius:10px;
+  overflow:hidden;border:2px solid var(--fv-campo-borde);
+  background:repeating-linear-gradient(90deg,var(--fv-cesped-a) 0 34px,var(--fv-cesped-b) 34px 68px);}
+.fv-root .fv-rm-z{position:absolute;top:0;bottom:0;pointer-events:none;}
+.fv-root .fv-rm-def{right:0;width:31%;background:var(--fv-zona-def);}
+.fv-root .fv-rm-mid{left:31%;width:38%;background:var(--fv-zona-mid);}
+.fv-root .fv-rm-att{left:0;width:31%;background:var(--fv-zona-att);}
+.fv-root .fv-rm-line{position:absolute;border:2px solid var(--fv-campo-linea);pointer-events:none;}
+.fv-root .fv-rm-midline{left:50%;top:0;bottom:0;border-width:0 0 0 2px;}
+.fv-root .fv-rm-circle{left:50%;top:50%;width:15%;aspect-ratio:1/1;transform:translate(-50%,-50%);border-radius:50%;}
+.fv-root .fv-rm-box{top:22%;bottom:22%;width:15%;}
+.fv-root .fv-rm-box-l{left:0;border-left:none;}
+.fv-root .fv-rm-box-r{right:0;border-right:none;}
+.fv-root .fv-rm-goal{top:38%;bottom:38%;width:5%;}
+.fv-root .fv-rm-goal-l{left:0;border-left:none;}
+.fv-root .fv-rm-goal-r{right:0;border-right:none;}
+.fv-root .fv-rm-dot{position:absolute;width:22px;height:22px;transform:translate(-50%,-50%);display:grid;place-items:center;
+  border-radius:50%;background:var(--fv-rival-dot);border:2px solid var(--fv-rival-dot-borde);
+  color:var(--fv-rival-dot-texto);font-family:'Barlow',sans-serif;font-weight:700;font-size:11px;line-height:1;
+  box-shadow:0 1px 2px rgba(0,0,0,.35);}
+.fv-root .fv-rival-lista{display:flex;flex-direction:column;gap:4px;min-width:0;}
+.fv-root .fv-rival-fila{display:grid;grid-template-columns:24px minmax(0,1fr) auto 72px;align-items:center;gap:8px;
+  min-height:32px;padding:2px 8px;border-radius:8px;background:var(--fv-caja);
+  font-family:'Barlow',sans-serif;font-size:13px;color:var(--fv-texto);}
+.fv-root .fv-rival-num{text-align:right;font-weight:600;font-size:12px;color:var(--fv-apagado);
+  font-variant-numeric:tabular-nums;overflow:hidden;}
+.fv-root .fv-rival-jugador{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival-fila .fv-sigla-linea{width:32px;min-width:32px;padding:2px 0;}
+.fv-root .fv-rival-por{width:72px;text-align:right;font-size:12px;font-weight:700;color:var(--fv-oro);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival-por.sin{color:var(--fv-apagado);font-weight:600;}
+@media (max-width: 479.98px){
+  .fv-root .fv-seccion .fv-fila-ajuste .fv-ciclo output{min-width:88px;font-size:13px;}
+  .fv-root .fv-seccion .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+  .fv-root .fv-rival-fila{grid-template-columns:22px minmax(0,1fr) auto 64px;gap:6px;padding:2px 6px;}
+  .fv-root .fv-rival-por{width:64px;font-size:11.5px;}
+}
+@media (min-width: 480px) and (max-width: 1100px){
+  .fv-root.fv-inline .fv-seccion .fv-fila-ajuste .fv-ciclo output{min-width:88px;font-size:13px;}
+  .fv-root.fv-inline .fv-seccion .fv-fila-ajuste .fv-ciclo button{width:32px;height:32px;}
+}
+.fv-root .fv-confirm-modo{position:absolute;inset:0;z-index:320;display:grid;place-items:center;padding:16px;background:rgba(3,7,12,.68);}
+.fv-root .fv-confirm-modo-box{width:min(440px,100%);display:flex;flex-direction:column;gap:12px;padding:20px;border:1px solid var(--fv-borde);border-radius:14px;background:var(--fv-panel);color:var(--fv-texto);box-shadow:0 24px 70px rgba(0,0,0,.45);}
+.fv-root .fv-confirm-modo-box h3{margin:0;font:700 20px/1.15 'Bebas Neue',Impact,sans-serif;letter-spacing:.03em;}
+.fv-root .fv-confirm-modo-box p{margin:0;color:var(--fv-apagado);font-size:14px;line-height:1.45;}
+.fv-root .fv-confirm-modo-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.fv-root .fv-confirm-modo-acts .ep-btn{min-height:40px;}
+@media(max-width:520px){.fv-root .fv-confirm-modo-box{padding:16px}.fv-root .fv-confirm-modo-acts{display:grid;grid-template-columns:1fr}.fv-root .fv-confirm-modo-acts .ep-btn{width:100%;}}

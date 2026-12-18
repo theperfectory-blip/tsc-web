@@ -77,6 +77,11 @@ const op = {
     const res = await fetch(`${ROOT}:runQuery`, { method: 'POST', headers: headers(auth), body: JSON.stringify({ structuredQuery: q }) });
     return res.status;
   },
+  async listData(col, auth){
+    const q = { from: [{ collectionId: col }] };
+    const res = await fetch(`${ROOT}:runQuery`, { method: 'POST', headers: headers(auth), body: JSON.stringify({ structuredQuery: q }) });
+    return { status: res.status, rows: res.ok ? await res.json() : [] };
+  },
 };
 
 async function seed(){
@@ -156,6 +161,8 @@ async function main(){
     await op.create(`pedidos_pes5/${nuevoId('ok-mejora')}`, mejora('pres5', 5), AS.pres5));
   await expect('pedidos: presidente crea un pedido de formacion de su equipo', 200,
     await op.create(`pedidos_pes5/${nuevoId('ok-form')}`, formacion('pres5', 5), AS.pres5));
+  await expect('pedidos: la formacion clasica rechaza el campo tactico', 403,
+    await op.create('pedidos_pes5/tactica-clasica', formacion('pres5', 5, { tactica: { bloques: { principal: { nivel: 2 } } } }), AS.pres5));
   await expect('pedidos: presidente NO crea un pedido para el equipo ajeno', 403,
     await op.create(`pedidos_pes5/${nuevoId('ajeno')}`, mejora('pres5', 6), AS.pres5));
   await expect('pedidos: presidente NO crea con estado distinto de pendiente', 403,
@@ -203,6 +210,10 @@ async function main(){
   await expect('pedidos: presidente NO lee un pedido ajeno', 403, await op.get('pedidos_pes5/pm6', AS.pres5));
   await expect('pedidos: presidente NO lista la coleccion sin filtro', 403, await op.list('pedidos_pes5', AS.pres5));
   await expect('pedidos: admin lee pedidos ajenos', 200, await op.get('pedidos_pes5/pm6', AS.admin));
+  const listadoAdmin = await op.listData('pedidos_pes5', AS.admin);
+  await expect('pedidos: consulta amplia de admin no probador funciona', 200, listadoAdmin.status);
+  const traeTactica = listadoAdmin.rows.some(row => row.document && row.document.fields && row.document.fields.tactica);
+  await expect('pedidos: consulta amplia clasica no devuelve documentos tacticos', false, traeTactica);
   await expect('pedidos: presidente NO cambia un campo de su pendiente (totalCost)', 403,
     await op.update('pedidos_pes5/pm5b', { totalCost: 1 }, AS.pres5));
   await expect('pedidos: presidente cancela su pedido pendiente', 200,

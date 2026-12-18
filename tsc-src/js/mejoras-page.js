@@ -49,7 +49,7 @@ const MEJ_MARKUP = `
       </section>
 
       <div class="ep-access">
-        <button class="ep-acc formation" data-onclick="openFormationModal()"><span class="ep-acc-t">Formación</span><span class="ep-acc-s" id="ep-form-sub">Gratis</span></button>
+        <button class="ep-acc formation" id="ep-estrategia-btn" data-onclick="abrirEstrategia()"><span class="ep-acc-t">Estrategia</span><span class="ep-acc-s" id="ep-form-sub">Gratis</span></button>
         <button class="ep-acc" id="ep-pedidos-card" data-onclick="openAuditModal()"><span class="ep-acc-t">Pedidos</span><span class="ep-acc-s" id="ep-pedidos-sub">Sin pendientes</span><span class="ep-acc-dot" id="ep-pedidos-dot" hidden title="Hay cambios sin enviar"></span><span class="badge" id="ep-hist-badge">0</span></button>
       </div>
 
@@ -156,6 +156,20 @@ let EQUIPO_TSC = null; // doc de tsc-src/js/teams.js para AUTH.teamId, con .pes5
 let _gateTeamId = undefined; // evita refetch repetido del mismo equipo
 let _gatePlantillaClub = undefined; // club PES5 con el que se cargo PLAYERS actualmente
 
+function _coleccionPedidosFormacion(){ return window.FV_PROBADOR ? 'pedidos_fv' : 'pedidos_pes5'; }
+function _coleccionPedido(p){ return p && p._coleccion === 'pedidos_fv' ? 'pedidos_fv' : 'pedidos_pes5'; }
+async function _leerPedidosPropios(estado){
+  const fs = firebase.firestore();
+  const leer = col => {
+    let q = fs.collection(col).where('uid', '==', AUTH.user.uid);
+    if (estado) q = q.where('estado', '==', estado);
+    return q.get();
+  };
+  const coles = window.FV_PROBADOR ? ['pedidos_pes5', 'pedidos_fv'] : ['pedidos_pes5'];
+  const qs = await Promise.all(coles.map(leer));
+  return qs.flatMap((q, i) => q.docs.map(d => Object.assign({ _id: d.id, _coleccion: coles[i] }, d.data())));
+}
+
 async function renderAuthUI(){
   if (ADMIN_EMBED) return; // modo admin: no hay gate, los datos los manda la tool
   // CARRO1: el carrito es de la cuenta que lo armo. Si cambia la sesion, no se hereda.
@@ -172,8 +186,7 @@ async function renderAuthUI(){
 
   if (AUTH.user){
     try {
-      const q = await firebase.firestore().collection('pedidos_pes5').where('uid', '==', AUTH.user.uid).get();
-      actualizarBadgeHistorial(q.docs.map(d => d.data()));
+      actualizarBadgeHistorial(await _leerPedidosPropios());
     } catch (e) {}
   }
 
@@ -399,6 +412,12 @@ const PITCH_POS_ZONAS = {
   // verde · mediocampo (columnas 16..34)
   CIZ: { d:[16,34], l:[1,16]  },   // 15, izquierda
   CDR: { d:[16,34], l:[32,47] },   // 15, derecha
+  /* FV8: DLI/DLD (carrilero izquierdo/derecho) son mediocampo por banda, la
+     MISMA franja que CIZ/CDR. No se asignan por geometría: el juego las deja
+     solo si la formación las trae (ver SIGLA_FAMILIA_BANDA). Se declaran acá
+     para pintar la zona del jugador cuando la tiene puesta. */
+  DLI: { d:[16,34], l:[1,16]  },
+  DLD: { d:[16,34], l:[32,47] },
   CCD: { d:[16,28], l:[12,35] },   // 12 de profundidad, atras
   CC:  { d:[19,31], l:[6,41]  },   // 12 de profundidad, 35 laterales
   MP:  { d:[22,34], l:[12,35] },   // 12 de profundidad, dentro del verde
@@ -416,14 +435,15 @@ const PITCH_POS_POR_BLOQUE = {
   mid:{ izq:['CIZ','CC','CCD','MP'], centro:['CCD','CC','MP'], der:['CDR','CC','CCD','MP'] },
   att:{ izq:['EI','SD','DC'],       centro:['SD','DC'],       der:['ED','SD','DC'] },
 };
-// posiciones de banda: solo puede haber una de cada una en la formacion
-const PITCH_POS_BANDA = new Set(['DI','DD','CIZ','CDR','EI','ED']);
+// posiciones de banda: solo puede haber una de cada una en la formacion.
+// FV8: DLI/DLD también son de banda (una de cada lado).
+const PITCH_POS_BANDA = new Set(['DI','DD','CIZ','CDR','DLI','DLD','EI','ED']);
 /* Reglas del juego: no se puede amontonar gente en una linea.
    5 defensas (CT+DI+DD), 6 medios, 5 delanteros; y como maximo 5 de un
-   mismo puesto central. */
+   mismo puesto central. FV8: DLI/DLD son de MEDIOCAMPO (no defensa). */
 const PITCH_POS_LINEA = {
   CT:'def', DI:'def', DD:'def',
-  CIZ:'mid', CDR:'mid', CCD:'mid', CC:'mid', MP:'mid',
+  CIZ:'mid', CDR:'mid', DLI:'mid', DLD:'mid', CCD:'mid', CC:'mid', MP:'mid',
   EI:'att', ED:'att', SD:'att', DC:'att',
 };
 const PITCH_LINEA_MAX = { def:5, mid:6, att:5 };
@@ -436,11 +456,68 @@ function posicionesEnBloque(x,y){
   return (PITCH_POS_POR_BLOQUE[zona] || PITCH_POS_POR_BLOQUE.mid)[pitchLado(y)];
 }
 const PITCH_POS_COLOR = { def:'rgba(111,179,209,0.55)', mid:'rgba(127,196,138,0.55)', att:'rgba(201,138,94,0.60)' };
+/* FV8: siglas de mediocampo por banda. En una banda el juego usa UNA familia:
+   CIZ/CDR (interiores) o DLI/DLD (carrileros), según la formación de la que se
+   parte. `SIGLA_BANDA` dice de qué banda es cada sigla y `SIGLA_FAMILIA_BANDA`
+   a qué familia pertenece. La familia que usa cada banda se lee de las
+   posiciones declaradas de los 11 (lo que el juego deja escrito al aplicar la
+   variante): no hay que adivinarla. */
+const SIGLA_BANDA = {
+  DI:'izq', DLI:'izq', CIZ:'izq', EI:'izq',
+  DD:'der', DLD:'der', CDR:'der', ED:'der',
+};
+const SIGLA_FAMILIA_BANDA = { CIZ:'ci', CDR:'ci', DLI:'dl', DLD:'dl' };
+const FAMILIA_SIGLA_BANDA = { ci:{ izq:'CIZ', der:'CDR' }, dl:{ izq:'DLI', der:'DLD' } };
+const FAMILIA_NOMBRE = { ci:'CIZ/CDR', dl:'DLI/DLD' };
+/* FV8: DLI/DLD no se ponen por geometría (no las elige el dibujo de la cancha);
+   las pone la formación o el selector. */
+const PITCH_POS_SOLO_FORMACION = new Set(['DLI','DLD']);
+/* Familia de medio por banda que declaran las posiciones (lo que el juego
+   escribe con la variante). Si una banda no tiene medio de banda declarado —o
+   tiene de las dos, que el juego no crea con una variante— vale `ci`
+   (CIZ/CDR): DLI/DLD solo existen si la formación de partida los traía. Debe
+   dar lo mismo que `modo_bandas` del puente. */
+function modoBandas(draft){
+  const vistas = { izq:{}, der:{} };
+  for (const s of draft || []){
+    if (!s || !s.pos) continue;
+    const familia = SIGLA_FAMILIA_BANDA[s.pos];
+    const banda = SIGLA_BANDA[s.pos];
+    if (!familia || !banda) continue;
+    vistas[banda][familia] = true;
+  }
+  const out = { izq:'ci', der:'ci' };
+  for (const banda of ['izq', 'der']){
+    const familias = Object.keys(vistas[banda]);
+    if (familias.length === 1) out[banda] = familias[0];
+  }
+  return out;
+}
+/* Familia de partida por banda. Se fija al leer del juego o al aplicar una
+   variante (`bandasBase` en la lista de casillas) y NO cambia porque un medio
+   pase a otra posición de medio con el selector: la formación de partida sigue
+   siendo la misma. Solo se recalcula al aplicar otra variante o al recargar la
+   alineación del juego. Sin valor fijado se deriva de las posiciones. */
+function bandasBaseDe(draft){
+  const guardada = draft && draft.bandasBase;
+  const viva = modoBandas(draft);
+  if (!guardada) return viva;
+  return {
+    izq: (guardada.izq === 'dl' || guardada.izq === 'ci') ? guardada.izq : viva.izq,
+    der: (guardada.der === 'dl' || guardada.der === 'ci') ? guardada.der : viva.der,
+  };
+}
+/* Fija la familia de partida a partir de las posiciones actuales. */
+function fijarBandasBase(draft){
+  if (draft) draft.bandasBase = modoBandas(draft);
+  return draft;
+}
 /* Devuelve la posicion del jugador segun el rectangulo que lo contiene; si
    cae en varios (las zonas se solapan), gana el de centro mas cercano. */
 function posicionEn(x,y){
   let mejor = null, mejorDist = Infinity;
   for (const code of Object.keys(PITCH_POS_ZONAS)){
+    if (PITCH_POS_SOLO_FORMACION.has(code)) continue;
     const z = PITCH_POS_ZONAS[code];
     if (x < z.d[0] || x > z.d[1] || y < z.l[0] || y > z.l[1]) continue;
     const dx = x - (z.d[0]+z.d[1])/2, dy = y - (z.l[0]+z.l[1])/2;
@@ -480,34 +557,75 @@ function pitchLatFrac(y){ return clamp01((y-1)/(PITCH_ROWS-1)); }
 /* Porcentaje dentro del campo en pantalla (left = X, top = Y) de la celda (x, y).
    Horizontal: x (profundidad) de izquierda a derecha, y (lateral) de arriba abajo.
    Vertical: y (lateral) de izquierda a derecha, x sube desde el arco propio (x = 2 abajo). */
-function pitchPctX(x, y){
-  return PITCH_VERTICAL
+/* Version con la orientacion explicita: la usa la Formacion en vivo (FV2), que
+   dibuja su propia cancha sin tocar PITCH_VERTICAL. Las de abajo son el atajo
+   del editor y se comportan igual que antes. */
+function pitchPctXEn(x, y, vertical){
+  return vertical
     ? PITCH_PAD_Y + pitchLatFrac(y)*(100-2*PITCH_PAD_Y)
     : PITCH_PAD_X + pitchFrac(x)*(100-2*PITCH_PAD_X);
 }
-function pitchPctY(x, y){
-  return PITCH_VERTICAL
+function pitchPctYEn(x, y, vertical){
+  return vertical
     ? PITCH_PAD_X + (1-pitchFrac(x))*(100-2*PITCH_PAD_X)
     : PITCH_PAD_Y + pitchLatFrac(y)*(100-2*PITCH_PAD_Y);
 }
+function pitchPctX(x, y){ return pitchPctXEn(x, y, PITCH_VERTICAL); }
+function pitchPctY(x, y){ return pitchPctYEn(x, y, PITCH_VERTICAL); }
 /* Rectangulo en % que cubre las celdas x en [xa, xb] e y en [ya, yb] (franjas, zona de posicion). */
-function pitchRectGrilla(xa, xb, ya, yb){
-  const xs = [pitchPctX(xa,ya), pitchPctX(xb,ya), pitchPctX(xa,yb), pitchPctX(xb,yb)];
-  const ys = [pitchPctY(xa,ya), pitchPctY(xb,ya), pitchPctY(xa,yb), pitchPctY(xb,yb)];
+function pitchRectGrillaEn(xa, xb, ya, yb, vertical){
+  const xs = [pitchPctXEn(xa,ya,vertical), pitchPctXEn(xb,ya,vertical), pitchPctXEn(xa,yb,vertical), pitchPctXEn(xb,yb,vertical)];
+  const ys = [pitchPctYEn(xa,ya,vertical), pitchPctYEn(xb,ya,vertical), pitchPctYEn(xa,yb,vertical), pitchPctYEn(xb,yb,vertical)];
   const left = Math.min(...xs), top = Math.min(...ys);
   return { left, top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+}
+function pitchRectGrilla(xa, xb, ya, yb){ return pitchRectGrillaEn(xa, xb, ya, yb, PITCH_VERTICAL); }
+/* Contenedor de la cancha del editor. El campo lo arma pitchFieldHTML() (el
+   mismo de la Formación en vivo), así que se busca dentro de #ep-pitch-wrap. */
+function _canchaEditor(sel){ return document.querySelector('#ep-pitch-wrap ' + sel); }
+/* La inversa del guardado: fila 1..47 de la grilla -> lateral 6..99 del save. */
+function pitchLatDeFila(fila){
+  const f = Math.max(1, Math.min(47, Math.round(Number(fila) || 24)));
+  return Math.max(6, Math.min(99, Math.round(6 + (f - 1) * 93 / 46)));
+}
+/* Cancha vacia (franjas, lineas, areas): el mismo HTML para el editor y para la
+   Formacion en vivo (FV2). opts: {vertical, pref, alto, pos, dots, capas, prev,
+   coords, clase}. `pref` decide los ids (ep-* en el editor, fv-* en vivo). */
+function pitchFieldHTML(opts){
+  const o = opts || {};
+  const v = !!o.vertical, pref = o.pref || 'ep';
+  const franjas = PITCH_ZONES.map(z => {
+    const e = pitchRectGrillaEn(z.from, z.to, 1, PITCH_ROWS, v);
+    return `<div class="ep-pitch-zone" style="left:${e.left}%;width:${e.width}%;top:${e.top}%;height:${e.height}%;background:${z.color};"></div>`;
+  }).join('');
+  const alto = o.alto ? ` style="--campo-h:${Math.round(o.alto)}px"` : '';
+  return `<div class="ep-pitch-field${v ? ' vertical' : ''}${o.clase ? ' ' + o.clase : ''}" id="${pref}-pitch-field"${alto}>
+            ${franjas}
+            <div class="ep-pitch-halfline"></div>
+            <div class="ep-pitch-circle"></div>
+            <div class="ep-pitch-box left"></div>
+            <div class="ep-pitch-box right"></div>
+            <div class="ep-pitch-arc left"></div>
+            <div class="ep-pitch-arc right"></div>
+            <div class="ep-pitch-goal left"></div>
+            <div class="ep-pitch-goal right"></div>
+            ${o.pos ? `<div id="${pref}-pitch-pos" style="position:absolute;inset:0;z-index:2;pointer-events:none;">${o.posHTML || ''}</div>` : ''}
+            ${o.dots ? `<div id="${pref}-pitch-dots" style="position:absolute;inset:0;z-index:3;">${o.dots}</div>` : ''}
+            ${o.capas || ''}
+            ${o.prev || ''}
+            ${o.coords ? `<div id="${pref}-form-coords" class="ep-pitch-coords" hidden></div>` : ''}
+          </div>`;
 }
 /* Inversa de la grilla: punto de la pantalla -> celda (x, y) mas cercana. Usa
    el area util del campo (sin el borde de 3 px, clientLeft/clientTop) y las
    mismas constantes que pitchPctX / pitchPctY: la celda que devuelve es la
    que se dibuja en ese punto. null si no hay campo en pantalla. */
-function pitchCeldaDesdePunto(clientX, clientY){
-  const campo = document.getElementById('ep-pitch-field');
+function celdaDesdeCampo(campo, clientX, clientY, vertical){
   if (!campo || !campo.clientWidth || !campo.clientHeight) return null;
   const r = campo.getBoundingClientRect();
   const xPct = (clientX - r.left - campo.clientLeft) / campo.clientWidth * 100;
   const yPct = (clientY - r.top - campo.clientTop) / campo.clientHeight * 100;
-  if (PITCH_VERTICAL){
+  if (vertical){
     // vertical: X de pantalla = lateral (y); Y de pantalla = profundidad (x), arriba = mas adelante
     const fy = clamp01((xPct - PITCH_PAD_Y) / (100 - 2*PITCH_PAD_Y));
     const fx = clamp01(1 - (yPct - PITCH_PAD_X) / (100 - 2*PITCH_PAD_X));
@@ -522,6 +640,9 @@ function pitchCeldaDesdePunto(clientX, clientY){
     x: Math.round(2 + fx * (PITCH_COLS - 2)),
     y: Math.round(1 + fy * (PITCH_ROWS - 1)),
   };
+}
+function pitchCeldaDesdePunto(clientX, clientY){
+  return celdaDesdeCampo(_canchaEditor('#ep-pitch-field'), clientX, clientY, PITCH_VERTICAL);
 }
 /* Franjas: cada una cubre sus columnas (pitchRectGrilla). Entre la 15 y la 16 (y
    entre la 34 y la 35) queda un hueco sin pintar de un paso, que separa las zonas
@@ -542,8 +663,158 @@ const FORMATION_COORDS = [
 ];
 let FORMATION_NAME = '4-1-2-3 compacto';
 let FORMACION_PUBLICADA = null; // formacion leida del save y publicada por la Tool (opcion B)
-function _formationKey(){ return 'tsc_ep_formation_' + (EQUIPO_TSC?.id ?? AUTH?.teamId ?? 'x'); }
-
+let FORM_TACTICA = null;        // tactica que edita el componente unico (fuente defecto)
+let DEFECTO_ORIGEN = null;      // copia de la formacion publicada al abrir (Restablecer)
+let DEFECTO_TACTICA_BASE = null; // táctica de partida (publicada o borrador local) sin la cola
+/* FV24B: FV24 borró esta variable pero dejó su uso en iniciarPagina (el botón
+   «Estrategia» de Mejoras la consulta para no abrir dos sondeos). */
+let ESTRATEGIA_TIMER = 0;
+/* FV24B: borrador local de la táctica (el guardado/recuperación que el modal
+   anterior hacía antes del componente único). `formatoTactica: 2` marca los
+   lanzadores ya guardados como slot de plantel; sin la marca se migran del
+   índice de arreglo. */
+const FORMATO_TACTICA = 2;
+function claveTacticaLocal(){
+  const id = EQUIPO_TSC && EQUIPO_TSC.id != null ? EQUIPO_TSC.id
+    : (typeof AUTH !== 'undefined' && AUTH && AUTH.teamId != null ? AUTH.teamId : 'x');
+  return 'tsc_ep_formation_' + id + '_tactica';
+}
+function guardarTacticaLocal(tactica){
+  if (!tactica) return;
+  try {
+    tactica.formatoTactica = FORMATO_TACTICA;
+    localStorage.setItem(claveTacticaLocal(), JSON.stringify(tactica));
+  } catch (error) {
+    console.warn('[formacion] No se pudo guardar la táctica local.', error);
+  }
+}
+function recuperarTacticaLocal(base){
+  if (!base) return null;
+  let guardada = null;
+  try { guardada = JSON.parse(localStorage.getItem(claveTacticaLocal()) || 'null'); } catch (error) { guardada = null; }
+  if (!guardada || !guardada.bloques) return JSON.parse(JSON.stringify(base));
+  /* `fc3Version: 2` es el marcador del borrador que guardaba el modal anterior:
+     ya tenía los lanzadores en slot de plantel y no se vuelve a convertir. */
+  if (guardada.formatoTactica !== FORMATO_TACTICA && guardada.fc3Version !== 2) {
+    // Formato viejo: los lanzadores guardaban el índice del arreglo visible,
+    // no el slot de plantel. Se pasan al slot real del jugador que estaba ahí.
+    const rosterOrdenado = PLAYERS.slice().sort((a, b) => Number(a.slot) - Number(b.slot));
+    for (const campo of ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan']) {
+      const indiceAntiguo = guardada.lanzadores && guardada.lanzadores[campo];
+      const valorPublicado = base.lanzadores && base.lanzadores[campo];
+      if (indiceAntiguo === valorPublicado) continue;
+      const jugadorAntiguo = Number.isInteger(indiceAntiguo) ? rosterOrdenado[indiceAntiguo] : null;
+      if (jugadorAntiguo) guardada.lanzadores[campo] = Number(jugadorAntiguo.slot);
+    }
+    guardada.formatoTactica = FORMATO_TACTICA;
+  }
+  // SAVEFORM: el borrador local solo conserva lo táctico. Las posiciones
+  // (prof/lat/pos/posNombre) salen siempre de la formación publicada actual.
+  Object.keys(guardada.bloques || {}).forEach(function(nombre){
+    const bloque = guardada.bloques[nombre];
+    const baseBloque = base.bloques && base.bloques[nombre];
+    if (!bloque || !baseBloque || !Array.isArray(bloque.slots)) return;
+    bloque.slots = bloque.slots.map(function(s){
+      const deBase = (baseBloque.slots || []).find(function(x){ return Number(x && x.slot) === Number(s && s.slot); });
+      if (!deBase) return s;
+      return Object.assign({}, deBase, {
+        flechas: Array.isArray(s.flechas) ? s.flechas.slice() : (deBase.flechas || []).slice(),
+        actitudDef: s.actitudDef != null ? s.actitudDef : deBase.actitudDef,
+      });
+    });
+  });
+  guardada.formatoTactica = FORMATO_TACTICA;
+  return guardada;
+}
+const FLECHAS_TACTICA = PES5_PLANTILLA.FLECHAS_ATAQUE;
+// FV46B: los códigos 11 y 12 (bloques A/B) no se ofrecen; se decodifican con
+// NOMBRES_ESTRATEGIA cuando vienen del juego, pero no entran en las opciones.
+const ESTRATEGIAS_TACTICA = PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11);
+function armarTacticaPedido(publicada, editada) {
+  const base = publicada && (publicada.formacionCompleta || publicada);
+  if (!base || !editada) return null;
+  const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const tactica = {};
+  // FV46B: solo se compara y envía el bloque principal; los bloques A/B del
+  // save se ignoran (no se tocan ni se borran del save).
+  const bloques = {};
+  const antes = base.bloques && base.bloques.principal;
+  const despues = editada.bloques && editada.bloques.principal;
+  if (antes && despues) {
+    const parcial = {};
+    const slotsAntes = new Map((antes.slots || []).map(slot => [slot.slot, slot]));
+    const nuevosSlots = [];
+    for (const slot of (despues.slots || [])) {
+      const slotAnterior = slotsAntes.get(slot.slot);
+      if (!slotAnterior) continue;
+      const cambio = { slot: slot.slot };
+      let tieneCambios = false;
+      // La posición de las 11 casillas viaja en formacion.slots (FORM.draft).
+      // La táctica parcial solo manda lo táctico: si viene de un borrador
+      // viejo de localStorage, sus prof/lat/pos/posNombre no deben pisar
+      // las posiciones limpias del pedido.
+      for (const campo of ['flechas', 'actitudDef']) {
+        const existeCampo = Object.prototype.hasOwnProperty.call(slot, campo);
+        if (existeCampo && !igual(slotAnterior[campo], slot[campo])) {
+          cambio[campo] = slot[campo];
+          tieneCambios = true;
+        }
+      }
+      if (tieneCambios) nuevosSlots.push(cambio);
+    }
+    if (nuevosSlots.length) parcial.slots = nuevosSlots;
+    for (const campo of ['sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra']) {
+      const existeCampo = Object.prototype.hasOwnProperty.call(despues, campo);
+      if (existeCampo && !igual(antes[campo], despues[campo])) {
+        parcial[campo] = despues[campo];
+      }
+    }
+    if (Object.keys(parcial).length) bloques.principal = parcial;
+  }
+  if (Object.keys(bloques).length) tactica.bloques = bloques;
+  if (base.estrategia && editada.estrategia) {
+    const estrategia = {};
+    const botonesEditados = editada.estrategia.botones;
+    const autosBase = Array.isArray(base.estrategia.botones) ? base.estrategia.botones.slice(1, 4) : [];
+    const autosEditados = Array.isArray(botonesEditados) ? botonesEditados.slice(1, 4) : [];
+    if (autosEditados.length === 3 && !igual(autosBase, autosEditados)) {
+      estrategia.botones = [base.estrategia.botones[0], ...autosEditados];
+      estrategia.modo = 1;
+    }
+    if (Object.keys(estrategia).length) estrategia.modo = 1;
+    if (Object.keys(estrategia).length) tactica.estrategia = estrategia;
+  }
+  if (base.lanzadores && editada.lanzadores) {
+    const lanzadores = {};
+    const roster = (publicada.jugadores || publicada.roster || []).slice();
+    const registroDelValor = valor => {
+      if (valor == null || valor === '') return null;
+      const esId = typeof valor === 'string' && /^r\d+$/.test(valor);
+      const persona = esId
+        ? roster.find(jugador => jugador.id === valor)
+        : roster.find(jugador => Number(jugador.slot) === Number(valor));
+      if (persona) return PES5_PLANTILLA.registroDeId(persona.id);
+      const registro = PES5_PLANTILLA.registroDeId(valor);
+      return registro == null ? null : registro;
+    };
+    for (const campo of ['cornerIzq', 'cornerDer', 'tlLargo', 'tlCorto', 'penal', 'capitan']) {
+      const valorEditado = editada.lanzadores[campo];
+      if (!Object.prototype.hasOwnProperty.call(editada.lanzadores, campo)) continue;
+      const registroAntes = registroDelValor(base.lanzadores[campo]);
+      const registroDespues = registroDelValor(valorEditado);
+      if (registroAntes === registroDespues) continue;
+      if (registroDespues == null) {
+        throw Object.assign(
+          new Error(`No se pudo resolver el registro del lanzador ${campo}.`),
+          { codigo: 'lanzador' }
+        );
+      }
+      lanzadores[campo] = registroDespues;
+    }
+    if (Object.keys(lanzadores).length) tactica.lanzadores = lanzadores;
+  }
+  return Object.keys(tactica).length ? tactica : null;
+}
 /* Lateral del save: 6..99 (2 unidades por casilla) -> fila 1..47 de la grilla. */
 function _filaLateral(lat){
   return Math.max(1, Math.min(47, Math.round(1 + (lat - 6) * 46 / 93)));
@@ -756,8 +1027,8 @@ async function recalcularPresupuestoReal(){
   const wallet = EQUIPO_TSC ? (EQUIPO_TSC.yunacoin || 0) : 0;
   let gastado = { general: 0, sub: 0 };
   try {
-    const tx = await dbGetAll('coins', c => String(c.teamId) === String(AUTH.teamId) && c.season === (COBRO_TEMPORADA ?? STATE.season)
-      && typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
+    const tx = (await dbQuery('coins', { teamId: AUTH.teamId, season: COBRO_TEMPORADA ?? STATE.season }))
+      .filter(c => typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
     gastado = YUNACOINS_RULES.gastoTemporada(tx);
     APP.coinTx = tx; // BONO-5: bono restante por jugador (gastoBonoJugador usa pes5.playerId = registro)
     // EMP-80-1: jugadores con mejoras PAGADAS en la temporada de cobro (bloquea «Solicitar emparejar»)
@@ -766,13 +1037,10 @@ async function recalcularPresupuestoReal(){
   let pendG = 0, pendS = 0, pendTotal = 0;
   APP.pendientes = [];
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5')
-      .where('uid', '==', AUTH.user.uid).where('estado', '==', 'pendiente').get();
-    q.forEach(d => {
-      const p = d.data(); pendG += p.fromGeneral || 0; pendS += p.fromSub || 0; pendTotal += p.totalCost || 0;
-      APP.pendientes.push(Object.assign({ _id: d.id }, p)); // presentacion: aviso y marca «Pedido» (sin lecturas nuevas)
-    });
+    APP.pendientes = await _leerPedidosPropios('pendiente');
+    APP.pendientes.forEach(p => { pendG += p.fromGeneral || 0; pendS += p.fromSub || 0; pendTotal += p.totalCost || 0; });
   } catch (e) { console.warn('[editor] no se pudieron leer los pedidos pendientes', e); }
+  if (!APP.pendientes) APP.pendientes = [];
   const rest = YUNACOINS_RULES.topesRestantes(gastado, RULES, _nSuscriptoresPlantel());
   // slice 2.1-A: lo que necesita el aviso grande (sin pendientes de la edicion en curso)
   APP.gastado = { general: gastado.general, sub: gastado.sub };
@@ -792,9 +1060,7 @@ async function _hayAplicadoSinPublicar(){
   try {
     const pub = await firebase.firestore().collection('pes5_plantillas').doc(String(AUTH.teamId)).get();
     if (!pub.exists) return false;
-    const q = await firebase.firestore().collection('pedidos_pes5')
-      .where('uid', '==', AUTH.user.uid).where('estado', '==', 'aplicado').get();
-    const aplicados = q.docs.map(d => d.data()).filter(p => String(p.teamId) === String(AUTH.teamId));
+    const aplicados = (await _leerPedidosPropios('aplicado')).filter(p => String(p.teamId) === String(AUTH.teamId));
     return PES5_PLANTILLA.aplicadosDespuesDePublicar(aplicados, PES5_PLANTILLA.msDeFecha(pub.data().publicadoEn));
   } catch (e) { console.warn('[editor] no se pudo revisar la publicacion', e); return false; }
 }
@@ -1038,7 +1304,7 @@ async function cargarPlantillaReal(teamId, pes5ClubActual){
   const equipo = snap.data();
   PLAYERS = (equipo.jugadores || []).map(j => jugadorDesdePlantillaReal(j, equipo));
   PLAYER_BY_ID = Object.fromEntries(PLAYERS.map(p=>[p.id,p]));
-  FORMACION_PUBLICADA = equipo.formacion || null;
+  FORMACION_PUBLICADA = equipo.formacion ? { ...equipo.formacion, formacionCompleta: equipo.formacionCompleta || null, jugadores: equipo.jugadores || [] } : null;
   return PLAYERS.length > 0;
 }
 
@@ -2816,9 +3082,7 @@ async function commitCarrito(){
    mandar un pedido: si otra pestana dejo un pendiente del mismo jugador, se cancela igual. */
 async function _refrescarPendientes(){
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5')
-      .where('uid', '==', AUTH.user.uid).where('estado', '==', 'pendiente').get();
-    APP.pendientes = q.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+    APP.pendientes = await _leerPedidosPropios('pendiente');
   } catch(e){ console.warn('[editor] no se pudieron releer los pedidos pendientes', e); }
 }
 
@@ -3183,17 +3447,15 @@ async function openAuditModal(tab){
   wrap.innerHTML = `<div class="ep-overlay"><div class="ep-modal wide"><div class="ep-modal-body">Cargando historial…</div></div></div>`;
   let pedidos = [], movimientos = [];
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5').where('uid', '==', AUTH.user.uid).get();
-    pedidos = q.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+    pedidos = await _leerPedidosPropios();
     // la lista del historial es la misma fuente que el aviso y el globito
     APP.pendientes = pedidos.filter(p => p.estado === 'pendiente');
     renderPending();
   } catch (e) { console.warn('[mejoras] pedidos', e); }
   try {
     // mismo filtro de temporada que recalcularPresupuestoReal: el total es el de la temporada de cobro
-    movimientos = await dbGetAll('coins', c => String(c.teamId) === String(AUTH.teamId)
-      && c.season === (COBRO_TEMPORADA ?? STATE.season)
-      && typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
+    movimientos = (await dbQuery('coins', { teamId: AUTH.teamId, season: COBRO_TEMPORADA ?? STATE.season }))
+      .filter(c => typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
   } catch (e) { console.warn('[mejoras] coins', e); }
   if (seq !== _auditSeq) return;   // se cerró mientras cargaba
   pedidos.sort((a, b) => _msAudit(b.creadoEn) - _msAudit(a.creadoEn));
@@ -3205,7 +3467,7 @@ async function openAuditModal(tab){
   };
   _renderAuditModal();
 }
-/* La ventana se cierra con X, tocando fuera o con Esc. */
+/* Los diálogos propios se cierran con X, tocando fuera o con Esc. */
 document.addEventListener('keydown', function(e){
   if (e.key !== 'Escape') return;
   const wrap = document.getElementById('ep-audit-wrap');
@@ -3239,12 +3501,12 @@ function clearAuditLog(){
    No comparte estado con el editor de jugadores: tiene su propio borrador y
    se guarda solo al Confirmar. */
 
-const FORM = { draft:null, sel:0, motivo:null };
+const FORM = { draft:null, sel:0, motivo:null, bancaOrden:null, bancaPares:[] };
+let FORM_BASE = null;     // 11 con el que se abrio el componente (base del pedido)
+let FORM_ABIERTO = false; // el componente de formacion esta abierto (manda el borrador)
 let FORM_DRAG = null; // arrastre en curso de un punto de la cancha (slice 2.0-2)
 let FORM_FLASH = null; // MEJUI-4: jugador que acaba de cambiar (animacion corta de un solo render)
-let FORM_BASE = null;     // FORM-4: alineacion con la que se abrio el modal (base del pedido)
 let FORM_BANCA_BASE = null; // FORM-LOTE: banca con la que se abrio el modal (para saber si el borrador cambio)
-let FORM_ABIERTO = false; // FORM-4: el modal de formacion esta abierto (manda el borrador)
 // ORD-4: los intercambios de banca del borrador van en FORM.bancaPares (pares de ids, en el orden en que se hicieron).
 let _formRaf = 0;     // frame pendiente del render durante el arrastre
 let FORM_COORDS_HASTA = 0; // FORM4: hasta cuando se ve «Columna/Fila» despues de mover un punto
@@ -3286,928 +3548,345 @@ function closeFormacionNoDisponible(){
   if (wrap) wrap.innerHTML = '';
 }
 
+/* FV2: pestaña «En vivo». El panel lo dibuja js/formacion-vivo.js (se carga
+   después de este archivo); acá solo se abre. No necesita formación publicada:
+   los datos salen del puente local (PES5), no del save. */
+function abrirFormacionVivo(){
+  if (!window.FORMACION_VIVO || typeof window.FORMACION_VIVO.abrir !== 'function'){
+    showMiniToast('La Formación en vivo todavía no está disponible en esta página.');
+    return;
+  }
+  window.FORMACION_VIVO.abrir();
+}
+
+function _pintarEstadoEstrategia(estado) {
+  const boton = document.getElementById('ep-estrategia-btn');
+  const sub = document.getElementById('ep-form-sub');
+  if (!boton || !sub) return;
+  const conectado = !!(estado && estado.conectado);
+  boton.classList.toggle('live', conectado);
+  boton.setAttribute('data-en-vivo', conectado ? 'true' : 'false');
+  sub.textContent = conectado ? 'en vivo' : 'Gratis';
+}
+
+async function actualizarEstadoEstrategia(cargarDatos) {
+  if (!window.FORMACION_VIVO || typeof window.FORMACION_VIVO.consultar !== 'function') return;
+  try {
+    // LECT2 §3c: el botón «Estrategia» del presidente hace una lectura puntual
+    // (get) de la publicación; no abre onSnapshot mientras Formación está cerrada.
+    const esAdmin = typeof AUTH !== 'undefined' && AUTH && AUTH.role === 'admin';
+    if (!esAdmin && typeof window.FORMACION_VIVO.leerEstadoPuntual === 'function') {
+      await window.FORMACION_VIVO.leerEstadoPuntual();
+    } else if (cargarDatos) await window.FORMACION_VIVO.consultar(true);
+    else if (typeof window.FORMACION_VIVO.sondearEstado === 'function') await window.FORMACION_VIVO.sondearEstado();
+    else await window.FORMACION_VIVO.consultar(false);
+    _pintarEstadoEstrategia(window.FORMACION_VIVO.estadoBoton());
+  } catch (error) {
+    _pintarEstadoEstrategia(null);
+  }
+}
+
+/* FV31/LECT2: sondeo liviano solo para el admin (lee el puente local, no
+   Firestore). El presidente no sondea: lee al cargar la página y al pulsar
+   «Estrategia». Solo con la página visible y sin solapar consultas. */
+let _sondeoEstrategiaEnCurso = false;
+async function sondearEstrategia() {
+  if (document.hidden || _sondeoEstrategiaEnCurso) return;
+  if (typeof AUTH !== 'undefined' && AUTH && AUTH.role === 'president') return;
+  _sondeoEstrategiaEnCurso = true;
+  try { await actualizarEstadoEstrategia(); }
+  finally { _sondeoEstrategiaEnCurso = false; }
+}
+
+/* FV31/LECT2: el botón se repinta al instante (alCambiarEstado). Mejoras ya no
+   retiene la escucha del presidente: la lectura inicial es puntual (ver
+   actualizarEstadoEstrategia) y la escucha onSnapshot vive solo con Formación
+   abierta. Se llama al cargar la página y en cada cambio de sesión (tsc:auth). */
+let _estrategiaSuscrita = false;
+function engancharEstrategia() {
+  const fv = window.FORMACION_VIVO;
+  if (!fv) return;
+  if (!_estrategiaSuscrita && typeof fv.alCambiarEstado === 'function') {
+    _estrategiaSuscrita = true;
+    fv.alCambiarEstado(_pintarEstadoEstrategia);
+  }
+}
+
+async function abrirEstrategia() {
+  if (window.FORMACION_VIVO && typeof window.FORMACION_VIVO.consultar === 'function') {
+    try {
+      // LECT2 §3c: otra lectura puntual al pulsar, sin onSnapshot.
+      if (typeof window.FORMACION_VIVO.leerEstadoPuntual === 'function') await window.FORMACION_VIVO.leerEstadoPuntual();
+      // FV28B: el presidente lee la publicación: antes de decidir, que llegue su primer snapshot.
+      if (typeof window.FORMACION_VIVO.prepararEstado === 'function') await window.FORMACION_VIVO.prepararEstado();
+      await window.FORMACION_VIVO.consultar(true);
+      const estado = window.FORMACION_VIVO.estadoBoton();
+      _pintarEstadoEstrategia(estado);
+      if (estado.conectado) { abrirFormacionVivo(); return; }
+    } catch (error) { _pintarEstadoEstrategia(null); }
+  }
+  openFormationModal();
+}
+
+/* FV24: la formación por defecto ya no tiene modal propio. Prepara el borrador
+   (11, banca y táctica publicada) y abre el MISMO componente de la formación
+   en vivo con fuente «defecto». */
+function prepararDefecto(){
+  FORMATION = formacionVigente();
+  FORMATION_NAME = (FORMACION_PUBLICADA && FORMACION_PUBLICADA.nombre) || FORMATION_NAME;
+  FORM.draft = JSON.parse(JSON.stringify(FORMATION || []));
+  /* FV24B: recupera el borrador táctico local (con migración de los lanzadores
+     del formato viejo) para no perder lo armado al recargar. */
+  FORM_TACTICA = recuperarTacticaLocal(FORMACION_PUBLICADA.formacionCompleta);
+  DEFECTO_TACTICA_BASE = JSON.parse(JSON.stringify(FORM_TACTICA));
+  FORM_BASE = JSON.parse(JSON.stringify(FORM.draft));
+  FORM.bancaOrden = _rosterVigente().slice(11);
+  FORM.bancaPares = [];
+  FORM_ABIERTO = true;
+  completarPosiciones();
+  fijarBandasBase(FORM.draft);
+  DEFECTO_ORIGEN = {
+    draft: JSON.parse(JSON.stringify(FORM.draft)),
+    tactica: JSON.parse(JSON.stringify(FORMACION_PUBLICADA.formacionCompleta)),
+    banca: FORM.bancaOrden.slice(),
+  };
+}
+function datosDefecto(){
+  return {
+    publicada: FORMACION_PUBLICADA,
+    tactica: FORM_TACTICA,
+    draft: FORM.draft,
+    banca: FORM.bancaOrden,
+    players: PLAYERS,
+    equipo: EQUIPO_TSC,
+    nombre: FORMATION_NAME,
+    base: FORM_BASE,
+  };
+}
+function reiniciarDefecto(){
+  if (!DEFECTO_ORIGEN) return;
+  FORM.draft = JSON.parse(JSON.stringify(DEFECTO_ORIGEN.draft));
+  FORM_TACTICA = JSON.parse(JSON.stringify(DEFECTO_ORIGEN.tactica));
+  DEFECTO_TACTICA_BASE = JSON.parse(JSON.stringify(DEFECTO_ORIGEN.tactica));
+  FORM_BASE = JSON.parse(JSON.stringify(FORM.draft));
+  FORM.bancaOrden = DEFECTO_ORIGEN.banca.slice();
+  FORM.bancaPares = [];
+  try { localStorage.removeItem(claveTacticaLocal()); } catch (e) {}
+  completarPosiciones();
+  fijarBandasBase(FORM.draft);
+}
+function cerrarDefecto(){
+  FORM_ABIERTO = false;
+  FORM.bancaOrden = null;
+  FORM.bancaPares = [];
+  DEFECTO_ORIGEN = null;
+  DEFECTO_TACTICA_BASE = null;
+  if (typeof renderRoster === 'function') renderRoster();
+}
 function openFormationModal(){
   if (_bloqueadoPorPausa()) return;
-  // FORMFIX: sin formacion publicada no se abre el editor: no hay base real
-  // (antes se mostraba formacionPorDefecto, un 4-3-3 inventado).
   if (!_formacionPublicadaUsable()){ _avisarFormacionNoDisponible(); return; }
+  if (!FORMACION_PUBLICADA || !FORMACION_PUBLICADA.formacionCompleta || !FORMACION_PUBLICADA.formacionCompleta.bloques){
+    _avisarFormacionNoDisponible();
+    return;
+  }
   if (PLAYERS.length < FORMATION_COORDS.length){
     showMiniToast('El plantel todavía no tiene 11 jugadores para armar la formación.');
     return;
   }
-  FORMATION = formacionVigente();
-  FORMATION_NAME = (FORMACION_PUBLICADA && FORMACION_PUBLICADA.nombre) || FORMATION_NAME;
-  FORM.draft = JSON.parse(JSON.stringify(FORMATION));
-  // Si la formacion publicada es vieja y no trae posiciones, se completan
-  // con la primera opcion valida de cada bloque (asi las reglas tienen datos).
-  completarPosiciones();
-  FORM_BASE = JSON.parse(JSON.stringify(FORM.draft)); FORM_ABIERTO = true;
-  FORM.sel = 0;
-  FORM.motivo = null;
-  FORM_DRAG = null;
-  FORM_CMP = null; FORM_CMP_HTML = '';
-  _formCmpVisto = false;
-  // Sin selección explícita del usuario no hay ficha: FORM.verId queda vacío
-  // hasta que toque un jugador del 11 o de la banca/reservas (CMP3).
-  FORM.armado = false; FORM.banca = null; FORM.verId = null;
-  FORM.bancaOrden = _rosterVigente().slice(11); FORM.bancaPares = [];
-  FORM_BANCA_BASE = _clonarDraft(FORM.bancaOrden);
-  // FORM-LOTE: si quedo un borrador sin enviar de esta misma formacion, se sigue desde ahi
-  const borr = _formBorrVigente();
-  if (borr){
-    FORM.draft = _clonarDraft(borr.draft);
-    FORM.bancaOrden = _clonarDraft(borr.bancaOrden);
-    FORM.bancaPares = _clonarDraft(borr.bancaPares);
-    FORM_BASE = _clonarDraft(borr.base);
-    FORM_BANCA_BASE = _clonarDraft(borr.bancaBase);
-    showMiniToast('Seguiste con los cambios sin enviar.');
+  if (!formacionVigente()){ _avisarFormacionNoDisponible(); return; }
+  if (!window.FORMACION_VIVO || typeof window.FORMACION_VIVO.abrir !== 'function'){
+    showMiniToast('La formación todavía no está disponible en esta página.');
+    return;
   }
-  _pitchSyncOrientation();
-  _montarModalCancha();
-}
-/* Arma o rehace el modal con el borrador actual: al abrir y al cambiar la orientacion
-   (slice 3d). No reinicia el borrador ni la seleccion. */
-function _montarModalCancha(){
-  _formPieKey = null;   // modal nuevo: el pie se vuelve a pintar
-  const wrap = document.getElementById('ep-pitch-wrap');
-  FORM_CMP_HTML = ''; // el contenedor de la ficha se rehace con el modal: se vuelve a pintar
-  _formCmpVisto = false;
-  // Las franjas no llegan a los bordes y dejan un hueco sin pintar entre
-  // zonas (centro de la columna 15 al centro de la 16, y 34 a 35).
-  const franjas = PITCH_ZONES.map(z => {
-    const e = pitchRectGrilla(z.from, z.to, 1, PITCH_ROWS);
-    return `<div class="ep-pitch-zone" style="left:${e.left}%;width:${e.width}%;top:${e.top}%;height:${e.height}%;background:${z.color};"></div>`;
-  }).join('');
-  // Las zonas ya no llevan linea blanca: las separa el hueco sin pintar.
-  wrap.innerHTML = `
-  <div class="ep-overlay" data-onclick="closeIfBackdrop(event,closeFormationModal)">
-    <div class="ep-modal wide${PITCH_VERTICAL ? ' ep-form-vert' : ''}">
-      <div class="ep-modal-hd">
-        <h2>Formación &middot; estrategia</h2>
-        <button class="ep-modal-close" data-onclick="closeFormationModal()">&times;</button>
-      </div>
-      <div class="ep-modal-body">
-        <div class="ep-pitch-top">
-          <div class="ep-pitch-crest">
-            <svg class="icn" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 8.7 8 9 4.6-.3 8-4 8-9V5l-8-3Z"/></svg>
-            ${escHtml(EQUIPO_TSC?.name || 'Tu equipo')} &middot; Alineación
-            <span class="ep-pitch-lineup" id="ep-form-lineup" title="Alineación según las líneas en la cancha">${escHtml(_nombreFormacionDraft(FORM.draft))}</span>
-            <button type="button" class="ep-pitch-info-btn" data-onclick="openFormationHelp()" aria-label="Cómo usar la formación" title="Cómo usar la formación">
-              <span class="ep-pitch-info-ic" aria-hidden="true">
-                <svg class="icn" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 7.9h.01"/></svg>
-              </span>
-            </button>
-          </div>
-          <div class="ep-pitch-field${PITCH_VERTICAL ? ' vertical' : ''}" id="ep-pitch-field">
-            ${franjas}
-            <div class="ep-pitch-halfline"></div>
-            <div class="ep-pitch-circle"></div>
-            <div class="ep-pitch-box left"></div>
-            <div class="ep-pitch-box right"></div>
-            <div class="ep-pitch-arc left"></div>
-            <div class="ep-pitch-arc right"></div>
-            <div class="ep-pitch-goal left"></div>
-            <div class="ep-pitch-goal right"></div>
-            <div id="ep-pitch-pos" style="position:absolute;inset:0;z-index:2;pointer-events:none;"></div>
-            <div id="ep-pitch-dots" style="position:absolute;inset:0;z-index:3;"></div>
-            <div id="ep-form-coords" class="ep-pitch-coords" hidden></div>
-          </div>
-        </div>
-        <div class="ep-form-lista" id="ep-form-lista">
-          <div class="ep-pitch-info">
-            <button class="ep-pgbtn ep-pgmini" data-onclick="cycleFormationPlayer(-1)" title="Jugador anterior" aria-label="Jugador anterior">
-              <svg class="icn" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
-            <div class="ep-pitch-info-name" id="ep-form-name"></div>
-            <select id="ep-form-pos" class="ep-pitch-possel" aria-label="Posición del jugador" data-onchange="setFormationPos(this.value)"></select>
-            <button class="ep-pgbtn ep-pgmini" data-onclick="cycleFormationPlayer(1)" title="Jugador siguiente" aria-label="Jugador siguiente">
-              <svg class="icn" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></svg></button>
-          </div>
-          <div class="ep-form-bench" id="ep-form-bench" role="group" aria-label="Banca y reservas"></div>
-          <div class="ep-form-stats" id="ep-form-stats" hidden></div>
-        </div>
-      </div>
-      <div class="ep-form-swapbar" id="ep-form-swapbar" aria-live="polite" hidden></div>
-      <div class="ep-modal-foot" id="ep-form-foot"></div>
-    </div>
-    <div class="ep-form-help" id="ep-form-help"></div>
-  </div>`;
-  renderFormationModal();
-  _engancharArrastreCampo();
-  _formObservarAlto();
-}
-function closeFormationModal(){
-  if (FORM_ABIERTO) _formBorrActualizar();   // FORM-LOTE: lo que no se envio queda como borrador
-  FORM_ABIERTO = false;
-  FORM.bancaOrden = null;
-  FORM_CMP = null; FORM_CMP_HTML = '';   // INTEG: la comparacion se va con el modal
-  _formCmpVisto = false;
-  _formPararCoords();
-  renderRoster();
-  FORM_DRAG = null;
-  _formDejarDeObservar();
-  document.getElementById('ep-pitch-wrap').innerHTML='';
-  renderFormBorrador();
+  prepararDefecto();
+  window.FORMACION_VIVO.abrir({ fuente: 'defecto' });
 }
 
-/* Arrastre sobre la cancha (slice 2.0-2): solo con dedo o lapiz; con mouse el
-   clic solo elige el punto (decision de Jimbo: en PC se mueve con la cruz o el
-   teclado). Se decide por pointerType, no por matchMedia. Un solo listener en el
-   campo, no uno por punto: renderFormationModal reemplaza los puntos en cada
-   render. El campo captura el puntero, asi el arrastre sigue aunque el punto se
-   redibuje o el dedo salga de la cancha. */
-const FORM_RADIO_TOQUE = 22; // px: el punto se ve de ~12 px; la zona de toque es ~44 px
-
-function _centroPunto(campo, slot){
-  const r = campo.getBoundingClientRect();
-  return {
-    x: r.left + campo.clientLeft + pitchPctX(slot.x, slot.y) / 100 * campo.clientWidth,
-    y: r.top + campo.clientTop + pitchPctY(slot.x, slot.y) / 100 * campo.clientHeight,
+/* FV24: pasa las operaciones de la cola a la táctica publicada. La formación
+   por defecto nunca tuvo marcaje ni rival (esos campos son del puente en vivo),
+   así que solo se escriben los que existen en formacionCompleta. Las posiciones
+   viajan en el pedido «formacion.slots», igual que antes. */
+function aplicarOpsTactica(base, payload){
+  const t = JSON.parse(JSON.stringify(base || {}));
+  if (!t.bloques || !t.bloques.principal) return t;
+  // FV46B: los bloques A/B que vengan del save se ignoran en la web: el
+  // borrador y el pedido trabajan solo con el principal.
+  Object.keys(t.bloques).forEach(nombre => { if (nombre !== 'principal') delete t.bloques[nombre]; });
+  const bloque = t.bloques.principal;
+  if (!t.estrategia) t.estrategia = { botones: [0, 0, 0, 0], modo: 0 };
+  if (!Array.isArray(t.estrategia.botones)) t.estrategia.botones = [0, 0, 0, 0];
+  while (t.estrategia.botones.length < 4) t.estrategia.botones.push(0);
+  if (!t.lanzadores || typeof t.lanzadores !== 'object') t.lanzadores = {};
+  const slotDe = (casilla) => (bloque.slots || []).find(s => Number(s.slot) === Number(casilla)) || null;
+  const bloqueCampo = {
+    nivelAtaqueDefensa: 'nivel', sistemaDefensivo: 'sistemaDef', lineaDefensiva: 'linea',
+    zonaPresion: 'presion', fueraDeJuego: 'fueraJuego', contraataque: 'contra', libero: 'liberoSlot',
   };
-}
-/* ================= FORM-2: seleccion, intercambio y ficha completa =================
-   Reglas:
-   - Tocar un jugador (cancha o lista) lo selecciona y muestra su ficha completa.
-   - Con uno seleccionado, tocar otro lo cambia de lugar si la combinacion es valida:
-       titular con titular: intercambian lugares (si son porteros, solo entre porteros);
-       suplente con titular: el suplente entra en el lugar del titular y este pasa a la banca.
-   - El arquero (slot 0) solo se cambia por otro arquero (la Tool valida que el que entra sea portero).
-   - Tocar el mismo jugador otra vez no hace nada. «Cancelar» quita la seleccion.
-   Estado: FORM.armado (hay un jugador esperando companero), FORM.banca (id del suplente armado
-   cuando el primer toque fue en la lista), FORM.verId (jugador de la ficha). */
-function _formEsPortero(id){ const p = PLAYER_BY_ID[id]; return !!p && p.primaryPos === 'GK'; }
-function _formIdxDeId(id){ return FORM.draft ? FORM.draft.findIndex(s => s.id === id) : -1; }
-function _formEsArqueroSlot(i){ return i === 0 || isKeeperSlot(FORM.draft[i]); }
-/* Un jugador puede ocupar el lugar i del 11 si ambos son porteros o ninguno lo es. */
-function _formLegalEntrada(id, i){
-  if (!FORM.draft[i] || _formEnParBanca(id)) return false;
-  return _formEsPortero(id) === _formEsArqueroSlot(i);
-}
-/* Dos titulares del 11 se intercambian si ambos son porteros o ninguno lo es. */
-function _formPuedeIntercambiar(a, b){
-  return a !== b && !!FORM.draft[a] && !!FORM.draft[b] && _formEsArqueroSlot(a) === _formEsArqueroSlot(b);
-}
-function intercambiarTitulares(a, b){
-  if (_bloqueadoPorPausa()) return;
-  const nombre = id => (PLAYER_BY_ID[id] && PLAYER_BY_ID[id].name) || 'Jugador';
-  const idA = FORM.draft[a].id, idB = FORM.draft[b].id;
-  const tmp = FORM.draft[a].id;
-  FORM.draft[a].id = FORM.draft[b].id;
-  FORM.draft[b].id = tmp;
-  FORM.sel = b; FORM.armado = false; FORM.banca = null; FORM.verId = null; FORM.motivo = null;
-  FORM_FLASH = FORM.draft[b].id;
-  showMiniToast('Entra ' + nombre(idB) + ', sale ' + nombre(idA));
-}
-/* El jugador id ocupa el lugar i; el que estaba en ese lugar queda fuera del 11 (banca). */
-function _formEntrar(id, i){
-  if (_bloqueadoPorPausa()) return;
-  const nombre = pid => (PLAYER_BY_ID[pid] && PLAYER_BY_ID[pid].name) || 'Jugador';
-  const sale = FORM.draft[i].id;
-  _formCambiarEnBanca(id, sale);
-  FORM.draft[i].id = id;
-  FORM.sel = i; FORM.armado = false; FORM.banca = null; FORM.verId = null; FORM.motivo = null;
-  FORM_FLASH = id;
-  showMiniToast('Entra ' + nombre(id) + ', sale ' + nombre(sale));
-}
-/* ORD-4: un jugador con un intercambio de banca en este pedido no entra al 11 hasta deshacerlo. */
-function _formEnParBanca(id){ return (FORM.bancaPares || []).some(p => p[0] === id || p[1] === id); }
-function _formMensajeIlegal(id){
-  if (id && _formEnParBanca(id)){ showMiniToast('Tiene un intercambio de banca en este pedido: deshazlo antes de ponerlo en el 11.'); return; }
-  showMiniToast('El arquero solo se cambia por otro arquero.');
-}
-/* Toque en un jugador del 11 (cancha o lista). Devuelve true si cambio la formacion. */
-function formacionTocarTitular(i){
-  if (_bloqueadoPorPausa()) return false;
-  if (!FORM.draft[i]) return false;
-  // 1) hay un suplente armado: entra en este lugar
-  if (FORM.banca){
-    if (!_formLegalEntrada(FORM.banca, i)){ _formMensajeIlegal(FORM.banca); FORM.verId = FORM.banca; renderFormationModal(); return false; }
-    // INTEG: primero se compara (panel SALE/ENTRA); el cambio se aplica al confirmar
-    if (_formCmpAbrir(FORM.banca, i)){ renderFormationModal(); return false; }
-    _formEntrar(FORM.banca, i); renderFormationModal(); return true;
-  }
-  // 2) ya estaba marcado este mismo titular: el toque lo desmarca
-  if (FORM.armado && FORM.sel === i){
-    FORM.armado = false; FORM.motivo = null; FORM.verId = null;   // tocar de nuevo al mismo jugador: deselecciona del todo
-    renderFormationModal();
-    return false;
-  }
-  // 3) hay un titular armado: se intercambian. Con la comparacion disponible, primero se compara
-  // (mismo panel SALE/ENTRA y mismo pie) y el intercambio se aplica solo al confirmar.
-  if (FORM.armado){
-    if (_formPuedeIntercambiar(FORM.sel, i)){
-      if (_formCmpAbrirIntercambio(FORM.sel, i)){ renderFormationModal(); return false; }
-      intercambiarTitulares(FORM.sel, i); renderFormationModal(); return true;
-    }
-    _formMensajeIlegal();
-  }
-  // 4) seleccionar: muestra la ficha, marca la fila y abre la franja de cambio
-  FORM.sel = i; FORM.armado = true; FORM.banca = null; FORM.verId = FORM.draft[i].id; FORM.motivo = null;
-  renderFormationModal();
-  return false;
-}
-/* Toque en un jugador de la lista (data-jugador). Los que estan en el 11 van por formacionTocarTitular. */
-function formacionTocarBanca(el){
-  if (_bloqueadoPorPausa()) return;
-  const id = el && el.dataset ? el.dataset.jugador : null;
-  if (!id || !PLAYER_BY_ID[id]) return;
-  const i = _formIdxDeId(id);
-  if (i >= 0){ formacionTocarTitular(i); return; }
-  // CMP2: con la comparación abierta, tocar otro jugador de la banca o reservas
-  // cambia solo el que ENTRA (el que SALE sigue siendo el del 11), sin cerrarla.
-  if (FORM_CMP && FORM_CMP.banca){
-    // comparacion banca↔banca abierta: otro jugador de la banca cambia solo el que se compara
-    if (id === FORM_CMP.banca[0]) return;
-    FORM_CMP.banca = [FORM_CMP.banca[0], id]; FORM_CMP.entra = id;
-    renderFormationModal();
-    return;
-  }
-  if (FORM_CMP){
-    if (!_formLegalEntrada(id, FORM_CMP.slot)){ _formMensajeIlegal(id); return; }
-    _formCmpAbrir(id, FORM_CMP.slot);
-    renderFormationModal();
-    return;
-  }
-  // MEJUI-4: tocar de nuevo al marcado anula la seleccion (igual que «Cancelar»)
-  if (FORM.banca === id){ formacionCancelarArmado(); return; }
-  // ORD-3: con un suplente o reserva armado, otro suplente o reserva lo intercambia de lugar en la banca
-  // CMP-BANCA: el intercambio se compara cara a cara (mismo panel, mismo pie) y se aplica solo al confirmar
-  if (FORM.banca && FORM.banca !== id){
-    if (!_formCmpAbrirBanca(FORM.banca, id)) _formSwapBanca(FORM.banca, id);
-    renderFormationModal();
-    return;
-  }
-  // ya hay un titular armado: el suplente entra en su lugar, si la combinacion es valida
-  if (FORM.armado && !FORM.banca){
-    if (_formLegalEntrada(id, FORM.sel)){
-      // INTEG: primero se compara (panel SALE/ENTRA); el cambio se aplica al confirmar
-      if (_formCmpAbrir(id, FORM.sel)){ renderFormationModal(); return; }
-      _formEntrar(id, FORM.sel); renderFormationModal(); return;
-    }
-    _formMensajeIlegal(id);
-  }
-  FORM.banca = id; FORM.armado = true; FORM.verId = id; FORM.motivo = null;
-  renderFormationModal();
-}
-/* ORD-4: intercambio exacto de dos suplentes o reservas en la banca. Cada intercambio es un par [a, b] en
-   FORM.bancaPares, en el orden en que se hizo; el pedido lo manda como bancaSwaps y cada par es una linea
-   «Banca: X ↔ Y». Deshacer: si el par es el ultimo intercambio hecho, se quita (un swap repetido es su propia
-   inversa, asi que la banca vuelve a como estaba). Un par anterior no se quita: quitarlo cambiaria el orden de los
-   demas intercambios que se aplican despues. */
-function _formSwapBanca(a, b){
-  if (_bloqueadoPorPausa()) return;
-  const ia = FORM.bancaOrden.indexOf(a), ib = FORM.bancaOrden.indexOf(b);
-  if (ia < 0 || ib < 0 || ia === ib) return;
-  const ultimo = FORM.bancaPares[FORM.bancaPares.length - 1];
-  if (ultimo && ((ultimo[0] === a && ultimo[1] === b) || (ultimo[0] === b && ultimo[1] === a))) FORM.bancaPares.pop();
-  else FORM.bancaPares.push([a, b]);
-  [FORM.bancaOrden[ia], FORM.bancaOrden[ib]] = [FORM.bancaOrden[ib], FORM.bancaOrden[ia]];
-  FORM.banca = null; FORM.armado = false; FORM.verId = null; FORM.motivo = null;
-}
-/* Cuando un suplente entra al 11, el que sale ocupa su lugar en la banca (igual que la Tool). */
-function _formCambiarEnBanca(entra, sale){
-  if (!FORM.bancaOrden || !sale) return;
-  const i = FORM.bancaOrden.indexOf(entra);
-  if (i >= 0) FORM.bancaOrden[i] = sale;
-}
-function formacionCancelarArmado(){
-  FORM.armado = false; FORM.banca = null; FORM.motivo = null;
-  FORM.verId = null;   // CMP3: sin selección no queda ficha
-  FORM_CMP = null; FORM_CMP_HTML = '';
-  _formCmpVisto = false;
-  renderFormationModal();
-}
-/* ================= INTEG: comparar antes de cambiar (ficha CMP2) =================
-   Con js/mejoras-cambio.js cargado (window.MEJORAS_CAMBIO), el segundo toque de un
-   cambio titular↔banca/reserva ya no aplica el cambio: la ficha que está debajo de
-   la banca y las reservas (#ep-form-stats) pasa a la comparación SALE/ENTRA del
-   componente, EN LÍNEA (sin velo ni panel flotante), y el cambio se hace al
-   confirmar. Si el componente no está cargado, el segundo toque aplica como siempre.
-   Mientras la comparación está abierta, FORM_CMP = { slot, entra, prev }:
-     slot  lugar del 11 que se cambia
-     entra id del jugador de banca o reservas que ocuparía ese lugar
-     prev  selección de antes de abrir la comparación (a donde vuelve «Elegir otro») */
-function _formCmpDisponible(){
-  return !!(window.MEJORAS_CAMBIO && typeof window.MEJORAS_CAMBIO.htmlPanel === 'function'
-    && typeof window.MEJORAS_CAMBIO.htmlFicha === 'function');
-}
-/* Abre la comparación para el cambio entra ↔ draft[slot]. Devuelve true si la abrió;
-   en ese caso el cambio NO se aplica todavía. */
-function _formCmpAbrir(entra, slot){
-  if (!_formCmpDisponible() || !FORM.draft[slot]) return false;
-  const sale = FORM.draft[slot].id;
-  if (!PLAYER_BY_ID[sale] || !PLAYER_BY_ID[entra]) return false;
-  // Si ya hay una comparación abierta (el usuario toca otro jugador de la banca)
-  // se conserva la selección original: «Elegir otro» vuelve a donde estaba.
-  const prev = FORM_CMP ? FORM_CMP.prev
-    : { sel: FORM.sel, armado: FORM.armado, banca: FORM.banca, verId: FORM.verId };
-  FORM_CMP = { slot, entra, prev, intercambio: null };
-  return true;
-}
-/* Comparacion de un intercambio entre dos titulares (dentro de la cancha): sale = el de «a», entra = el de «b».
-   Al confirmar se intercambian los dos lugares (mejCmpConfirmar). Mismas reglas que _formPuedeIntercambiar. */
-/* Destino de un jugador de la banca o reservas, para el rotulo «PASA A …»: su casilla y su grupo.
-   Banca = los 12 primeros suplentes (casillas 12..23); el resto son reservas. */
-function _destinoEnBanca(id){
-  const k = FORM.bancaOrden.indexOf(id);
-  const casilla = 11 + k + 1;
-  return (k < 12 ? 'BANCA' : 'RESERVAS') + ' (casilla ' + casilla + ')';
-}
-/* Comparacion de un intercambio dentro de la banca y reservas (suplente↔suplente, reserva↔reserva,
-   suplente↔reserva). No cambia a nadie del 11: modo neutro. Al confirmar, _formSwapBanca. */
-function _formCmpAbrirBanca(a, b){
-  if (!_formCmpDisponible() || a === b || FORM.bancaOrden.indexOf(a) < 0 || FORM.bancaOrden.indexOf(b) < 0) return false;
-  const prev = FORM_CMP ? FORM_CMP.prev
-    : { sel: FORM.sel, armado: FORM.armado, banca: FORM.banca, verId: FORM.verId };
-  FORM_CMP = { slot: null, entra: b, prev, intercambio: null, banca: [a, b] };
-  return true;
-}
-function _formCmpAbrirIntercambio(a, b){
-  if (!_formCmpDisponible() || !FORM.draft[a] || !FORM.draft[b] || !_formPuedeIntercambiar(a, b)) return false;
-  if (!PLAYER_BY_ID[FORM.draft[a].id] || !PLAYER_BY_ID[FORM.draft[b].id]) return false;
-  const prev = { sel: FORM.sel, armado: FORM.armado, banca: FORM.banca, verId: FORM.verId };
-  FORM_CMP = { slot: a, entra: FORM.draft[b].id, prev, intercambio: b };
-  return true;
-}
-/* Rol del jugador en la ficha (CMP3): 'sale' si está en el 11 (titular, el que
-   saldría; rojo) y 'entra' si es de la banca o las reservas (verde). */
-function _formRolFicha(p){
-  return p && _formIdxDeId(p.id) >= 0 ? 'sale' : 'entra';
-}
-/* Pinta la tarjeta de #ep-form-stats: la comparación si está abierta; si no, la
-   ficha del jugador elegido (mismas piezas que la comparación, a todo el ancho).
-   Sin selección explícita no pinta nada y el contenedor queda oculto.
-   Solo reescribe si cambió el HTML: así no se reinicia nada en cada render de la cancha.
-   Al abrirse la comparación se lleva la tarjeta a la vista con un scroll suave
-   (sin animación si el usuario prefiere menos movimiento). */
-let _formCmpVisto = false; // en el render anterior ya había comparación abierta
-function _formRenderFicha(){
-  const cont = document.getElementById('ep-form-stats');
-  if (!cont) return;
-  const p = FORM.verId ? PLAYER_BY_ID[FORM.verId] : null;
-  let html = '';
-  let esCmp = false;
-  if (FORM_CMP && FORM_CMP.banca && _formCmpDisponible()){
-    const [ia, ib] = FORM_CMP.banca;
-    const a = PLAYER_BY_ID[ia], b = PLAYER_BY_ID[ib];
-    if (a && b){
-      // ninguno entra al 11 ni sale: modo neutro, con el destino de cada uno («PASA A BANCA (casilla N)»)
-      html = window.MEJORAS_CAMBIO.htmlPanel(a, b, {
-        modo: 'intercambio',
-        pasaA: { sale: _destinoEnBanca(ib), entra: _destinoEnBanca(ia) },
-        onVolver: 'mejCmpVolver',
-        onConfirmar: 'mejCmpConfirmar',
-        bloqueado: _pausaSinAviso(),
-      });
-      esCmp = true;
-    }
-  } else if (FORM_CMP && _formCmpDisponible() && FORM.draft[FORM_CMP.slot]){
-    const sale = PLAYER_BY_ID[FORM.draft[FORM_CMP.slot].id];
-    const entra = PLAYER_BY_ID[FORM_CMP.entra];
-    if (sale && entra){
-      // Intercambio entre dos titulares: modo neutro («PASA A» en dorado). Titular ↔ suplente: igual que siempre.
-      const otroLugar = FORM_CMP.intercambio != null ? FORM.draft[FORM_CMP.intercambio] : null;
-      const codigoLugar = sl => sl ? (sl.pos || pitchLabelFor(sl.x, sl.y, sl.id)) : '';
-      const opcionesCmp = otroLugar ? {
-        modo: 'intercambio',
-        pasaA: { sale: codigoLugar(otroLugar), entra: codigoLugar(FORM.draft[FORM_CMP.slot]) },
-      } : {};
-      html = window.MEJORAS_CAMBIO.htmlPanel(sale, entra, Object.assign(opcionesCmp, {
-        onVolver: 'mejCmpVolver',
-        onConfirmar: 'mejCmpConfirmar',
-        bloqueado: _pausaSinAviso(),
-      }));
-      esCmp = true;
-    }
-  }
-  if (!html && p){
-    html = window.MEJORAS_CAMBIO && typeof window.MEJORAS_CAMBIO.htmlFicha === 'function'
-      ? window.MEJORAS_CAMBIO.htmlFicha(p, { ayuda: _formAyudaFicha(), rol: _formRolFicha(p) })
-      : _formFichaSimple(p);
-  }
-  if (html !== FORM_CMP_HTML){
-    FORM_CMP_HTML = html;
-    cont.innerHTML = html;
-  }
-  cont.hidden = !html;
-  if (esCmp && !_formCmpVisto){
-    // block:'nearest': basta con que la tarjeta quede a la vista, sin saltar al tope.
-    try {
-      const sinAnimacion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      cont.scrollIntoView({ block: 'nearest', behavior: sinAnimacion ? 'auto' : 'smooth' });
-    } catch (err) {}
-  }
-  _formCmpVisto = esCmp;
-}
-/* Pausa (o cliente viejo) sin lanzar el toast de _bloqueadoPorPausa: la ficha se
-   puede VER siempre, pero «Hacer el cambio» queda apagado. */
-function _pausaSinAviso(){
-  return _pausadasAhora() || _desactualizadoAhora();
-}
-/* Ayuda corta encima de la ficha de un solo jugador, según lo que está armado. */
-function _formAyudaFicha(){
-  if (FORM.banca) return 'Toca un titular para que entre en su lugar.';
-  if (FORM.armado) return 'Toca otro jugador para intercambiarlo con este.';
-  return '';
-}
-/* Ficha mínima de respaldo si el componente no se cargó (nunca debería pasar en
-   el flujo real: mejoras-cambio.js va antes de este archivo). */
-function _formFichaSimple(p){
-  return '<div class="mc-panel mc-ficha"><div class="mc-fhead"><div class="mc-fid">'
-    + '<span class="mc-fname">' + escHtml(p.name) + '</span>'
-    + '<span class="mc-fsub">' + escHtml(p.tag || p.primaryPos || '') + '</span>'
-    + '</div></div></div>';
-}
-/* «Elegir otro» de la comparación: la cierra, no cambia nada y deja elegido el
-   primer jugador (vuelve a su ficha de un solo jugador). */
-function mejCmpVolver(){
-  if (!FORM_CMP) return;
-  const prev = FORM_CMP.prev;
-  FORM_CMP = null; FORM_CMP_HTML = '';
-  _formCmpVisto = false;
-  FORM.sel = prev.sel; FORM.armado = prev.armado; FORM.banca = prev.banca;
-  FORM.verId = prev.verId; FORM.motivo = null;
-  renderFormationModal();
-}
-/* «Hacer el cambio» de la comparación: la cierra y aplica el cambio con la misma
-   función del cambio en dos toques (_formEntrar: respeta la regla del arquero y
-   bancaSwaps, y avisa «Entra X, sale Y»). */
-function mejCmpConfirmar(){
-  if (_bloqueadoPorPausa()) return;
-  if (!FORM_CMP) return;
-  const slot = FORM_CMP.slot, entra = FORM_CMP.entra, otro = FORM_CMP.intercambio, par = FORM_CMP.banca;
-  FORM_CMP = null; FORM_CMP_HTML = '';
-  _formCmpVisto = false;
-  if (par){
-    // intercambio dentro de la banca: lo registra _formSwapBanca (bancaPares → bancaSwaps en el pedido)
-    _formSwapBanca(par[0], par[1]);
-    renderFormationModal();
-    document.querySelectorAll('#ep-pitch-wrap .ep-modal, #ep-pitch-wrap .ep-modal-body').forEach(el => { el.scrollTop = 0; });
-    return;
-  }
-  if (!FORM.draft[slot]){ renderFormationModal(); return; }
-  if (otro != null){
-    // intercambio entre dos titulares: solo al confirmar
-    if (!_formPuedeIntercambiar(slot, otro)){ _formMensajeIlegal(); renderFormationModal(); return; }
-    intercambiarTitulares(slot, otro);
-    renderFormationModal();
-  } else {
-    if (!_formLegalEntrada(entra, slot)){ _formMensajeIlegal(entra); renderFormationModal(); return; }
-    _formEntrar(entra, slot);
-    renderFormationModal();
-  }
-  // la vista vuelve arriba, a la cancha (no a la banca)
-  document.querySelectorAll('#ep-pitch-wrap .ep-modal, #ep-pitch-wrap .ep-modal-body').forEach(el => { el.scrollTop = 0; });
-}
-/* Esc = «Elegir otro»: cierra la comparación, no el modal. En captura, para que
-   ninguna otra capa lo consuma antes (el resto de la app cierra modales con
-   Escape en burbuja). */
-document.addEventListener('keydown', function(e){
-  if (e.key !== 'Escape' || !FORM_CMP || _formAyudaAbierta()) return;
-  e.stopPropagation();
-  mejCmpVolver();
-}, true);
-/* TOQUE-FUERA: deselecciona solo con un TOQUE (no un gesto de scroll ni un arrastre) sobre:
-   - el fondo vacio del modal (el velo, el contenedor o el cuerpo, sin listas ni ficha dentro), o
-   - el cesped de la cancha lejos de todo punto.
-   El toque se decide al SOLTAR: si el dedo o el raton se movio mas de FORM_TOQUE_MOVIDO px, o el
-   navegador cancelo el gesto (pointercancel: scroll tactil), no deselecciona. Dentro de la ficha,
-   la tarjeta, la barra o las listas, nunca. Con la comparacion abierta, tampoco (ahi estan sus botones). */
-const FORM_TOQUE_MOVIDO = 8;   // px
-let FORM_TOQUE = null;         // gesto en curso: { id, x, y, fuera, movido }
-function _formEsFondoModal(t){
-  return !!(t && t.classList && (t.classList.contains('ep-overlay') || t.classList.contains('ep-modal') || t.classList.contains('ep-modal-body')));
-}
-function _formEsCespedVacio(x, y){
-  const campo = document.getElementById('ep-pitch-field');
-  const bajo = document.elementFromPoint(x, y);
-  if (!campo || !bajo || !campo.contains(bajo) || bajo.closest('.ep-pitch-dot')) return false;
-  return FORM.draft.every(slot => {
-    const c = _centroPunto(campo, slot);
-    return Math.hypot(c.x - x, c.y - y) > FORM_RADIO_TOQUE;
-  });
-}
-document.addEventListener('pointerdown', function(e){
-  if (e.button !== 0) return;
-  const wrap = document.getElementById('ep-pitch-wrap');
-  const dentro = !!(wrap && wrap.innerHTML && e.target && wrap.contains(e.target));
-  const fuera = dentro && (_formEsFondoModal(e.target) || _formEsCespedVacio(e.clientX, e.clientY));
-  FORM_TOQUE = { id: e.pointerId, x: e.clientX, y: e.clientY, fuera: fuera, movido: false };
-}, true);
-document.addEventListener('pointermove', function(e){
-  const t = FORM_TOQUE;
-  if (!t || e.pointerId !== t.id) return;
-  if (Math.hypot(e.clientX - t.x, e.clientY - t.y) > FORM_TOQUE_MOVIDO) t.movido = true;
-}, true);
-document.addEventListener('pointercancel', function(){ FORM_TOQUE = null; }, true);
-document.addEventListener('pointerup', function(e){
-  const t = FORM_TOQUE;
-  FORM_TOQUE = null;
-  if (!t || e.pointerId !== t.id || t.movido || !t.fuera) return;
-  if (FORM_CMP || _formAyudaAbierta() || !(FORM.armado || FORM.banca || FORM.verId)) return;
-  formacionCancelarArmado();
-}, true);
-/* Enter con la comparacion abierta = «Hacer cambio» (Esc = «Elegir otro»). No se toma si el foco
-   esta en un campo de texto o en la lista de posiciones. */
-document.addEventListener('keydown', function(e){
-  if (e.key !== 'Enter' || !FORM_CMP || _formAyudaAbierta()) return;
-  const t = e.target;
-  if (t && t.closest && t.closest('input, select, textarea')) return;
-  e.preventDefault();
-  e.stopPropagation();
-  mejCmpConfirmar();
-}, true);
-/* FORM4: Esc cierra solo la ayuda (encima queda la formación tal como estaba). */
-document.addEventListener('keydown', function(e){
-  if (e.key !== 'Escape' || !_formAyudaAbierta()) return;
-  e.preventDefault();
-  e.stopPropagation();
-  closeFormationHelp();
-}, true);
-/* Banca y reservas (y la ficha del jugador elegido), en la mitad inferior del modal.
-   MEJUI-4: una fila por jugador, con el dorsal y las iniciales de posicion en el color de
-   su linea (clases ep-line-*, como el editor); banca en celeste/azul y reservas en verde.
-   MEJUI2: los titulares no se repiten acá (están en la cancha).
-   Con un jugador marcado, los destinos validos se resaltan (.puede) y el resto se
-   atenua (.no), sin bloquear el toque: si no vale, el toast explica por que. */
-function _lineaFormacion(p, slot, i){
-  if (i === 0 || (slot && slot.pos === 'PT')) return 'gk';
-  return PITCH_POS_LINEA[slot && slot.pos] || LINEA_POS[p.primaryPos] || 'mid';
-}
-/* TIT-LISTA: seccion «Titulares» desplegable, antes de la banca. Por defecto cerrada; se recuerda en localStorage. */
-const FORM_TIT_CLAVE = 'tsc_ep_form_titulares';
-let FORM_TIT_ABIERTO = null;
-function _formTitAbierto(){
-  if (FORM_TIT_ABIERTO === null){
-    try { FORM_TIT_ABIERTO = localStorage.getItem(FORM_TIT_CLAVE) === '1'; } catch(e){ FORM_TIT_ABIERTO = false; }
-  }
-  return FORM_TIT_ABIERTO;
-}
-function formacionToggleTitulares(){
-  FORM_TIT_ABIERTO = !_formTitAbierto();
-  try { localStorage.setItem(FORM_TIT_CLAVE, FORM_TIT_ABIERTO ? '1' : '0'); } catch(e){ /* sin localStorage: solo en memoria */ }
-  renderFormationModal();
-}
-/* Toque en una fila de titular: lo mismo que tocar su punto en la cancha (seleccion, intercambio,
-   comparacion «Pasa a» o titular↔suplente). Con la comparacion abierta no hace nada. */
-function formacionTocarTitularLista(i){
-  if (FORM_CMP || !FORM.draft[i]) return;
-  formacionTocarTitular(i);
-}
-/* Fila de un titular: el orden es el de la casilla (slot 0..10), igual que formacion.slots. */
-function _formFilaTitular(i, armadoId){
-  const slot = FORM.draft[i];
-  const p = PLAYER_BY_ID[slot.id];
-  if (!p) return '';
-  const linea = _lineaFormacion(p, slot, i);
-  const codCasilla = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
-  // SIGLAS-1: la principal se muestra con el vocabulario de casilla; solo si no es equivalente a la casilla
-  const codPrin = PES5_PLANTILLA.siglaDeJugador(p.primaryPos, p.side);
-  const prinDif = codPrin && !PES5_PLANTILLA.esCasillaEquivalente(codCasilla, p.primaryPos, p.side, p.positions)
-    ? `<span class="ep-form-prin">${escHtml(codPrin)}</span>` : '';
-  const dorsal = p.dorsal && p.dorsal !== '?' ? '#' + p.dorsal : '';
-  const sel = FORM.armado && !FORM.banca && i === FORM.sel;
-  let puede = false;
-  if (armadoId && !sel){
-    puede = FORM.banca ? _formLegalEntrada(FORM.banca, i) : _formPuedeIntercambiar(FORM.sel, i);
-  }
-  const cls = ['ep-form-subbtn', 'es-titular', 'en11',
-    p.id === FORM.verId ? 'ver' : '', sel ? 'armado' : '',
-    armadoId && !sel && !puede ? 'no' : '', armadoId && puede ? 'puede' : '',
-    FORM_FLASH === p.id ? 'flash' : ''].filter(Boolean).join(' ');
-  return `<button type="button" class="${cls}" data-onclick="formacionTocarTitularLista(${i})"
-    data-jugador="${escAttr(p.id)}" title="${escAttr(p.name)}" aria-pressed="${sel ? 'true' : 'false'}">
-    <span class="ep-form-casilla">${i + 1}</span>
-    <span class="ep-form-num ep-line-${linea}${dorsal ? '' : ' vacia'}">${dorsal ? escHtml(dorsal) : ''}</span>
-    <span class="ep-form-subname">${escHtml(p.name)}</span>
-    <span class="ep-form-cod ep-line-${linea}">${escHtml(codCasilla)}</span>${prinDif}
-  </button>`;
-}
-function _formRenderBancaYPanel(){
-  const bancaEl = document.getElementById('ep-form-bench');
-  const armadoId = FORM.banca || (FORM.armado && FORM.draft[FORM.sel] ? FORM.draft[FORM.sel].id : null);
-  // INTEG: con un TITULAR elegido, cada jugador de banca o reservas que puede entrar
-  // muestra a la derecha la diferencia de promedio (componente MEJORAS_CAMBIO).
-  const MC = _formCmpDisponible() ? window.MEJORAS_CAMBIO : null;
-  const titular = (MC && FORM.armado && !FORM.banca && FORM.draft[FORM.sel])
-    ? PLAYER_BY_ID[FORM.draft[FORM.sel].id] : null;
-  if (bancaEl){
-    const secs = _seccionesPlantel();
-    const fila = (p, seccion) => {
-      const i = _formIdxDeId(p.id);
-      const slot = i >= 0 ? FORM.draft[i] : null;
-      const linea = _lineaFormacion(p, slot, i);
-      // SIGLAS-1: banca y reservas usan el mismo vocabulario de casilla que la cancha y la lista de titulares
-      const cod = (slot && slot.pos) || PES5_PLANTILLA.siglaDeJugador(p.primaryPos, p.side);
-      const dorsal = p.dorsal && p.dorsal !== '?' ? '#' + p.dorsal : '';
-      const puede = !armadoId || p.id === armadoId || (
-        FORM.banca
-          ? (i >= 0 ? _formLegalEntrada(FORM.banca, i) : true)
-          : (i >= 0 ? _formPuedeIntercambiar(FORM.sel, i) : _formLegalEntrada(p.id, FORM.sel)));
-      const cls = ['ep-form-subbtn', 'es-' + seccion, i >= 0 ? 'en11' : '',
-        p.id === FORM.verId ? 'ver' : '', p.id === armadoId ? 'armado' : '',
-        armadoId && !puede ? 'no' : '', armadoId && puede && p.id !== armadoId ? 'puede' : '',
-        FORM_FLASH === p.id ? 'flash' : ''].filter(Boolean).join(' ');
-      const delta = (titular && i < 0 && puede && p.id !== titular.id)
-        ? `<span class="ep-form-cmpd">${MC.htmlDelta(titular, p)}</span>` : '';
-      return `<button type="button" class="${cls}" data-onclick="formacionTocarBanca(this)"
-        data-jugador="${escAttr(p.id)}" title="${escAttr(p.name)}" aria-pressed="${p.id === armadoId ? 'true' : 'false'}">
-        <span class="ep-form-num ep-line-${linea}${dorsal ? '' : ' vacia'}">${dorsal ? escHtml(dorsal) : ''}</span>
-        <span class="ep-form-subname">${escHtml(p.name)}</span>
-        <span class="ep-form-cod ep-line-${linea}">${escHtml(cod)}</span>${delta}
-      </button>`;
-    };
-    // MEJUI2: abajo de la cancha va solo la banca y los reservas (los titulares ya están
-    // en la cancha y se tocan ahí): así la lista de cambios queda a la vista en la mitad
-    // inferior de la pantalla.
-    const grupos = [['suplente', 'Banca'], ['reserva', 'Reservas']];
-    // TIT-LISTA: «Titulares» desplegable antes de la banca (cerrada por defecto)
-    const abierto = _formTitAbierto();
-    const cabTit = `<div class="ep-form-grp ep-form-grp-tog"><button type="button" class="ep-form-tog" data-onclick="formacionToggleTitulares()" aria-expanded="${abierto ? 'true' : 'false'}"><span>Titulares</span><svg class="icn ep-form-chev${abierto ? ' abierto' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>`;
-    const bloqueTit = cabTit + (abierto
-      ? `<div class="ep-form-titulares">${FORM.draft.map((_, i) => _formFilaTitular(i, armadoId)).join('')}</div>`
-      : '');
-    bancaEl.innerHTML = bloqueTit + grupos.map(([sec, titulo]) => {
-      const ids = _rosterVisible().filter(id => secs[id] === sec && PLAYER_BY_ID[id]);
-      if (!ids.length) return '';
-      return `<div class="ep-form-grp">${titulo}</div>` + ids.map(id => fila(PLAYER_BY_ID[id], sec)).join('');
-    }).join('') || '<span class="ep-form-subnone">Sin jugadores en el plantel.</span>';
-  }
-  _formRenderFicha();
-}
-/* Ficha del jugador: la arma js/mejoras-cambio.js (htmlFicha / htmlPanel), la misma
-   tarjeta para la ficha de un jugador y para la comparación SALE/ENTRA. */
-
-function _formProgramarRender(){
-  if (_formRaf) return;
-  _formRaf = requestAnimationFrame(() => { _formRaf = 0; renderFormationModal(); });
-}
-function _formPointerDown(e){
-  if (e.button !== 0 || FORM_DRAG || FORM_CMP) return;
-  if (_bloqueadoPorPausa()) return;   // PAUSA-2: con la pausa no se mueve ningun jugador
-  const campo = e.currentTarget;
-  let mejor = -1, mejorDist = Infinity;
-  FORM.draft.forEach((slot, i) => {
-    const c = _centroPunto(campo, slot);
-    const d = Math.hypot(c.x - e.clientX, c.y - e.clientY);
-    if (d < mejorDist){ mejorDist = d; mejor = i; }
-  });
-  if (mejor < 0 || mejorDist > FORM_RADIO_TOQUE) return; // toque lejos de los puntos: lo decide el gesto (ver TOQUE-FUERA)
-  // FORM-2: el toque decide (seleccionar, intercambiar o entrar). Si cambio la formacion, no hay arrastre.
-  if (formacionTocarTitular(mejor)) return;
-  // INTEG: si ese toque abrio el panel de comparacion, el gesto termina aca (no hay arrastre).
-  if (FORM_CMP) return;
-  const slot = FORM.draft[mejor];
-  const c = _centroPunto(campo, slot);
-  // Captura en todos los tipos de puntero: si se suelta fuera de la cancha, el clic
-  // se entrega al campo y no al overlay (que cerraria el modal al soltar sobre el fondo).
-  try { campo.setPointerCapture(e.pointerId); } catch (err) {}
-  // Con mouse solo se selecciona: no se arrastra (ver el bloque de arriba).
-  if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
-  FORM_DRAG = {
-    id: e.pointerId, idx: mejor, activo: false,
-    celda: { x: slot.x, y: slot.y },
-    orig: { x: slot.x, y: slot.y, pos: slot.pos },   // CASILLA-FIJA: para restaurarla si el arrastre termina en otro titular
-    destino: -1,
-    // el punto no salta al dedo: se mueve con el desfasaje con que se lo agarro
-    offX: c.x - e.clientX, offY: c.y - e.clientY,
-    inicioX: e.clientX, inicioY: e.clientY,
-    motivo: null,
+  const rolCampo = {
+    cornerIzquierdo: 'cornerIzq', cornerDerecho: 'cornerDer', tiroLibreLargo: 'tlLargo',
+    tiroLibreCorto: 'tlCorto', penal: 'penal', capitan: 'capitan',
   };
-}
-function _formPointerMove(e){
-  const d = FORM_DRAG;
-  if (!d || e.pointerId !== d.id) return;
-  // PAUSA-2: si la pausa empieza con un arrastre en curso, el gesto se corta (un solo aviso).
-  if (_bloqueadoPorPausa()){ FORM_DRAG = null; return; }
-  if (!d.activo){
-    if (Math.hypot(e.clientX - d.inicioX, e.clientY - d.inicioY) < 4) return; // temblor, no es arrastre
-    d.activo = true;
-    _formProgramarRender();
-  }
-  const celda = pitchCeldaDesdePunto(e.clientX + d.offX, e.clientY + d.offY);
-  if (!celda || (celda.x === d.celda.x && celda.y === d.celda.y)) return;
-  // CASILLA-FIJA: sobre la casilla de otro titular no se mueve la casilla: al soltar, es un intercambio de jugadores
-  const otro = _formIdxEnCelda(celda, d.idx);
-  if (otro >= 0){ d.destino = otro; _formProgramarRender(); return; }
-  d.destino = -1;
-  d.celda = celda;
-  FORM.sel = d.idx;
-  // Si el destino no vale, el punto queda en la ultima celda valida; el motivo
-  // del primer rechazo se muestra una sola vez, al soltar.
-  if (!moveFormationDotTo(celda.x, celda.y, { silencioso: true }) && !d.motivo) d.motivo = FORM.motivo;
-  _formProgramarRender();
-}
-function _formPointerFin(e){
-  const d = FORM_DRAG;
-  if (!d || e.pointerId !== d.id) return;
-  FORM_DRAG = null;
-  try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
-  if (_formRaf){ cancelAnimationFrame(_formRaf); _formRaf = 0; }
-  // CASILLA-FIJA: soltar sobre otro titular = intercambio de JUGADORES entre las dos casillas (igual que el
-  // toque en dos puntos o en la lista). La casilla arrastrada vuelve a su sitio; solo se mueve si suelta en vacio.
-  if (e.type === 'pointerup' && d.activo && d.destino >= 0 && FORM.draft[d.idx]){
-    const s = FORM.draft[d.idx];
-    s.x = d.orig.x; s.y = d.orig.y; s.pos = d.orig.pos;
-    if (!_formPuedeIntercambiar(d.idx, d.destino)){ _formMensajeIlegal(); renderFormationModal(); return; }
-    if (!_formCmpAbrirIntercambio(d.idx, d.destino)) intercambiarTitulares(d.idx, d.destino);
-    renderFormationModal();
-    return;
-  }
-  renderFormationModal();
-  if (e.type === 'pointerup' && d.motivo) showMiniToast(d.motivo);
-}
-/* CASILLA-FIJA: indice del titular que ocupa la casilla (x, y), salvo `excepto`; -1 si la casilla esta libre. */
-function _formIdxEnCelda(celda, excepto){
-  return FORM.draft.findIndex((s, j) => j !== excepto && s.x === celda.x && s.y === celda.y);
-}
-function _engancharArrastreCampo(){
-  const campo = document.getElementById('ep-pitch-field');
-  if (!campo) return;
-  campo.addEventListener('pointerdown', _formPointerDown);
-  campo.addEventListener('pointermove', _formPointerMove);
-  campo.addEventListener('pointerup', _formPointerFin);
-  campo.addEventListener('pointercancel', _formPointerFin);
-}
-
-function renderFormationModal(){
-  const wrap = document.getElementById('ep-pitch-wrap');
-  if(!wrap.innerHTML) return;
-  const dots = FORM.draft.map((slot,i)=>{
-    const pl = PLAYER_BY_ID[slot.id];
-    const xPct = pitchPctX(slot.x, slot.y);
-    const yPct = pitchPctY(slot.x, slot.y);
-    // SEL-1: un punto queda «seleccionado» solo mientras el jugador esta marcado (o con su ficha abierta);
-    // al deseleccionar vuelve a su color habitual.
-    const isSel = i === FORM.sel && !!(FORM.armado || FORM.verId === slot.id);
-    const parpadea = isSel && FORM.armado;
-    const label = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
-    const arrastrando = FORM_DRAG && FORM_DRAG.activo && FORM_DRAG.idx === i && !isKeeperSlot(slot);
-    // FORM-LOTE: el dorsal va dentro del punto (el punto es el doble de grande que antes)
-    const num = pl.dorsal && pl.dorsal !== '?' ? escHtml(String(pl.dorsal)) : '';
-    return `<div class="ep-pitch-dot ${isSel?'me':''} ${parpadea?'sel-blink':''} ${isKeeperSlot(slot)?'gk':''} ${arrastrando?'dragging':''} ${FORM_FLASH===slot.id?'flash':''}"
-      style="left:${xPct}%;top:${yPct}%;" title="${escHtml(pl.name)}">
-      ${num ? `<span class="ep-pitch-num">${num}</span>` : ''}
-      ${isSel?`<span class="ep-pitch-tag">${label}</span>`:''}
-    </div>`;
-  }).join('');
-  document.getElementById('ep-pitch-dots').innerHTML = dots;
-
-  _formRenderBancaYPanel();
-
-  // MEJUI-4: franja fija con la instruccion del cambio y «Cancelar». Reservada: solo
-  // aparece mientras hay un jugador marcado, asi no cambia el alto del resto al tocar.
-  // FORM4: con la comparación abierta sobra (ya tiene «Elegir otro» y «Hacer el cambio»).
-  const bar = document.getElementById('ep-form-swapbar');
-  if (bar){
-    const armadoId = FORM_CMP ? null
-      : (FORM.banca || (FORM.armado && FORM.draft[FORM.sel] ? FORM.draft[FORM.sel].id : null));
-    if (!armadoId){ bar.hidden = true; bar.innerHTML = ''; }
-    else {
-      const nom = (PLAYER_BY_ID[armadoId] && PLAYER_BY_ID[armadoId].name) || 'Jugador';
-      const texto = FORM.banca
-        ? `Entra ${nom}: elige a quién reemplaza`
-        : `Cambiar a ${nom}: elige quién entra`;
-      bar.hidden = false;
-      bar.innerHTML = `<span class="ep-form-swaptxt">${escHtml(texto)}</span>`;
+  ((payload && payload.items) || []).forEach(item => (item.ops || []).forEach(op => {
+    if (!op || op.op !== 'campo') return;
+    const casilla = op.casilla == null ? null : Number(op.casilla);
+    if (op.nombre === 'profundidad') {
+      const slot = casilla == null ? null : slotDe(casilla);
+      if (slot) slot.prof = op.valor;
+      return;
     }
-  }
-
-  // Alineacion en vivo (defensas-mediocampistas-delanteros segun las franjas).
-  const lineupEl = document.getElementById('ep-form-lineup');
-  if (lineupEl) lineupEl.textContent = _nombreFormacionDraft(FORM.draft);
-
-  // Zona de la posicion del jugador seleccionado, pintada mas intensa.
-  const selSlot = FORM.draft[FORM.sel];
-  const selCode = selSlot.pos || pitchLabelFor(selSlot.x, selSlot.y, selSlot.id);
-  const zonaPos = PITCH_POS_ZONAS[selCode];
-  const posCont = document.getElementById('ep-pitch-pos');
-  if (posCont){
-    if (zonaPos){
-      const zr = pitchRectGrilla(zonaPos.d[0], zonaPos.d[1], zonaPos.l[0], zonaPos.l[1]);
-      posCont.innerHTML = `<div class="ep-pitch-pos" style="left:${zr.left}%;top:${zr.top}%;width:${zr.width}%;height:${zr.height}%;background:${PITCH_POS_COLOR[pitchThird((zonaPos.d[0]+zonaPos.d[1])/2)]};"></div>`;
-    } else {
-      posCont.innerHTML = ''; // arquero: no tiene zona de posicion
+    if (op.nombre === 'flechasAtaque') {
+      const slot = casilla == null ? null : slotDe(casilla);
+      if (!slot) return;
+      if (!Array.isArray(slot.flechas) || slot.flechas.length !== 8) slot.flechas = [0, 0, 0, 0, 0, 0, 0, 0];
+      slot.flechas[Number(op.indice)] = op.valor;
+      return;
     }
-  }
-
-  const slot = FORM.draft[FORM.sel];
-  const pl = PLAYER_BY_ID[slot.id];
-  const label = slot.pos || pitchLabelFor(slot.x, slot.y, slot.id);
-  const keeper = isKeeperSlot(slot);
-  // Una sola linea: nombre y dorsal. La posicion va en el control de posicion (sin rotulos).
-  document.getElementById('ep-form-name').innerHTML =
-    `<span class="ep-pitch-nm">${escHtml(pl.name)}</span>${pl.dorsal && pl.dorsal !== '?' ? `<span class="ep-pitch-dorsal">#${escHtml(pl.dorsal)}</span>` : ''}`;
-  // FORM4: la columna y la fila son una etiqueta chica que se ve solo mientras se
-  // mueve o se ajusta el punto (arrastre, cruz o flechas del teclado). No ocupa lugar.
-  _formPintarCoords(slot);
-  // selector de posicion: solo las que corresponden al bloque donde cae,
-  // mas la que ya tiene (aunque haya quedado fuera de zona), sin repetir
-  // las de banda.
-  const sel = document.getElementById('ep-form-pos');
-  if (sel){
-    const opciones = opcionesPosicion(slot);
-    sel.innerHTML = opciones.map(o =>
-      `<option value="${escHtml(o.pos)}"${o.pos === label ? ' selected' : ''}${o.disponible ? '' : ' disabled'}>${escHtml(o.pos)}${o.disponible ? '' : ' (ocupada)'}</option>`
-    ).join('');
-    sel.disabled = keeper;
-  }
-  FORM_FLASH = null; // la animacion corre una sola vez en este render
-  _formRenderPie();
-  _formAjustarAlto();
+    if (op.nombre === 'actitudDefensiva') {
+      const slot = casilla == null ? null : slotDe(casilla);
+      if (slot) slot.actitudDef = op.valor;
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(bloqueCampo, op.nombre)) {
+      bloque[bloqueCampo[op.nombre]] = op.valor;
+      return;
+    }
+    if (op.nombre === 'modoEstrategia') {
+      t.estrategia.modo = op.valor;
+      return;
+    }
+    if (op.nombre === 'estrategiaBoton') {
+      t.estrategia.botones[Number(op.indice)] = op.valor;
+      return;
+    }
+    if (Object.prototype.hasOwnProperty.call(rolCampo, op.nombre)) {
+      if (op.valor != null) t.lanzadores[rolCampo[op.nombre]] = Number(op.valor);
+    }
+  }));
+  return t;
 }
 
-/* Pie del modal, dinamico segun lo que hay en curso:
-   - comparacion abierta (dos jugadores elegidos): «Elegir otro» y, verde, «Hacer cambio».
-   - seleccion a medias (titular o banca marcado, esperando al otro): «Restablecer» y «Enviar pedido» deshabilitado.
-   - en reposo: «Restablecer» y «Enviar pedido». La cruz (×) cierra y guarda el borrador; no hay «Cancelar». */
-let _formPieKey = null;
-function _formRenderPie(){
-  const foot = document.getElementById('ep-form-foot');
-  if (!foot) return;
-  const modo = FORM_CMP ? 'cmp' : ((FORM.armado || FORM.banca) ? 'armado' : 'reposo');
-  const pausa = modo === 'cmp' ? _pausaSinAviso() : false;
-  const key = modo + (pausa ? '-pausa' : '');
-  if (key === _formPieKey) return;
-  _formPieKey = key;
-  const icoEnviar = '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg>';
-  const icoCheck = '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-  if (modo === 'cmp'){
-    foot.innerHTML = `
-        <button type="button" class="ep-btn" data-onclick="mejCmpVolver()">Elegir otro</button>
-        <button type="button" class="ep-btn ep-btn-verde" data-onclick="mejCmpConfirmar()"${pausa ? ' disabled aria-disabled="true"' : ''}>${icoCheck}Hacer cambio</button>`;
-  } else {
-    const enviarOff = modo === 'armado' ? ' disabled aria-disabled="true"' : '';
-    foot.innerHTML = `
-        <button type="button" class="ep-btn" data-onclick="resetFormationDraft()">Restablecer</button>
-        <button type="button" class="ep-btn primary" data-onclick="confirmFormation()"${enviarOff}>${icoEnviar}Enviar pedido</button>`;
+/* FV24B: guarda el borrador de táctica que llega del componente (se llama tras
+   cada cambio de la cola) sin cerrar el panel ni enviar el pedido. */
+function guardarDefecto(payload){
+  if (!DEFECTO_TACTICA_BASE) return;
+  try {
+    FORM_TACTICA = aplicarOpsTactica(DEFECTO_TACTICA_BASE, payload);
+    guardarTacticaLocal(FORM_TACTICA);
+  } catch (error) {
+    /* un payload incompleto no puede romper el panel */
   }
 }
 
-/* ================= Slice 3d: alto de la cancha (solo vertical; la ficha va debajo, dentro del scroll) ================= */
-const FORM_CAMPO_MAX = 520;      // px: la cancha no crece mas que esto
-const FORM_CAMPO_MIN = 230;      // la cancha no baja de aca; si el modal es mas bajo, el modal se desplaza
-
-/* Orientacion: horizontal en TODOS los anchos (tambien el celular, FORM-LOTE). La vertical
-   (PITCH_VERTICAL) queda apagada: no se vuelve a activar por media query. */
-function _pitchSyncOrientation(){ PITCH_VERTICAL = false; return PITCH_VERTICAL; }
-
-let FORM_RO = null;
-function _formObservarAlto(){
-  _formDejarDeObservar();
-  const body = document.querySelector('#ep-pitch-wrap .ep-modal-body');
-  if (body && typeof ResizeObserver !== 'undefined'){
-    FORM_RO = new ResizeObserver(() => _formAjustarAlto());
-    FORM_RO.observe(body);
+/* FV24: vuelca el 11 y la táctica del componente en el borrador de siempre y
+   confirma con confirmFormation: el pedido queda con el mismo formato. */
+async function confirmarDefecto(payload){
+  if (!payload || !_formacionPublicadaUsable()) return { ok: false, error: 'La formación publicada no está disponible.' };
+  payload.slots.forEach((s, i) => {
+    const id = s.jugador != null ? 'r' + s.jugador : null;
+    if (!id || !FORM.draft[i]) return;
+    FORM.draft[i] = { id, x: s.prof, y: s.y, pos: s.pos };
+  });
+  if (payload.orden) FORM.bancaOrden = payload.orden.slice(11).map(idx => 'r' + payload.ids[idx]).filter(id => /^r\d+$/.test(id));
+  if (Array.isArray(payload.bancaPares)){
+    FORM.bancaPares = payload.bancaPares
+      .filter(par => Array.isArray(par) && par.length === 2 && /^r\d+$/.test(par[0]) && /^r\d+$/.test(par[1]))
+      .map(par => [par[0], par[1]]);
   }
-  _formAjustarAlto();
-}
-function _formDejarDeObservar(){ if (FORM_RO){ FORM_RO.disconnect(); FORM_RO = null; } }
-/* MEJUI2: alto de la cancha vertical. La cancha ocupa algo menos de la mitad superior de
-   la pantalla del celular y la lista de banca/reservas se queda con el resto, con su
-   propio scroll (ver .ep-form-lista). Horizontal: sin alto fijo. */
-function _formAjustarAlto(){
-  const wrap = document.getElementById('ep-pitch-wrap');
-  const body = wrap && wrap.querySelector('.ep-modal-body');
-  const campo = document.getElementById('ep-pitch-field');
-  if (!body || !campo) return;
-  if (!PITCH_VERTICAL){ campo.style.removeProperty('--campo-h'); return; }
-  campo.style.removeProperty('--campo-h');
-  const cs = getComputedStyle(body);
-  const pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-  const gap = parseFloat(cs.rowGap) || 10;
-  const util = body.clientHeight - pad;
-  // Lo que no es la cancha arriba (franja del equipo y ayuda), con sus separaciones.
-  const top = campo.parentElement;
-  const topEls = top ? [...top.children].filter(el => el !== campo) : [];
-  const otrosTop = topEls.reduce((s, el) => s + el.offsetHeight, 0);
-  const gapTop = parseFloat(top ? getComputedStyle(top).rowGap : 0) || gap;
-  const gapsTop = Math.max(0, top ? top.children.length - 1 : 0) * gapTop;
-  // Unos 44% del alto de la pantalla; el tope evita que la lista quede sin espacio en
-  // pantallas muy bajas (en un telefono normal no recorta la cancha).
-  const altoPantalla = window.innerHeight || body.clientHeight || 640;
-  const topePorLista = util - otrosTop - gapsTop - gap - 60;
-  const h = Math.max(FORM_CAMPO_MIN, Math.min(FORM_CAMPO_MAX, Math.floor(altoPantalla * 0.44), Math.floor(topePorLista)));
-  campo.style.setProperty('--campo-h', h + 'px');
+  const base = DEFECTO_TACTICA_BASE || FORM_TACTICA || FORMACION_PUBLICADA.formacionCompleta;
+  // FV46B: solo viaja el parcial del bloque principal; el campo viejo de copias se ignora.
+  FORM_TACTICA = aplicarOpsTactica(base, payload);
+  guardarTacticaLocal(FORM_TACTICA);
+  return confirmFormation(armarTacticaPedido(FORMACION_PUBLICADA, FORM_TACTICA));
 }
 
 function opcionesPosicion(slot){
-  if (isKeeperSlot(slot) || FORM.draft.indexOf(slot) === 0) return [{ pos:'PT', disponible:true }];
+  return opcionesPosicionEn(FORM.draft, FORM.draft.indexOf(slot), isKeeperSlot(slot));
+}
+/* Version con la lista de casillas explicita (la Formacion en vivo usa la suya).
+   FV8: en el mediocampo se ofrecen las dos siglas de banda del lado (CIZ/DLI a
+   la izquierda, CDR/DLD a la derecha); la que no corresponde a la formación
+   sale deshabilitada con `motivo:'formacion'` y la otra con `motivo:'ocupada'`
+   si no hay cupo. */
+function opcionesPosicionEn(draft, i, esPortero){
+  const slot = draft[i];
+  if (esPortero || i === 0) return [{ pos:'PT', disponible:true }];
+  if (!slot) return [];
   const base = posicionesEnBloque(slot.x, slot.y);
-  const out = base.map(p => ({ pos: p, disponible: puedeAsignar(p, slot) }));
+  let out = [];
+  if (pitchThird(slot.x) === 'mid'){
+    const lado = pitchLado(slot.y);
+    const banda = SIGLA_BANDA[slot.pos] || (lado === 'centro' ? null : lado);
+    if (banda){
+      const modo = bandasBaseDe(draft)[banda];
+      ['ci', 'dl'].forEach(familia => {
+        const sigla = FAMILIA_SIGLA_BANDA[familia][banda];
+        if (!PITCH_POS_LINEA[sigla]) return;
+        const permitida = modo === familia;
+        const disponible = permitida && puedeAsignarEn(draft, sigla, slot);
+        out.push({ pos: sigla, disponible: disponible, motivo: permitida ? 'ocupada' : 'formacion' });
+      });
+    }
+    base.forEach(p => {
+      if (SIGLA_FAMILIA_BANDA[p]) return;   // la familia de banda ya se agregó arriba
+      out.push({ pos: p, disponible: puedeAsignarEn(draft, p, slot) });
+    });
+  } else {
+    out = base.map(p => ({ pos: p, disponible: puedeAsignarEn(draft, p, slot) }));
+  }
   // la posicion actual se mantiene aunque haya quedado fuera de zona
-  if (slot.pos && !base.includes(slot.pos)) out.unshift({ pos: slot.pos, disponible: true });
+  if (slot.pos && !out.some(o => o.pos === slot.pos)) out.unshift({ pos: slot.pos, disponible: true });
   return out;
 }
 /* ¿Se puede asignar esta posicion a este jugador sin romper las reglas? */
 function puedeAsignar(pos, slot){
+  return puedeAsignarEn(FORM.draft, pos, slot);
+}
+/* Igual que puedeAsignar, sobre una lista de casillas cualquiera. */
+function puedeAsignarEn(draft, pos, slot){
   const linea = PITCH_POS_LINEA[pos];
   if (!linea) return false;
-  const otros = FORM.draft.filter(s => s !== slot);
+  // FV8: la familia de banda tiene que ser la que usa la formación en ese lado.
+  const familia = SIGLA_FAMILIA_BANDA[pos];
+  if (familia){
+    const modo = bandasBaseDe(draft)[SIGLA_BANDA[pos]];
+    if (modo !== familia) return false;
+  }
+  const otros = (draft || []).filter(s => s !== slot);
   if (otros.filter(s => s.pos && PITCH_POS_LINEA[s.pos] === linea).length >= PITCH_LINEA_MAX[linea]) return false;
   const maxPos = PITCH_POS_MAX[pos];
   if (maxPos && otros.filter(s => s.pos === pos).length >= maxPos) return false;
   if (PITCH_POS_BANDA.has(pos) && otros.some(s => s.pos === pos)) return false;
   return true;
+}
+/* FV54: ¿el punto (x, y) de la grilla cae dentro del rectángulo de `pos`? */
+function enZonaPosicion(pos, x, y){
+  const z = PITCH_POS_ZONAS[pos];
+  if (!z) return false;
+  return x >= z.d[0] && x <= z.d[1] && y >= z.l[0] && y <= z.l[1];
+}
+/* FV54: posición que le corresponde a un jugador al moverlo.
+   - Las posiciones centrales (todo lo que no está en PITCH_POS_BANDA) no
+     tienen restricción: se pueden soltar en cualquier lugar y conservan su
+     sigla (un CT sobre un DI sigue siendo CT).
+   - Las de banda (DI, DD, DLI, DLD, CIZ, CDR, EI, ED) tienen su rectángulo:
+     dentro del propio conservan la sigla; fuera toman la posición del
+     rectángulo donde se sueltan (el espejo izquierda/derecha usa la familia
+     de medio por banda de la formación). Si caen en el centro (sin rectángulo
+     de banda), toman la posición central de esa zona (posicionEn; DLI/DLD no
+     entran ahí). Es la regla de Jimbo de FV54. */
+function posicionAlMover(draft, slot, x, y){
+  if (!slot) return null;
+  const actual = String(slot.pos || '').toUpperCase();
+  if (!PITCH_POS_BANDA.has(actual)) return slot.pos;
+  if (enZonaPosicion(actual, x, y)) return slot.pos;
+  const geo = posicionEn(x, y) || slot.pos;
+  const familia = SIGLA_FAMILIA_BANDA[geo];
+  if (!familia) return geo;
+  const banda = SIGLA_BANDA[geo];
+  const modo = bandasBaseDe(draft)[banda];
+  if (FAMILIA_SIGLA_BANDA[modo] && FAMILIA_SIGLA_BANDA[modo][banda]) return FAMILIA_SIGLA_BANDA[modo][banda];
+  return geo;
 }
 /* Cuenta cuantos jugadores hay en cada linea segun su posicion declarada. */
 function contarLineas(draft){
@@ -4238,6 +3917,13 @@ function validarFormacion(draft){
   for (const [pos, max] of Object.entries(PITCH_POS_MAX)) if ((cuenta[pos] || 0) > max) return `máximo ${max} ${pos}`;
   for (const [l, max] of Object.entries(PITCH_LINEA_MAX)) if (porLinea[l] > max) return `máximo ${max} ${PITCH_LINEA_NOMBRE[l]}`;
   for (const [l, min] of Object.entries(PITCH_LINEA_MIN)) if (porLinea[l] < min) return `mínimo ${min} ${PITCH_LINEA_NOMBRE[l]}`;
+  // FV8: en una banda no conviven las dos familias de medio (CIZ/CDR y DLI/DLD).
+  for (const banda of ['izq', 'der']){
+    if ((cuenta[FAMILIA_SIGLA_BANDA.ci[banda]] || 0) && (cuenta[FAMILIA_SIGLA_BANDA.dl[banda]] || 0)){
+      return `en la banda ${banda === 'izq' ? 'izquierda' : 'derecha'} no pueden convivir `
+        + `${FAMILIA_SIGLA_BANDA.ci[banda]} y ${FAMILIA_SIGLA_BANDA.dl[banda]}`;
+    }
+  }
   return null;
 }
 /* Completa las posiciones que falten (formaciones publicadas viejas) con la
@@ -4250,197 +3936,7 @@ function completarPosiciones(){
     s.pos = opciones.find(p => puedeAsignar(p, s)) || opciones[0] || null;
   });
 }
-/* Al mover, si la posicion actual ya no pertenece al bloque nuevo (o no se
-   puede por los topes), se pasa sola a la primera opcion valida. Dentro del
-   bloque se mantiene, como en el juego. */
-function ajustarPosicionAlMover(slot){
-  if (!slot || isKeeperSlot(slot) || slot.pos === 'PT') return true;
-  const opciones = posicionesEnBloque(slot.x, slot.y);
-  if (slot.pos && opciones.includes(slot.pos) && puedeAsignar(slot.pos, slot)) return true;
-  const libre = opciones.find(p => puedeAsignar(p, slot));
-  if (libre){ slot.pos = libre; return true; }
-  return false; // la linea de destino ya esta llena
-}
-function setFormationPos(valor){
-  if (_bloqueadoPorPausa()) return;
-  const slot = FORM.draft[FORM.sel];
-  if (!slot || !valor) return;
-  const antes = contarLineas(FORM.draft);
-  const anterior = slot.pos;
-  slot.pos = valor;
-  const baja = lineaBajoMinimo(antes, contarLineas(FORM.draft));
-  if (baja){
-    slot.pos = anterior;
-    const etiqueta = { def:'La defensa', mid:'El mediocampo', att:'La delantera' }[baja];
-    const min = PITCH_LINEA_MIN[baja];
-    showMiniToast(`${etiqueta} necesita al menos ${min} jugador${min > 1 ? 'es' : ''}.`);
-    renderFormationModal();
-    return;
-  }
-  _formAvisarCoords(); // FORM4: al ajustar la posición también se ve la columna/fila un momento
-  renderFormationModal();
-}
-/* ================= FORM4: etiqueta «Columna/Fila» y ayuda del (i) =================
-   La columna y la fila dejan de ocupar una franja fija: se ven solo mientras se
-   mueve o se ajusta el punto (arrastre en curso, cruz o flechas del teclado) y se
-   van solas a los ~1,6 s. La ayuda larga pasa a un modal que abre el (i) del
-   encabezado (mismo estilo de modal del editor). */
-function _formCoordsVisibles(){
-  return !!((FORM_DRAG && FORM_DRAG.activo) || FORM_COORDS_HASTA > Date.now());
-}
-function _formPararCoords(){
-  if (FORM_COORDS_T){ clearTimeout(FORM_COORDS_T); FORM_COORDS_T = 0; }
-  FORM_COORDS_HASTA = 0;
-}
-function _formPintarCoords(slot){
-  const el = document.getElementById('ep-form-coords');
-  if (!el) return;
-  const ver = !!slot && _formCoordsVisibles();
-  el.hidden = !ver;
-  if (ver) el.textContent = `Columna ${slot.x}/${PITCH_COLS} · Fila ${slot.y}/${PITCH_ROWS}`;
-}
-/* Un movimiento con la cruz o el teclado muestra la etiqueta un momento. */
-function _formAvisarCoords(){
-  FORM_COORDS_HASTA = Date.now() + 1600;
-  if (FORM_COORDS_T) clearTimeout(FORM_COORDS_T);
-  FORM_COORDS_T = setTimeout(() => {
-    FORM_COORDS_T = 0; FORM_COORDS_HASTA = 0;
-    _formPintarCoords(FORM.draft[FORM.sel]);
-  }, 1700);
-}
-function _formAyudaAbierta(){
-  const el = document.getElementById('ep-form-help');
-  return !!(el && el.innerHTML);
-}
-function openFormationHelp(){
-  const el = document.getElementById('ep-form-help');
-  if (!el) return;
-  el.innerHTML = `
-  <div class="ep-overlay ep-help-velo" data-onclick="closeIfBackdrop(event,closeFormationHelp)">
-    <section class="ep-modal ep-help-modal" role="dialog" aria-modal="true" aria-labelledby="ep-help-tit">
-      <div class="ep-modal-hd">
-        <h2 id="ep-help-tit">Cómo usar la formación</h2>
-        <button class="ep-modal-close" data-onclick="closeFormationHelp()" aria-label="Cerrar">&times;</button>
-      </div>
-      <div class="ep-modal-body">
-        <ul class="ep-help-list">
-          <li>Toca un jugador del 11 y después a quién entra (o al revés): queda marcado.</li>
-          <li>Toca otra vez al marcado, o «Cancelar», para anular el cambio.</li>
-          <li>Antes de cambiar ves la comparación: «Hacer el cambio» la confirma.</li>
-          <li>Las flechas ‹ › cambian de jugador y el selector «Posición» ajusta su puesto.</li>
-          <li>Arrastra un punto para moverlo por la cancha. El arquero no se mueve.</li>
-        </ul>
-      </div>
-      <div class="ep-modal-foot">
-        <button class="ep-btn primary" id="ep-help-listo" data-onclick="closeFormationHelp()">Entendido</button>
-      </div>
-    </section>
-  </div>`;
-  const listo = document.getElementById('ep-help-listo');
-  if (listo) listo.focus();
-}
-function closeFormationHelp(){
-  const el = document.getElementById('ep-form-help');
-  if (el) el.innerHTML = '';
-}
-function selectFormationPlayer(i){ FORM.sel = i; renderFormationModal(); }
-/* FORM4: la flecha ‹ › mueve la única selección de la formación. Con la
-   comparación abierta, la comparación pasa al titular nuevo si ese cambio es
-   legal (arquero solo por portero); si no, se cierra y queda la ficha del
-   titular con un aviso corto. En pausa se puede mirar, pero no se arma nada. */
-function _formIrATitular(i){
-  const slot = FORM.draft && FORM.draft[i];
-  if (!slot) return;
-  FORM.sel = i;
-  FORM.verId = slot.id;
-  FORM.motivo = null;
-  if (FORM_CMP){
-    if (_formLegalEntrada(FORM_CMP.entra, i)){
-      // La comparación sigue al titular elegido y «Elegir otro» deja armado a ese
-      // mismo titular (no al que estaba cuando se abrió la comparación).
-      const armado = !_pausaSinAviso();
-      FORM_CMP = { slot: i, entra: FORM_CMP.entra, prev: { sel: i, armado, banca: null, verId: slot.id } };
-      FORM.armado = armado; FORM.banca = null;
-      return;
-    }
-    const entra = PLAYER_BY_ID[FORM_CMP.entra];
-    const sale = PLAYER_BY_ID[slot.id];
-    FORM_CMP = null; FORM_CMP_HTML = '';
-    _formCmpVisto = false;
-    FORM.armado = !_pausaSinAviso(); FORM.banca = null;
-    showMiniToast(`${(entra && entra.name) || 'Ese jugador'} no puede reemplazar a ${(sale && sale.name) || 'ese titular'}.`);
-    return;
-  }
-  FORM.armado = !_pausaSinAviso();
-  FORM.banca = null;
-}
-function cycleFormationPlayer(delta){
-  const n = (FORM.draft && FORM.draft.length) || 0;
-  if (!n) return;
-  _formIrATitular((FORM.sel + delta + n) % n);
-  renderFormationModal();
-}
-/* Mueve el jugador seleccionado a la celda (x, y) como un solo cambio. Devuelve
-   true si quedo ahi. Si no, deja el jugador donde estaba, guarda el motivo en
-   FORM.motivo y muestra el toast (salvo {silencioso:true}, que usa el arrastre:
-   ese muestra un solo toast al soltar). No renderiza: lo hace quien llama. */
-function moveFormationDotTo(x, y, opciones){
-  if (_bloqueadoPorPausa()) return false;
-  const silencioso = !!(opciones && opciones.silencioso);
-  const slot = FORM.draft[FORM.sel];
-  const fallo = (msg) => {
-    FORM.motivo = msg;
-    if (!silencioso) showMiniToast(msg);
-    return false;
-  };
-  if (isKeeperSlot(slot)) return fallo('El arquero no se mueve de su posicion.');
-  // Columna 2 = ultima linea: ahi esta tambien el arquero. La columna 1 es
-  // margen contra la linea de meta (el juego no deja bajar mas).
-  const antes = { x: slot.x, y: slot.y, pos: slot.pos };
-  const lineasAntes = contarLineas(FORM.draft);
-  const nx = Math.min(PITCH_COLS, Math.max(2, Math.round(x)));
-  const ny = Math.min(PITCH_ROWS, Math.max(1, Math.round(y)));
-  slot.x = nx; slot.y = ny;
-  if (!ajustarPosicionAlMover(slot)){
-    slot.x = antes.x; slot.y = antes.y; slot.pos = antes.pos;
-    const linea = { def:'La defensa', mid:'El mediocampo', att:'El ataque' }[pitchThird(nx)] || 'Esa línea';
-    return fallo(`${linea} ya tiene el máximo de jugadores.`);
-  }
-  const baja = lineaBajoMinimo(lineasAntes, contarLineas(FORM.draft));
-  if (baja){
-    slot.x = antes.x; slot.y = antes.y; slot.pos = antes.pos;
-    const linea = { def:'La defensa', mid:'El mediocampo', att:'La delantera' }[baja];
-    const min = PITCH_LINEA_MIN[baja];
-    return fallo(`${linea} necesita al menos ${min} jugador${min > 1 ? 'es' : ''}.`);
-  }
-  FORM.motivo = null;
-  return true;
-}
-/* Ajuste de una celda: la cruz de 2.C y las flechas del teclado. */
-function moveFormationDot(dx,dy){
-  const slot = FORM.draft[FORM.sel];
-  if (moveFormationDotTo(slot.x + dx, slot.y + dy)) _formAvisarCoords();
-  renderFormationModal();
-}
-/* Flechas y cruz segun la pantalla. Horizontal: arriba = y-1, izquierda = x-1 (arco propio a la
-   izquierda). Vertical: arriba = x+1 (adelante), izquierda = y-1 (banda izquierda). */
-const FORM_DIR_HORIZ = { up:[0,-1], down:[0,1], left:[-1,0], right:[1,0] };
-const FORM_DIR_VERT  = { up:[1,0], down:[-1,0], left:[0,-1], right:[0,1] };
-function moveFormationScreen(dir){
-  const [dx, dy] = (PITCH_VERTICAL ? FORM_DIR_VERT : FORM_DIR_HORIZ)[dir] || [0, 0];
-  moveFormationDot(dx, dy);
-}
-function resetFormationDraft(){
-  if (_bloqueadoPorPausa()) return;
-  const base = formacionVigente();
-  if (!base){ closeFormationModal(); _avisarFormacionNoDisponible(); return; }
-  FORM.draft = JSON.parse(JSON.stringify(base));
-  FORM.bancaOrden = _rosterVigente().slice(11); FORM.bancaPares = []; FORM.banca = null; FORM.armado = false;
-  FORM.verId = null;   // CMP3: restablecer también quita la ficha
-  completarPosiciones();
-  renderFormationModal();
-  showMiniToast('Formación restablecida a la del save.');
-}
+
 /* Nombre 4-4-2 derivado del borrador (mismas franjas que la cancha:
    defensa hasta la columna 15, medio 16-34, ataque 35-47). */
 function _nombreFormacionDraft(draft){
@@ -4449,6 +3945,84 @@ function _nombreFormacionDraft(draft){
     if (s && Number.isFinite(s.x)) cuenta[pitchThird(s.x)]++;
   }
   return `${cuenta.def}-${cuenta.mid}-${cuenta.att}`;
+}
+function armarLineasTacticaPedido(tactica, publicada, editada, borrador) {
+  if (!tactica) return [];
+  const lineas = [];
+  const valoresBloque = ['sistemaDef', 'liberoSlot', 'nivel', 'linea', 'presion', 'fueraJuego', 'contra'];
+  if (tactica.bloques && tactica.bloques.principal) {
+    const cambios = tactica.bloques.principal;
+    const nombreBloque = 'Principal';
+    for (const campo of valoresBloque) {
+      if (!Object.prototype.hasOwnProperty.call(cambios, campo)) continue;
+      lineas.push({
+        label: `${PES5_PLANTILLA.etiquetaCampoTactica(campo)} · ${nombreBloque}`,
+        from: '',
+        to: PES5_PLANTILLA.etiquetaValorTactica(campo, cambios[campo]),
+      });
+    }
+    for (const cambioSlot of cambios.slots || []) {
+      const indice = Number(cambioSlot.slot);
+      const jugadorDraft = borrador && borrador[indice];
+      const jugador = jugadorDraft && PLAYER_BY_ID[jugadorDraft.id];
+      const nombre = jugador ? jugador.name : `Titular ${indice + 1}`;
+      if (Object.prototype.hasOwnProperty.call(cambioSlot, 'flechas')) {
+        const activas = (cambioSlot.flechas || []).map((activa, i) => activa
+          ? PES5_PLANTILLA.TEXTO_FLECHA[FLECHAS_TACTICA[i]]
+          : '').filter(Boolean);
+        lineas.push({
+          label: `${PES5_PLANTILLA.etiquetaCampoTactica('flechasAtaque')} · ${nombre}`,
+          from: '', to: activas.length ? activas.join(', ') : 'Sin flechas',
+        });
+      }
+      if (Object.prototype.hasOwnProperty.call(cambioSlot, 'actitudDef')) {
+        lineas.push({
+          label: `${PES5_PLANTILLA.etiquetaCampoTactica('actitudDef')} · ${nombre}`,
+          from: '', to: PES5_PLANTILLA.etiquetaValorTactica('actitudDef', cambioSlot.actitudDef),
+        });
+      }
+    }
+  }
+  if (tactica.estrategia) {
+    if (Object.prototype.hasOwnProperty.call(tactica.estrategia, 'modo')) {
+      lineas.push({
+        label: PES5_PLANTILLA.etiquetaCampoTactica('modo'), from: '',
+        to: PES5_PLANTILLA.etiquetaValorTactica('modo', tactica.estrategia.modo),
+      });
+    }
+    if (Array.isArray(tactica.estrategia.botones)) {
+      const etiquetas = tactica.estrategia.botones.map(codigo =>
+        ESTRATEGIAS_TACTICA[codigo] || PES5_PLANTILLA.NOMBRES_ESTRATEGIA[codigo] || 'Sin estrategia');
+      lineas.push({
+        label: PES5_PLANTILLA.etiquetaCampoTactica('estrategiasBotones'),
+        from: '', to: etiquetas.join(' · '),
+      });
+    }
+  }
+  for (const [campo, registro] of Object.entries(tactica.lanzadores || {})) {
+    const jugador = PLAYERS.find(persona => PES5_PLANTILLA.registroDeId(persona.id) === Number(registro));
+    lineas.push({
+      label: PES5_PLANTILLA.etiquetaCampoTactica(campo), from: '',
+      to: jugador ? jugador.name : 'Jugador actualizado',
+    });
+  }
+  return lineas;
+}
+/* FV24: formato exacto de «formacion.slots» del pedido. Es el mismo que armaba
+   el modal viejo: la Tool lo aplica con aplicarFormacionPedido. */
+function formacionPedidoDesdeDraft(draft){
+  return (draft || []).map(function(s, i){
+    return {
+      slot: i,
+      jugador: PES5_PLANTILLA.registroDeId(s.id),
+      // El arquero siempre se guarda en 1 (linea de meta), aunque en pantalla
+      // se dibuje en la columna 2 junto al defensor mas atrasado; el resto no
+      // baja de 2, que es el minimo de los jugadores de campo en el save.
+      prof: i === 0 ? 1 : Math.max(2, Math.min(47, Math.round(s.x))),
+      lat: i === 0 ? null : Math.max(6, Math.min(99, Math.round(6 + (s.y - 1) * 93 / 46))),
+      posNombre: s.pos || null,
+    };
+  });
 }
 /* ================= FORM-LOTE: borrador de la formación (sin enviar) =================
    El presidente cambia la formación todo lo que quiera y manda UN solo pedido. Al cerrar el
@@ -4552,27 +4126,30 @@ async function enviarFormacionBorrador(){
 
 /* Opcion B: el presidente manda la formacion como pedido y la Tool la
    escribe en el save. No cuesta YunaCoins. */
-async function confirmFormation(){
-  if (_bloqueadoPorPausa()) return;
+async function confirmFormation(tactica){
+  if (_bloqueadoPorPausa()) return { ok: false, error: 'El editor está en pausa.' };
   // FORMFIX: sin formacion publicada no se manda pedido de formacion/alineacion.
-  if (!_formacionPublicadaUsable()){ _avisarFormacionNoDisponible(); return; }
+  if (!_formacionPublicadaUsable()){ _avisarFormacionNoDisponible(); return { ok: false, error: 'La formación publicada no está disponible.' }; }
   FORMATION = JSON.parse(JSON.stringify(FORM.draft));
   const error = validarFormacion(FORMATION);
-  if (error){ showMiniToast('Formación inválida: ' + error + '.'); return; }
+  if (error){ showMiniToast('Formación inválida: ' + error + '.'); return { ok: false, error: 'Formación inválida: ' + error + '.' }; }
   const nombre = _nombreFormacionDraft(FORMATION);
-  const slots = FORMATION.map((s, i) => ({
-    slot: i,
-    jugador: PES5_PLANTILLA.registroDeId(s.id),
-    // El arquero siempre se guarda en 1 (linea de meta), aunque en pantalla
-    // se dibuje en la columna 2 junto al defensor mas atrasado; el resto no
-    // baja de 2, que es el minimo de los jugadores de campo en el save.
-    prof: i === 0 ? 1 : Math.max(2, Math.min(47, Math.round(s.x))),
-    lat: i === 0 ? null : Math.max(6, Math.min(99, Math.round(6 + (s.y - 1) * 93 / 46))),
-    posNombre: s.pos || null,
-  }));
-  // FORM-LOTE: las lineas y los bancaSwaps se arman despues de releer lo pendiente (ver abajo)
-  let lineasPedido = [], bancaSwaps = [], extraBanca = {};
-  const fs = firebase.firestore();
+  const slots = formacionPedidoDesdeDraft(FORMATION);
+  // ORD-4: sin cambio de titulares no sale la linea «Formacion»; la banca viaja como pares (bancaSwaps) y sus lineas
+  const base = FORM_BASE || FORMATION;
+  const titularesCambian = base.some((s, i) => !FORMATION[i] || s.id !== FORMATION[i].id || s.x !== FORMATION[i].x || s.y !== FORMATION[i].y || s.pos !== FORMATION[i].pos);
+  const lineasBanca = FORM.bancaPares.map(([a, b]) => ({ label: 'Banca', from: '', to: `${PLAYER_BY_ID[a].name} ↔ ${PLAYER_BY_ID[b].name}` }));
+  let lineasPedido = [...(titularesCambian ? PES5_PLANTILLA.lineasDeFormacion(base, FORMATION, _nombreFormacionDraft(base), nombre, id => (PLAYER_BY_ID[id] && PLAYER_BY_ID[id].name) || '—') : []), ...lineasBanca];
+  let bancaSwaps = FORM.bancaPares.flatMap(([a, b]) => [PES5_PLANTILLA.registroDeId(a), PES5_PLANTILLA.registroDeId(b)]);
+  tactica = tactica || armarTacticaPedido(FORMACION_PUBLICADA, FORM_TACTICA);
+  const tacticaLineas = armarLineasTacticaPedido(tactica, FORMACION_PUBLICADA, FORM_TACTICA, FORMATION);
+  lineasPedido.push(...tacticaLineas);
+  if(!titularesCambian && !lineasBanca.length && !tactica){
+    showMiniToast('No hay cambios para enviar.');
+    return { ok: false, error: 'No hay cambios para enviar.' };
+  }
+  let extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
+  const fs = firebase.firestore();   // FV39 (merge): lo usa el lote de pedidos de abajo
   try {
     // FORM-LOTE: se relee lo pendiente (ids reales) y la formacion nueva reemplaza a las pendientes
     // anteriores del equipo: se cancelan en el mismo batch, como los pedidos de mejora que se reemplazan.
@@ -4591,13 +4168,16 @@ async function confirmFormation(){
       paresNuevos: FORM.bancaPares || [],
       pendiente: PES5_PLANTILLA.formacionPendienteMasReciente(APP.pendientes),
     });
-    lineasPedido = armado.lines;
+    // Las líneas de la formación (armado) y las de táctica de la 2.8, sin repetir las que ya traiga armado.
+    const yaTraen = new Set(armado.lines.map(l => JSON.stringify(l)));
+    lineasPedido = [...armado.lines, ...tacticaLineas.filter(l => !yaTraen.has(JSON.stringify(l)))];
     bancaSwaps = armado.bancaSwaps;
     extraBanca = bancaSwaps.length ? { bancaSwaps } : {};
-    const nuevoRef = fs.collection('pedidos_pes5').doc();
+    const colFormacion = _coleccionPedidosFormacion();
+    const nuevoRef = fs.collection(colFormacion).doc();
     const batch = fs.batch();
     viejas.forEach(x => {
-      batch.update(fs.collection('pedidos_pes5').doc(x._id), {
+      batch.update(fs.collection(_coleccionPedido(x)).doc(x._id), {
         estado: 'cancelado', canceladoEn: new Date().toISOString(),
       });
     });
@@ -4610,6 +4190,7 @@ async function confirmFormation(){
       cliente: MEJORAS_CLIENTE,
       pes5ClubIdx: EQUIPO_TSC ? EQUIPO_TSC.pes5ClubIdx : null,
       formacion: { nombre, slots },
+      ...(tactica ? { tactica } : {}),
       lines: lineasPedido,
       totalCost: 0,
       estado: 'pendiente',
@@ -4623,28 +4204,16 @@ async function confirmFormation(){
     FORM_ABIERTO = false;
     // presentacion: la formacion recien enviada ya cuenta como pendiente (aviso y globito)
     APP.pendientes = (APP.pendientes || []).filter(x => viejas.indexOf(x) < 0);
-    APP.pendientes.push({ _id: nuevoRef.id, tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...extraBanca });
+    APP.pendientes.push({ _id: nuevoRef.id, _coleccion: colFormacion, tipo: 'formacion', formacion: { nombre, slots }, lines: lineasPedido, estado: 'pendiente', ...(tactica ? { tactica } : {}), ...extraBanca });
     renderPending();
-    closeFormationModal();
-    showMiniToast(viejas.length ? 'Pedido enviado. Reemplaza al anterior sin aplicar; la Tool aplica solo este.' : 'Pedido enviado. La Tool lo aplica al save.');
+    showMiniToast(viejas.length ? 'Pedido enviado. Reemplaza al anterior sin aplicar; la Tool aplica solo este.' : 'Formación enviada. La Tool la aplica al save.');
+    return { ok: true, nombre, slots, lineas: lineasPedido };
   } catch(e) {
     console.warn('[editor] pedido de formacion', e);
     await _avisarErrorPedido(e, 'No se pudo enviar la formación: ');
+    return { ok: false, error: (e && e.message) || 'No se pudo enviar la formación.' };
   }
 }
-document.addEventListener('keydown', function(e){
-  const wrap = document.getElementById('ep-pitch-wrap');
-  if(!wrap || !wrap.innerHTML) return;
-  // FORMFIX: con el aviso de formacion no disponible abierto, las teclas no
-  // son de la cancha (no hay borrador).
-  if(document.getElementById('ep-form-sin-datos-t')) return;
-  if(_formAyudaAbierta()) return;   // FORM4: con la ayuda abierta, las teclas son de la ayuda
-  if(FORM_CMP) return;   // INTEG: con el panel de comparacion abierto, las teclas son del panel
-  const move = {ArrowLeft:'left', ArrowRight:'right', ArrowUp:'up', ArrowDown:'down'};
-  if(move[e.key]){ e.preventDefault(); moveFormationScreen(move[e.key]); return; }
-  if(e.key==='Tab'){ e.preventDefault(); cycleFormationPlayer(e.shiftKey?-1:1); }
-});
-
 /* ================= adjust (con tope EN VIVO de YunaCoins disponibles) ================= */
 
 /* ================= Altura en hoja chica (2.0-3e) =================
@@ -5154,7 +4723,8 @@ function renderTop(){
 // Slice D2: el presidente cancela un pedido propio mientras esta pendiente.
 // La UI que la llama llega en el slice F.
 async function cancelarPedido(pedidoId){
-  await firebase.firestore().collection('pedidos_pes5').doc(pedidoId).update({
+  const pedido = (APP.pendientes || []).find(p => String(p._id) === String(pedidoId));
+  await firebase.firestore().collection(_coleccionPedido(pedido)).doc(pedidoId).update({
     estado: 'cancelado', canceladoEn: new Date().toISOString(),
   });
   await recalcularPresupuestoReal();
@@ -5523,7 +5093,7 @@ function _observarWraps(){
   });
 }
 
-function _alCambiarAuthPresidente(){ renderAuthUI(); _montarBarraSave(); }
+function _alCambiarAuthPresidente(){ renderAuthUI(); _montarBarraSave(); engancharEstrategia(); }
 
 /* SAVE-1: barra «Descargar save» (solo en mejoras.html; en el panel no existe el contenedor). */
 function _montarBarraSave(){
@@ -5583,12 +5153,95 @@ function iniciarPagina(){
   const host = document.getElementById('mej-host');
   if (!host) return;
   montar(host, { modo: 'presidente' });
+  if (!ESTRATEGIA_TIMER) {
+    ESTRATEGIA_TIMER = setInterval(sondearEstrategia, 5000);
+    // FV31: formacion-vivo.js carga después de este archivo: se engancha al cargar la página.
+    window.addEventListener('load', engancharEstrategia, { once: true });
+    setTimeout(() => actualizarEstadoEstrategia(true), 1200);
+  }
   // mejoras.html no carga ui-utils.js: el editor pone sus openModal/closeModal/showToast
   // para que auth.js (login) los encuentre. Si ya existen (panel), no se tocan.
   if (typeof window.openModal !== 'function') window.openModal = openModal;
   if (typeof window.closeModal !== 'function') window.closeModal = closeModal;
   if (typeof window.showToast !== 'function') window.showToast = showToast;
+  const urlInicial = new URL(window.location.href);
+  // FV28B: «Estrategia» espera a una sesión con usuario (el primer evento de auth
+  // suele llegar sin sesión y dejaba la formación sin abrir al entrar).
+  const authInicialVivo = pidioEstrategia()
+    ? esperarSesionMejoras()
+    : (urlInicial.searchParams.get('ir') === 'formacion-vivo'
+      ? new Promise(resolve => window.addEventListener('tsc:auth', event => resolve(event.detail), { once: true }))
+      : null);
   if (typeof initDB === 'function') initDB().then(() => { if (typeof onAuthInit === 'function') onAuthInit(); });
+  window.addEventListener('load', ()=>procesarEnlaceFormacionVivoPresidente(authInicialVivo), { once: true });
+}
+
+/* FV28B: la formación por defecto necesita la plantilla del equipo (PLAYERS y
+   FORMACION_PUBLICADA se cargan al entrar con sesión, de forma asíncrona). Espera
+   a los 11 titulares o, como mucho, 8 s; luego sigue igual, y la formación muestra
+   su propio aviso si de verdad no hay nada publicado. */
+function esperarPlantillaMejoras(){
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    const mirar = () => {
+      if (PLAYERS.length >= 11 || Date.now() - t0 > 8000) return resolve();
+      setTimeout(mirar, 150);
+    };
+    mirar();
+  });
+}
+
+/* FV28B: resuelve con el primer usuario con sesión (o ya lo hay). Un evento sin
+   usuario no resuelve: se espera al siguiente, cuando entre. */
+function esperarSesionMejoras(){
+  return new Promise(resolve => {
+    const alEvento = (event) => {
+      if (event.detail && event.detail.user){
+        window.removeEventListener('tsc:auth', alEvento);
+        resolve(event.detail);
+      }
+    };
+    window.addEventListener('tsc:auth', alEvento);
+    if (typeof AUTH !== 'undefined' && AUTH && AUTH.user){
+      window.removeEventListener('tsc:auth', alEvento);
+      resolve(AUTH);
+    }
+  });
+}
+
+/* FV28B: «Estrategia» de la tarjeta del presidente pide la formación con
+   #estrategia=1 (fragmento: sobrevive al redirect de /mejoras.html a /mejoras de
+   algunos servidores, que se lleva la consulta). También se acepta ?estrategia=1. */
+function pidioEstrategia(){
+  const enHash = new URLSearchParams(window.location.hash.replace(/^#/, '')).get('estrategia') === '1';
+  return enHash || new URLSearchParams(window.location.search).get('estrategia') === '1';
+}
+function procesarEnlaceFormacionVivoPresidente(authInicial){
+  const url = new URL(window.location.href);
+  // «Estrategia» abre la formación sola (en vivo o por defecto, con la misma FV21 del
+  // botón «Estrategia» de esta página).
+  const estrategia = pidioEstrategia();
+  if(!estrategia && url.searchParams.get('ir') !== 'formacion-vivo') return;
+  url.searchParams.delete('ir');
+  url.searchParams.delete('estrategia');
+  history.replaceState(history.state, '', url.pathname + url.search);
+  const abrir = (auth)=>{
+    if(auth?.user && (auth.role === 'president' || auth.role === 'admin')){
+      if(estrategia) esperarPlantillaMejoras().then(()=>abrirEstrategia()).catch(error=>console.error('[enlace estrategia]', error));
+      else abrirFormacionVivo();
+    }
+    else if(auth?.user) window.location.replace('index.html');
+    else if(!auth?.user && typeof openAuthModal === 'function') openAuthModal();
+  };
+  if(authInicial && typeof authInicial.then === 'function'){
+    authInicial.then(abrir).catch(error=>console.error('[enlace formacion-vivo]', error));
+  } else if(typeof AUTH !== 'undefined' && AUTH.user) abrir(AUTH);
+  else {
+    window.addEventListener('tsc:auth', (event)=>{
+      if(event.detail?.user) abrir(event.detail);
+    });
+    abrir(typeof AUTH !== 'undefined' ? AUTH : null);
+  }
 }
 
 // Handlers de data-on* (events.js solo llama funciones globales, sin puntos).
@@ -5602,18 +5255,17 @@ window.adjustSec = adjustSec;
 window.cancelarPedidoDesdeHistorial = cancelarPedidoDesdeHistorial;
 window.closeApplyConfirm = closeApplyConfirm;
 window.closeAuditModal = closeAuditModal;
-window.closeFormationModal = closeFormationModal;
 window.closeFormacionNoDisponible = closeFormacionNoDisponible;
-window.closeFormationHelp = closeFormationHelp;
+window.abrirFormacionVivo = abrirFormacionVivo;
+window.abrirEstrategia = abrirEstrategia;
 window.closeIfBackdrop = closeIfBackdrop;
 window.commitChanges = commitChanges;
 window.confirmFormation = confirmFormation;
-window.enviarFormacionBorrador = enviarFormacionBorrador;
+window.armarTacticaPedido = armarTacticaPedido;
+window.armarLineasTacticaPedido = armarLineasTacticaPedido;
 window.confirmarSolicitarEmparejar = confirmarSolicitarEmparejar;
-window.cycleFormationPlayer = cycleFormationPlayer;
 window.discardChanges = discardChanges;
 window.gotoPage = gotoPage;
-window.moveFormationDot = moveFormationDot;
 window.openApplyConfirm = openApplyConfirm;
 window.openReviewAll = openReviewAll;
 window.commitCarrito = commitCarrito;
@@ -5624,24 +5276,12 @@ window.descartarCarrito = descartarCarrito;
 window.descartarCarritoJugador = descartarCarritoJugador;
 window.openAuditModal = openAuditModal;
 window.openFormationModal = openFormationModal;
-window.openFormationHelp = openFormationHelp;
 window.renderRoster = renderRoster;
-window.resetFormationDraft = resetFormationDraft;
-window.selectFormationPlayer = selectFormationPlayer;
 window.solicitarEmparejar = solicitarEmparejar;
 window.selectPlayer = selectPlayer;
 window.mejVerPosicion = mejVerPosicion;
 window.hacerPrincipal = setPrimaryPos;
 window.setFavFoot = setFavFoot;
-window.setFormationPos = setFormationPos;
-window.formacionTocarBanca = formacionTocarBanca;
-window.formacionTocarTitularLista = formacionTocarTitularLista;
-window.formacionToggleTitulares = formacionToggleTitulares;
-window.formacionCancelarArmado = formacionCancelarArmado;
-// INTEG: handlers por NOMBRE del panel de comparacion (data-onclick del componente)
-window.mejCmpVolver = mejCmpVolver;
-window.mejCmpConfirmar = mejCmpConfirmar;
-window.moveFormationScreen = moveFormationScreen;
 window.setHint = setHint;
 window.setPrimaryPos = setPrimaryPos;
 window.setSide = setSide;
@@ -5655,5 +5295,56 @@ window.mejToggleCuenta = mejToggleCuenta;
 
 iniciarPagina();
 
-return { montar: montar, desmontar: desmontar, borrador: borrador };
+/* ================= FV2 · utilidades compartidas con la Formación en vivo =================
+   js/formacion-vivo.js dibuja su propia cancha y aplica las reglas de posición
+   del juego, pero todo eso ya existe acá: en vez de copiarlo, se expone tal cual
+   (con la orientación explícita donde hacía falta). Solo se lee; nada de esto
+   toca el estado del editor. */
+const VIVO_UTIL = {
+  COLS: PITCH_COLS, ROWS: PITCH_ROWS,
+  ZONAS: PITCH_ZONES,
+  POS_ZONAS: PITCH_POS_ZONAS, POS_ZONA_COLOR: PITCH_POS_COLOR,
+  pctX: pitchPctXEn, pctY: pitchPctYEn, rect: pitchRectGrillaEn,
+  celdaDesdeCampo: celdaDesdeCampo,
+  filaLateral: _filaLateral, latDeFila: pitchLatDeFila,
+  cancha: pitchFieldHTML,
+  posicionEn: posicionEn,
+  tercer: pitchThird, lado: pitchLado, bloque: posicionesEnBloque,
+  LINEA: PITCH_POS_LINEA, LINEA_MAX: PITCH_LINEA_MAX, LINEA_MIN: PITCH_LINEA_MIN,
+  POS_MAX: PITCH_POS_MAX, BANDA: PITCH_POS_BANDA, LUGAR: PITCH_LUGAR_NOMBRE,
+  puedeAsignar: puedeAsignarEn,
+  opcionesPosicion: opcionesPosicionEn,
+  // FV8: medio por banda (CIZ/CDR o DLI/DLD según la formación de partida).
+  posicionAlMover: posicionAlMover,
+  enZonaPosicion: enZonaPosicion,
+  modoBandas: modoBandas,
+  bandasBaseDe: bandasBaseDe,
+  fijarBandasBase: fijarBandasBase,
+  SIGLA_BANDA: SIGLA_BANDA,
+  FAMILIA_BANDA: SIGLA_FAMILIA_BANDA,
+  contarLineas: contarLineas,
+  lineaBajoMinimo: lineaBajoMinimo,
+  validar: validarFormacion,
+  nombreLinea: PITCH_LINEA_NOMBRE,
+  jugadores: function(){ return PLAYERS.slice(); },
+  equipo: function(){ return EQUIPO_TSC; },
+  listo: function(){ return PLAYERS.length > 0; },
+};
+
+return {
+  montar: montar,
+  desmontar: desmontar,
+  borrador: borrador,
+  vivo: VIVO_UTIL,
+  /* FV24: fuente «defecto» del componente único. Prepara el borrador, entrega
+     el modelo y vuelca el resultado con el pedido de siempre. */
+  defecto: {
+    datos: datosDefecto,
+    confirmar: confirmarDefecto,
+    guardar: guardarDefecto,
+    reiniciar: reiniciarDefecto,
+    cerrar: cerrarDefecto,
+    tactica: aplicarOpsTactica,
+  },
+};
 })();

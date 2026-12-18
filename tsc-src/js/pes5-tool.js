@@ -15,6 +15,7 @@ const ICN = {
   folder: '<svg class="icn" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
   file: '<svg class="icn" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>',
   refresh: '<svg class="icn" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+  refreshCw: '<svg class="icn" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>',
   link: '<svg class="icn" viewBox="0 0 24 24"><path d="M9 17H7a5 5 0 0 1 0-10h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
   search: '<svg class="icn" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
   users: '<svg class="icn lg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -107,20 +108,62 @@ function _nombreTemporadaCobro(){
   return s ? getSeasonName(s) + ' (temporada ' + n + ')' : 'temporada ' + n;
 }
 
+/* LECT2 §2 — memoria de la Tool (una vez por carga de página) y caché
+   compartida de pes5_plantillas con Formación en vivo. «Actualizar datos»
+   limpia todo para forzar una recarga. */
+let _DATOS_TOOL = { equipos: null, usuarios: null, perfiles: null };
+function _cachePlantillas(){
+  if (!window.PES5_PLANTILLAS_CACHE || typeof window.PES5_PLANTILLAS_CACHE !== 'object') {
+    window.PES5_PLANTILLAS_CACHE = { docs:{}, all:false, clubQueries:{} };
+  }
+  const c = window.PES5_PLANTILLAS_CACHE;
+  if (!c.docs || typeof c.docs !== 'object') c.docs = {};
+  if (!c.clubQueries || typeof c.clubQueries !== 'object') c.clubQueries = {};
+  return c;
+}
+function _cachePlantillaGuardar(teamId, data){
+  if (teamId == null) return;
+  _cachePlantillas().docs[String(teamId)] = data || null;
+}
+async function _cachePlantillasTodas(forzar){
+  const c = _cachePlantillas();
+  if (!forzar && c.all) return c.docs;
+  const snap = await firebase.firestore().collection('pes5_plantillas').get();
+  const docs = {};
+  snap.forEach(d => { docs[String(d.id)] = d.data() || {}; });
+  c.docs = docs;
+  c.all = true;
+  c.clubQueries = {};
+  return docs;
+}
+async function _cachePlantillaDoc(teamId, forzar){
+  const id = String(teamId);
+  const c = _cachePlantillas();
+  if (!forzar && Object.prototype.hasOwnProperty.call(c.docs, id)) return c.docs[id];
+  const snap = await firebase.firestore().collection('pes5_plantillas').doc(id).get();
+  const data = snap.exists ? (snap.data() || {}) : null;
+  c.docs[id] = data;
+  return data;
+}
+function _cachePlantillasInvalidar(){ window.PES5_PLANTILLAS_CACHE = { docs:{}, all:false, clubQueries:{} }; }
+
 /* EMP-80-2 · perfiles fijados por temporada y jugador: pes5_perfiles/{temporada}_{teamId} = { perfiles: {[registro]: 'base'|'suscriptor'|'ninguno'} }.
    Solo el admin escribe. Sin valor fijado, el perfil es el calculo en vivo (perfilEmparejar). */
 let PERFILES_TOOL = null; // { [docId]: { [registro]: valor } } cargado desde Firestore; null = todavia no leido (o la lectura fallo)
 function _docPerfiles(teamId, season){ return String(season) + '_' + String(teamId); }
 async function _cargarPerfilesTool(){
+  if (PERFILES_TOOL && _DATOS_TOOL.perfiles) return PERFILES_TOOL;
   try {
     const snap = await firebase.firestore().collection('pes5_perfiles').get();
     const mapa = {};
     snap.forEach(d => { mapa[d.id] = (d.data() && d.data().perfiles) || {}; });
     PERFILES_TOOL = mapa;
+    _DATOS_TOOL.perfiles = mapa;
     return mapa;
   } catch (e) {
     // Queda en null a proposito: el proximo que lo necesite reintenta la lectura.
     PERFILES_TOOL = null;
+    _DATOS_TOOL.perfiles = null;
     throw e;
   }
 }
@@ -150,8 +193,8 @@ async function _completarPerfilesEquipo(teamId, clubIdx){
   const season = _temporadaCobro();
   const id = _docPerfiles(teamId, season);
   const ref = firebase.firestore().collection('pes5_perfiles').doc(id);
-  const snap = await ref.get();
-  const actual = snap.exists && snap.data().perfiles ? Object.assign({}, snap.data().perfiles) : {};
+  if (!PERFILES_TOOL) await _cargarPerfilesTool();
+  const actual = PERFILES_TOOL && PERFILES_TOOL[id] ? Object.assign({}, PERFILES_TOOL[id]) : {};
   const plantel = PES5_EDITOR.leerPlantillaEquipo(PLANO, clubIdx).map(reg => PES5_EDITOR.leerJugadorCompleto(PLANO, reg));
   const nuevos = YUNACOINS_RULES.perfilesFaltantes(plantel, actual, cfg);
   const n = Object.keys(nuevos).length;
@@ -161,6 +204,7 @@ async function _completarPerfilesEquipo(teamId, clubIdx){
       fijadoEn: firebase.firestore.FieldValue.serverTimestamp(), fijadoPor: AUTH.user ? AUTH.user.email : null }, { merge: true });
     PERFILES_TOOL = PERFILES_TOOL || {};
     PERFILES_TOOL[id] = perfiles;
+    _DATOS_TOOL.perfiles = PERFILES_TOOL;
   }
   return { agregados: n };
 }
@@ -203,6 +247,7 @@ async function ptPerfilOverride(registro, el){
       fijadoPor: AUTH.user ? AUTH.user.email : null }, { merge: true });
     PERFILES_TOOL = PERFILES_TOOL || {};
     PERFILES_TOOL[id] = Object.assign({}, PERFILES_TOOL[id] || {}, { [String(registro)]: valor });
+    _DATOS_TOOL.perfiles = PERFILES_TOOL;
     showToast('Perfil de emparejar de la temporada: ' + valor);
     cerrarEditorJugador();
     renderPlantillaBody();
@@ -276,9 +321,8 @@ async function _refrescarGastoTemporadaEquipo(team, forzar){
   if (!team){ GASTO_TEMPORADA_CACHE = { teamId: null, season: null, general: 0, sub: 0, transacciones: [] }; return; }
   const temp = _temporadaCobro();
   if (!forzar && GASTO_TEMPORADA_CACHE.teamId === team.id && GASTO_TEMPORADA_CACHE.season === temp) return;
-  const transacciones = await dbGetAll('coins', c =>
-    String(c.teamId) === String(team.id) && c.season === temp &&
-    typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
+  const transacciones = (await dbQuery('coins', { teamId: team.id, season: temp }))
+    .filter(c => typeof c.reason === 'string' && c.reason.indexOf('mejora PES5') === 0);
   const gastado = YUNACOINS_RULES.gastoTemporada(transacciones);
   // BONO-5: se guarda tambien el libro (por jugador) para calcular el bono restante de CADA «$».
   GASTO_TEMPORADA_CACHE = { teamId: team.id, season: temp, general: gastado.general, sub: gastado.sub, transacciones: transacciones };
@@ -495,6 +539,8 @@ function salir(){
   document.getElementById('pt-rech-ov')?.remove();
   RECHAZO_ID = null;
   cerrarRetro();
+  if (window.FORMACION_VIVO) window.FORMACION_VIVO.desmontar();
+  pararPedidosAdmin();
   window.removeEventListener('tsc:auth', _alCambiarAuth);
   if (OBSERVAR_STOP){ try { OBSERVAR_STOP(); } catch (e) {} OBSERVAR_STOP = null; }
   if (window.MEJORAS_EDITOR) MEJORAS_EDITOR.desmontar();
@@ -507,12 +553,14 @@ function render(){
   const app = document.getElementById('pt-app');
   if (!gate || !app) return;
   if (!AUTH.user){
+    pararPedidosAdmin();
     cerrarRetro();
     gate.innerHTML = `<div class="gate">${ICN.lock}<div>Inicia sesión como admin para usar la Tool PES5.</div></div>`;
     app.style.display = 'none';
     return;
   }
   if (AUTH.role !== 'admin'){
+    pararPedidosAdmin();
     cerrarRetro();
     gate.innerHTML = `<div class="gate">${ICN.lock}<div>Esta página es solo para el admin.</div></div>`;
     app.style.display = 'none';
@@ -520,6 +568,7 @@ function render(){
   }
   gate.innerHTML = '';
   app.style.display = '';
+  iniciarPedidosAdmin();
   cargarPausaTool();
   if (!_iniciado){
     _iniciado = true;
@@ -560,7 +609,12 @@ async function initApp(){
   switchTab('equipos');
 }
 
-async function cargarEquiposYPresidentes(){
+async function cargarEquiposYPresidentes(forzar){
+  if (!forzar && _DATOS_TOOL.equipos && _DATOS_TOOL.usuarios){
+    EQUIPOS_TSC = _DATOS_TOOL.equipos;
+    PRESIDENTES_POR_TEAM = _DATOS_TOOL.usuarios;
+    return;
+  }
   EQUIPOS_TSC = await dbGetAll('teams');
   EQUIPOS_TSC.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   PRESIDENTES_POR_TEAM = {};
@@ -571,6 +625,8 @@ async function cargarEquiposYPresidentes(){
       if (u.teamId != null) PRESIDENTES_POR_TEAM[u.teamId] = u;
     });
   } catch(e) { console.warn('[pes5-tool] no se pudo cargar la lista de presidentes:', e); }
+  _DATOS_TOOL.equipos = EQUIPOS_TSC;
+  _DATOS_TOOL.usuarios = PRESIDENTES_POR_TEAM;
 }
 
 /* ============================================================
@@ -677,9 +733,7 @@ async function revisarPlantillasDesactualizadas(){
     }
     try {
       if (equipos.length){
-        const publicadas = {};
-        const snap = await firebase.firestore().collection('pes5_plantillas').get();
-        snap.forEach(d => { publicadas[d.id] = d.data(); });
+        const publicadas = await _cachePlantillasTodas();
         // FORMAVISO: lo ya publicado tambien cuenta; una publicacion vieja puede no traer el campo.
         for (const t of equipos){
           const pub = publicadas[String(t.id)];
@@ -799,26 +853,112 @@ function iniciarObservador(){
 const TABS = [
   { id: 'equipos', label: 'Equipos', icon: ICN.users },
   { id: 'plantilla', label: 'Plantilla', icon: ICN.shirt },
+  { id: 'vivo', label: 'En vivo', icon: ICN.clock },
   { id: 'pedidos', label: 'Pedidos', icon: ICN.inbox },
   { id: 'yunacoins', label: 'YunaCoins', icon: ICN.refresh },
   { id: 'reglas', label: 'Reglas', icon: ICN.wallet },
 ];
 function renderTabs(){
-  document.getElementById('pt-tabs-bar').innerHTML = tabsDelModo().map(t =>
-    `<button class="pt-tab${TAB===t.id?' active':''}" data-onclick="ptSwitchTab('${t.id}')">${t.icon}${escHtml(t.label)}</button>`
-  ).join('');
+  const bar = document.getElementById('pt-tabs-bar');
+  if (!bar) return;
+  bar.innerHTML = tabsDelModo().map(t =>
+    `<button class="pt-tab${TAB===t.id?' active':''}" data-onclick="ptSwitchTab('${t.id}')">${t.icon}${escHtml(t.label)}${(t.id === 'vivo' && PEDIDOS_PEND) ? `<span class="pt-tab-badge" aria-label="${PEDIDOS_PEND} pedido${PEDIDOS_PEND === 1 ? '' : 's'} pendiente${PEDIDOS_PEND === 1 ? '' : 's'}">${PEDIDOS_PEND}</span>` : ''}</button>`
+  ).join('') + `<button class="pt-tab pt-tab-datos" data-onclick="ptActualizarDatosClick()" title="Volver a leer equipos, usuarios, perfiles y plantillas">${ICN.refreshCw} Actualizar datos</button>`;
 }
+/* LECT2 §2: fuerza la recarga de las colecciones que la Tool guarda en memoria. */
+async function ptActualizarDatosClick(){
+  if (!AUTH.user || AUTH.role !== 'admin') return;
+  try {
+    _DATOS_TOOL = { equipos: null, usuarios: null, perfiles: null };
+    PERFILES_TOOL = null;
+    _cachePlantillasInvalidar();
+    GASTO_TEMPORADA_CACHE = { teamId: null, season: null, general: 0, sub: 0, transacciones: [] };
+    await cargarEquiposYPresidentes(true);
+    try { await _cargarPerfilesTool(); } catch (e) { console.warn('[pes5-tool] actualizar perfiles:', e); }
+    if (_montadoEn) {
+      renderTabs();
+      renderStatusBar();
+      switchTab(TAB);
+    }
+    showToast('Datos actualizados');
+  } catch (e) {
+    console.error('[pes5-tool] actualizar datos', e);
+    showToast('No se pudieron actualizar los datos: ' + ((e && e.message) || e), 'error');
+  }
+}
+/* Cuando el panel de usuarios asigna un rol o cambia el equipo, la memoria
+   de la Tool se actualiza sin volver a leer toda la colección. */
+function actualizarCacheUsuario(uid, cambios){
+  const mapa = _DATOS_TOOL.usuarios;
+  if (!mapa || !uid) return;
+  let claveVieja = null, actual = null;
+  for (const k of Object.keys(mapa)){
+    const u = mapa[k];
+    if (u && u.uid === uid){ claveVieja = k; actual = Object.assign({}, u, cambios || {}); break; }
+  }
+  if (!actual) return;
+  delete mapa[claveVieja];
+  if (actual.teamId != null) mapa[actual.teamId] = actual;
+  PRESIDENTES_POR_TEAM = mapa;
+  _DATOS_TOOL.usuarios = mapa;
+}
+function invalidarCacheUsuarios(){ _DATOS_TOOL.usuarios = null; }
+/* FV23B · pedidos en vivo: el admin ve la cantidad pendiente en la pestaña
+   «En vivo» y un toast cuando llega uno nuevo, aunque el panel esté cerrado.
+   La suscripción vive en pedidos-vivo.js (un solo listener para toda la app). */
+let PEDIDOS_PEND = 0;
+let PEDIDOS_STOP = null;
+function nombreEquipoPedido(teamId){
+  const eq = (Array.isArray(EQUIPOS_TSC) ? EQUIPOS_TSC : []).filter(t => t && String(t.id) === String(teamId))[0];
+  return (eq && eq.name) ? String(eq.name) : ('equipo #' + (teamId == null ? '—' : teamId));
+}
+function iniciarPedidosAdmin(){
+  if (PEDIDOS_STOP || !window.PEDIDOS_VIVO || typeof window.PEDIDOS_VIVO.suscribirPendientes !== 'function') return;
+  PEDIDOS_STOP = window.PEDIDOS_VIVO.suscribirPendientes((lista) => {
+    const antes = PEDIDOS_PEND;
+    const pedidos = Array.isArray(lista) ? lista : [];
+    PEDIDOS_PEND = pedidos.length;
+    if (PEDIDOS_PEND !== antes) renderTabs();
+    if (PEDIDOS_PEND > antes){
+      const ultimo = pedidos[pedidos.length - 1] || {};
+      showToast('Pedido en vivo de ' + nombreEquipoPedido(ultimo.teamId) + ': revisa la pestaña «En vivo».');
+    }
+  });
+}
+function pararPedidosAdmin(){
+  if (!PEDIDOS_STOP) return;
+  try { PEDIDOS_STOP(); } catch (e) { /* el listener ya se cerró */ }
+  PEDIDOS_STOP = null;
+  PEDIDOS_PEND = 0;
+}
+
 function switchTab(id){
   // una pestaña que no existe en este modo cae en la primera disponible
   const visibles = tabsDelModo();
   if (!visibles.some(t => t.id === id)) id = visibles[0].id;
+  // FV2: al salir de «En vivo» se corta el sondeo del puente (y al entrar a
+  // otra pestaña no queda un intervalo corriendo de fondo).
+  if (id !== 'vivo' && window.FORMACION_VIVO) window.FORMACION_VIVO.desmontar();
   TAB = id;
   renderTabs();
   if (id === 'equipos') renderEquiposTab();
   else if (id === 'plantilla') renderPlantillaTab();
+  else if (id === 'vivo') renderVivoTab();
   else if (id === 'pedidos') renderPedidosTab();
   else if (id === 'yunacoins') renderYunacoinsTab();
   else if (id === 'reglas') renderReglasTab();
+}
+
+/* FV2 · pestaña «En vivo»: la Formación conectada al juego por el puente local.
+   El panel vive en js/formacion-vivo.js (se carga con la Tool, después del
+   editor de mejoras, del que toma la cancha y las reglas de posición). */
+function renderVivoTab(){
+  const cont = document.getElementById('pt-tabcontent');
+  if (!window.FORMACION_VIVO){
+    cont.innerHTML = '<div class="pt-status-item">No se pudo cargar la Formación en vivo (falta js/formacion-vivo.js).</div>';
+    return;
+  }
+  window.FORMACION_VIVO.montar(cont);
 }
 
 /* ============================================================
@@ -884,11 +1024,10 @@ async function vincularEquipo(teamId, idxStr){
   const team = EQUIPOS_TSC.find(t => t.id === teamId);
   if (!team || !PLANO) return;
   const idx = idxStr === '' ? null : parseInt(idxStr, 10);
-  // Club repetido (2.0-4): dos pestañas o dos admins pueden vincular el mismo club a la vez. Antes de
-  // escribir se relee la base (no la cache); si otro equipo activo ya lo tiene, no se escribe.
+  // Club repetido (2.0-4): dos pestañas o dos admins pueden vincular el mismo club a la vez.
+  // LECT2 §2: se compara contra la copia en memoria de equipos; «Actualizar datos» la recarga.
   if (idx != null){
-    const frescos = await dbGetAll('teams');
-    const otro = PES5_CLUBES.otroEquipoConClub(frescos, idx, teamId);
+    const otro = PES5_CLUBES.otroEquipoConClub(EQUIPOS_TSC, idx, teamId);
     if (otro){
       showToast(`${CLUBES_PES5[idx]} ya lo tiene ${otro.name}. Elige otro club.`, 'error');
       renderEquiposTab();
@@ -929,6 +1068,7 @@ function renderPlantillaTab(){
         <optgroup label="Equipos TSC vinculados">${optVinc}</optgroup>
         <optgroup label="Todos los clubes PES5">${optTodos}</optgroup>
       </select>
+      <button type="button" class="btn btn-sm" id="pl-open-formation" data-onclick="ptAbrirFormacionAdmin()" disabled>Formación</button>
     </div>
     <div id="pl-body"></div>
     <div id="pl-writebar"></div>
@@ -950,6 +1090,8 @@ function renderPlantillaTab(){
     PLANTILLA_ACTUAL = PES5_EDITOR.leerPlantillaCompleta(PLANO, PLANTILLA_INDICE);
     const sel = document.getElementById('pl-team-select');
     if (sel) sel.value = String(PLANTILLA_INDICE);
+    const btnForm = document.getElementById('pl-open-formation');
+    if (btnForm) btnForm.disabled = !equipoTSCActual();
     renderPlantillaBody();
     renderWriteBar();
   }
@@ -978,6 +1120,8 @@ function onTeamSelectPorIndice(idxStr){
   if (nuevo === null){
     document.getElementById('pl-body').innerHTML = '';
     PLANTILLA_INDICE = null;
+    const btnForm = document.getElementById('pl-open-formation');
+    if (btnForm) btnForm.disabled = true;
     renderWriteBar();
     return;
   }
@@ -986,6 +1130,8 @@ function onTeamSelectPorIndice(idxStr){
 
 async function onTeamSelect(indiceClub){
   PLANTILLA_INDICE = indiceClub;
+  const btnForm = document.getElementById('pl-open-formation');
+  if (btnForm) btnForm.disabled = !equipoTSCActual();
   PLANTILLA_ACTUAL = PES5_EDITOR.leerPlantillaCompleta(PLANO, indiceClub);
   JUGADOR_SELECCIONADO = null;
   // Slice D.R punto 5c: refrescar lo ya gastado esta temporada por el
@@ -994,6 +1140,21 @@ async function onTeamSelect(indiceClub){
   await _refrescarGastoTemporadaEquipo(equipoTSCActual());
   renderPlantillaBody();
   renderWriteBar();
+}
+
+async function abrirFormacionAdmin(){
+  const team = equipoTSCActual();
+  if (!team){ showToast('El club seleccionado no está vinculado a un equipo TSC.', 'error'); return; }
+  if (!window.FORMACION_VIVO || typeof window.FORMACION_VIVO.abrirPublicado !== 'function'){
+    showToast('La formación todavía no está disponible en esta página.', 'error'); return;
+  }
+  try {
+    const data = await _cachePlantillaDoc(team.id);
+    if (!data){ showToast('El equipo todavía no tiene una plantilla publicada.', 'error'); return; }
+    if (!await window.FORMACION_VIVO.abrirPublicado(data, team, team.id)){
+      showToast('La plantilla publicada no incluye una formación usable.', 'error');
+    }
+  } catch(e){ showToast('No se pudo leer la formación publicada: ' + ((e && e.message) || e), 'error'); }
 }
 
 const COLS_ATTR = ['Ataque','Defensa','Equilibrio','Resistencia','Vel. maxima','Aceleracion','Respuesta','Agilidad',
@@ -1426,8 +1587,8 @@ async function abrirRetro(){
   let prev = { n: 0, total: 0 };
   try {
     const temp = _temporadaCobro();
-    const movs = await dbGetAll('coins', c => String(c.teamId) === String(team.id)
-      && Number(c.season) === Number(temp) && c.reason === 'mejora PES5 retroactiva');
+    const movs = (await dbQuery('coins', { teamId: team.id, season: temp }))
+      .filter(c => c.reason === 'mejora PES5 retroactiva');
     prev = { n: movs.length, total: movs.reduce((s, m) => s + (Number(m.amount) || 0), 0) };
   } catch (e) { console.warn('[pes5-tool] retro: movimientos previos', e); }
   RETRO = { teamId: team.id, filas: [], verTodos: false, nombreRetro: null, prev: prev, seq: 0, abiertos: new Set() };
@@ -2475,12 +2636,18 @@ async function escribirAlSave(op){
    PESTAÑA 3 · PEDIDOS
    ============================================================ */
 let PEDIDOS_PENDIENTES = [];
+function _ptColPedido(p){ return p && p._coleccion === 'pedidos_fv' ? 'pedidos_fv' : 'pedidos_pes5'; }
+function _ptRefPedido(p){ return firebase.firestore().collection(_ptColPedido(p)).doc(p._id); }
+async function _ptLeerPendientes(){
+  const cols = window.FV_PROBADOR ? ['pedidos_pes5', 'pedidos_fv'] : ['pedidos_pes5'];
+  const qs = await Promise.all(cols.map(col => firebase.firestore().collection(col).where('estado', '==', 'pendiente').get()));
+  return qs.flatMap((q, i) => q.docs.map(d => Object.assign({ _id: d.id, _coleccion: cols[i] }, d.data())));
+}
 async function renderPedidosTab(opts){
   const cont = document.getElementById('pt-tabcontent');
   cont.innerHTML = `<div class="pt-empty">${ICN.inbox}<div>Cargando pedidos…</div></div>`;
   try {
-    const q = await firebase.firestore().collection('pedidos_pes5').where('estado', '==', 'pendiente').get();
-    PEDIDOS_PENDIENTES = q.docs.map(d => Object.assign({ _id: d.id }, d.data()));
+    PEDIDOS_PENDIENTES = await _ptLeerPendientes();
   } catch (e) {
     console.error('[pes5-tool] leer pedidos', e);
     cont.innerHTML = `<div class="pt-empty">${ICN.alert}<div>No se pudieron leer los pedidos: ${escHtml(e.message || String(e))}</div></div>`;
@@ -2537,6 +2704,37 @@ async function renderPedidosTab(opts){
 /* Acordeón de pedidos (3 niveles: equipo › tipo › pedido). Solo arma HTML: las
    casillas .ped-sel conservan value = id del pedido y aplicarPedidosSeleccionados
    las lee igual que antes. Los grupos nacen cerrados. */
+/* FC2: convierte los registros persistentes del pedido a casillas del plantel
+   que quedará tras titulares e intercambios de banca. */
+function _ptTacticaAExtra(tactica, roster, titulares, bancaSwaps){
+  if (!tactica) return null;
+  const extra = JSON.parse(JSON.stringify(tactica));
+  if (!extra.lanzadores) return extra;
+  const despues = roster.slice();
+  for (let s = 0; s < 11; s++){
+    const reg = titulares[s];
+    if (despues[s] === reg) continue;
+    const k = despues.indexOf(reg);
+    if (k < 0) { const e = new Error('El jugador del lanzador ya no está en el plantel.'); e.codigo = 'lanzador'; e.registro = reg; throw e; }
+    [despues[s], despues[k]] = [despues[k], despues[s]];
+  }
+  for (let i = 0; i < (bancaSwaps || []).length; i += 2){
+    const a = despues.indexOf(bancaSwaps[i]), b = despues.indexOf(bancaSwaps[i + 1]);
+    if (a < 11) { const e = new Error('El jugador ya no está en la banca.'); e.codigo = 'banca'; e.registro = bancaSwaps[i]; throw e; }
+    if (b < 11) { const e = new Error('El jugador ya no está en la banca.'); e.codigo = 'banca'; e.registro = bancaSwaps[i + 1]; throw e; }
+    [despues[a], despues[b]] = [despues[b], despues[a]];
+  }
+  const indices = {};
+  for (const [campo, registro] of Object.entries(extra.lanzadores)){
+    if (!Number.isInteger(registro) || !roster.includes(registro)){
+      const e = new Error('El jugador asignado como lanzador ya no está en el plantel.'); e.codigo = 'lanzador'; e.registro = registro; throw e;
+    }
+    indices[campo] = despues.indexOf(registro);
+    if (indices[campo] < 0){ const e = new Error('No se pudo ubicar al jugador asignado como lanzador.'); e.codigo = 'lanzador'; e.registro = registro; throw e; }
+  }
+  extra.lanzadores = indices;
+  return extra;
+}
 const PT_PED_TIPOS = [
   { key: 'mejoras', label: 'Mejoras' },
   { key: 'alineacion', label: 'Alineación' },
@@ -2561,6 +2759,16 @@ function _ptPedidoAplicable(p){
   return p.tipo === 'formacion'
     ? !!(p.formacion && Array.isArray(p.formacion.slots) && p.pes5ClubIdx != null)
     : !!(p.cambios && p.registro != null);
+}
+/* FV46B: pedidos viejos con copias o bloques A/B de la web: se rechazan al
+   aplicar con un mensaje claro. */
+function _ptPedidoConAB(p){
+  if (!p || typeof p !== 'object') return false;
+  if (Object.prototype.hasOwnProperty.call(p, 'copias') && p.copias != null) return true;
+  const b = p.tactica && typeof p.tactica === 'object' ? p.tactica.bloques : null;
+  if (!b || typeof b !== 'object') return false;
+  return (Object.prototype.hasOwnProperty.call(b, 'a') && b.a != null)
+    || (Object.prototype.hasOwnProperty.call(b, 'b') && b.b != null);
 }
 function _ptCostoPedido(p){
   return _ptTipoPedido(p) === 'mejoras' ? Number(p.totalCost || 0) : 0;
@@ -2627,6 +2835,67 @@ function _ptLineasDetalle(p){
     if (c.altura !== undefined && falta('Altura')) push('Altura', '—', c.altura + ' cm');
     if (c.edad !== undefined && falta('Edad')) push('Edad', '—', c.edad);
   }
+  // FC2: cambios del parcial táctico. Todo nombre se deja como texto y
+  // _ptDetalleLineaHTML lo escapa antes de insertarlo en el DOM.
+  if (p.tactica && typeof p.tactica === 'object'){
+    const nombreRegistro = reg => {
+      const n = PLANO && Number.isInteger(reg) ? PES5_EDITOR.nombreDeRegistro(PLANO, reg) : '';
+      return n || ('registro ' + reg);
+    };
+    const nombreSlot = slot => {
+      const s = (p.formacion && p.formacion.slots || []).find(x => x && x.slot === slot);
+      return s && Number.isInteger(s.jugador) ? nombreRegistro(s.jugador) : ('casilla ' + (slot + 1));
+    };
+    let tacticaActual = null, rosterActual = [];
+    try {
+      if (PLANO && Number.isInteger(p.pes5ClubIdx)){
+        tacticaActual = PES5_EDITOR.leerFormacionCompleta(PLANO, p.pes5ClubIdx);
+        rosterActual = PES5_EDITOR.leerPlantillaEquipo(PLANO, p.pes5ClubIdx);
+      }
+    } catch (_){}
+    // FV46B: solo se muestra el bloque principal; A/B se ignoran en la web.
+    const bloquePrincipal = p.tactica.bloques && p.tactica.bloques.principal;
+    if (bloquePrincipal && typeof bloquePrincipal === 'object'){
+      const bloque = 'Principal';
+      for (const s of bloquePrincipal.slots || []){
+        const jugador = nombreSlot(s.slot);
+        const campos = [];
+        if (s.flechas) campos.push('flechas de ataque');
+        if (s.actitudDef != null) campos.push('actitud defensiva');
+        if (s.prof != null || s.lat != null || s.pos != null || s.posNombre != null) campos.push('posición');
+        if (campos.length) push(`Bloque ${bloque}: ${campos.join(' y ')} de ${jugador}`, '', 'actualizado');
+      }
+      for (const campo of ['linea', 'presion', 'fueraJuego', 'contra', 'sistemaDef', 'liberoSlot', 'nivel']){
+        if (!Object.prototype.hasOwnProperty.call(bloquePrincipal, campo)) continue;
+        const label = PES5_PLANTILLA.etiquetaCampoTactica(campo);
+        const antes = tacticaActual && tacticaActual.bloques && tacticaActual.bloques.principal
+          ? tacticaActual.bloques.principal[campo] : null;
+        push(label, antes == null ? '' : PES5_PLANTILLA.etiquetaValorTactica(campo, antes), PES5_PLANTILLA.etiquetaValorTactica(campo, bloquePrincipal[campo]));
+      }
+    }
+    const estrategia = p.tactica.estrategia || {};
+    (estrategia.botones || []).forEach((v, i) => {
+      const antes = tacticaActual && tacticaActual.estrategia && tacticaActual.estrategia.botones
+        ? tacticaActual.estrategia.botones[i] : null;
+      if (antes != null && antes === v) return;
+      const nombres = PES5_PLANTILLA.NOMBRES_ESTRATEGIA.slice(0, 11);
+      push(`Estrategia ${i + 1}`, antes == null ? '' : nombres[antes] || 'Código ' + antes, nombres[v] || 'Código ' + v);
+    });
+    if (estrategia.modo != null){
+      const antes = tacticaActual && tacticaActual.estrategia ? tacticaActual.estrategia.modo : null;
+      if (antes == null || antes !== estrategia.modo)
+        push(PES5_PLANTILLA.etiquetaCampoTactica('modo'),
+          antes == null ? '' : PES5_PLANTILLA.etiquetaValorTactica('modo', antes),
+          PES5_PLANTILLA.etiquetaValorTactica('modo', estrategia.modo));
+    }
+    for (const [campo, reg] of Object.entries(p.tactica.lanzadores || {})) {
+      const etiqueta = PES5_PLANTILLA.etiquetaCampoTactica(campo);
+      if (etiqueta === campo) continue;
+      const indiceAnterior = tacticaActual && tacticaActual.lanzadores ? tacticaActual.lanzadores[campo] : null;
+      const registroAnterior = Number.isInteger(indiceAnterior) ? rosterActual[indiceAnterior] : null;
+      push(etiqueta, registroAnterior == null ? '' : nombreRegistro(registroAnterior), nombreRegistro(reg));
+    }
+  }
   return out;
 }
 /* TOOLDET: cambios que Luis suele rechazar (esta temporada no se permiten subir
@@ -2689,7 +2958,7 @@ function _ptPanelHTML(){
    aplicarPedidosSeleccionados (no se toca esa función). */
 function _ptResumenSeleccion(){
   const ids = new Set(Array.from(document.querySelectorAll('#pt-tabcontent .ped-sel:checked')).map(el => el.value));
-  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.has(p._id));
+  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.has(_ptColPedido(p) + '::' + p._id));
   const equipos = new Set(pedidos.map(p => _ptClaveEquipo(p)));
   const total = pedidos.reduce((s, p) => s + _ptCostoPedido(p), 0);
   return { pedidos: pedidos.length, equipos: equipos.size, total: total };
@@ -2727,7 +2996,7 @@ function _ptPedidoHTML(p, movil){
   const titulo = _ptTituloPedido(p);
   const nCambios = _ptLineasDetalle(p).length;
   // En PC la casilla elige qué pedidos aplicar. En el teléfono no se aplica nada (3.B).
-  const sel = movil ? '' : `<input type="checkbox" class="ped-sel" value="${escAttr(p._id)}" data-eq="${escAttr(eq)}" aria-label="Aplicar este pedido" data-onchange="ptPedSelPedido(this)" ${aplicable ? 'checked' : 'disabled'}>`;
+  const sel = movil ? '' : `<input type="checkbox" class="ped-sel" value="${escAttr(_ptColPedido(p) + '::' + p._id)}" data-eq="${escAttr(eq)}" aria-label="Aplicar este pedido" data-onchange="ptPedSelPedido(this)" ${aplicable ? 'checked' : 'disabled'}>`;
   const esFormacion = tipo === 'formacion' || tipo === 'alineacion';
   const sub = !esFormacion && p.subscriber ? ' <span class="badge">$</span>' : '';
   const viejo = !movil && !aplicable ? ' <span class="badge badge-warn">pedido viejo, sin datos aplicables</span>' : '';
@@ -2922,7 +3191,8 @@ function rechazarPedido(id){
   const p = PEDIDOS_PENDIENTES.find(x => x._id === id);
   if (!p){ showToast('No se encontró el pedido. Recarga la lista.', 'error'); return; }
   cerrarRechazo();
-  RECHAZO_ID = id;
+  const pedido = PEDIDOS_PENDIENTES.find(p => String(p._id) === String(id));
+  RECHAZO_ID = _ptColPedido(pedido) + '::' + id;
   const equipo = p.teamName || String(p.teamId);
   const detalle = p.tipo === 'formacion' ? 'Formación' : (p.playerName || '');
   const ov = document.createElement('div');
@@ -2952,13 +3222,13 @@ function rechazoMotivoInput(el){
   if (ok) ok.disabled = !el.value.trim();
 }
 async function confirmarRechazo(){
-  const id = RECHAZO_ID;
+  const [col, id] = String(RECHAZO_ID || '').split('::');
   const motivo = ((document.getElementById('pt-rech-motivo') || {}).value || '').trim();
   if (!id || !motivo) return; // motivo obligatorio: sin texto no se escribe nada
   const ok = document.getElementById('pt-rech-ok');
   if (ok) ok.disabled = true;
   try {
-    await firebase.firestore().collection('pedidos_pes5').doc(id).update({
+    await firebase.firestore().collection(col === 'pedidos_fv' ? 'pedidos_fv' : 'pedidos_pes5').doc(id).update({
       estado: 'rechazado', motivo: motivo, rechazadoEn: new Date().toISOString(), rechazadoPor: AUTH.user.email,
     });
     showToast('Pedido rechazado.');
@@ -2990,9 +3260,8 @@ function _costoEstimadoPedidos(pedidos){
 }
 /* 2.0-6.H: plantilla publicada de un equipo (lo que vio el presidente al pedir). */
 async function _leerPublicadaDeEquipo(teamId){
-  const snap = await firebase.firestore().collection('pes5_plantillas').doc(String(teamId)).get();
-  if (!snap.exists) return null;
-  const data = snap.data();
+  const data = await _cachePlantillaDoc(teamId);
+  if (!data) return null;
   return { data: data, ms: PES5_PLANTILLA.msDeFecha(data.publicadoEn) };
 }
 function _motivoSinVistaPublicada(pub, pedido){
@@ -3047,7 +3316,7 @@ async function aplicarPedidosSeleccionados(){
   if (logEl) logEl.innerHTML = '';
   if (!PLANO){ showToast('Carga el save primero.', 'error'); return; }
   const ids = Array.from(document.querySelectorAll('.ped-sel:checked')).map(i => i.value);
-  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.includes(p._id));
+  const pedidos = PEDIDOS_PENDIENTES.filter(p => ids.includes(_ptColPedido(p) + '::' + p._id));
   if (!pedidos.length){ showToast('No hay pedidos seleccionados.', 'error'); return; }
   // EMP-80-2: perfiles fijados al día antes de cobrar (la misma funcion que usa el presidente).
   try { await _cargarPerfilesTool(); } catch (e) { showToast('No se pudieron leer los perfiles fijados: ' + (e.message || e), 'error'); return; }
@@ -3112,6 +3381,7 @@ async function aplicarPedidosSeleccionados(){
     const usadoSubPorJugador = {};
     for (const p of porEquipo[teamId]){
       if (p.tipo === 'formacion'){
+        if (_ptPedidoConAB(p)){ rechazados.push({ pedido: p, motivo: 'el pedido trae bloques A/B o copias de una versión vieja; pide al presidente que envíe la formación de nuevo' }); continue; }
         if (!p.formacion || !Array.isArray(p.formacion.slots)){ rechazados.push({ pedido: p, motivo: 'sin datos de formación' }); continue; }
         if (team.pes5ClubIdx == null || team.pes5ClubIdx !== p.pes5ClubIdx){ rechazados.push({ pedido: p, motivo: 'el equipo cambió de club en el juego' }); continue; }
         const pub = publicadas[String(teamId)];
@@ -3169,8 +3439,13 @@ async function aplicarPedidosSeleccionados(){
         let cambiosTitulares = 0;
         try {
           // ORD-4: los intercambios de banca (pares) se aplican en la misma operacion, en orden, o no se aplica nada
-          cambiosTitulares = PES5_EDITOR.aplicarFormacionPedido(copia, team.pes5ClubIdx, titularesPedido.map(x => x.jugador), p.formacion.slots, p.bancaSwaps);
+          const extraTactica = _ptTacticaAExtra(p.tactica, roster, titularesPedido.map(x => x.jugador), p.bancaSwaps);
+          cambiosTitulares = PES5_EDITOR.aplicarFormacionPedido(copia, team.pes5ClubIdx, titularesPedido.map(x => x.jugador), p.formacion.slots, p.bancaSwaps, extraTactica);
         } catch (e) {
+          if (e && e.codigo === 'lanzador'){
+            const nombre = PES5_EDITOR.nombreDeRegistro(copia, e.registro) || ('el jugador ' + e.registro);
+            rechazados.push({ pedido: p, motivo: `${nombre} ya no está en el plantel para el rol de lanzador o capitán; el presidente debe enviar de nuevo la formación.` }); continue;
+          }
           if (e && e.codigo === 'banca'){
             const nombre = PES5_EDITOR.nombreDeRegistro(copia, e.registro) || ('el jugador ' + e.registro);
             rechazados.push({ pedido: p, motivo: `${nombre} ya no está en la banca; el presidente debe pedir la alineación de nuevo` }); continue;
@@ -3348,7 +3623,7 @@ async function aplicarPedidosSeleccionados(){
     }
     for (const a of lista){
       try {
-        await firebase.firestore().collection('pedidos_pes5').doc(a.pedido._id).update({
+        await _ptRefPedido(a.pedido).update({
           estado: 'aplicado', aplicadoEn: new Date().toISOString(), aplicadoPor: AUTH.user.email,
           costoFinal: a.info.total, fromGeneral: a.info.fromGeneral, fromSub: a.info.fromSub, backup,
         });
@@ -3359,7 +3634,7 @@ async function aplicarPedidosSeleccionados(){
   // que usa el presidente al reemplazar un pedido), sin contar como rechazo.
   for (const f of formacionesReemplazadas){
     try {
-      await firebase.firestore().collection('pedidos_pes5').doc(f._id).update({
+      await _ptRefPedido(f).update({
         estado: 'cancelado', canceladoEn: new Date().toISOString(),
         motivo: 'reemplazado por un pedido de formación más nuevo',
       });
@@ -3368,7 +3643,7 @@ async function aplicarPedidosSeleccionados(){
   }
   for (const r of rechazados){
     try {
-      await firebase.firestore().collection('pedidos_pes5').doc(r.pedido._id).update({
+      await _ptRefPedido(r.pedido).update({
         estado: 'rechazado', motivo: r.motivo, rechazadoEn: new Date().toISOString(), rechazadoPor: AUTH.user.email,
       });
       log(`${r.pedido.teamName || r.pedido.teamId} · ${r.pedido.playerName || ''}: rechazado (${r.motivo})`, 'err');
@@ -3432,8 +3707,9 @@ async function _hashPlano(){
 async function _contenidoEquipo(t){
   const jugadores = PES5_PLANTILLA.plantillaParaEditor(PES5_EDITOR, PLANO, t.pes5ClubIdx);
   const formacion = PES5_EDITOR.leerFormacionEquipo(PLANO, t.pes5ClubIdx);
-  const teamHash = await _sha256Texto(PES5_PLANTILLA.contenidoDelEquipo(jugadores, formacion));
-  return { jugadores, formacion, teamHash };
+  const formacionCompleta = PES5_EDITOR.leerFormacionCompleta(PLANO, t.pes5ClubIdx);
+  const teamHash = await _sha256Texto(PES5_PLANTILLA.contenidoDelEquipo(jugadores, formacion, formacionCompleta));
+  return { jugadores, formacion, formacionCompleta, teamHash };
 }
 async function _teamHashDe(t){ return (await _contenidoEquipo(t)).teamHash; }
 async function _sha256Texto(texto){
@@ -3446,10 +3722,10 @@ async function cargarEstadoPublicacion(equipos){
     const el = document.getElementById('pub-estado-' + t.id);
     if (!el) continue;
     try {
-      const snap = await firebase.firestore().collection('pes5_plantillas').doc(String(t.id)).get();
-      if (!snap.exists){ el.textContent = 'Nunca'; continue; }
-      const d = snap.data();
-      const cuando = d.publicadoEn && d.publicadoEn.toDate ? d.publicadoEn.toDate().toLocaleString('es-CL') : 'fecha desconocida';
+      const d = await _cachePlantillaDoc(t.id);
+      if (!d){ el.textContent = 'Nunca'; continue; }
+      const msPub = PES5_PLANTILLA.msDeFecha(d.publicadoEn);
+      const cuando = msPub != null ? new Date(msPub).toLocaleString('es-CL') : 'fecha desconocida';
       const vieja = PES5_PLANTILLA.plantillaDesactualizada(d, t, await _teamHashDe(t));
       el.innerHTML = `${escHtml(cuando)}${vieja ? ' <span class="badge badge-warn">desactualizada</span>' : ' <span class="badge badge-green">al día</span>'}`;
     } catch (e) {
@@ -3469,7 +3745,7 @@ function publicarPlantillaDeEquipo(id){ return publicarPlantillas([id]); }
 async function _escribirPlantillas(equipos, escritos, linea, sinFormacion){
   const saveHash = await _hashPlano();
   for (const t of equipos){
-    const { jugadores, formacion, teamHash } = await _contenidoEquipo(t);
+    const { jugadores, formacion, formacionCompleta, teamHash } = await _contenidoEquipo(t);
     if (!formacion && sinFormacion && !sinFormacion.includes(t.name)) sinFormacion.push(t.name);
     // EMP-80-2: al publicar, los jugadores nuevos (fichajes) quedan con su perfil; los fijados no se tocan.
     try {
@@ -3478,16 +3754,20 @@ async function _escribirPlantillas(equipos, escritos, linea, sinFormacion){
     } catch (e) { linea(`${t.name}: no se fijaron los perfiles: ${e.message || e}`, 'err'); }
     // 2.0-6.H2: sin cambios no se reescribe (publicadoEn queda igual).
     const refPlantilla = firebase.firestore().collection('pes5_plantillas').doc(String(t.id));
-    const previa = await refPlantilla.get();
-    if (!PES5_PLANTILLA.debeReescribirPublicacion(previa.exists ? previa.data() : null, teamHash, t.pes5ClubIdx)){
+    const previa = await _cachePlantillaDoc(t.id);
+    if (!PES5_PLANTILLA.debeReescribirPublicacion(previa, teamHash, t.pes5ClubIdx)){
       linea(`${t.name}: sin cambios, ya estaba publicada`, 'ok');
       continue;
     }
-    await refPlantilla.set({
+    const publicado = {
       teamId: t.id, teamName: t.name, pes5ClubIdx: t.pes5ClubIdx, pes5Club: CLUBES_PES5[t.pes5ClubIdx] || null,
-      jugadores, formacion, saveHash, teamHash, publicadoPor: AUTH.user.email,
+      jugadores, formacion, formacionCompleta, saveHash, teamHash, publicadoPor: AUTH.user.email,
       publicadoEn: firebase.firestore.FieldValue.serverTimestamp(),
-    });
+    };
+    await refPlantilla.set(publicado);
+    // FVPUB: el Timestamp tiene la misma forma que una lectura real (toDate/toMillis),
+    // así todos los lectores de la caché compartida leen la fecha sin distinguir el origen.
+    _cachePlantillaGuardar(t.id, Object.assign({}, publicado, { publicadoEn: firebase.firestore.Timestamp.now() }));
     escritos.push(t.name);
     linea(`${t.name}: ${jugadores.length} jugadores publicados${formacion ? ` · formación ${formacion.nombre}` : ' · SIN FORMACIÓN (avisar a Jimbo)'}`, formacion ? 'ok' : 'err');
   }
@@ -3922,11 +4202,11 @@ async function _prepararPublicarSave(){
   const cambian = [];
   for (const t of equipos){
     const { teamHash } = await _contenidoEquipo(t);
-    const previa = await firebase.firestore().collection('pes5_plantillas').doc(String(t.id)).get();
-    if (PES5_PLANTILLA.debeReescribirPublicacion(previa.exists ? previa.data() : null, teamHash, t.pes5ClubIdx)) cambian.push(t);
+    const previa = await _cachePlantillaDoc(t.id);
+    if (PES5_PLANTILLA.debeReescribirPublicacion(previa, teamHash, t.pes5ClubIdx)) cambian.push(t);
   }
-  const pend = await firebase.firestore().collection('pedidos_pes5').where('estado', '==', 'pendiente').get();
-  const afectados = PES5_PLANTILLA.pedidosDeEquipos(pend.docs.map(d => Object.assign({ _id: d.id }, d.data())), cambian.map(t => t.id));
+  const pend = await _ptLeerPendientes();
+  const afectados = PES5_PLANTILLA.pedidosDeEquipos(pend, cambian.map(t => t.id));
   return {
     leido, cambian, afectados,
     saveViejo: PES5_PLANTILLA.saveMasViejoQuePublicado(leido.lastModified, SAVE_PUB_META),
@@ -4077,7 +4357,7 @@ async function ptPausaToggle(){
   if (PAUSA_ESTADO.pausado) return escribirPausaTool(false);
   let n = 0;
   try {
-    n = (await firebase.firestore().collection('pedidos_pes5').where('estado', '==', 'pendiente').get()).size;
+    n = (await _ptLeerPendientes()).length;
   } catch (e) {
     showToast('No se pudo contar los pedidos pendientes: ' + (e.message || e), 'error');
     return;
@@ -4157,6 +4437,7 @@ window.ptGuardarTopeExtra = guardarTopeExtra;
 window.ptQuitarTopeExtra = quitarTopeExtra;
 window.ptHabilitarAplicarPedidos = habilitarAplicarPedidos;
 window.ptOnTeamSelectPorIndice = onTeamSelectPorIndice;
+window.ptAbrirFormacionAdmin = abrirFormacionAdmin;
 window.ptPublicarPlantillaDeEquipo = publicarPlantillaDeEquipo;
 window.ptActualizarSaveClick = actualizarSaveClick;
 window.ptPublicarSaveClick = ptPublicarSaveClick;
@@ -4178,8 +4459,9 @@ window.ptRestaurarReglasDefault = restaurarReglasDefault;
 window.ptSwitchTab = switchTab;
 window.ptVincularEquipo = vincularEquipo;
 window.ptPausaToggle = ptPausaToggle;
+window.ptActualizarDatosClick = ptActualizarDatosClick;
 window.ptPausaVolver = () => document.getElementById('pt-pausa-ov')?.remove();
 window.ptPausaIgual = () => escribirPausaTool(true);
 // Ciclo de vida: lo llaman js/pes5-admin.js (entrar/salir de la seccion).
-window.PES5_TOOL = { montar: montar, salir: salir };
+window.PES5_TOOL = { montar: montar, salir: salir, abrirVivo: () => switchTab('vivo'), actualizarCacheUsuario, invalidarCacheUsuarios };
 })();
