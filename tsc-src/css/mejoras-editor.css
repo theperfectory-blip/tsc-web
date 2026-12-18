@@ -530,8 +530,10 @@
 .ep-root .ep-pitch-dot.gk.me{background:#f07b28;}
 .ep-root .ep-pitch-dot.tactica-mode{outline:2px solid rgba(255,255,255,.9);outline-offset:3px;}
 .ep-root .ep-pitch-dot.dragging{transform:translate(-50%,-50%) scale(1.4);z-index:4;cursor:grabbing;}
-/* Arrastre (2.0-2): la cancha no hace scroll ni zoom con el dedo ni selecciona texto */
-.ep-root .ep-pitch-field{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+/* Scroll y arrastre (SCROLLCANCHA): la cancha vacía deja hacer scroll vertical con el dedo;
+   los puntos arrastrables capturan el gesto completo. No selecciona texto ni abre el menú contextual. */
+.ep-root .ep-pitch-field{touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+.ep-root .ep-pitch-dot{touch-action:none;}
 .ep-root .ep-pitch-selctl{display:flex;align-items:center;gap:8px;}
 .ep-root .ep-pitch-info{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;
   padding:8px 12px;background:var(--card2);border:1px solid var(--brd);border-radius:var(--r);}

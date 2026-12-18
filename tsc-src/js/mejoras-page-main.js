@@ -3986,21 +3986,32 @@ function _formPointerDown(e){
     if (d < mejorDist){ mejorDist = d; mejor = i; }
   });
   if (mejor < 0 || mejorDist > FORM_RADIO_TOQUE) return; // toque lejos de los puntos: lo decide el gesto (ver TOQUE-FUERA)
-  // FORM-2: el toque decide (seleccionar, intercambiar o entrar). Si cambio la formacion, no hay arrastre.
-  if (formacionTocarTitular(mejor)) return;
-  // INTEG: si ese toque abrio el panel de comparacion, el gesto termina aca (no hay arrastre).
-  if (FORM_CMP) return;
+  // Con mouse se conserva el comportamiento de escritorio: el clic elige el punto
+  // en pointerdown y no hay arrastre (ver el bloque de arriba).
+  if (e.pointerType !== 'touch' && e.pointerType !== 'pen'){
+    if (formacionTocarTitular(mejor)) return;
+    if (FORM_CMP) return;
+    // Captura: si se suelta fuera de la cancha, el clic se entrega al campo y no
+    // al overlay (que cerraria el modal al soltar sobre el fondo).
+    try { campo.setPointerCapture(e.pointerId); } catch (err) {}
+    return;
+  }
   const slot = FORM.draft[mejor];
   const c = _centroPunto(campo, slot);
+  // SCROLLCANCHA: el arrastre solo empieza si el pointerdown cae sobre el punto
+  // (elemento arrastrable, con touch-action:none). Cerca del punto pero en el
+  // cesped vacio solo puede ser un toque: se decide al soltar si no se movio.
+  const objetivo = e.target && e.target.closest ? e.target : null;
+  const punto = objetivo && objetivo.closest ? objetivo.closest('.ep-pitch-dot') : null;
+  const permiteArrastre = !!(punto && campo.contains(punto));
   // Captura en todos los tipos de puntero: si se suelta fuera de la cancha, el clic
   // se entrega al campo y no al overlay (que cerraria el modal al soltar sobre el fondo).
   try { campo.setPointerCapture(e.pointerId); } catch (err) {}
-  // Con mouse solo se selecciona: no se arrastra (ver el bloque de arriba).
-  if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return;
   FORM_DRAG = {
-    id: e.pointerId, idx: mejor, activo: false,
+    id: e.pointerId, idx: mejor, activo: false, permiteArrastre: permiteArrastre,
     celda: { x: slot.x, y: slot.y },
     orig: { x: slot.x, y: slot.y, pos: slot.pos },   // CASILLA-FIJA: para restaurarla si el arrastre termina en otro titular
+    prev: { sel: FORM.sel, armado: FORM.armado, banca: FORM.banca, verId: FORM.verId, motivo: FORM.motivo },
     destino: -1,
     // el punto no salta al dedo: se mueve con el desfasaje con que se lo agarro
     offX: c.x - e.clientX, offY: c.y - e.clientY,
@@ -4015,6 +4026,19 @@ function _formPointerMove(e){
   if (_bloqueadoPorPausa()){ FORM_DRAG = null; return; }
   if (!d.activo){
     if (Math.hypot(e.clientX - d.inicioX, e.clientY - d.inicioY) < 4) return; // temblor, no es arrastre
+    if (!d.permiteArrastre){
+      // Gesto empezado en cesped vacio: no es arrastre y la pagina puede seguir con el scroll.
+      FORM_DRAG = null;
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
+    // Mismo efecto de siempre (seleccionar, intercambiar o entrar) justo antes
+    // de mover. Si cambio la formacion o abrio la comparacion, no hay arrastre.
+    if (formacionTocarTitular(d.idx) || FORM_CMP){
+      FORM_DRAG = null;
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
+      return;
+    }
     d.activo = true;
     _formProgramarRender();
   }
@@ -4037,6 +4061,11 @@ function _formPointerFin(e){
   FORM_DRAG = null;
   try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
   if (_formRaf){ cancelAnimationFrame(_formRaf); _formRaf = 0; }
+  if (!d.activo){
+    // Un toque sin arrastre ejecuta la accion al soltar, no en pointerdown.
+    if (e.type === 'pointerup') formacionTocarTitular(d.idx);
+    return;
+  }
   // CASILLA-FIJA: soltar sobre otro titular = intercambio de JUGADORES entre las dos casillas (igual que el
   // toque en dos puntos o en la lista). La casilla arrastrada vuelve a su sitio; solo se mueve si suelta en vacio.
   if (e.type === 'pointerup' && d.activo && d.destino >= 0 && FORM.draft[d.idx]){
@@ -4050,6 +4079,25 @@ function _formPointerFin(e){
   renderFormationModal();
   if (e.type === 'pointerup' && d.motivo) showMiniToast(d.motivo);
 }
+/* SCROLLCANCHA: si el navegador cancela el gesto (p. ej. lo toma como scroll),
+   se revierte el arrastre: el jugador vuelve a su casilla y la seleccion/estado
+   anterior no queda colgada. */
+function _formPointerCancel(e){
+  const d = FORM_DRAG;
+  if (!d || e.pointerId !== d.id) return;
+  FORM_DRAG = null;
+  try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
+  if (_formRaf){ cancelAnimationFrame(_formRaf); _formRaf = 0; }
+  if (d.activo && FORM.draft[d.idx]){
+    const s = FORM.draft[d.idx];
+    s.x = d.orig.x; s.y = d.orig.y; s.pos = d.orig.pos;
+  }
+  if (d.prev){
+    FORM.sel = d.prev.sel; FORM.armado = d.prev.armado; FORM.banca = d.prev.banca;
+    FORM.verId = d.prev.verId; FORM.motivo = d.prev.motivo;
+  }
+  renderFormationModal();
+}
 /* CASILLA-FIJA: indice del titular que ocupa la casilla (x, y), salvo `excepto`; -1 si la casilla esta libre. */
 function _formIdxEnCelda(celda, excepto){
   return FORM.draft.findIndex((s, j) => j !== excepto && s.x === celda.x && s.y === celda.y);
@@ -4060,7 +4108,7 @@ function _engancharArrastreCampo(){
   campo.addEventListener('pointerdown', _formPointerDown);
   campo.addEventListener('pointermove', _formPointerMove);
   campo.addEventListener('pointerup', _formPointerFin);
-  campo.addEventListener('pointercancel', _formPointerFin);
+  campo.addEventListener('pointercancel', _formPointerCancel);
 }
 
 function renderFormationModal(){

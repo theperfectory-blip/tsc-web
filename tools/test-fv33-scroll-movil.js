@@ -85,14 +85,14 @@ assert.match(R['.fv-root .fv-menu-card'], /overflow:visible/, 'la tarjeta del me
 assert.match(css, /\.fv-root \.fv-auto-lista\{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:50vh;overflow:auto;\}/,
   'R9: la lista de Alineación auto. conserva su propio scroll (reemplaza FV30C)');
 
-// 4. touch-action: la cancha sigue sin scroll; los scrollers horizontales admiten pan-x.
-assert.match(R['.fv-root .fv-card-cancha .ep-pitch-field'] || '', /touch-action:none/, 'la cancha conserva touch-action:none');
+// 4. touch-action: la cancha vacia permite scroll vertical (pan-y) y los puntos capturan el arrastre; los scrollers horizontales admiten pan-x.
+assert.match(R['.fv-root .fv-card-cancha .ep-pitch-field'] || '', /touch-action:pan-y/, 'la cancha vacia permite scroll vertical (pan-y)');
 assert.match(R['.fv-root .fv-menu-bar'] || '', /touch-action:pan-x pan-y/, 'el menú de chips permite el gesto horizontal');
 assert.ok(!css.includes('fv-tabla-wrap') && !css.includes('fv-kick'), 'R9: sin scrollers horizontales muertos (.fv-tabla-wrap / .fv-kick)');
 assert.ok(!/touch-action/.test(R['.fv-root .fv-pitchcol'] || ''), 'la columna de la cancha no pone touch-action (solo el campo)');
 
-// La cancha del editor sigue con touch-action:none sobre el campo.
-assert.match(editor, /\.ep-root \.ep-pitch-field\{touch-action:none;/, 'el campo del editor conserva touch-action:none');
+// La cancha del editor tambien permite scroll vertical sobre el campo vacio.
+assert.match(editor, /\.ep-root \.ep-pitch-field\{touch-action:pan-y;/, 'el campo del editor permite scroll vertical (pan-y)');
 
 // 5. Escritorio y 800×600 horizontal no cambian.
 const finMedia = iMedia + COND.length + movil.length + 1; // la llave de cierre del media query
