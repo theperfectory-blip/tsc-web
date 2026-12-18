@@ -599,11 +599,13 @@ function esVivoActivo(){ return !esBaseDefecto() && !!(D.conexion === 'ok' && pa
 
 /* Próximo partido del calendario. Pura: recibe datos ya leídos por db.js y
    devuelve el rival TSC. Los cruces sin equipo todavía son un resultado
-   explícito para que la UI pueda explicar por qué no ofrece programación. */
+   explícito para que la UI pueda explicar por qué no ofrece programación.
+   Sin `today`, usa la fecha de Lima (UTC-5): `scheduledDate` está en esa zona,
+   no en la del visor ni en UTC (desde las 19:00 de Lima UTC ya es mañana). */
 function proximoPartidoEquipo(teamId, matches, today){
   const id = String(teamId == null ? '' : teamId);
   const lista = Array.isArray(matches) ? matches : [];
-  const hoy = String(today || (typeof _calViewerTodayStr === 'function' ? _calViewerTodayStr() : new Date().toISOString().slice(0,10)));
+  const hoy = String(today || new Date(Date.now() - 5*3600*1000).toISOString().slice(0,10));
   const propios = lista.filter(function(m){
     if (!m || m.goalsA != null || m.goalsB != null) return false;
     if (m.live) return false;
@@ -1314,11 +1316,24 @@ async function cargarPlantillaRivalVivo(){
   D.plantillasPublicadas = Array.from(mapa.values());
   return D.plantillasPublicadas.length >= antes;
 }
+/* Lee los partidos de la temporada activa (no de STATE.season: mejoras.html
+   no carga temporadas y STATE.season queda en 1). Si no hay temporada activa,
+   cae a getForSeason('matches'). */
 async function prepararProximoPartido(teamId){
   const id = teamId == null ? null : String(teamId);
   if (!id || typeof getForSeason !== 'function') return null;
   let matches = [], equipos = [];
-  try { [matches, equipos] = await Promise.all([getForSeason('matches'), getForSeason('teams')]); }
+  try {
+    const leePartidos = async function(){
+      if (typeof dbGetAll !== 'function') return getForSeason('matches');
+      const seasons = await dbGetAll('seasons');
+      const activa = (Array.isArray(seasons) ? seasons : []).find(function(s){ return s && s.status === 'active' && !s.archived; });
+      if (!activa) return getForSeason('matches');
+      const todos = await dbGetAll('matches');
+      return (Array.isArray(todos) ? todos : []).filter(function(m){ return m && Number(m.season) === Number(activa.number); });
+    };
+    [matches, equipos] = await Promise.all([leePartidos(), getForSeason('teams')]);
+  }
   catch(e){ return null; }
   const siguiente = proximoPartidoEquipo(id, matches);
   if (!siguiente || siguiente.rivalId == null) return null;
