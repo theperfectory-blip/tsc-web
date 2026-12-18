@@ -834,7 +834,8 @@ function modeloDe(eq, lado){
     let lat = num(c.lat);
     if (lat == null && campos.lateral) lat = num(campos.lateral[i]);
     const codigo = num(c.codigo) != null ? num(c.codigo) : (campos.posicion ? num(campos.posicion[i]) : null);
-    let sigla = c.pos ? String(c.pos).toUpperCase() : '';
+    const posCrudo = c.pos == null ? '' : String(c.pos).trim().toUpperCase();
+    let sigla = posCrudo && posCrudo !== 'NULL' && posCrudo !== 'UNDEFINED' ? posCrudo : '';
     if (!sigla && codigo != null) sigla = CODIGO_SIGLA[codigo] || '';
     const flechas = Array.isArray(c.flechas)
       ? c.flechas.filter(function(f){ return typeof f === 'string'; })
@@ -1040,7 +1041,10 @@ function modeloDefectoDe(datos){
     const lat = i === 0 ? null : Math.max(6, Math.min(99, Math.round(num(draftSlot.y) != null
       ? latDeFila(num(draftSlot.y))
       : (num(ts.lat) != null ? num(ts.lat) : 48))));
-    const pos = String(draftSlot.pos || ts.posNombre || CODIGO_SIGLA[ts.pos] || (i === 0 ? 'PT' : 'CC')).toUpperCase();
+    const posDraft = draftSlot.pos == null ? '' : String(draftSlot.pos).trim().toUpperCase();
+    const posTs = ts.posNombre == null ? '' : String(ts.posNombre).trim().toUpperCase();
+    const posVal = v => v && v !== 'NULL' && v !== 'UNDEFINED' ? v : '';
+    const pos = posVal(posDraft) || posVal(posTs) || CODIGO_SIGLA[ts.pos] || (i === 0 ? 'PT' : 'CC');
     const s = {
       casilla: i,
       indice: orden[i],
@@ -1135,7 +1139,8 @@ function datosPublicadosPlantilla(plantilla, equipo){
     // formato evita empujar casi todos los titulares al borde al programar.
     const lateral = num(s.lat);
     const fila = lateral == null ? 24 : Math.max(1, Math.min(47, Math.round(1 + (lateral - 6) * 46 / 93)));
-    return { id: 'r' + s.jugador, x: s.prof, y: fila, pos: s.posNombre || null };
+    const posNombre = s.posNombre == null ? '' : String(s.posNombre).trim().toUpperCase();
+    return { id: 'r' + s.jugador, x: s.prof, y: fila, pos: posNombre && posNombre !== 'NULL' && posNombre !== 'UNDEFINED' ? posNombre : null };
   });
   return { tactica: plantilla.formacionCompleta, draft: draft, banca: [], players: plantilla.jugadores || [], equipo: equipo || { name: plantilla.teamName || plantilla.nombre || '' }, nombre: plantilla.teamName || plantilla.nombre || '' };
 }

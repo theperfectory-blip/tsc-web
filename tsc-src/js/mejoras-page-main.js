@@ -557,17 +557,24 @@ function _filaLateral(lat){
 function formacionDesdePublicada(f){
   const slots = (f && Array.isArray(f.slots) ? f.slots : []).filter(s => s && s.slot >= 0 && s.slot <= 10);
   if (slots.length !== FORMATION_COORDS.length) return null;
-  return slots.slice().sort((a, b) => a.slot - b.slot).map(s => ({
-    id: 'r' + s.jugador,
-    // El arquero se dibuja en la MISMA columna que el defensor mas atrasado:
-    // en el save guarda 1 y los de campo no bajan de 2, pero el juego los
-    // pinta sobre la misma linea (verificado en captura de PES5). Por eso el
-    // minimo visual es 2 y el arquero se limita a el.
-    x: s.slot === 0 ? Math.max(2, Math.min(47, Math.round(s.prof) || 1))
-                    : Math.max(2, Math.min(47, Math.round(s.prof) || 2)),
-    y: s.slot === 0 ? 24 : _filaLateral(s.lat),
-    pos: s.posNombre || null,
-  }));
+  return slots.slice().sort((a, b) => a.slot - b.slot).map(s => {
+    // NULLPOS: la plantilla publicada puede traer posNombre null (codigos
+    // variantes del save que la Tool no traduce); nunca se guarda el texto
+    // "null"/"undefined" como si fuera una sigla.
+    const posNombre = typeof s.posNombre === 'string' ? s.posNombre.trim().toUpperCase() : '';
+    const pos = posNombre && posNombre !== 'NULL' && posNombre !== 'UNDEFINED' ? posNombre : null;
+    return {
+      id: 'r' + s.jugador,
+      // El arquero se dibuja en la MISMA columna que el defensor mas atrasado:
+      // en el save guarda 1 y los de campo no bajan de 2, pero el juego los
+      // pinta sobre la misma linea (verificado en captura de PES5). Por eso el
+      // minimo visual es 2 y el arquero se limita a el.
+      x: s.slot === 0 ? Math.max(2, Math.min(47, Math.round(s.prof) || 1))
+                      : Math.max(2, Math.min(47, Math.round(s.prof) || 2)),
+      y: s.slot === 0 ? 24 : _filaLateral(s.lat),
+      pos,
+    };
+  });
 }
 
 /* Los 11 titulares del archivo (slot 0-10, la seccion "Titulares" de la
@@ -598,15 +605,24 @@ function alineacionVigente(){
 function titularSpot(id){ return alineacionVigente().find(s => s.id === id) || null; }
 /* Nombre de cada lugar de la cancha: solo expande la sigla de la cancha (no es una posicion del juego). */
 const PITCH_LUGAR_NOMBRE = {
-  PT:'Portero', CT:'Central', DI:'Defensa izquierdo', DD:'Defensa derecho',
+  PT:'Portero', CT:'Central', LIB:'Líbero', DI:'Defensa izquierdo', DD:'Defensa derecho',
+  CA:'Carrilero', LA:'Lateral', DLI:'Lateral izquierdo', DLD:'Lateral derecho',
   CCD:'Centrocampista defensivo', CC:'Centrocampista central', CIZ:'Centrocampista izquierdo', CDR:'Centrocampista derecho',
-  MP:'Mediapunta', EI:'Extremo izquierdo', ED:'Extremo derecho', SD:'Segundo delantero', DC:'Delantero centro',
+  VOL:'Volante', MP:'Mediapunta', EI:'Extremo izquierdo', ED:'Extremo derecho',
+  EX:'Extremo', SD:'Segundo delantero', DC:'Delantero centro',
 };
 /* Etiqueta de un titular: el nombre del lugar. La posicion principal del jugador va aparte solo si su
    etiqueta de POSITIONS es distinta del nombre del lugar (comparacion de texto, sin mapeo). */
 function _tagLugar(spotPos, natural){
-  const lugar = PITCH_LUGAR_NOMBRE[spotPos] || spotPos;
+  // NULLPOS: nunca interpolar null/undefined/"null" en el subtitulo. Si no
+  // llega una sigla valida, cae al nombre de la posicion natural y, en
+  // ultimo caso, a un texto no vacio.
+  const clave = spotPos == null ? '' : String(spotPos).trim().toUpperCase();
+  const lugar = (clave && clave !== 'NULL' && clave !== 'UNDEFINED')
+    ? (PITCH_LUGAR_NOMBRE[clave] || clave)
+    : '';
   const nat = (POS_BY_KEY[natural] && POS_BY_KEY[natural].l) || '';
+  if (!lugar) return nat || 'Jugador';
   if (!nat || nat === lugar) return lugar;
   return `${lugar} · natural: ${nat}`;
 }
@@ -1475,7 +1491,7 @@ function renderRoster(){
       <span class="ep-pitem-pos ep-line-${linea}">${escHtml(codigo)}</span>
       <span class="ep-pitem-info">
         <span class="ep-pitem-name">${escHtml(p.name)}${p.heightFixed?' <span class="ep-real-badge">REAL</span>':p.subscriber?' <span class="ep-subs-badge">SUSCRIPTOR</span>':''}</span>
-        <span class="ep-pitem-tag">${escHtml(sp ? _tagLugar(sp.pos, p.primaryPos) : ((POS_BY_KEY[pos] && POS_BY_KEY[pos].l) || p.tag || ''))}</span>
+        <span class="ep-pitem-tag">${escHtml(sp ? _tagLugar(sp.pos || codigo, p.primaryPos) : ((POS_BY_KEY[pos] && POS_BY_KEY[pos].l) || p.tag || ''))}</span>
       </span>
       ${enCarro ? `<span class="ep-pitem-carro" title="Cambios en espera: ${enCarro.costo.toLocaleString('es-CL')} YC"><i aria-hidden="true"></i>${enCarro.costo.toLocaleString('es-CL')}</span>` : ''}
       ${pendiente ? '<span class="ep-pitem-pedido">Pedido</span>' : ''}
