@@ -379,6 +379,8 @@
   font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:20px;line-height:1.05;
   letter-spacing:.04em;color:var(--fv-oro-texto);}
 .fv-root .fv-crest .fv-sum{margin-left:auto;}
+/* Botón de la tarjeta de la cancha: solo se ve en el teléfono (bloque FV33). */
+.fv-root .fv-cancha-toggle{display:none;}
 /* FV9: margen interno para que la flecha salga de la cancha sin tocar el borde
    de la pantalla (y sin scroll horizontal en móvil). Las flechas se miden en
    diámetros del punto, así que el lugar que necesitan es un % del ancho: 6 %
@@ -1218,7 +1220,7 @@
   .fv-root .fv-body{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;
     -webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;}
   .fv-root .fv-body>*{flex:none;min-height:auto;}
-  .fv-root .fv-work{flex:none;min-height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-items:start;}
+  .fv-root .fv-work{flex:none;min-height:auto;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;row-gap:6px;align-items:start;}
   .fv-root .fv-pitchcol,.fv-root .fv-panelcol{flex:none;min-height:auto;}
   .fv-root .fv-pitchcol{overflow:visible;}
   .fv-root .fv-menu-card{flex:none;min-height:auto;overflow:visible;}
@@ -1226,6 +1228,34 @@
   .fv-root .fv-foot{flex:none;}
   .fv-root .fv-menu-bar{touch-action:pan-x pan-y;}
   .fv-root .fv-card-cancha .ep-pitch-field{touch-action:pan-y;}
+  /* CANCHAMOVIL: la cancha compacta toma ~55 % del alto visible (ancho
+     derivado de 361:560) y se centra; el botón la devuelve a todo el ancho.
+     Los chips y todo lo que va sobre la cancha escalan con su ancho. */
+  .fv-root .fv-cancha.vert{container-type:inline-size;}
+  .fv-root .fv-card-cancha:not(.fv-cancha-grande) .fv-cancha.vert{
+    width:min(100%, 35.46vh);
+    width:min(100%, 35.46dvh);
+    margin-inline:auto;
+  }
+  .fv-root .fv-cancha-toggle{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;padding:0;margin-left:auto;
+    border:1px solid var(--fv-borde);border-radius:9px;background:var(--fv-boton);color:var(--fv-apagado);
+    cursor:pointer;touch-action:manipulation;}
+  .fv-root .fv-cancha-toggle:hover,.fv-root .fv-cancha-toggle:focus-visible{color:var(--fv-oro);
+    border-color:var(--fv-oro-borde);outline:none;}
+  .fv-root .fv-cancha-toggle[aria-pressed="true"]{background:var(--fv-oro-fondo);
+    border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
+  .fv-root .fv-cancha-toggle svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;
+    stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .fv-root #fv-pitch-dots .ep-pitch-dot{width:var(--fv-chip-w,12.8%);max-width:40px;border-width:clamp(2px,0.55cqw,3px);}
+  .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(13px,4.5cqw,17px);}
+  .fv-root .ep-pitch-dot.me,
+  .fv-root .ep-pitch-dot.gk.me{border-width:clamp(2px,0.6cqw,3px);
+    box-shadow:0 0 0 clamp(4px,1.5cqw,6px) rgba(226,181,74,.32),0 2px 6px rgba(0,0,0,.55);}
+  .fv-root .fv-prev-prof.fv-prev-ficha{width:var(--fv-chip-w,12.8%);max-width:40px;border-width:clamp(2px,0.55cqw,3px);
+    box-shadow:0 0 0 clamp(2px,0.55cqw,3px) rgba(0,0,0,.45);}
+  .fv-root .fv-prev-prof.fv-prev-ficha .fv-prev-num{font-size:clamp(13px,4.5cqw,17px);}
+  .fv-root .fv-sig{font-size:clamp(13px,calc(var(--fv-diam,12px) * 1.3),24px);}
+  .fv-root .fv-dotcond{width:min(var(--fv-cond-w,7.25%),23px);}
 }
 
 /* ---------- FV38/R1: franja roja «Luis cambió la formación en el juego» ----------

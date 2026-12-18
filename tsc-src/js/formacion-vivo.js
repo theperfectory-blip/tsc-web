@@ -25,6 +25,8 @@ window.FORMACION_VIVO = (function(){
 
 const URL_POR_DEFECTO = 'http://127.0.0.1:8765';
 const CLAVE_URL = 'tsc_fv_url';
+const CLAVE_CANCHA_GRANDE = 'fv_cancha_grande';
+const MQ_TELEFONO_FORMACION = '(max-width: 899.98px) and (orientation: portrait), (max-width: 699.98px)';
 const MS_SONDEO = 1500;
 const MS_SONDEO_BOTON = 5000;   // FV28: sondeo del estado del equipo con la formación por defecto abierta
 const MS_RECONEXION = 3000;
@@ -484,12 +486,15 @@ const ICONO = {
   recargar: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
   swap: '<svg class="icn" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/></svg>',
   lista: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 2 2 4-4"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>',
+  agrandar: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/></svg>',
+  achicar: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/></svg>',
 };
 
 /* ---------- estado del panel ---------- */
 const D = {
   abierto: false,
   inline: false,
+  canchaGrande: false,     // CANCHAMOVIL: cancha a todo el ancho en el teléfono
   host: null,
   fuente: 'vivo',          // vivo | defecto
   url: URL_POR_DEFECTO,
@@ -751,6 +756,19 @@ function msg(texto, aviso){ D.msg = { t: String(texto == null ? '' : texto), w: 
 function esVertical(){
   try { return !!(window.matchMedia && window.matchMedia('(max-width:859.98px)').matches); }
   catch(e){ return false; }
+}
+/* CANCHAMOVIL: el mismo corte del bloque FV33 de formacion-vivo.css. */
+function esTelefonoFormacion(){
+  try { return !!(window.matchMedia && window.matchMedia(MQ_TELEFONO_FORMACION).matches); }
+  catch(e){ return false; }
+}
+function leerCanchaGrande(){
+  try { return typeof localStorage !== 'undefined' && localStorage.getItem(CLAVE_CANCHA_GRANDE) === '1'; }
+  catch(e){ return false; }
+}
+function guardarCanchaGrande(v){
+  try { if (typeof localStorage !== 'undefined') localStorage.setItem(CLAVE_CANCHA_GRANDE, v ? '1' : '0'); }
+  catch(e){}
 }
 function filaLateral(lat){
   const u = util();
@@ -1969,11 +1987,20 @@ function flechaHTML(dx, dy, color, diametros){
 function ajustarFlechas(raiz){
   const host = raiz || D.host;
   if (!host || !host.querySelectorAll) return;
+  const telefono = esTelefonoFormacion();
   host.querySelectorAll('.fv-capa').forEach(function(capa){
     const campo = capa.closest ? capa.closest('.ep-pitch-field') : null;
     if (!campo) return;
     const ancho = campo.clientWidth;
-    const diametro = PES5_PLANTILLA.diametroPuntoCancha(ancho);
+    let diametro = PES5_PLANTILLA.diametroPuntoCancha(ancho);
+    // CANCHAMOVIL: en el teléfono el chip es proporcional al ancho de la
+    // cancha (con tope); las flechas, la sigla y la línea de marcaje toman
+    // su radio real para guardar la misma proporción que en escritorio.
+    if (telefono && campo.querySelector){
+      const punto = campo.querySelector('#fv-pitch-dots .ep-pitch-dot');
+      const caja = punto && punto.getBoundingClientRect ? punto.getBoundingClientRect() : null;
+      if (caja && caja.width > 0) diametro = Math.round(caja.width * 50) / 100;
+    }
     if (diametro) capa.style.setProperty('--fv-diam', diametro + 'px');
   });
 }
@@ -3761,17 +3788,50 @@ function cambiosPitchHTML(){
   if (c.restantes <= 0) return '<span class="fv-cambios sin" role="status">Sin cambios disponibles</span>';
   return '<span class="fv-cambios" role="status">Cambios: ' + c.restantes + ' de ' + c.total + '</span>';
 }
+/* CANCHAMOVIL: tamaño de chip proporcional al ancho de la cancha en el
+   teléfono (12,8 % = ~36 px en 288 px y tope 40 px en CSS). Si una línea muy
+   junta quedaría solapada, se achica sólo en esa formación dejando 0,6 % de
+   ancho de cancha libre entre bordes. Se devuelven porcentajes para las dos
+   variables CSS del chip y del chip de condición. */
+function medidasChipCancha(m, vertical){
+  const tope = 12.8;
+  const u = util();
+  let min = Infinity;
+  if (u && m && Array.isArray(m.slots) && m.slots.length > 1
+      && typeof u.pctX === 'function' && typeof u.pctY === 'function'){
+    const pts = m.slots.map(function(s){
+      return { x: u.pctX(s.x, s.y, vertical), y: u.pctY(s.x, s.y, vertical) };
+    });
+    const aspecto = vertical ? 560 / 361 : 361 / 560;
+    for (let i = 0; i < pts.length; i++){
+      for (let j = i + 1; j < pts.length; j++){
+        const dx = pts[i].x - pts[j].x;
+        const dy = (pts[i].y - pts[j].y) * aspecto;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        if (d < min) min = d;
+      }
+    }
+  }
+  const chip = Number.isFinite(min) ? Math.min(tope, Math.max(9, min - 0.6)) : tope;
+  const red = function(v){ return Math.round(v * 100) / 100; };
+  return { chip: red(chip), cond: red(chip * 0.58) };
+}
 function canchaCardHTML(editable){
   const m = D.mio;
   if (!m) return '<section class="fv-card"><p class="fv-hint">Todavía no hay una alineación.</p></section>';
   const vertical = esVertical();
   const ed = editable !== false;
-  return '<section class="fv-card fv-card-cancha">'
+  const grande = !!D.canchaGrande;
+  const chip = medidasChipCancha(m, vertical);
+  const etiquetaCancha = grande ? 'Achicar cancha' : 'Agrandar cancha';
+  return '<section class="fv-card fv-card-cancha' + (grande ? ' fv-cancha-grande' : '') + '">'
     + '<div class="fv-crest"><span>' + esc(nombreDeEquipo(m)) + ' · ALINEACIÓN</span>'
     + '<span class="fv-lineup">' + esc(esquemaTexto(m)) + '</span>'
+    + '<button type="button" class="fv-cancha-toggle" data-onclick="fvCanchaToggle()" aria-label="' + etiquetaCancha + '" title="' + etiquetaCancha + '" aria-pressed="' + grande + '">'
+    + (grande ? ICONO.achicar : ICONO.agrandar) + '</button>'
     + '</div>'
     + capasHTML()
-    + '<div class="fv-cancha' + (vertical ? ' vert' : '') + '">'
+    + '<div class="fv-cancha' + (vertical ? ' vert' : '') + '" style="--fv-chip-w:' + chip.chip + '%;--fv-cond-w:' + chip.cond + '%">'
     // FV24C: en el teléfono la cancha vertical ocupa el ancho de la columna y
     // un 45 % del alto visible (el CSS lo ajusta con `--campo-h`).
     + canchaHTML(m, { vertical: vertical, soloLectura: !ed, alto: vertical ? Math.max(240, Math.min(440, Math.round((window.innerHeight || 640) * 0.45))) : null })
@@ -4109,6 +4169,7 @@ function selectorFocoDe(el){
   if (d.onclick === 'fvPunto(this)' && d.slot != null) return '[data-onclick="fvPunto(this)"][data-slot="' + d.slot + '"]';
   if (d.onclick === 'fvFila(this)' && d.idx != null) return '[data-onclick="fvFila(this)"][data-idx="' + d.idx + '"]';
   if (d.onclick === 'fvRestablecer()') return '[data-onclick="fvRestablecer()"]';
+  if (d.onclick === 'fvCanchaToggle()') return '[data-onclick="fvCanchaToggle()"]';
   if (d.dir) return '[data-dir="' + d.dir + '"]';
   return null;
 }
@@ -5642,6 +5703,7 @@ function reiniciar(){
   D.arrastrado = false; D.autoPausa = false;
   D.canchaFirma = null;
   D.ordenBase = null;
+  D.canchaGrande = false;
   D.nombrePropio = ''; D.equipoPropio = '';
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
   D.defectoExterno = false;
@@ -5653,6 +5715,7 @@ async function abrir(opciones){
   D.inline = false;
   try { D.url = localStorage.getItem(CLAVE_URL) || URL_POR_DEFECTO; } catch(e){ D.url = URL_POR_DEFECTO; }
   reiniciar();
+  D.canchaGrande = leerCanchaGrande();
   await cargarConfiguracionRapida();
   let host = document.getElementById('fv-host');
   if (!host){
@@ -5729,6 +5792,7 @@ async function montarPanel(contenedor, opciones){
   D.host = contenedor;
   try { D.url = localStorage.getItem(CLAVE_URL) || URL_POR_DEFECTO; } catch(e){ D.url = URL_POR_DEFECTO; }
   reiniciar();
+  D.canchaGrande = leerCanchaGrande();
   await cargarConfiguracionRapida();
   enganchar();
   if (opciones && opciones.fuente === 'defecto'){
@@ -6193,6 +6257,13 @@ function fvConexionPanel(){
   pintar();
 }
 function fvCerrarConexion(){ D.panelConexion = false; pintar(); }
+/* CANCHAMOVIL: alterna la cancha compacta / a todo el ancho en el teléfono.
+   Solo cambia la vista: no toca selección, borrador ni la cola de cambios. */
+function fvCanchaToggle(){
+  D.canchaGrande = !D.canchaGrande;
+  guardarCanchaGrande(D.canchaGrande);
+  pintar();
+}
 async function fvProbar(){
   D.probado = true;
   await consultar(true);
@@ -7063,6 +7134,7 @@ window.fvAvisoCerrar = fvAvisoCerrar;
 window.fvReintentar = fvReintentar;
 window.fvConexionPanel = fvConexionPanel;
 window.fvCerrarConexion = fvCerrarConexion;
+window.fvCanchaToggle = fvCanchaToggle;
 window.fvProbar = fvProbar;
 window.fvUrl = fvUrl;
 window.fvPunto = fvPunto;
