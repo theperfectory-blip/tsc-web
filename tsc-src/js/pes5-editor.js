@@ -361,13 +361,16 @@ const PES5_EDITOR = (() => {
   };
   // La codificación canónica es limitada para conservar el editor anterior;
   // el lector completo reconoce también todas las variantes observadas en vivo.
-  const POS_POR_CODIGO_COMPLETA = {
+  // La tabla completa vive en PES5_PLANTILLA (también la usa la web al leer
+  // una plantilla publicada sin posNombre).
+  const POS_POR_CODIGO_COMPLETA = (typeof PES5_PLANTILLA !== 'undefined' && PES5_PLANTILLA.POS_POR_CODIGO_COMPLETA) || {
     ...POS_POR_CODIGO,
     2: 'CT', 3: 'CT', 4: 'LIB', 5: 'LIB', 6: 'CT', 10: 'CCD', 11: 'CCD', 13: 'CCD',
     17: 'CC', 18: 'CC', 20: 'CC', 21: 'CC', 24: 'MP', 25: 'MP', 27: 'MP', 28: 'MP',
     31: 'SD', 32: 'SD', 33: 'SD', 34: 'SD', 37: 'DC', 38: 'DC', 39: 'DC',
   };
   function nomPosicion(codigo) { return POS_POR_CODIGO[codigo] || null; }
+  function nomPosicionCompleta(codigo) { return POS_POR_CODIGO_COMPLETA[codigo] || null; }
   function codPosicion(nombre) { return POS_CODIGO[nombre] != null ? POS_CODIGO[nombre] : null; }
 
   function codigoCortoEquipo(bytes, indiceEquipo) {
@@ -459,7 +462,7 @@ const PES5_EDITOR = (() => {
         prof: bytes[base + FORM_REL_DEPTH + s],
         lat: s === 0 ? null : bytes[base + FORM_REL_LATERAL + (s - 1)],
         pos: posCodigo,
-        posNombre: nomPosicion(posCodigo),
+        posNombre: nomPosicionCompleta(posCodigo),
       });
     }
     return { codigo: codigos[0] || null, offset: rec, nombre: nombreFormacion(slots), slots };
@@ -967,7 +970,7 @@ const PES5_EDITOR = (() => {
     darDeBajaJugador, darDeAltaJugador, transferirJugador,
     leerDorsalesEquipo,
     codigoCortoEquipo, leerFormacionEquipo, escribirFormacionEquipo, leerFormacionCompleta, escribirFormacionCompleta, copiarBloque, nombreFormacion, ordenarTitulares, ordenarBancaSwaps, aplicarFormacionPedido,
-    POS_CODIGO, POS_POR_CODIGO, nomPosicion, codPosicion,
+    POS_CODIGO, POS_POR_CODIGO, POS_POR_CODIGO_COMPLETA, nomPosicion, nomPosicionCompleta, codPosicion,
     leerJugadorCompleto, escribirJugadorCompleto,
     leerPlantillaCompleta, equiposDelJugador,
   };
