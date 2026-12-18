@@ -10,7 +10,7 @@ import webbrowser
 
 import pes5_vivo as vivo
 
-VERSION = "2.8.0"
+VERSION = "2.7.0"
 
 
 def _cargar_puente():
