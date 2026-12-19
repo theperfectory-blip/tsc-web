@@ -932,7 +932,20 @@
   font-weight:600;font-size:13px;color:var(--fv-texto);}
 .fv-root .fv-pedido-chev{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;
   stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
-.fv-root .fv-pedido-contador[aria-expanded="true"] .fv-pedido-chev{transform:rotate(180deg);}
+.fv-root .fv-pedido-contador[aria-expanded="true"] .fv-pedido-chev,
+.fv-root .fv-pedido-enviado[aria-expanded="true"] .fv-pedido-chev{transform:rotate(180deg);}
+.fv-root .fv-pedido-enviado{flex:none;min-width:0;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;
+  border:1px solid var(--fv-programado-borde,var(--fv-borde));border-radius:10px;
+  background:var(--fv-programado-fondo,var(--fv-caja));color:var(--fv-programado,var(--fv-oro));
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;
+  white-space:nowrap;cursor:pointer;}
+.fv-root .fv-pedido-enviado:hover,.fv-root .fv-pedido-enviado:focus-visible{border-color:var(--fv-programado,var(--fv-oro-borde));
+  outline:2px solid var(--fv-oro);outline-offset:1px;}
+.fv-root .fv-pedido-enviado[aria-expanded="true"]{border-color:var(--fv-programado,var(--fv-oro-borde));}
+.fv-root .fv-pedido-enviado-txt{flex:none;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.fv-root .fv-enviado-pop .fv-pedido-estado{flex:none;align-self:flex-start;}
+.fv-root .fv-enviado-pop .fv-programado-lista{max-height:180px;}
+.fv-root .fv-enviado-pop .fv-pedido-item,.fv-root .fv-enviado-pop .fv-ol li{background:var(--fv-caja);border:1px solid var(--fv-borde);}
 .fv-root .fv-pedido-fondo[hidden],.fv-root .fv-pedido-pop[hidden]{display:none !important;}
 .fv-root .fv-pedido-fondo{position:fixed;inset:0;z-index:150;background:transparent;pointer-events:none;}
 .fv-root .fv-pedido-pop{position:absolute;left:16px;right:auto;bottom:calc(100% + 8px);z-index:160;
@@ -1058,6 +1071,7 @@
   .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
   .fv-root .fv-pie-fila{flex-wrap:wrap;}
   .fv-root .fv-pedido-contador{flex:1 1 100%;order:-1;}
+  .fv-root .fv-pedido-enviado{flex:1 1 100%;order:-1;justify-content:center;height:40px;padding:0 10px;font-size:14px;}
   .fv-root .fv-pedido-deshacer,.fv-root .fv-pedido-enviar{flex:1 1 auto;padding:0 10px;font-size:14px;}
   .fv-root .fv-pedido-cancelar{flex:none;padding:0 10px;font-size:13px;}
   .fv-root .fv-pedido-pop{left:10px;right:10px;width:auto;}
@@ -1596,17 +1610,10 @@
 .fv-root .fv-confirm-modo-acts .ep-btn{min-height:40px;}
 @media(max-width:520px){.fv-root .fv-confirm-modo-box{padding:16px}.fv-root .fv-confirm-modo-acts{display:grid;grid-template-columns:1fr}.fv-root .fv-confirm-modo-acts .ep-btn{width:100%;}}
 
-/* FV48 · pedido programado para el próximo partido */
-.fv-root .fv-programado-card{border-color:var(--fv-programado-borde,var(--fv-borde));background:var(--fv-caja);}
-.fv-root .fv-programado-cab{display:flex;align-items:flex-start;gap:8px;}
-.fv-root .fv-programado-cab > svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--fv-programado,var(--fv-oro));}
-.fv-root .fv-programado-cab h3{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:18px;letter-spacing:.04em;color:var(--fv-texto);}
+/* FV48/PROG_UX · pedido programado para el próximo partido */
 .fv-root .fv-programado-lista{margin:4px 0 0;max-height:160px;overflow:auto;}
 .fv-root .fv-programado-acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
 .fv-root .fv-programado-acciones .ep-btn{min-height:40px;}
-.fv-root .fv-programado-resultado{margin:4px 0 0;font-weight:700;font-size:13px;line-height:1.4;}
-.fv-root .fv-programado-resultado.ok{color:var(--fv-ok);}
-.fv-root .fv-programado-resultado.bad{color:var(--fv-wait);}
 .fv-root .fv-pedido-admin-prog{border-color:var(--fv-programado-borde,var(--fv-borde));}
 .fv-root .fv-pedido-admin-validacion{display:flex;flex-direction:column;gap:4px;}
 .fv-root .fv-pedido-admin-resumen{margin:0;font-size:12px;font-weight:700;color:var(--fv-texto);}
