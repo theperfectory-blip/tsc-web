@@ -94,9 +94,18 @@ escritura).
    git). Lee la base de producción (solo GET) y copia el sitio con 2 de las
    11 copas y el 20 % de las fotos de la vitrina.
 2. `tsc-emu-backend` (`node scripts/emu-start.mjs`): emuladores de
-   Firestore `:8080` y Auth `:9099`, con Java en el PATH.
+   Firestore `:8080` y Auth `:9099`, con Java en el PATH. Si existe
+   `sandbox/emu-data/firebase-export-metadata.json`, importa ese estado al
+   arrancar y lo vuelve a exportar al salir (`--import` / `--export-on-exit`);
+   si no existe, arranca limpio. `--fresh` ignora el estado guardado (no
+   importa ni exporta) y `--dry-run` solo imprime el comando.
 3. `node scripts/emu-seed.mjs sandbox/backup.json --clean`: carga la base y
-   crea admin y presidente de prueba (`scripts/emu-credentials.example.json`).
+   crea admin, presidente y president2 de prueba verificados
+   (`scripts/emu-credentials.example.json`), escribe `config/fv_probadores`
+   con los tres uid y exporta el resultado a `sandbox/emu-data/`. Un reseed
+   (o `--fresh` + seed) pisa el estado persistido. Las colecciones PES5 de
+   producción que se copian a mano no las recrea el seed: necesitan el token
+   del CLI del dueño.
 4. `tsc-emu`: sirve `sandbox/site` en `:3001`. Para la variante `dist`,
    `tsc-emu-dist` (`node scripts/emu-dist.mjs`): copia el código actual de
    `tsc-src` a `sandbox/site`, arma `sandbox/dist` y lo sirve en el mismo
