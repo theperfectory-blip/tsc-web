@@ -483,6 +483,7 @@ const ICONO = {
   sinPartido: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
   cargando: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>',
   alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  calendarioReloj: '<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/></svg>',
   recargar: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
   swap: '<svg class="icn" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/></svg>',
   lista: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 2 2 4-4"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>',
@@ -519,6 +520,14 @@ const D = {
   partidoProgramado: null,
   datosProgramados: null,
   siguientePartido: false,
+  teamIdProgramado: null,
+  plantillaPropia: null,
+  plantillaRival: null,
+  pedidoProgramado: null,
+  programadosAdmin: [],
+  reemplazarProgramado: false,
+  confirmProgramado: null,
+  reprogramarProgramado: false,
   defectoExterno: false,
   datosDefectoExterno: null,
   nombresSeq: 0,
@@ -583,6 +592,10 @@ let _propiosListo = false; // ya se intentó cargar (aunque el plantel venga vac
 let _pedidosPropiosStop = null;   // FV23B: suscripción a los pedidos propios
 let _pedidosAdminStop = null;     // FV23B: suscripción a los pedidos pendientes
 let _pedidoTick = 0;              // FV23B: cuenta atrás del pedido pendiente
+let _pedidoProgStop = null;       // FV48: suscripción al pedido programado propio
+let _progAdminStop = null;        // FV48: suscripción a los pedidos programados activos (admin)
+let _progAdminClave = null;
+let _progAdminSeq = 0;
 
 /* ---------- ayudas ---------- */
 function util(){ return (window.MEJORAS_EDITOR && window.MEJORAS_EDITOR.vivo) || null; }
@@ -714,7 +727,7 @@ function estadoBotonDe(d, admin, presidente){
    su plantel publicado; cualquier otro caso queda en solo lectura. FV23B: con
    un pedido pendiente la cola queda bloqueada (solo se puede cancelar). */
 function puedeEditar(){
-  if (esBaseDefecto()) return !!D.mio && !D.defectoExterno;
+  if (esBaseDefecto()) return !!D.mio && (!D.defectoExterno || (esProgramado() && esAdmin()));
   if (bloqueadoPorPedido()) return false;
   if (!hayPartido()) return false;
   if (esAdmin()) return true;
@@ -737,6 +750,7 @@ function olvidarEquipos(){
   D.lecturaCruda = null; D.firmasPublicadas = null;
   D.huellaLectura = null; D.avisoCambio = false;   // FV38
   D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
+  if (typeof pararProgramadosAdmin === 'function') pararProgramadosAdmin();
 }
 function puedeEscribir(){
   if (D.defectoExterno) return false;
@@ -1339,22 +1353,58 @@ async function prepararProximoPartido(teamId){
   if (!siguiente || siguiente.rivalId == null) return null;
   const rivalTeam = equipos.find(function(t){ return String(t.id) === String(siguiente.rivalId); }) || null;
   let datosRival = null;
+  let plantillaRival = null;
   try {
-    const plantilla = await leerPlantillaCache(String(siguiente.rivalId));
-    if (plantilla) datosRival = datosPublicadosPlantilla(plantilla, rivalTeam);
+    plantillaRival = await leerPlantillaCache(String(siguiente.rivalId));
+    if (plantillaRival) datosRival = datosPublicadosPlantilla(plantillaRival, rivalTeam);
   } catch(e) {}
+  let plantillaPropia = null;
+  try { plantillaPropia = await leerPlantillaCache(id); } catch(e){}
+  if (!plantillaPropia){
+    try {
+      const api = apiDefecto();
+      const datos = api && typeof api.datos === 'function' ? api.datos() : null;
+      if (datos && datos.publicada) plantillaPropia = datos.publicada;
+    } catch(e){}
+  }
   D.siguientePartido = siguiente;
+  D.teamIdProgramado = id;
+  D.plantillaRival = plantillaRival;
+  if (plantillaPropia) D.plantillaPropia = plantillaPropia;
   D.datosProgramados = { rival: datosRival, rivalName: rivalTeam && rivalTeam.name ? String(rivalTeam.name) : (datosRival && datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival') };
   D.nombreRival = D.datosProgramados.rivalName;
   return D.datosProgramados;
+}
+/* Partidos de la temporada activa, igual que prepararProximoPartido. */
+async function partidosTemporadaActiva(){
+  if (typeof getForSeason !== 'function') return [];
+  if (typeof dbGetAll !== 'function') return getForSeason('matches');
+  try {
+    const seasons = await dbGetAll('seasons');
+    const activa = (Array.isArray(seasons) ? seasons : []).find(function(s){
+      return s && s.status === 'active' && !s.archived;
+    });
+    if (!activa) return getForSeason('matches');
+    const todos = await dbGetAll('matches');
+    return (Array.isArray(todos) ? todos : []).filter(function(m){
+      return m && Number(m.season) === Number(activa.number);
+    });
+  } catch(e){ return []; }
 }
 function aplicarModoFormacion(modo){
   D.confirmModo = null;
   D.order = []; D.sent = []; D.msg = null; D.menu = null; D.indSlot = null; D.menuNivel = null; D.flechaMarca = null;
   D.capa = 'estado'; D.sel = null; D.banca = null; D.cmp = null;
+  D.reemplazarProgramado = false; D.confirmProgramado = null; D.reprogramarProgramado = false;
+  pararProgramadoPropio();
   if (modo === 'programado'){
     if (!D.datosProgramados || !cargarModeloDefecto() || !instalarModeloProgramado(D.datosProgramados.rival, D.siguientePartido.match)) return;
-  } else if (!cargarModeloDefecto()) return;
+    escucharProgramadoPropio();
+  } else {
+    D.pedidoProgramado = null;
+    D.reprogramarProgramado = false;
+    if (!cargarModeloDefecto()) return;
+  }
   pintar();
 }
 function cambiarModoFormacion(modo){
@@ -1475,6 +1525,7 @@ async function cargarNombres(){
   const propio = equipoDeAjustes();
   D.equipoPropio = propio && propio.name ? String(propio.name) : '';
   if (Object.keys(D.equipos || {}).length) asignarLados();
+  if (esAdmin() && D.lectura && D.abierto && !esBaseDefecto()) actualizarProgramadosAdmin();
 }
 function nombresCargaVigente(seq){ return D.abierto && seq === D.nombresSeq; }
 /* FV21: el botón de Mejoras se evalúa antes de abrir el panel, cuando
@@ -3897,7 +3948,10 @@ function pedidoHTML(){
   // Deshacer aun cuando la cola quede vacía tras deshacer el último cambio.
   const deshacer = '<button type="button" class="ep-btn fv-pedido-deshacer" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' aria-disabled="true"') + '>Deshacer</button>';
   const cancelar = '<button type="button" class="ep-btn fv-pedido-cancelar" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || !!(D.modoIntercambio && D.mio)) ? '' : ' disabled') + '>Cancelar</button>';
-  const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + ((D.fuente !== 'programado' && D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + (D.fuente === 'programado' ? ' title="Disponible en la próxima versión"' : '') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
+  const puedeEnviar = D.fuente === 'programado'
+    ? (D.order.length && !D.aplicando && !bloq && !enVivoAhora())
+    : (D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio);
+  const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + (puedeEnviar ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
   const cambios = cambiosPitchHTML();
   const meta = (aviso || estadoLinea || cambios)
     ? '<div class="fv-foot-meta">' + (cambios ? '<span class="fv-cambios-linea">' + cambios + '</span>' : '') + aviso + estadoLinea + '</div>'
@@ -4063,7 +4117,7 @@ function panelHTML(){
   const titulo = esProgramado()
     ? esc(nombreDeEquipo(m)) + ' · Próximo partido vs ' + esc(D.nombreRival || 'Rival')
     : (m ? esc(nombreDeEquipo(m)) + ' · ' : '') + (esDefecto() ? 'Formación' : 'Formación en vivo');
-  const selectorModo = D.siguientePartido && !esVivoActivo()
+  const selectorModo = D.siguientePartido && !esVivoActivo() && !enVivoAhora()
     ? '<div class="fv-modo" role="group" aria-label="Modo de formación">'
       + '<button type="button" class="' + (esProgramado() ? 'on' : '') + '" aria-pressed="' + esProgramado() + '" data-onclick="fvModo(\'programado\')">Próximo partido vs ' + esc(D.nombreRival || 'Rival') + '</button>'
       + '<button type="button" class="' + (esDefecto() ? 'on' : '') + '" aria-pressed="' + esDefecto() + '" data-onclick="fvModo(\'defecto\')">Por defecto</button></div>' : '';
@@ -4104,6 +4158,7 @@ function panelHTML(){
         : '');
     cuerpo = '<div class="fv-body">'
       + panel
+      + (esProgramado() ? programadoCardHTML() : '')
       + (editable || bloqueado ? '' : avisoEquipoHTML())
     + (esBaseDefecto() ? '' : pedidosAdminHTML())
       + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
@@ -4127,7 +4182,7 @@ function panelHTML(){
   const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esProgramado() ? 'Formación para el próximo partido' : (esDefecto() ? 'Formación' : 'Formación en vivo')) + '">'
     + selectorModo + cabecera
     + (esBaseDefecto() ? '' : avisoCambioHTML())
-    + cuerpo + pie + '</div>' + fichaHTML() + avisoVivoHTML() + confirmModoHTML();
+    + cuerpo + pie + '</div>' + fichaHTML() + avisoVivoHTML() + confirmModoHTML() + confirmProgramadoHTML();
   if (D.inline) return '<div class="ep-root fv-root fv-inline">' + contenido + '</div>';
   return '<div class="ep-overlay fv-velo" data-onclick="fvFondo(event)">' + contenido + '</div>';
 }
@@ -4510,6 +4565,231 @@ function sesionActual(){
     presidente: !!(a && a.role === 'president'),
   };
 }
+/* ---------- pedido programado (FV48) ---------- */
+function teamIdProgramacion(){
+  if (D.teamIdProgramado != null) return String(D.teamIdProgramado);
+  const ses = sesionActual();
+  return ses.teamId != null ? String(ses.teamId) : null;
+}
+function matchIdProgramacion(){
+  const m = D.siguientePartido && D.siguientePartido.match;
+  return (m && m.id != null) ? String(m.id) : null;
+}
+function rivalIdProgramacion(){
+  return (D.siguientePartido && D.siguientePartido.rivalId != null) ? String(D.siguientePartido.rivalId) : null;
+}
+function plantillaPropiaActual(){
+  if (D.plantillaPropia) return D.plantillaPropia;
+  const api = apiDefecto();
+  if (api && typeof api.datos === 'function' && !D.defectoExterno){
+    try {
+      const d = api.datos();
+      if (d && d.publicada) return d.publicada;
+    } catch(e){}
+  }
+  return null;
+}
+function pararProgramadoPropio(){
+  if (_pedidoProgStop){ try { _pedidoProgStop(); } catch(e){} _pedidoProgStop = null; }
+}
+function escucharProgramadoPropio(){
+  pararProgramadoPropio();
+  D.pedidoProgramado = null;
+  D.reprogramarProgramado = false;
+  const api = pedidosApi();
+  const ses = sesionActual();
+  const teamId = teamIdProgramacion();
+  const matchId = matchIdProgramacion();
+  if (!api || !api.programados || !matchId || !teamId || !ses.uid) return;
+  try {
+    _pedidoProgStop = api.programados.suscribirPropio(matchId, teamId, function(doc){
+      D.pedidoProgramado = doc;
+      if (!doc || (doc.estado !== 'error' && doc.estado !== 'rechazado')) D.reprogramarProgramado = false;
+      if (D.abierto && esProgramado()) pintar();
+    });
+  } catch(e){
+    console.warn('[formacion-vivo] programado propio:', e && e.message ? e.message : e);
+  }
+}
+/* Con el partido ya en vivo no se edita ni se cancela la programación: el
+   pedido queda esperando la confirmación del admin. */
+function enVivoAhora(){
+  try {
+    if (typeof estadoBotonAhora === 'function') return !!estadoBotonAhora().conectado;
+  } catch(e){}
+  return false;
+}
+function programadoCardHTML(){
+  if (!esProgramado()) return '';
+  const p = D.pedidoProgramado;
+  if (!p) return '';
+  const estado = String(p.estado || '');
+  if (estado === 'cancelado') return '';
+  const reprogramable = estado === 'error' || estado === 'rechazado';
+  if (reprogramable && D.reprogramarProgramado) return '';
+  const resumen = Array.isArray(p.resumen) ? p.resumen : [];
+  const n = resumen.length || (Array.isArray(p.ops) ? p.ops.length : 0);
+  const cambios = n === 1 ? '1 cambio' : (n + ' cambios');
+  if (estado === 'programado'){
+    const vivo = enVivoAhora();
+    const lista = resumen.length
+      ? '<ol class="fv-ol fv-ol-compacta fv-programado-lista">' + resumen.map(function(t){
+        return '<li><span>' + resumenCambioHTML(t) + '</span></li>';
+      }).join('') + '</ol>'
+      : '';
+    return '<section class="fv-card fv-programado-card" aria-live="polite">'
+      + '<div class="fv-programado-cab">' + ICONO.calendarioReloj
+      + '<h3>Tienes una formación programada para este partido (' + cambios + ')</h3></div>'
+      + lista
+      + (vivo ? '<p class="fv-hint">El partido ya está en vivo: espera la confirmación de Luis.</p>' : '')
+      + '<div class="fv-acts fv-programado-acciones">'
+        + '<button type="button" class="ep-btn" data-onclick="fvCancelarProgramacion()"' + (vivo || D.aplicando ? ' disabled' : '') + '>Cancelar programación</button>'
+        + '<button type="button" class="ep-btn" data-onclick="fvReemplazarProgramacion()"' + (vivo || D.aplicando ? ' disabled' : '') + '>Reemplazar</button>'
+      + '</div>'
+      + '</section>';
+  }
+  let texto = '';
+  let clase = 'ok';
+  let detalle = '';
+  if (estado === 'enviado'){
+    texto = 'Aplicada en el juego';
+    if (p.resultado && p.resultado !== 'Aplicado en el juego.') detalle = String(p.resultado);
+  } else if (estado === 'error'){
+    texto = 'No se aplicó: ' + String(p.resultado || 'sin detalle');
+    clase = 'bad';
+  } else if (estado === 'rechazado'){
+    texto = 'Rechazada';
+    clase = 'bad';
+  } else {
+    return '';
+  }
+  return '<section class="fv-card fv-programado-card" aria-live="polite">'
+    + '<div class="fv-programado-cab">' + (estado === 'error' ? ICONO.alerta : ICONO.calendarioReloj)
+    + '<h3>Tienes una formación programada para este partido (' + cambios + ')</h3></div>'
+    + '<p class="fv-programado-resultado ' + clase + '" role="status">' + esc(texto) + '</p>'
+    + (detalle ? '<p class="fv-hint">' + esc(detalle) + '</p>' : '')
+    + (reprogramable
+      ? '<div class="fv-acts fv-programado-acciones">'
+        + '<button type="button" class="ep-btn primary" data-onclick="fvProgramarDeNuevo()"' + (D.aplicando || enVivoAhora() ? ' disabled' : '') + '>Programar de nuevo</button>'
+        + '</div>'
+      : '')
+    + '</section>';
+}
+function confirmProgramadoHTML(){
+  if (!D.confirmProgramado) return '';
+  return '<div class="fv-confirm-modo" role="alertdialog" aria-modal="true" aria-labelledby="fv-confirm-prog-t">'
+    + '<section class="fv-confirm-modo-box"><h3 id="fv-confirm-prog-t">Reemplazar programación</h3>'
+    + '<p>La próxima vez que pulses «Programar» se reemplazará la formación programada.</p>'
+    + '<div class="fv-confirm-modo-acts"><button type="button" class="ep-btn" data-onclick="fvConfirmProgramadoCancelar()">Cancelar</button>'
+    + '<button type="button" class="ep-btn primary" data-onclick="fvConfirmProgramadoAceptar()">Reemplazar</button></div></section></div>';
+}
+function fvConfirmProgramadoCancelar(){
+  if (!D.confirmProgramado) return;
+  D.confirmProgramado = null;
+  pintar();
+}
+function fvConfirmProgramadoAceptar(){
+  if (!D.confirmProgramado) return;
+  D.confirmProgramado = null;
+  D.reemplazarProgramado = true;
+  msg('La próxima vez que pulses «Programar» se reemplazará la formación programada.');
+  pintar();
+}
+function fvReemplazarProgramacion(){
+  if (!esProgramado() || !D.pedidoProgramado) return;
+  if (enVivoAhora()) return;
+  const aplicar = function(){
+    D.reemplazarProgramado = true;
+    msg('La próxima vez que pulses «Programar» se reemplazará la formación programada.');
+    pintar();
+  };
+  const textoAviso = 'La próxima vez que pulses «Programar» se reemplazará la formación programada.';
+  if (typeof showConfirm === 'function') showConfirm('Reemplazar programación', textoAviso, aplicar);
+  else { D.confirmProgramado = true; pintar(); }
+}
+function fvProgramarDeNuevo(){
+  if (!esProgramado() || !D.pedidoProgramado) return;
+  const estado = String(D.pedidoProgramado.estado || '');
+  if (estado !== 'error' && estado !== 'rechazado') return;
+  if (enVivoAhora()) return;
+  D.reprogramarProgramado = true;
+  D.reemplazarProgramado = false;
+  D.confirmProgramado = null;
+  msg('Haz los cambios y pulsa «Programar» para enviar la nueva programación.');
+  pintar();
+}
+async function fvCancelarProgramacion(){
+  const api = pedidosApi();
+  const p = D.pedidoProgramado;
+  const teamId = teamIdProgramacion();
+  const matchId = matchIdProgramacion();
+  if (!api || !api.programados || !p || !teamId || !matchId || enVivoAhora()) return;
+  try {
+    await api.programados.cancelar(matchId, teamId);
+    D.pedidoProgramado = Object.assign({}, p, { estado: 'cancelado' });
+    D.reemplazarProgramado = false;
+    D.reprogramarProgramado = false;
+    msg('Programación cancelada. Puedes volver a programar.');
+  } catch(e){
+    msg((e && e.message) || 'No se pudo cancelar la programación.', true);
+  }
+  pintar();
+}
+async function enviarProgramado(){
+  const api = pedidosApi();
+  const ses = sesionActual();
+  if (!api || !api.programados){ msg('Los pedidos programados no están disponibles en esta página.', true); pintar(); return; }
+  if (D.aplicando) return;
+  if (!D.order.length) return;
+  if (!puedeEditar()){ msg('Solo lectura: este partido no es de tu equipo.', true); pintar(); return; }
+  if (!D.siguientePartido || !D.siguientePartido.match || rivalIdProgramacion() == null){
+    msg('No hay un próximo partido para programar.', true); pintar(); return;
+  }
+  const teamId = teamIdProgramacion();
+  const matchId = matchIdProgramacion();
+  if (!ses.uid || !teamId || !matchId){
+    msg('Inicia sesión con tu cuenta de presidente para programar la formación.', true);
+    pintar(); return;
+  }
+  if (D.pedidoProgramado && D.pedidoProgramado.estado === 'programado' && !D.reemplazarProgramado){
+    msg('Ya tienes una formación programada para este partido. Pulsa «Reemplazar» para cambiarla.', true);
+    pintar(); return;
+  }
+  const items = itemsUnicos(D.order.slice());
+  const ops = opsDe(items);
+  if (!ops.length){ msg('Esos cambios todavía no se pueden escribir en el juego.', true); pintar(); return; }
+  const base = api.firmaPlantilla(plantillaPropiaActual());
+  if (!base){ msg('No se pudo leer la plantilla publicada de tu equipo.', true); pintar(); return; }
+  const resumen = items.slice(0, 60).map(function(it){ return String(it.txt || 'Cambio').slice(0, 200); });
+  let doc;
+  try {
+    doc = api.programados.armar({
+      uid: ses.uid, teamId: teamId, matchId: matchId, rivalId: rivalIdProgramacion(),
+      ops: ops, salieron: D.salidos, resumen: resumen, base: base,
+    });
+  } catch(e){
+    msg((e && e.message) || 'No se pudo armar el pedido programado.', true);
+    pintar();
+    return;
+  }
+  D.aplicando = true; D.msg = null;
+  pintar();
+  try {
+    const id = await api.programados.guardar(doc);
+    D.pedidoProgramado = Object.assign({}, doc, { _id: id, estado: 'programado' });
+    D.order = []; D.sent = [];
+    D.aplicando = false;
+    D.reemplazarProgramado = false;
+    D.reprogramarProgramado = false;
+    D.confirmProgramado = null;
+    msg('Formación programada para el partido vs ' + (D.nombreRival || 'Rival') + '.');
+    pintar();
+  } catch(e){
+    D.aplicando = false;
+    msg((e && e.message) || 'No se pudo programar la formación.', true);
+    pintar();
+  }
+}
 /* Mientras hay un pedido pendiente la cola queda bloqueada: solo se puede
    cancelar (nada de agregar, deshacer ni volver a enviar). */
 function esperandoPedido(){
@@ -4612,14 +4892,235 @@ function resumenCambioHTML(t){
   out += esc(texto.slice(last));
   return out;
 }
-/* Aviso del admin con los pedidos pendientes (arriba del panel). */
+/* ---------- cola del admin: pedidos programados activos (FV48) ---------- */
+let _nombresMapa = null;
+let _nombresMapaRef = null;
+function nombresJugadoresMapa(){
+  if (_nombresMapa && _nombresMapaRef === D.plantillasPublicadas) return _nombresMapa;
+  const m = {};
+  (D.plantillasPublicadas || []).forEach(function(item){
+    const data = item && item.data ? item.data : item;
+    if (!data || !Array.isArray(data.jugadores)) return;
+    data.jugadores.forEach(function(j){
+      const r = reg(j && j.id);
+      if (r != null && j && j.name) m[r] = String(j.name);
+    });
+  });
+  _nombresMapa = m;
+  _nombresMapaRef = D.plantillasPublicadas;
+  return m;
+}
+function lecturaConNombres(lectura){
+  if (!lectura) return lectura;
+  return Object.assign({}, lectura, { nombres: nombresJugadoresMapa() });
+}
+function equipoTscDeLectura(eq){
+  if (!eq || typeof PES5_PLANTILLA === 'undefined' || !PES5_PLANTILLA
+      || typeof PES5_PLANTILLA.resolverPlantillaRival !== 'function') return null;
+  try {
+    const r = PES5_PLANTILLA.resolverPlantillaRival(eq, D.equiposTsc, D.plantillasPublicadas);
+    if (r && r.teamId != null) return { teamId: String(r.teamId), team: r.team || null };
+  } catch(e){}
+  return null;
+}
+function ladoDeEquipoEnLectura(lectura, teamId){
+  if (!lectura || teamId == null) return null;
+  const eqs = Array.isArray(lectura.equipos) ? lectura.equipos : (Array.isArray(lectura) ? lectura : []);
+  const lados = ['local', 'visitante'];
+  for (let i = 0; i < lados.length; i++){
+    const side = lados[i];
+    let eq = eqs.filter(function(e){ return e && String(e.lado || '').toLowerCase() === side; })[0];
+    if (!eq && eqs.length === 1 && !eqs[0].lado) eq = eqs[0];
+    if (!eq) continue;
+    const r = equipoTscDeLectura(eq);
+    if (r && r.teamId === String(teamId)) return side;
+  }
+  return null;
+}
+function pararProgramadosAdmin(){
+  _progAdminSeq++;
+  if (_progAdminStop){ try { _progAdminStop(); } catch(e){} _progAdminStop = null; }
+  _progAdminClave = null;
+  if (Array.isArray(D.programadosAdmin) && D.programadosAdmin.length) D.programadosAdmin = [];
+  else D.programadosAdmin = [];
+}
+async function actualizarProgramadosAdmin(){
+  if (!esAdmin() || esBaseDefecto()) return;
+  const seq = ++_progAdminSeq;
+  const lectura = D.lectura;
+  if (!lectura || !Array.isArray(lectura.equipos) || !lectura.equipos.length){
+    if (_progAdminStop){ try { _progAdminStop(); } catch(e){} _progAdminStop = null; }
+    _progAdminClave = null;
+    if (D.programadosAdmin && D.programadosAdmin.length){ D.programadosAdmin = []; if (D.abierto) pintar(); }
+    return;
+  }
+  let matches = [];
+  try { matches = await partidosTemporadaActiva(); } catch(e){ matches = []; }
+  if (seq !== _progAdminSeq || !D.abierto || esBaseDefecto() || !esAdmin()) return;
+  const mapa = {};
+  ['local', 'visitante'].forEach(function(side){
+    const eq = lectura.equipos.filter(function(e){ return e && String(e.lado || '').toLowerCase() === side; })[0];
+    if (!eq) return;
+    const r = equipoTscDeLectura(eq);
+    if (r) mapa[side] = r;
+  });
+  const conds = [];
+  ['local', 'visitante'].forEach(function(side){
+    const otro = side === 'local' ? 'visitante' : 'local';
+    if (!mapa[side] || !mapa[otro]) return;
+    const next = proximoPartidoEquipo(mapa[side].teamId, matches);
+    if (!next || next.rivalId == null) return;
+    if (String(next.rivalId) !== String(mapa[otro].teamId)) return;
+    conds.push({ teamId: mapa[side].teamId, matchId: String(next.match.id), rivalId: String(next.rivalId), lado: side });
+  });
+  const teamIds = Array.from(new Set(conds.map(function(c){ return c.teamId; })));
+  const clave = JSON.stringify(conds.map(function(c){
+    return [c.lado, c.teamId, c.matchId, c.rivalId];
+  }).sort());
+  if (clave === _progAdminClave && (_progAdminStop || !teamIds.length)) return;
+  if (_progAdminStop){ try { _progAdminStop(); } catch(e){} _progAdminStop = null; }
+  _progAdminClave = clave;
+  D.programadosAdmin = [];
+  const api = pedidosApi();
+  if (!teamIds.length || !api || !api.programados || typeof api.programados.suscribirActivos !== 'function'){
+    if (D.abierto) pintar();
+    return;
+  }
+  _progAdminStop = api.programados.suscribirActivos(teamIds, function(lista){
+    const filtrados = (lista || []).filter(function(p){
+      return conds.some(function(c){
+        return String(p.teamId) === c.teamId && String(p.matchId) === c.matchId && String(p.rivalId) === c.rivalId;
+      });
+    });
+    D.programadosAdmin = filtrados;
+    if (D.abierto && esAdmin() && !esBaseDefecto()) pintar();
+  });
+}
+/* Etiqueta legible de una op programada con las mismas palabras que ve el
+   presidente (nunca nombres crudos de campo ni valores numéricos). */
+function etiquetaProgramadaDe(op){
+  if (!op || typeof op !== 'object') return 'Cambio';
+  if (op.op === 'mover') return 'Posición';
+  if (op.op === 'intercambiar') return 'Intercambio de posición';
+  if (op.op === 'cambio') return 'Cambio';
+  if (op.op === 'variante'){
+    const partes = ['Esquema'];
+    if (op.esquema) partes.push(String(op.esquema));
+    if (op.variante) partes.push(String(op.variante));
+    return partes.join(' ');
+  }
+  if (op.op === 'campo'){
+    const nombre = String(op.nombre || '');
+    const ajuste = AJUSTES.find(function(a){ return a[1] === nombre; });
+    if (ajuste){
+      const valor = ajuste[3][Number(op.valor)];
+      return ajuste[2] + (valor != null ? ' ' + valor : '');
+    }
+    if (nombre === 'libero') return Number(op.valor) === 255 ? 'Sin líbero' : 'Líbero';
+    if (nombre === 'modoEstrategia') return 'Estrategia';
+    if (nombre === 'estrategiaBoton'){
+      const k = Number(op.indice);
+      const nom = ESTRATEGIAS[Number(op.valor)];
+      return 'Estrategia del botón ' + (Number.isInteger(k) ? String(k + 1) : '') + (nom ? ': ' + nom : '');
+    }
+    const lanz = LANZADORES.find(function(l){ return l[1] === nombre; });
+    if (lanz) return lanz[2];
+    if (nombre === 'profundidad') return 'Profundidad';
+    if (nombre === 'lateral') return 'Lateral';
+    if (nombre === 'posicion') return 'Posición';
+    if (nombre === 'flechasAtaque') return 'Actitud atacante';
+    if (nombre === 'actitudDefensiva'){
+      const v = ACTITUD[Number(op.valor)];
+      return 'Actitud defensiva' + (v ? ' ' + v : '');
+    }
+    if (nombre === 'marcaje'){
+      const v = MARCAJE[Number(op.valor)];
+      return 'Marcaje' + (v ? ' ' + v : '');
+    }
+    if (nombre === 'rivalMarcado') return Number(op.valor) === 255 ? 'Sin marca fija' : 'Marca a rival';
+  }
+  return 'Cambio';
+}
+/* El resumen guardado trae los nombres de jugador que la op sola no tiene
+   (posiciones, cambios, lanzadores, actitudes…). Se usa una sola vez por
+   línea y solo para ops que no traen ya su texto completo. */
+function buscarResumenProgramado(op, etiqueta, resumen, usados){
+  const e = String(etiqueta || '').toLowerCase();
+  for (let i = 0; i < resumen.length; i++){
+    if (usados[i]) continue;
+    const l = String(resumen[i] == null ? '' : resumen[i]).toLowerCase();
+    let si = false;
+    if (op && op.op === 'mover') si = l.indexOf('posición:') === 0 || l.indexOf('posición ') === 0;
+    else if (op && op.op === 'intercambiar') si = l.indexOf('intercambio de posición') === 0;
+    else if (op && op.op === 'cambio') si = l.indexOf('cambio:') === 0 || l.indexOf('sustitución:') === 0;
+    else if (op && op.op === 'campo'){
+      const n = String(op.nombre || '');
+      if (n === 'flechasAtaque') si = l.indexOf('actitud atacante') >= 0;
+      else if (n === 'marcaje') si = l.indexOf('marcaje') >= 0;
+      else if (n === 'rivalMarcado') si = l.indexOf('marca a') >= 0 || l.indexOf('sin marca fija') >= 0;
+      else if (n === 'actitudDefensiva') si = l.indexOf('actitud defensiva') >= 0;
+      else if (n === 'profundidad' || n === 'lateral' || n === 'posicion') si = l.indexOf('config. rápida') === 0;
+    }
+    if (!si && e) si = l.indexOf(e + ':') === 0 || l.indexOf(e + ' ') === 0 || l === e;
+    if (!si) continue;
+    usados[i] = true;
+    return String(resumen[i]).trim().replace(/^([^:]{1,48}):\s*/, '$1 ');
+  }
+  return null;
+}
+function textoProgramadoLegible(op, saltado, resumen, usados){
+  const etiqueta = etiquetaProgramadaDe(op);
+  if (saltado || !op) return etiqueta;
+  if (op.op === 'variante') return etiqueta;
+  if (op.op === 'campo'){
+    const n = String(op.nombre || '');
+    if (AJUSTES.some(function(a){ return a[1] === n; })) return etiqueta;
+    if (n === 'estrategiaBoton') return etiqueta;
+  }
+  return buscarResumenProgramado(op, etiqueta, resumen, usados) || etiqueta;
+}
+function validacionProgramadoAdminHTML(p, api, lectura, lado){
+  let val = null;
+  if (api && api.programados && typeof api.programados.validar === 'function' && lectura && lado){
+    try { val = api.programados.validar(p, lecturaConNombres(lectura), lado); } catch(e){ val = null; }
+  }
+  const resumen = Array.isArray(p.resumen) ? p.resumen : [];
+  if (!val){
+    return '<p class="fv-hint">No hay lectura actual para validar; se valida al aprobar.</p>'
+      + (resumen.length
+        ? '<ul class="fv-ol fv-ol-compacta fv-pedidos-cambios abierto">' + resumen.map(function(t){
+          return '<li><span>' + resumenCambioHTML(t) + '</span></li>';
+        }).join('') + '</ul>'
+        : '');
+  }
+  const total = Array.isArray(p.ops) ? p.ops.length : 0;
+  const usados = [];
+  const entra = (val.aplicables || []).map(function(o){
+    return '<li><span>Entra: ' + esc(textoProgramadoLegible(o, false, resumen, usados)) + '</span></li>';
+  }).join('');
+  const salta = (val.saltados || []).map(function(s){
+    return '<li><span>Se salta: ' + esc(textoProgramadoLegible(s.op, true, resumen, usados)) + ' (' + esc(s.motivo) + ')</span></li>';
+  }).join('');
+  const avisos = (val.avisos || []).map(function(a){
+    return '<li><span>' + esc(a) + '</span></li>';
+  }).join('');
+  return '<div class="fv-pedido-admin-validacion">'
+    + '<p class="fv-pedido-admin-resumen">Entran ' + (val.aplicables || []).length + ' de ' + total
+      + (total === 1 ? ' cambio.' : ' cambios.') + '</p>'
+    + ((entra || salta || avisos)
+      ? '<ul class="fv-ol fv-ol-compacta fv-pedidos-cambios abierto">' + entra + salta + avisos + '</ul>'
+      : '')
+    + '</div>';
+}
 function pedidosAdminHTML(){
   if (esDefecto() || !esAdmin()) return '';
   const lista = D.pedidosAdmin || [];
+  const prog = D.programadosAdmin || [];
+  const total = lista.length + prog.length;
   const aviso = D.pedidoMsg
     ? '<span class="fv-msg' + (D.pedidoMsg.w ? ' wait' : '') + '" role="status">' + esc(D.pedidoMsg.t) + '</span>'
     : '';
-  if (!lista.length) {
+  if (!total) {
     return aviso
       ? '<section class="fv-card fv-pedidos-admin" aria-live="polite">' + aviso + '</section>'
       : '';
@@ -4652,10 +5153,31 @@ function pedidosAdminHTML(){
       + '</div>'
     + '</div>';
   }).join('');
+  const filasProg = prog.map(function(p){
+    const id = String(p._id || '');
+    const resumen = Array.isArray(p.resumen) ? p.resumen : [];
+    const n = resumen.length || (Array.isArray(p.ops) ? p.ops.length : 0);
+    const abierto = D.pedidoVer === id;
+    const lado = ladoDeEquipoEnLectura(D.lectura, p.teamId);
+    return '<div class="fv-pedido-admin fv-pedido-admin-prog' + (abierto ? ' abierto' : '') + '">'
+      + '<div class="fv-pedido-admin-cab">'
+        + '<span class="fv-chip fv-chip-programado">PROGRAMADO</span>'
+        + '<b class="fv-pedido-admin-eq">' + esc(nombreEquipoDe(p.teamId)) + '</b>'
+        + '<span class="fv-pedido-admin-hora">' + esc(horaDe(p.creadoEn)) + ' · ' + n + (n === 1 ? ' cambio' : ' cambios') + '</span>'
+      + '</div>'
+      + validacionProgramadoAdminHTML(p, api, D.lectura, lado)
+      + '<div class="fv-acts fv-pedido-admin-acciones">'
+        + '<button type="button" class="ep-btn" data-onclick="fvRechazarPedido(this)" data-p="' + escA(id) + '" data-prog="1"' + (D.pedidoAplicando ? ' disabled' : '') + '>Rechazar</button>'
+        + '<button type="button" class="ep-btn" data-onclick="fvVerPedido(this)" data-p="' + escA(id) + '" aria-expanded="' + abierto + '">Ver cambios</button>'
+        + '<button type="button" class="ep-btn primary" data-onclick="fvAprobarPedido(this)" data-p="' + escA(id) + '" data-prog="1"' + (D.pedidoAplicando ? ' disabled' : '') + '>'
+        + (D.pedidoAplicando === id ? 'Enviando…' : 'Aprobar') + '</button>'
+      + '</div>'
+    + '</div>';
+  }).join('');
   return '<section class="fv-card fv-pedidos-admin" aria-live="polite">'
-    + '<h3>Pedidos pendientes <span class="fv-chip wait">' + lista.length + '</span></h3>'
+    + '<h3>Pedidos pendientes <span class="fv-chip wait">' + total + '</span></h3>'
     + '<p class="fv-hint">Un presidente envió cambios. No entran al juego hasta que los envíes.</p>'
-    + filas + aviso + '</section>';
+    + filas + filasProg + aviso + '</section>';
 }
 /* Envío del presidente: arma el pedido y espera la aprobación de Luis. */
 async function enviarPedido(items){
@@ -4866,8 +5388,10 @@ function cerrarPedidos(){
   pararTickPedido();
   if (_pedidosPropiosStop){ try { _pedidosPropiosStop(); } catch(e){} _pedidosPropiosStop = null; }
   if (_pedidosAdminStop){ try { _pedidosAdminStop(); } catch(e){} _pedidosAdminStop = null; }
+  pararProgramadoPropio(); pararProgramadosAdmin();
   D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
+  D.programadosAdmin = []; D.pedidoProgramado = null; D.reemplazarProgramado = false; D.confirmProgramado = null; D.reprogramarProgramado = false;
 }
 function fvVerPedido(el){
   const id = el && el.dataset ? el.dataset.p : '';
@@ -4878,6 +5402,49 @@ function fvVerPedido(el){
 async function fvAprobarPedido(el){
   const api = pedidosApi();
   const id = el && el.dataset ? el.dataset.p : '';
+  const esProg = !!(el && el.dataset && el.dataset.prog === '1')
+    || (D.programadosAdmin || []).some(function(x){ return x._id === id; });
+  if (esProg){
+    const p = (D.programadosAdmin || []).filter(function(x){ return x._id === id; })[0];
+    const prog = api && api.programados;
+    if (!api || !prog || !p || D.pedidoAplicando) return;
+    D.pedidoAplicando = id; D.pedidoMsg = null;
+    pintar();
+    let lectura = null;
+    try { lectura = await pedirJson('/leer?lado=ambos'); }
+    catch(e){
+      D.pedidoMsg = { t: (e && e.message) || 'No se pudo leer el juego.', w: true };
+      D.pedidoAplicando = null;
+      if (D.abierto) pintar();
+      return;
+    }
+    const lado = ladoDeEquipoEnLectura(lectura, p.teamId);
+    if (!lado){
+      D.pedidoMsg = { t: 'No se pudo determinar el lado del equipo en el juego.', w: true };
+      D.pedidoAplicando = null;
+      if (D.abierto) pintar();
+      return;
+    }
+    const lecturaEnriquecida = lecturaConNombres(lectura);
+    let r = null;
+    try {
+      r = await prog.aprobar(p, {
+        lado: lado,
+        leerActual: function(){ return lecturaEnriquecida; },
+        aplicar: function(cuerpo){ return pedirJson('/aplicar', { method: 'POST', body: cuerpo }); },
+      });
+    } catch(e){
+      D.pedidoMsg = { t: (e && e.message) || 'No se pudo enviar el pedido al juego.', w: true };
+    }
+    D.pedidoAplicando = null;
+    if (r){
+      D.pedidoMsg = r.ok
+        ? { t: r.resultado || 'Pedido programado enviado al juego.', w: false }
+        : { t: 'No se pudo enviar: ' + (r.motivo || r.estado || 'error'), w: true };
+    }
+    if (D.abierto) pintar();
+    return;
+  }
   const p = (D.pedidosAdmin || []).filter(function(x){ return x._id === id; })[0];
   if (!api || !p || D.pedidoAplicando) return;
   D.pedidoAplicando = id; D.pedidoMsg = null;
@@ -4910,11 +5477,19 @@ async function fvRechazarPedido(el){
   const api = pedidosApi();
   const id = el && el.dataset ? el.dataset.p : '';
   if (!api || !id || D.pedidoAplicando) return;
+  const esProg = !!(el && el.dataset && el.dataset.prog === '1')
+    || (D.programadosAdmin || []).some(function(x){ return x._id === id; });
   D.pedidoAplicando = id; D.pedidoMsg = null;
   pintar();
   try {
-    await api.marcar(id, 'rechazado', { resultado: 'Rechazado por el admin' });
-    D.pedidoMsg = { t: 'Pedido rechazado.', w: false };
+    if (esProg){
+      if (!api.programados || typeof api.programados.marcar !== 'function') throw new Error('Los pedidos programados no están disponibles.');
+      await api.programados.marcar(id, 'rechazado', { resultado: 'Rechazado por el admin' });
+      D.pedidoMsg = { t: 'Pedido programado rechazado.', w: false };
+    } else {
+      await api.marcar(id, 'rechazado', { resultado: 'Rechazado por el admin' });
+      D.pedidoMsg = { t: 'Pedido rechazado.', w: false };
+    }
   } catch(e){
     D.pedidoMsg = { t: (e && e.message) || 'No se pudo rechazar el pedido.', w: true };
   }
@@ -4957,7 +5532,7 @@ async function enviarDefecto(){
   }
 }
 async function enviar(){
-  if (D.fuente === 'programado') return;
+  if (D.fuente === 'programado'){ await enviarProgramado(); return; }
   if (esDefecto()){ await enviarDefecto(); return; }
   if (D.aplicando) return;
   if (D.avisoCambio){   // FV38: hay que recargar antes de enviar
@@ -5475,7 +6050,8 @@ function estadoBotonAhora(){
    FV28C: sigue la condición de «en vivo» con frescura; si la publicación deja de
    ser fresca, el aviso se quita. */
 function comprobarAvisoVivo(){
-  if (!D.abierto || !esDefecto() || esAdmin()) return;
+  const baseModo = esDefecto() || (typeof esProgramado === 'function' && esProgramado());
+  if (!D.abierto || !baseModo || esAdmin()) return;
   const enVivo = !!estadoBotonAhora().conectado;
   if (enVivo === !!D.avisoVivo) return;
   D.avisoVivo = enVivo;
@@ -5495,7 +6071,8 @@ function pararSondeoBoton(){
   if (_sondeoBoton){ clearInterval(_sondeoBoton); _sondeoBoton = 0; }
 }
 function avisoVivoHTML(){
-  if (!D.avisoVivo || !esDefecto()) return '';
+  const esProg = typeof esProgramado === 'function' && esProgramado();
+  if (!D.avisoVivo || !(esDefecto() || esProg)) return '';
   const n = D.order.length;
   return '<div class="fv-aviso-vivo" role="alertdialog" aria-modal="true" aria-labelledby="fv-aviso-vivo-t" aria-describedby="fv-aviso-vivo-d">'
     + '<section class="fv-aviso-vivo-box">'
@@ -5667,6 +6244,8 @@ async function leer(forzar){
   asignarLados();
   if (!esAdmin()){
     try { if (await cargarPlantillaRivalVivo()) asignarLados(); } catch(e){}
+  } else {
+    actualizarProgramadosAdmin();
   }
   D.releerPendiente = false;
   if (!puedeEditar()){
@@ -5708,6 +6287,9 @@ function reiniciar(){
   D.modoCambio = null;
   D.pedido = null; D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
+  D.pedidoProgramado = null; D.programadosAdmin = []; D.reemplazarProgramado = false; D.confirmProgramado = null; D.reprogramarProgramado = false;
+  D.teamIdProgramado = null; D.plantillaPropia = null; D.plantillaRival = null;
+  pararProgramadoPropio(); pararProgramadosAdmin();
   D.lectura = null;
   D.estadoCrudo = null; D.lecturaCruda = null; D.firmasPublicadas = null;
   D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
@@ -5723,6 +6305,25 @@ function reiniciar(){
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
   D.defectoExterno = false;
   D.datosDefectoExterno = null;
+}
+async function prepararProgramadoDeEquipo(opciones){
+  const auth = typeof AUTH !== 'undefined' ? AUTH : null;
+  if (opciones.teamId != null) D.teamIdProgramado = String(opciones.teamId);
+  else if (auth && auth.teamId != null) D.teamIdProgramado = String(auth.teamId);
+  if (opciones.plantillaCruda) D.plantillaPropia = opciones.plantillaCruda;
+  const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
+  if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
+  if (esProgramado()) escucharProgramadoPropio();
+  return datos;
+}
+async function prepararDefecto(opciones, host){
+  if (!cargarModeloDefecto(opciones.datosDefecto || null)){
+    D.abierto = false; document.documentElement.classList.remove('ep-lock'); host.innerHTML = ''; D.host = null;
+    const api = apiDefecto(); if (!opciones.datosDefecto && api && typeof api.cerrar === 'function') api.cerrar();
+    return false;
+  }
+  await prepararProgramadoDeEquipo(opciones);
+  return true;
 }
 async function abrir(opciones){
   if (D.abierto) return;
@@ -5743,14 +6344,7 @@ async function abrir(opciones){
   document.documentElement.classList.add('ep-lock');
   enganchar();
   if (opciones && opciones.fuente === 'defecto'){
-    if (!cargarModeloDefecto(opciones.datosDefecto || null)){
-      D.abierto = false; document.documentElement.classList.remove('ep-lock'); host.innerHTML = ''; D.host = null;
-      const api = apiDefecto(); if (!opciones.datosDefecto && api && typeof api.cerrar === 'function') api.cerrar();
-      return;
-    }
-    const auth = typeof AUTH !== 'undefined' ? AUTH : null;
-    const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
-    if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
+    if (!(await prepararDefecto(opciones, host))) return;
     pintar();
     // FV28: sondeo del estado del equipo (aviso «jugando en vivo»).
     arrancarSondeoBoton();
@@ -5793,6 +6387,8 @@ function cerrar(){
   D.avisoVivo = false;
   D.fuente = 'vivo';
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
+  D.pedidoProgramado = null; D.programadosAdmin = []; D.reemplazarProgramado = false; D.confirmProgramado = null; D.reprogramarProgramado = false;
+  D.teamIdProgramado = null; D.plantillaPropia = null; D.plantillaRival = null;
   if (eraDefecto && !D.defectoExterno){
     const api = apiDefecto();
     if (api && typeof api.cerrar === 'function') api.cerrar();
@@ -5812,9 +6408,7 @@ async function montarPanel(contenedor, opciones){
   enganchar();
   if (opciones && opciones.fuente === 'defecto'){
     if (!cargarModeloDefecto()){ D.abierto = false; D.host = null; return; }
-    const auth = typeof AUTH !== 'undefined' ? AUTH : null;
-    const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
-    if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
+    await prepararProgramadoDeEquipo(opciones);
     pintar();
     return;
   }
@@ -6971,6 +7565,35 @@ function fvFlecha(el){
     'flechas:' + casilla, s.flechas.slice().sort(), antes.slice().sort());
   pintar();
 }
+/* FV48: datos mínimos del rival para un marcaje programado: casilla rival,
+   nombre del jugador que la ocupa hoy (solo para mostrar) y su registro para
+   detectar en la validación si ahora hay otro jugador. No se guarda ninguna
+   firma ni alineación del rival. */
+function datosMarcaRival(casilla){
+  if (casilla == null || !D.rival) return null;
+  const c = Number(casilla);
+  if (!(c >= 0 && c <= 10)) return null;
+  const s = D.rival.slots && D.rival.slots[c];
+  const idx = D.rival.orden && D.rival.orden[c] != null ? D.rival.orden[c] : c;
+  let id = s && s.id != null ? num(s.id) : null;
+  if (id == null && D.rival.ids) id = num(D.rival.ids[idx]);
+  let nombre = '';
+  try { nombre = nombreDe(D.rival, idx) || ''; } catch(e){}
+  if (!nombre && s && s.nombre) nombre = String(s.nombre);
+  if (!nombre){
+    const jug = jugadorDe(D.rival, idx);
+    if (jug && jug.name) nombre = String(jug.name);
+    if (id == null && jug) id = reg(jug.id);
+  }
+  return { casilla: c, jugador: id, nombre: nombre };
+}
+function anotarMarcaRival(op, casilla){
+  const d = datosMarcaRival(casilla);
+  if (!d) return op;
+  op.rivalCasilla = d.casilla;
+  if (d.nombre) op.rivalNombre = d.nombre;
+  return op;
+}
 function fvIndAjuste(clave, delta){
   const m = D.mio;
   if (!puedeEditar() || !m || D.indSlot == null) return;
@@ -6985,7 +7608,12 @@ function fvIndAjuste(clave, delta){
   const ops = [{ op: 'campo', nombre: clave === 'act' ? 'actitudDefensiva' : 'marcaje', casilla: D.indSlot, valor: nuevo }];
   if (clave === 'mark' && nuevo >= 2 && (s.rival == null || !rivalElegibleParaMarca(s, s.rival, D.rival)) && D.rival){
     s.rival = 9;
-    ops.push({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 9 });
+    ops.push(anotarMarcaRival({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 9 }, 9));
+  }
+  if (clave === 'mark' && nuevo >= 2 && s.rival != null && D.rival){
+    ops.forEach(function(o){
+      if (o.nombre === 'marcaje' || o.nombre === 'rivalMarcado') anotarMarcaRival(o, s.rival);
+    });
   }
   D.capa = clave === 'act' ? 'defensa' : 'marcaje';
   D.menuNivel = clave === 'act' ? 'Actitud defensiva' : 'Marcaje';
@@ -7028,9 +7656,10 @@ function fvRival(valor){
     const casilla = Number(valor);
     if (!D.rival || !rivalElegibleParaMarca(s, casilla, D.rival) || !D.rival.slots[casilla]) return;
     s.rival = casilla;
+    const opMarca = { op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: casilla };
     pedir(nombreDe(m, m.orden[D.indSlot]) + ': marca a ' + (D.rival ? nombreDe(D.rival, D.rival.orden[casilla]) : ('rival ' + (casilla + 1))),
       function(){ s.rival = antes; },
-      [{ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: casilla }], clave, casilla, antes);
+      [typeof anotarMarcaRival === 'function' ? anotarMarcaRival(opMarca, casilla) : opMarca], clave, casilla, antes);
   }
   D.capa = 'marcaje';
   D.menuNivel = 'Marca';
@@ -7202,6 +7831,11 @@ window.fvCancelarPedido = fvCancelarPedido;
 window.fvVerPedido = fvVerPedido;
 window.fvAprobarPedido = fvAprobarPedido;
 window.fvRechazarPedido = fvRechazarPedido;
+window.fvCancelarProgramacion = fvCancelarProgramacion;
+window.fvReemplazarProgramacion = fvReemplazarProgramacion;
+window.fvConfirmProgramadoCancelar = fvConfirmProgramadoCancelar;
+window.fvConfirmProgramadoAceptar = fvConfirmProgramadoAceptar;
+window.fvProgramarDeNuevo = fvProgramarDeNuevo;
 
 /* FV31: al salir de la página se corta la escucha (no quedan listeners). */
 if (typeof window !== 'undefined' && window.addEventListener){
@@ -7214,7 +7848,7 @@ return {
   abrirPublicado: async function(plantilla, equipo, teamId){
     const datos = datosPublicadosPlantilla(plantilla, equipo);
     if (!datos) return false;
-    await abrir({ fuente: 'defecto', teamId: teamId, datosDefecto: datos });
+    await abrir({ fuente: 'defecto', teamId: teamId, datosDefecto: datos, plantillaCruda: plantilla });
     return true;
   },
   cerrar: cerrar,

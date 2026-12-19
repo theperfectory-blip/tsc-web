@@ -1562,3 +1562,26 @@
 .fv-root .fv-confirm-modo-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px;}
 .fv-root .fv-confirm-modo-acts .ep-btn{min-height:40px;}
 @media(max-width:520px){.fv-root .fv-confirm-modo-box{padding:16px}.fv-root .fv-confirm-modo-acts{display:grid;grid-template-columns:1fr}.fv-root .fv-confirm-modo-acts .ep-btn{width:100%;}}
+
+/* FV48 · pedido programado para el próximo partido */
+.fv-root .fv-programado-card{border-color:var(--fv-programado-borde,var(--fv-borde));background:var(--fv-caja);}
+.fv-root .fv-programado-cab{display:flex;align-items:flex-start;gap:8px;}
+.fv-root .fv-programado-cab > svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--fv-programado,var(--fv-oro));}
+.fv-root .fv-programado-cab h3{margin:0;font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:18px;letter-spacing:.04em;color:var(--fv-texto);}
+.fv-root .fv-programado-lista{margin:4px 0 0;max-height:160px;overflow:auto;}
+.fv-root .fv-programado-acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.fv-root .fv-programado-acciones .ep-btn{min-height:40px;}
+.fv-root .fv-programado-resultado{margin:4px 0 0;font-weight:700;font-size:13px;line-height:1.4;}
+.fv-root .fv-programado-resultado.ok{color:var(--fv-ok);}
+.fv-root .fv-programado-resultado.bad{color:var(--fv-wait);}
+.fv-root .fv-pedido-admin-prog{border-color:var(--fv-programado-borde,var(--fv-borde));}
+.fv-root .fv-pedido-admin-validacion{display:flex;flex-direction:column;gap:4px;}
+.fv-root .fv-pedido-admin-resumen{margin:0;font-size:12px;font-weight:700;color:var(--fv-texto);}
+.fv-root .fv-programados-validacion li{background:var(--fv-panel);}
+.fv-root .fv-programados-saltados li{border-color:var(--fv-rojo-borde);background:var(--fv-rojo-fondo);color:var(--fv-rojo);}
+.fv-root .fv-programados-avisos{margin:0;padding-left:18px;font-size:12px;line-height:1.4;color:var(--fv-oro-texto);}
+.fv-root .fv-pedido-admin-prog .fv-chip-programado{margin-right:2px;}
+@media (max-width:520px){
+  .fv-root .fv-programado-acciones{display:grid;grid-template-columns:1fr;}
+  .fv-root .fv-programado-acciones .ep-btn{width:100%;}
+}
