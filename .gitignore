@@ -93,3 +93,6 @@ scripts/emu-credentials.json
 
 # Copia del sandbox con datos reales (scripts/emu-snapshot.mjs): nunca a git
 sandbox/
+
+# Copia congelada del save de PES5 para los tests del editor: solo local, no se publica
+tools/fixtures/pes5/
