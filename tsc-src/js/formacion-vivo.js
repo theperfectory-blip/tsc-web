@@ -1968,6 +1968,27 @@ function previaFlechaCandidata(m, i){
 function puntosCanchaHTML(m, o){
   const u = util();
   if (!u || !m) return '';
+  const tipAnillos = function(k){
+    if (typeof tituloAnillos === 'function') return tituloAnillos(m, k);
+    const r = Array.isArray(m.res) ? m.res[k] : null;
+    const rv = r ? r.actual : null;
+    let st = null;
+    if (rv !== '' && rv != null){
+      const n = Number(rv);
+      if (Number.isFinite(n) && n >= 0 && n <= 100) st = n;
+    }
+    const fv = Array.isArray(m.fat) ? m.fat[k] : null;
+    let pct = null;
+    if (fv !== '' && fv != null){
+      const f = Number(fv);
+      if (Number.isFinite(f)){
+        const c = Math.max(0, Math.min(100, f));
+        pct = Math.round(Math.min(1, Math.max(0, (100 - c) / 40)) * 100);
+      }
+    }
+    return (st == null ? 'Estamina sin dato' : 'Estamina ' + st + ' %')
+      + ' · ' + (pct == null ? 'Fatiga sin dato' : 'Fatiga ' + pct + ' %');
+  };
   const v = !!o.vertical;
   if (o.rival){
     return m.slots.map(function(s, i){
@@ -2007,7 +2028,14 @@ function puntosCanchaHTML(m, o){
     const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
     const etiqueta = nombre + ', ' + pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
-    const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
+    const anillos = (typeof anillosDorsalHTML === 'function') ? anillosDorsalHTML(m, idx, 'punto') : '';
+    const dorsalHTMLPunto = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
+    let numero = dorsalHTMLPunto;
+    if (anillos){
+      const tip = tipAnillos(idx);
+      numero = '<span class="fv-anillo-dorsal fv-anillo-dorsal-punto"' + (tip ? ' title="' + escA(tip) + '"' : '') + '>'
+        + anillos + dorsalHTMLPunto + '</span>';
+    }
     const posCond = 'left:' + x + '%;top:' + y + '%';
     const focoIndividual = ((D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i)) && !enChip;
     // FV49: el chip de condición (flecha o «?») parpadea con el círculo elegido.
@@ -2017,10 +2045,10 @@ function puntosCanchaHTML(m, o){
       : '';
     const condVisible = enChip ? '' : cond;
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + condVisible;
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '">' + numero + '</span>' + condVisible;
     }
     const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
-    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
+    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
   }).join('');
 }
 function canchaHTML(m, opciones){
@@ -3458,7 +3486,7 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
      la lesión siguen como antes (la lesión es la cruz del cuadrado de
      condición). */
   return '<button type="button" class="' + clase + '"' + accion + deshabilitado + titulo + ' aria-pressed="' + (!!armado) + '">'
-    + dorsalHTML(jugador)
+    + dorsalHTML(jugador, m, indice)
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
        la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
        hueco para que los nombres sigan alineados. */
@@ -3476,9 +3504,133 @@ function dorsalTexto(jugador){
   const d = jugador && jugador.dorsal != null ? String(jugador.dorsal).trim() : '';
   return d && d !== '?' ? d : '';
 }
-function dorsalHTML(jugador){
+/* ANILLOS (diseño B): dos anillos concéntricos alrededor del dorsal, en la
+   ficha de la cancha y en la lista de titulares, suplentes y reservas.
+   - Exterior: stamina (resistencia del partido). El arco visible mide
+     `res[indice].actual` % y se vacía al bajar; verde >= 75, amarillo >= 50,
+     rojo < 50. Sin dato (null o fuera de 0..100) queda solo la pista tenue del
+     anillo, sin arco ni número inventado.
+   - Interior marrón: cansancio acumulado (`fat[indice]`, 100 = fresco). Se
+     llena con la misma escala de FV35/FV35B: llenadoFatiga = (100 - fat) / 40,
+     limitada a 0..1 (llena a los 40 puntos gastados). */
+function valorStamina(m, indice){
+  const r = (m && Array.isArray(m.res)) ? m.res[indice] : null;
+  const v = r ? r.actual : null;
+  if (v === '' || v == null) return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
+  return n;
+}
+function tituloAnillos(m, indice){
+  const i = Number(indice);
+  if (!m || !Number.isFinite(i) || i < 0) return '';
+  let stam = null;
+  if (typeof valorStamina === 'function'){
+    stam = valorStamina(m, i);
+  } else {
+    const r = Array.isArray(m.res) ? m.res[i] : null;
+    const rv = r ? r.actual : null;
+    if (rv !== '' && rv != null){
+      const rn = Number(rv);
+      if (Number.isFinite(rn) && rn >= 0 && rn <= 100) stam = rn;
+    }
+  }
+  let fat = null;
+  if (typeof fatigaValor === 'function'){
+    fat = fatigaValor(m, i);
+  } else {
+    const fv = Array.isArray(m.fat) ? m.fat[i] : null;
+    if (fv !== '' && fv != null){
+      const fn = Number(fv);
+      if (Number.isFinite(fn)) fat = Math.max(0, Math.min(100, fn));
+    }
+  }
+  let pctFat = 0;
+  if (fat != null){
+    if (typeof anchoFatiga === 'function'){
+      pctFat = anchoFatiga(fat);
+    } else {
+      const l = typeof llenadoFatiga === 'function'
+        ? llenadoFatiga(fat)
+        : Math.min(1, Math.max(0, (100 - fat) / 40));
+      pctFat = Math.round(l * 1000) / 10;
+    }
+  }
+  const est = stam == null ? 'Estamina sin dato' : 'Estamina ' + stam + ' %';
+  const fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
+  return est + ' · ' + fatTxt;
+}
+function anillosDorsalHTML(m, indice, modo){
+  const i = Number(indice);
+  if (!m || !Number.isFinite(i) || i < 0) return '';
+  let fat = null;
+  if (typeof fatigaValor === 'function'){
+    fat = fatigaValor(m, i);
+  } else {
+    const fv = Array.isArray(m.fat) ? m.fat[i] : null;
+    if (fv !== '' && fv != null){
+      const fn = Number(fv);
+      if (Number.isFinite(fn)) fat = Math.max(0, Math.min(100, fn));
+    }
+  }
+  const stam = valorStamina(m, i);
+  let pctFat = 0;
+  if (fat != null){
+    if (typeof anchoFatiga === 'function'){
+      pctFat = anchoFatiga(fat);
+    } else {
+      const l = typeof llenadoFatiga === 'function'
+        ? llenadoFatiga(fat)
+        : Math.min(1, Math.max(0, (100 - fat) / 40));
+      pctFat = Math.round(l * 1000) / 10;
+    }
+  }
+  const nivel = stam == null ? '' : (stam >= 75 ? 'hi' : (stam >= 50 ? 'md' : 'lo'));
+  const clase = 'fv-anillos' + (modo === 'punto' ? ' fv-anillos-punto' : (modo === 'lista' ? ' fv-anillos-lista' : ''));
+  let h = '<svg class="' + clase + '" viewBox="0 0 36 36" fill="none" aria-hidden="true" focusable="false">';
+  h += '<circle class="fv-anillo-pista" cx="18" cy="18" r="16.2" stroke-width="2"></circle>';
+  if (stam != null && stam > 0){
+    h += '<circle class="fv-anillo-st ' + nivel + '" cx="18" cy="18" r="16.2" stroke-width="2.4" pathLength="100" stroke-dasharray="' + stam + ' 100" transform="rotate(-90 18 18)"></circle>';
+  }
+  h += '<circle class="fv-anillo-pista fv-anillo-fat-pista" cx="18" cy="18" r="11.6" stroke-width="2"></circle>';
+  if (pctFat > 0){
+    h += '<circle class="fv-anillo-fat" cx="18" cy="18" r="11.6" stroke-width="2.4" pathLength="100" stroke-dasharray="' + pctFat + ' 100" transform="rotate(-90 18 18)"></circle>';
+  }
+  h += '</svg>';
+  return h;
+}
+function dorsalHTML(jugador, m, indice){
   const d = dorsalTexto(jugador);
-  return '<span class="fv-dorsal" aria-label="Dorsal ' + escA(d || 'sin dato') + '">' + esc(d || '—') + '</span>';
+  const texto = '<span class="fv-dorsal" aria-label="Dorsal ' + escA(d || 'sin dato') + '">' + esc(d || '—') + '</span>';
+  const anillos = (m && indice != null && typeof anillosDorsalHTML === 'function')
+    ? anillosDorsalHTML(m, indice, 'lista') : '';
+  if (!anillos) return texto;
+  let tip = '';
+  if (typeof tituloAnillos === 'function'){
+    tip = tituloAnillos(m, indice);
+  } else {
+    const k = Number(indice);
+    const r = Array.isArray(m.res) ? m.res[k] : null;
+    const rv = r ? r.actual : null;
+    let st = null;
+    if (rv !== '' && rv != null){
+      const n = Number(rv);
+      if (Number.isFinite(n) && n >= 0 && n <= 100) st = n;
+    }
+    const fv = Array.isArray(m.fat) ? m.fat[k] : null;
+    let pct = null;
+    if (fv !== '' && fv != null){
+      const f = Number(fv);
+      if (Number.isFinite(f)){
+        const c = Math.max(0, Math.min(100, f));
+        pct = Math.round(Math.min(1, Math.max(0, (100 - c) / 40)) * 100);
+      }
+    }
+    tip = (st == null ? 'Estamina sin dato' : 'Estamina ' + st + ' %')
+      + ' · ' + (pct == null ? 'Fatiga sin dato' : 'Fatiga ' + pct + ' %');
+  }
+  const attr = tip ? ' title="' + escA(tip) + '"' : '';
+  return '<span class="fv-anillo-dorsal"' + attr + '>' + anillos + texto + '</span>';
 }
 function deltaHTML(m, casilla, indice){
   const MC = window.MEJORAS_CAMBIO;

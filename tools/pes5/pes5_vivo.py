@@ -167,7 +167,8 @@ REL_SEMANAS_LESION = -1454
 # guarda el llamador (el puente) la primera vez que ve un valor > 0.
 TABLA_RESISTENCIA = 0x3BD3E00
 PASO_RESISTENCIA = 836
-ENTRADAS_RESISTENCIA = 46
+# 64 entradas: k=0..31 local y k=32..63 visitante (se asocian por id de jugador).
+ENTRADAS_RESISTENCIA = 64
 OFF_RESISTENCIA_ID = 0
 OFF_RESISTENCIA_ACTUAL = 146
 
@@ -607,9 +608,12 @@ def leer_fatiga(mem, lado):
 def _tabla_resistencia(mem):
     """``{id: resistencia actual}`` de la tabla global del partido.
 
-    Recorre hasta ``ENTRADAS_RESISTENCIA`` entradas y salta las que no tienen
-    id. Si una entrada no se puede leer (la tabla puede no estar asignada
-    antes del partido) se ignora: el jugador simplemente no aparece.
+    Recorre las ``ENTRADAS_RESISTENCIA`` (64) entradas —k=0..31 local,
+    k=32..63 visitante— y salta las que no tienen id. Cada valor se asocia por
+    el id u16 del jugador (no por k), así que ``leer_resistencia()`` lo mapea al
+    índice de plantel correcto de cada lado. Si una entrada no se puede leer (la
+    tabla puede no estar asignada antes del partido) se ignora: el jugador
+    simplemente no aparece.
     """
     valores = {}
     for k in range(ENTRADAS_RESISTENCIA):

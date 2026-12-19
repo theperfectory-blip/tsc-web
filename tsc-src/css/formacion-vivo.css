@@ -72,6 +72,13 @@
   --fv-rival-dot:#9B2C2C;
   --fv-rival-dot-borde:#FFFFFF;
   --fv-rival-dot-texto:#FFFFFF;
+  /* ANILLOS (diseño B): pista tenue, stamina verde/amarilla/roja y fatiga marrón. */
+  --fv-anillo-pista:rgba(127,127,127,.42);
+  --fv-anillo-fat-pista:rgba(139,90,43,.32);
+  --fv-anillo-st-ok:#2FA84F;
+  --fv-anillo-st-mid:#E8B21E;
+  --fv-anillo-st-low:#E2452B;
+  --fv-anillo-fat:#8B5A2B;
   box-sizing:border-box;
   color:var(--fv-texto);
   font-family:'Barlow',sans-serif;
@@ -122,6 +129,12 @@
   --fv-rival-dot:#9B2C2C;
   --fv-rival-dot-borde:#FFFFFF;
   --fv-rival-dot-texto:#FFFFFF;
+  --fv-anillo-pista:rgba(23,32,43,.28);
+  --fv-anillo-fat-pista:rgba(139,90,43,.30);
+  --fv-anillo-st-ok:#17784A;
+  --fv-anillo-st-mid:#B8861B;
+  --fv-anillo-st-low:#B42318;
+  --fv-anillo-fat:#8B5A2B;
 }
 .fv-root *,.fv-root *::before,.fv-root *::after{box-sizing:border-box;}
 
@@ -611,10 +624,10 @@
 .fv-root .fv-bloque-reservas{margin-top:10px;padding:8px;border:1px dashed var(--fv-borde);border-radius:10px;
   background:transparent;gap:3px;}
 .fv-root .fv-bloque-reservas>.ep-form-grp{color:var(--fv-apagado);padding:0;}
-.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:20px 20px minmax(0,1fr) 28px auto;
+.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:24px 20px minmax(0,1fr) 28px auto;
   min-height:32px;padding:3px 6px;gap:4px;border-radius:8px;
   background:var(--fv-caja);border:1px solid transparent;font-family:'Barlow',sans-serif;color:var(--fv-texto);}
-.fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:20px minmax(0,1fr) 28px auto;}
+.fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:24px minmax(0,1fr) 28px auto;}
 .fv-root .fv-bench .ep-form-subbtn.fv-fila:hover,
 .fv-root .fv-bench .ep-form-subbtn.fv-fila:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
 .fv-root .fv-bench .ep-form-subbtn.fv-fila.armado,
@@ -622,6 +635,26 @@
 .fv-root .fv-fila .fv-dorsal{width:100%;min-width:0;text-align:right;font-family:'Barlow',sans-serif;
   font-weight:600;font-size:12px;line-height:1;color:var(--fv-apagado);font-variant-numeric:tabular-nums;}
 .fv-root .fv-fila .fv-condbox{width:20px;display:flex;align-items:center;justify-content:center;gap:0;}
+/* ANILLOS (diseño B): aro alrededor del dorsal en la lista. El SVG escala con
+   la caja de 24 px (misma fila de 32 px) y el dorsal queda centrado encima. */
+.fv-root .fv-anillo-dorsal{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;flex:none;}
+.fv-root .fv-anillo-dorsal .fv-dorsal{position:relative;z-index:2;display:grid;place-items:center;width:auto;min-width:0;
+  text-align:center;font-size:10px;line-height:1;}
+.fv-root .fv-anillo-dorsal .fv-anillos{position:absolute;inset:0;z-index:1;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.fv-root .fv-anillos{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));}
+.fv-root .fv-anillos circle{fill:none;}
+.fv-root .fv-anillos .fv-anillo-pista{stroke:var(--fv-anillo-pista);}
+.fv-root .fv-anillos .fv-anillo-fat-pista{stroke:var(--fv-anillo-fat-pista);}
+.fv-root .fv-anillos .fv-anillo-st.hi{stroke:var(--fv-anillo-st-ok);}
+.fv-root .fv-anillos .fv-anillo-st.md{stroke:var(--fv-anillo-st-mid);}
+.fv-root .fv-anillos .fv-anillo-st.lo{stroke:var(--fv-anillo-st-low);}
+.fv-root .fv-anillos .fv-anillo-fat{stroke:var(--fv-anillo-fat);}
+/* En el punto de la cancha los anillos van dentro del círculo, alrededor del
+   dorsal; escalan solos con el chip (CANCHAMOVIL incluido). La pista blanca
+   tenue se lee sobre el azul, el dorado y el gris de la previa. */
+.fv-root .ep-pitch-dot .fv-anillo-dorsal-punto{position:absolute;inset:0;width:100%;height:100%;}
+.fv-root .ep-pitch-dot .fv-anillos{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1;}
+.fv-root .ep-pitch-dot .fv-anillos .fv-anillo-pista{stroke:rgba(255,255,255,.40);}
 
 .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:20px;height:20px;border-radius:5px;}
 .fv-root .fv-fila .fv-cond svg{width:12px;height:12px;}
@@ -814,7 +847,7 @@
 .fv-root .fv-dotcond.fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
 /* FV22: dorsal dentro del círculo de la cancha. Chico, centrado y legible en
    los colores del punto; el del arquero va oscuro sobre el amarillo. */
-.fv-root .ep-pitch-dot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+.fv-root .ep-pitch-dot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2;
   font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(7px,1.1vw,13px);line-height:1;letter-spacing:.02em;
   color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
 .fv-root .ep-pitch-dot.gk .fv-dot-dorsal{color:#171A1F;text-shadow:none;}
