@@ -616,9 +616,10 @@ el jugador vuelve a su flecha 0..4 y las semanas a 0. El lector las expone en
 
 | Qué | Dirección | Detalle |
 |---|---|---|
-| Tabla | `0x3BD3E00` | Entradas de **836 bytes** (`0x344`), hasta ~46. |
-| Id del jugador | entrada `+0` | u16 little-endian; identifica al jugador. |
-| Resistencia actual | entrada `+146` | 1 byte. Vale **0 antes del saque**. |
+| Tabla | `0x3BD3E00` | 64 entradas de **836 bytes** (`0x344`): `k=0..31` local, `k=32..63` visitante. |
+| Id del jugador | entrada `+0` | u16 little-endian; identifica al jugador (0 = entrada vacía). |
+| Resistencia inicial | entrada `+116..+118` | u24 little-endian; 0 antes de cargar el partido. |
+| Resistencia actual | entrada `+144..+146` | u24 little-endian; `+146` es el byte alto (`ini24 >> 16`). Antes del saque vale lo mismo que la inicial; 0 antes de cargar el partido. |
 
 Se recorre la tabla, se asocia cada entrada con el `id` del plantel y se
 devuelve un valor por **índice de plantel**. El **máximo** («maxSaque») no está
@@ -629,6 +630,41 @@ entrada en la tabla, o con resistencia 0, sale `null`.
 El núcleo lo expone en `leer_equipo()["estadoJugador"]`,
 `leer_equipo()["semanasLesion"]` (FV29) y `leer_equipo()["resistencia"]`; el detalle del contrato HTTP está en
 [CONTROL_VIVO.md](CONTROL_VIVO.md#puente-local).
+
+### Resistencia antes del saque (STAMINA, 2026-12-19)
+
+Medido en la liga guardada de Luis (Carpeta 1, slot 1, «TEAMS SUBS CUP»,
+partidos 10–13; 4 partidos), solo lectura. Capturas en
+`docs/reportes/STAMINA/`; volcados y scripts en `tareas/stamina/` y `%TEMP%`.
+
+- **La tabla ya tiene la stamina inicial antes del saque.** En el menú de liga
+  («Alineación» del hub, antes de «Siguiente partido») la tabla está a cero. Al
+  elegir **Siguiente partido → Selección del Uniforme → pantalla previa de
+  Alineación** (menú Local/Visitante, `momento="previa"`, `partidoEmpezado=0`)
+  la tabla ya está rellena para todos los ids del plantel: `+116..+118`
+  (inicial) y `+144..+146` (actual) son u24 little-endian, no cero e iguales
+  antes del saque. La stamina inicial en % es `ini24 / 65536`; el byte `+146`
+  es `ini24 >> 16`. Ejemplo: `3440664 → 52.5004 %` (`+146 = 52`).
+- **Evidencia de que es el valor de arranque:** en los 4 partidos, para todas
+  las entradas con id (58, 59, 55 y 53), `ini24` y `act24` de la previa son
+  idénticos a los del primer registro del monitor con `partidoEmpezado=1`
+  (incluidos k=0 y k=32). `GET /leer` devuelve ese entero en
+  `resistencia[].actual` ya en la previa: 43/43, 43/43, 40/40 y 43/43 entradas
+  leídas coinciden con `ini24 >> 16`. En el hub devuelve `null`; `maxSaque`
+  sigue `null` hasta el saque.
+- **Límite del puente:** `ENTRADAS_RESISTENCIA = 46` solo recorre `k=0..45`;
+  los índices de plantel del visitante 14..31 (suplentes/reservas) salen
+  `null`. Los 11 titulares (índices 0..10) siempre están dentro. Para el
+  plantel completo hay que recorrer las 64 entradas.
+- **Fórmula del juego (opcional si se lee la tabla):** por entrada,
+  `R = g(attr_ajustada) + delta`; `g(a) = 44000a + 270000` si `a <= 70` y
+  `300a² + 64000a - 2600000` si `a >= 70`; `attr_ajustada` es el campo de
+  7 bits de Resistencia de la copia ajustada de la ficha (`entrada+36..75`,
+  bit 327), que ya incluye la flecha y el factor 0,946 del visitante;
+  `delta` = `+72000, +36000, 0, −36000, −72000` para flecha 0..4;
+  `ini24 = R * fatiga / 100` (exacto en 279 de 281 filas; 2 entradas
+  anómalas del partido 13 tenían la copia ajustada a 24). La fatiga
+  (`rec-1742`, `leer_fatiga`) sigue siendo independiente y ya se lee bien.
 
 ## Lo que reescribe cada menú
 
