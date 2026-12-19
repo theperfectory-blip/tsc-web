@@ -122,6 +122,12 @@ IND_PARTIDO = 0xD8CCEA       # 1 = desde el saque inicial
 IND_PAUSA = 0xD8CD16         # 1 = menú de pausa / alineación dentro de la pausa
 IND_BALON = 0x100541C        # 1 = balón en juego
 
+# Pantalla de equipo abierta por lado (registro de cada equipo). El indicador
+# global IND_ALINEACION solo se activa con el menú «Local»; el menú «Visitante»
+# deja sus filas en su propio registro.
+REL_PANTALLA_CURSOR = 2919   # fila del cursor del menú de equipo activo
+REL_PANTALLA_FILAS = 2920    # 0 = cerrada; 10 = menú del lado; 4/5 = submenú Alineación
+
 # Un partido cargado tiene el plantel con sus ids (al menos 11 distintos de 0,
 # el mínimo para una alineación); por debajo, el registro todavía no es una
 # alineación real (menú principal, selección de equipos a medio cargar).
@@ -506,32 +512,52 @@ def estado(mem):
     ``partidoCargado`` es falso mientras el juego no tenga un partido cargado
     (menú principal, selección de equipos): en ese momento el registro no
     tiene una alineación real y ``/leer`` no devuelve equipos.
+
+    La pantalla de alineación puede estar abierta por el menú «Local»
+    (``IND_ALINEACION`` o filas del registro local) o por el menú «Visitante»
+    (filas del registro visitante, p. ej. 10 en el menú del lado o 4/5 en el
+    submenú «Alineación»). Con el balón en juego nunca se permite escribir.
     """
     alineacion = _byte(mem, IND_ALINEACION)
     partido = _byte(mem, IND_PARTIDO)
     pausa = _byte(mem, IND_PAUSA)
     balon = _byte(mem, IND_BALON)
+    filas_local = _byte(mem, REC["local"] + REL_PANTALLA_FILAS)
+    filas_visitante = _byte(mem, REC["visitante"] + REL_PANTALLA_FILAS)
 
-    abierta = alineacion != 0
     empezado = partido != 0
     en_pausa = pausa != 0
+    en_juego = empezado and not en_pausa and balon != 0
+    pantalla_local = alineacion != 0 or filas_local != 0
+    pantalla_visitante = filas_visitante != 0
+    abierta = (pantalla_local or pantalla_visitante) and not en_juego and balon == 0
 
-    if abierta and not empezado:
+    if en_juego:
+        momento = "jugando"
+    elif abierta and not empezado:
         momento = "previa"
     elif abierta and empezado:
         momento = "pausa" if en_pausa else "entretiempo"
-    elif empezado and not en_pausa and balon:
-        momento = "jugando"
     else:
         momento = "menu"
 
+    if not abierta:
+        lado_abierto = None
+    elif pantalla_visitante and not pantalla_local:
+        lado_abierto = "visitante"
+    elif pantalla_local:
+        lado_abierto = "local"
+    else:
+        lado_abierto = "visitante"
+
     return {
-        "alineacionAbierta": alineacion,
+        "alineacionAbierta": 1 if abierta else 0,
         "partidoEmpezado": partido,
         "pausa": pausa,
         "balonEnJuego": balon,
         "momento": momento,
         "puedeEscribir": abierta,
+        "ladoAbierto": lado_abierto,
         "partidoCargado": partido_cargado(mem),
     }
 

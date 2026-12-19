@@ -365,6 +365,89 @@ al confirmar.
 > motor sino estado de interfaz del menú (ver [Zonas de interfaz a
 > ignorar](#zonas-de-interfaz-a-ignorar)).
 
+### Repintado: copias de pantalla confirmadas en pausa (REPINTADO, 2026-12-19)
+
+Medido con el puente y PES5 en pausa dentro de un partido (`/estado` →
+`momento: pausa`, `alineacionAbierta: 1`) aplicando una operación y saliendo y
+reentrando una vez en «Alineación» (submenú de 4 filas en pausa; `rec+2920 = 4`).
+Capturas y volcados en `docs/reportes/REPINTADO/`.
+
+| Dirección | Contenido | Comprobación / volcados |
+|---|---|---|
+| `rec+956..966` (= `c2+49..59`) | Tipo de marcaje (11 bytes), espejo de `rec+254..264` | cambiar `marcaje` casilla 5 `1→3` por el puente deja `254+5 = 956+5 = 3` y `4204+5 = 3`; restaurar vuelve a 1 |
+| `rec+967..977` (= `c2+60..70`) | Rival marcado (11 bytes), espejo de `rec+265..275` | `rivalMarcado` casilla 5 `255→7` deja `265+5 = 967+5 = 4215+5 = 7` |
+| `rec+1077..1087` (= `c2+170..180`) | Actitud defensiva (11 bytes), espejo de `rec+243..253` | `actitudDefensiva` casilla 5 `0→2` deja `243+5 = 1077+5 = 4337+5 = 2` |
+| `rec+4150..4160` (= `c3+50..60`) | Profundidad del bloque mostrado: `4150` fijo a 2 y `4151+c` = `rec+113+c` | `profundidad` casilla 5 `17→20` deja `4155 = 20` (`prof_final_0_antes.bin` → `prof_final_1_aplicado.bin`) |
+| `rec+4162..4171` (= `c3+62..71`) | Laterales del bloque mostrado (`10` bytes) | se reescribe junto con la profundidad; `mover`/`variante` lo sincronizan |
+| `rec+4204..4214` (= `c3+104..114`) | Tipo de marcaje del bloque mostrado | marcaje casilla 5 `1→3` deja `4209 = 3` |
+| `rec+4215..4225` (= `c3+115..125`) | Rival marcado del bloque mostrado | rival casilla 5 `255→7` deja `4220 = 7` |
+| `rec+4337..4347` (= `c3+237..247`) | Actitud defensiva del bloque mostrado | actitud casilla 5 `0→2` deja `4342 = 2` |
+| `rec+3622..3701` / `rec+3806..3885` | Tabla propia `float32` (10 pares `(x,y)`) y su duplicado exacto | con `profundidad` casilla 5 `17→20` cambian solo los bytes de `x`: `rec+3654..3656` y `rec+3838..3840` (`aa 6a 5e` → `55 d5 82`) |
+| `rec+3894..3973` del **otro** lado | Copia de la tabla propia del equipo en el registro rival (misma orientación, no espejada) | el mismo cambio escribe `visitante+3926..3928`; `rec+3894..3973` del visitante = tabla propia del local, y la del local = tabla propia del visitante |
+
+Las tablas `float32` se reproducen byte a byte multiplicando con las constantes
+en `float32`: `kx = float32(157/48)`, `ky = float32(95/104)`;
+`x = float32(p·kx)`, `y = float32(l·ky)`; para el visitante se usan
+`p' = 48 − p`, `l' = 104 − l`. Usar doble precisión da 1 ULP de diferencia en
+algunas casillas (se vio al comparar `prof_final_0_antes.bin` con
+`prof_final_1_aplicado.bin`).
+
+La pantalla principal **no** dibuja profundidad/lateral ni flechas sobre el
+minimapa en la previa/pausa medidas: cambiar `profundidad` o `lateral` no altera
+los píxeles tras reentrar en «Alineación» (`prof_final_0_antes.png` →
+`prof_final_3_reentrada.png`), aunque las copias de arriba queden exactas; el
+lugar donde Luis lo comprueba es «Editar posición» / «Config. rápida». Un cambio
+de `posicion`, `mover` o `variante` sí cambia las insignias y la formación
+(`posicion_antes.png` → `posicion_reentrada.png`, `mover_*`,
+`variante_*`).
+
+**Orden e intercambios.** Un escaneo de toda la memoria legible del proceso
+solo encuentra tres copias del orden de 32 bytes: `rec+4`, `rec+911` (c2) y
+`rec+4104` (c3). Volcados completos de 420.569.088 bytes (913 regiones;
+`full_stale.raw` / `full_fixed.raw` con sus `.json`) confirman que no hay una
+cuarta copia del orden ni un array de ids por casilla en memoria: `rec-0x46A`
+(`0x3956AF4`, 32 u16 por índice) y `rec+36..99` tampoco cambian la columna de
+nombres al permutarlos (probado y restaurado). Tras `intercambiar` el puente
+actualiza las tres copias; al salir y reentrar en «Alineación» se actualizan
+los dorsales (columna numérica) e insignias, pero la columna de **nombres** de
+la lista se queda con el texto anterior hasta abrir y cerrar un submenú como
+«Cambio» (probado también en pausa: `swap_pausa_3_reentrada.png` → abrir
+«Cambio» → `w`). El diff completo entre `full_stale` y `full_fixed` son sobre
+todo búferes de vértices/texturas de Direct3D, sin un flag de datos
+identificable; los bytes `rec+661`, `rec+675`, `0x39564DB` y el estado de menú
+`D9/DB/E6` no forzaron el repintado de nombres (`probe_enter.png`,
+`probe_db_enter.png`, `STATE_enter.png`). Queda como pregunta abierta: la
+columna de nombres parece un caché de texto/render del juego, no una copia de
+datos direccionable. Las copias de orden actuales sí son correctas.
+
+**NEW TARGET (11:15): «Cambio» reconstruye las copias.** Medido en pausa y
+previa: escribir solo el registro principal (`profundidad` casilla 5 `17→20`,
+`actitudDefensiva` casilla 5 `0→2`) y abrir/cerrar «Cambio» (`enter` sobre
+Cambio en el submenú Alineación y `w` para volver) hace que el juego copie al
+instante `c3+4150..4160`, `c2`/`c3` de actitud (`1077+5`/`4337+5`) y las tablas
+float (`rec+3654..3656`, `3838..3840`) desde el registro. Por eso el puente no
+necesita escribir esas copias tras el paso «Cambio»; los helpers añadidos se
+retiraron. Las copias de posiciones de cada lado están en 6 sitios dentro de
+los registros y además en copias globales; las del visitante medidas en esta
+sesión: `rec-2523`, `rec-2002`, `local+4062`, `0xFF1688`, `0xFF16DD`,
+`0x3B8E66F`, `0x3B90FA9`, `0xD34BEA1` (todas se restauraron; el juego las
+recompone desde el registro al abrir/cerrar «Cambio»).
+
+**Cadenas de nombres (timebox).** En `full_stale.raw` y
+`full_fixed.raw` los únicos hits de `J. Schunke` / `Clarisa` / `$Clarisa` son
+la base ASCII (`0x3bd4248`, `0x3bd458c`) y la tabla Unicode UTF-16LE
+(`0xd2d51b4`, `0xd2d50bc`), idénticos en los dos volcados; las únicas
+referencias a las cadenas ASCII están en `0x39569d4` y `0x3957578`, también
+iguales. No existe un búfer por fila con los nombres que cambie al refrescar.
+
+**Pausa (partido empezado).** En pausa el menú «Alineación» tiene 4 filas
+(`Cambio`, `Editar posición`, `Selec. posición`, `Alineación auto.`), no 5; el
+arreglo `rec+2920 = 4` sirve para distinguirlo del menú `Local` (`10`). El
+puente permite escribir en pausa con `alineacionAbierta != 0` y
+`momento: pausa`. `cambio` en pausa encola en `rec-20/-19/-6` y espejos
+(`rec+1826/1827/1840`) sin tocar el orden (probado con `entra=11`, `sale=9` y
+restaurado byte a byte), como ya decía [Cambios en pausa](#cambios-en-pausa-partido-empezado).
+
 ## Copias c2 y c3, tablas float y laterales
 
 Resumen de [`mapa-vivo/COPIAS.md`](mapa-vivo/COPIAS.md). `A = rec + 4` es el
@@ -923,4 +1006,36 @@ la raíz, `reglaActitud` (sigla → actitud, más `excepciones`) y `varact`
 (procedencia, `variantesLeidas`, `variantesConFlechas`, `actitudPorCodigo` y
 `sinDato`). El modo `--varact` del script repite el recorrido y `--varact-merge`
 vuelca las lecturas en el JSON.
+
+## Visitante con teclado en «Visitante» (medido 2026-12-19, previa y pausa)
+
+- En «Configuración personal», la fila 0 es el teclado; se mueve con
+  `left`/`right` entre el hueco «Local» (izquierda), el centro (sin asignar,
+  icono de mando gris) y «Visitante» (derecha). Filas 1–7 son los mandos.
+- Con el teclado en «Visitante», el menú rojo «Visitante» se controla con el
+  teclado y el indicador global `0x39564DA` (`IND_ALINEACION`) permanece en 0
+  incluso con «Alineación → Cambio» abierto: `/estado` da
+  `alineacionAbierta=0`, `momento="menu"`, `puedeEscribir=false`. En cambio el
+  registro visitante guarda el estado de pantalla: `visitante+2919` cursor,
+  `visitante+2920` filas (5 en el submenú Alineación de previa/pausa; 0 en el
+  registro local). Esto explica que `/aplicar` por el puente rechace escrituras
+  mientras el menú visitante está abierto; para la verificación se usó
+  `aplicar(..., forzar=True)` y el paso «Cambio» del propio juego.
+- Tras abrir y cerrar «Cambio» desde el menú visitante, el juego reconstruye
+  las copias del visitante desde su registro (probado con `posicion`, lote de
+  `campo` / Config. rápida, `mover`, `variante` e `intercambiar`), pero **no**
+  repinta la lista local. Cada lado necesita su propio menú y su propio paso
+  «Cambio». Capturas en `docs/reportes/REPINTADO/vis_*.png` y línea base en
+  `fase2b_leer_inicio.json`.
+- **Arreglo del gate (2026-12-19):** el byte de pantalla abierta del visitante
+  es `rec+2920` (`visitante` = `0x395C71A`; local = `0x3957AC6`):
+  `0` cerrada, `10` menú del lado, `5` submenú Alineación en previa, `4`
+  submenú Alineación en pausa; `rec+2919` (`0x395C719` / `0x3957AC5`) es la
+  fila del cursor. `estado()` ahora considera abierta la pantalla si
+  `IND_ALINEACION != 0` **o** `local+2920 != 0` **o** `visitante+2920 != 0`, y
+  fuerza `puedeEscribir=false` con el balón en juego (`balon != 0`); añade
+  `ladoAbierto` (`local`/`visitante`/`null`). `POST /aplicar` ya escribe por el
+  puente real con el menú visitante abierto (verificado en pausa) y con el
+  local en previa; capturas `fix_vis_*` y `fix_local_*` en
+  `docs/reportes/REPINTADO/`.
 
