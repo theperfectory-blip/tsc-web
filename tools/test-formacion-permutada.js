@@ -6,12 +6,20 @@
 // Uso:
 //   node tools/test-formacion-permutada.js [path-al-save-real, solo lectura]
 // Si el save real no existe, los casos que lo usan se saltan con un aviso.
+//
+// Los valores concretos de clubes (RETRO RACING 3-4-3, offsets, etc.) se
+// comprueban SOLO contra el fixture congelado
+// tools/fixtures/pes5/KONAMI-WIN32PES5OPT. El save real, si existe, solo se
+// usa para comprobaciones estructurales: los 138 clubes tienen registro, la
+// secuencia de 32 bytes es una permutacion valida de 0..31 y ningun offset
+// lo comparten dos clubes. El save real se lee, nunca se escribe.
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const { TextDecoder } = require('util');
 const { descifrar } = require('./pes5/pes5-crypt.js');
 
 const JS_DIR = path.join(__dirname, '..', 'tsc-src', 'js');
 const PES5_JSON_DIR = path.join(JS_DIR, 'pes5');
+const SAVE_FIXTURE = path.join(__dirname, 'fixtures', 'pes5', 'KONAMI-WIN32PES5OPT');
 
 function cargarPES5_EDITOR() {
   const src = fs.readFileSync(path.join(JS_DIR, 'pes5-editor.js'), 'utf8');
@@ -65,11 +73,37 @@ function ponerRegistro(bytes, off, codigo, secuencia) {
   }
 }
 const IDENTIDAD = Array.from({ length: 32 }, (_, i) => i);
-// permutacion real del save actual de RETRO RACING (offset 789780)
+// permutacion real observada en el save (historial de RETRO RACING)
 const PERMUTADA = [0, 1, 2, 23, 4, 5, 6, 8, 9, 10, 22, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 3, 7, 24, 25, 26, 27, 28, 29, 30, 31];
 const PROPIO = FORM_REGISTRO_BASE + CLUB * FORM_REGISTRO_STRIDE;
 
 const ED = cargarPES5_EDITOR();
+
+function esPermutacion32(bytes, off) {
+  const visto = new Uint8Array(32);
+  for (let k = 0; k < 32; k++) {
+    const v = bytes[off + k];
+    if (v >= 32 || visto[v]) return false;
+    visto[v] = 1;
+  }
+  return true;
+}
+
+// Comprobaciones estructurales sin nombres ni formaciones fijas: sirven igual
+// para el fixture y para el save real.
+function comprobarEstructuraFormaciones(plano, etiqueta) {
+  const sinFormacion = [], porOffset = new Map(), compartidos = [], permutacionesInvalidas = [];
+  for (let c = 0; c < 138; c++) {
+    const f = ED.leerFormacionEquipo(plano, c);
+    if (!f) { sinFormacion.push(c); continue; }
+    if (!esPermutacion32(plano, f.offset + 4)) permutacionesInvalidas.push(c);
+    if (porOffset.has(f.offset)) compartidos.push(`${porOffset.get(f.offset)}+${c}@${f.offset}`);
+    else porOffset.set(f.offset, c);
+  }
+  assert(sinFormacion.length === 0, `${etiqueta}: los 138 clubes tienen registro (sin formacion: ${sinFormacion.join(',') || 'ninguno'})`);
+  assert(permutacionesInvalidas.length === 0, `${etiqueta}: todos los registros tienen una permutacion valida de 0..31 (invalidos: ${permutacionesInvalidas.join(',') || 'ninguno'})`);
+  assert(compartidos.length === 0, `${etiqueta}: ningun offset lo comparten dos clubes (compartidos: ${compartidos.join(',') || 'ninguno'})`);
+}
 
 // 1) secuencia identidad: se encuentra en la posicion propia del club
 {
@@ -80,7 +114,7 @@ const ED = cargarPES5_EDITOR();
   assert(!!f && f.nombre === '4-4-2', `identidad: lee la formacion 4-4-2 (obtenido: ${f && f.nombre})`);
 }
 
-// 2) secuencia permutada (la del save de RETRO RACING): tambien se encuentra
+// 2) secuencia permutada: tambien se encuentra
 {
   const bytes = crearBuffer();
   ponerRegistro(bytes, PROPIO, 'TST', PERMUTADA);
@@ -141,32 +175,37 @@ const ED = cargarPES5_EDITOR();
     'escribir: la profundidad de los slots pedidos si cambia');
 }
 
-// 7) save real (solo lectura): RETRO RACING (116) -> 3-4-3
+// 7) fixture congelado (solo lectura): valores concretos de referencia
+if (!fs.existsSync(SAVE_FIXTURE)) {
+  console.error('No encuentro el fixture congelado en: ' + SAVE_FIXTURE);
+  process.exit(1);
+} else {
+  console.log('Fixture congelado (SOLO LECTURA): ' + SAVE_FIXTURE);
+  const planoFixture = descifrar(fs.readFileSync(SAVE_FIXTURE));
+  const retro = ED.leerFormacionEquipo(planoFixture, 116);
+  assert(!!retro, 'fixture: RETRO RACING (116) tiene registro de formacion');
+  assert(!!retro && retro.offset === 789780, `fixture: RETRO RACING en el offset 789780 (obtenido: ${retro && retro.offset})`);
+  assert(!!retro && retro.nombre === '3-4-3', `fixture: RETRO RACING -> 3-4-3 (obtenido: ${retro && retro.nombre})`);
+  const emelec = ED.leerFormacionEquipo(planoFixture, 117);
+  assert(!!emelec && emelec.offset === 790408 && emelec.nombre === '4-4-2',
+    `fixture: CS EMELEC (117) -> offset 790408, 4-4-2 (obtenido: ${emelec && emelec.offset}, ${emelec && emelec.nombre})`);
+  const sarnosas = ED.leerFormacionEquipo(planoFixture, 22);
+  assert(!!sarnosas && sarnosas.offset === 730748 && sarnosas.nombre === '4-4-2',
+    `fixture: SARNOSAS FC (22) -> offset 730748, 4-4-2 (obtenido: ${sarnosas && sarnosas.offset}, ${sarnosas && sarnosas.nombre})`);
+  const hechiceros = ED.leerFormacionEquipo(planoFixture, 29);
+  assert(!!hechiceros && hechiceros.offset === 735144 && hechiceros.nombre === '4-3-3',
+    `fixture: HECHICEROS FC (29) -> offset 735144, 4-3-3 (obtenido: ${hechiceros && hechiceros.offset}, ${hechiceros && hechiceros.nombre})`);
+  comprobarEstructuraFormaciones(planoFixture, 'fixture');
+}
+
+// 8) save real (solo lectura): solo comprobaciones estructurales, sin nombres
+// ni formaciones fijas
 if (!fs.existsSync(SAVE_REAL)) {
   console.log('AVISO — no existe el save real (' + SAVE_REAL + '): se saltan los casos con el save');
 } else {
   console.log('Save real (SOLO LECTURA): ' + SAVE_REAL);
   const plano = descifrar(fs.readFileSync(SAVE_REAL));
-  const retro = ED.leerFormacionEquipo(plano, 116);
-  assert(!!retro, 'save real: RETRO RACING (116) tiene registro de formacion');
-  assert(!!retro && retro.offset === 789780, `save real: RETRO RACING en el offset 789780 (obtenido: ${retro && retro.offset})`);
-  assert(!!retro && retro.nombre === '3-4-3', `save real: RETRO RACING -> 3-4-3 (obtenido: ${retro && retro.nombre})`);
-  const emelec = ED.leerFormacionEquipo(plano, 117);
-  assert(!!emelec, 'save real: CS EMELEC (117) se encuentra');
-  const sarnosas = ED.leerFormacionEquipo(plano, 22);
-  assert(!!sarnosas, 'save real: SARNOSAS FC (22) se encuentra');
-  const hechiceros = ED.leerFormacionEquipo(plano, 29);
-  assert(!!hechiceros, 'save real: HECHICEROS FC (29) se encuentra');
-  // ningun club sin registro y ningun offset compartido entre dos clubes
-  const sinFormacion = [], porOffset = new Map(), compartidos = [];
-  for (let c = 0; c < 138; c++) {
-    const f = ED.leerFormacionEquipo(plano, c);
-    if (!f) { sinFormacion.push(c); continue; }
-    if (porOffset.has(f.offset)) compartidos.push(`${porOffset.get(f.offset)}+${c}@${f.offset}`);
-    else porOffset.set(f.offset, c);
-  }
-  assert(sinFormacion.length === 0, `save real: los 138 clubes tienen registro (sin formacion: ${sinFormacion.join(',') || 'ninguno'})`);
-  assert(compartidos.length === 0, `save real: ningun offset lo comparten dos clubes (compartidos: ${compartidos.join(',') || 'ninguno'})`);
+  comprobarEstructuraFormaciones(plano, 'save real');
 }
 
 console.log(`\n${fallas === 0 ? 'TODO OK' : fallas + ' FALLO(S)'}`);
