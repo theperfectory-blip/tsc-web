@@ -1,0 +1,987 @@
+{
+  "checks": [
+    {
+      "name": "admin desktop: 11 rival chips, 11 own chips",
+      "ok": true,
+      "detail": "{\"own\":11,\"rival\":11}"
+    },
+    {
+      "name": "admin desktop: rival chips same size as own",
+      "ok": true,
+      "detail": "{\"own\":{\"w\":37.03,\"h\":37.03},\"rival\":{\"w\":37.03,\"h\":37.03}}"
+    },
+    {
+      "name": "admin desktop: rival chips red and translucent (~0.5)",
+      "ok": true,
+      "detail": "{\"bg\":\"color(srgb 0.607843 0.172549 0.172549 / 0.52)\",\"border\":\"rgba(255, 255, 255, 0.72)\",\"opacity\":\"1\"}"
+    },
+    {
+      "name": "admin desktop: rival chips behind own chips (z-order)",
+      "ok": true,
+      "detail": "{\"stacking\":{\"dotsZ\":\"3\",\"capaZ\":\"auto\",\"rivalZ\":\"2\"},\"overlap\":{\"rivalIndex\":9,\"distancePx\":11.7,\"idxOwn\":2,\"idxRival\":4,\"ownAbove\":true}}"
+    },
+    {
+      "name": "admin desktop: rival dorsal present on every chip",
+      "ok": true,
+      "detail": "[\"30\",\"2\",\"3\",\"13\",\"6\",\"14\",\"5\",\"19\",\"7\",\"21\",\"9\"]"
+    },
+    {
+      "name": "admin desktop hover A: preview line A only",
+      "ok": true,
+      "detail": "{\"prev\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":1},\"prevLineCount\":1,\"prevLine\":{\"slot\":null,\"x1\":\"36.04666666666667\",\"y1\":\"31.921739130434787\",\"x2\":\"85.42\",\"y2\":\"72.09565217391304\"},\"prevDot\":{\"label\":\"Keno Lomuerda, CT\",\"left\":\"85.42%\",\"top\":\"72.0957%\",\"dorsal\":\"2\"},\"mainSlots\":[\"4\"],\"mainCount\":1,\"rowsOn\":[\"9\"],\"rowCount\":10,\"rows\":[{\"v\":\"1\",\"name\":\"Keno Lomuerda\"},{\"v\":\"2\",\"name\":\"Galvao\"},{\"v\":\"3\",\"name\":\"Javier Guimarae\"},{\"v\":\"4\",\"name\":\"Aurelio Parra\"},{\"v\":\"5\",\"name\":\"Castor Polux\"},{\"v\":\"6\",\"name\":\"$C. Ponce\"},{\"v\":\"7\",\"name\":\"Da Costa\"},{\"v\":\"8\",\"name\":\"$Estev\"},{\"v\":\"9\",\"name\":\"Sebastian\"},{\"v\":\"10\",\"name\":\"Allejo\"}],\"activeTag\":\"admin-mode\"}"
+    },
+    {
+      "name": "admin desktop hover B: preview line switches to B (no stale A)",
+      "ok": true,
+      "detail": "{\"A\":\"Keno Lomuerda, CT\",\"B\":\"Allejo, DC\",\"prev\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":10},\"mainSlots\":[\"4\"],\"prevLineCount\":1}"
+    },
+    {
+      "name": "admin desktop leave list: preview cleared, confirmed line shown",
+      "ok": true,
+      "detail": "{\"prev\":null,\"prevLineCount\":0,\"prevLine\":null,\"prevDot\":null,\"mainSlots\":[\"4\",\"5\"],\"mainCount\":2,\"rowsOn\":[\"9\"],\"rowCount\":10,\"rows\":[{\"v\":\"1\",\"name\":\"Keno Lomuerda\"},{\"v\":\"2\",\"name\":\"Galvao\"},{\"v\":\"3\",\"name\":\"Javier Guimarae\"},{\"v\":\"4\",\"name\":\"Aurelio Parra\"},{\"v\":\"5\",\"name\":\"Castor Polux\"},{\"v\":\"6\",\"name\":\"$C. Ponce\"},{\"v\":\"7\",\"name\":\"Da Costa\"},{\"v\":\"8\",\"name\":\"$Estev\"},{\"v\":\"9\",\"name\":\"Sebastian\"},{\"v\":\"10\",\"name\":\"Allejo\"}],\"activeTag\":\"admin-mode\"}"
+    },
+    {
+      "name": "admin desktop focus: only focused rival preview; blur clears",
+      "ok": true,
+      "detail": "{\"focusA\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":1},\"focusB\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":10},\"blur\":null,\"blurLines\":0}"
+    },
+    {
+      "name": "admin desktop touch tap: rival chosen, no stale preview line",
+      "ok": true,
+      "detail": "{\"tapped\":{\"prev\":null,\"prevLineCount\":0,\"prevLine\":null,\"prevDot\":null,\"mainSlots\":[\"4\",\"5\"],\"mainCount\":2,\"rowsOn\":[\"1\"],\"rowCount\":10,\"rows\":[{\"v\":\"1\",\"name\":\"Keno Lomuerda\"},{\"v\":\"2\",\"name\":\"Galvao\"},{\"v\":\"3\",\"name\":\"Javier Guimarae\"},{\"v\":\"4\",\"name\":\"Aurelio Parra\"},{\"v\":\"5\",\"name\":\"Castor Polux\"},{\"v\":\"6\",\"name\":\"$C. Ponce\"},{\"v\":\"7\",\"name\":\"Da Costa\"},{\"v\":\"8\",\"name\":\"$Estev\"},{\"v\":\"9\",\"name\":\"Sebastian\"},{\"v\":\"10\",\"name\":\"Allejo\"}],\"activeTag\":\"admin-mode\"},\"slot5\":{\"rival\":1,\"prev\":null}}"
+    },
+    {
+      "name": "admin item3: switching back to Zonas/Marcaje keeps rival byte (never 255)",
+      "ok": true,
+      "detail": "{\"keepZonas\":{\"mark\":1,\"rival\":1,\"ops\":[{\"nombre\":\"marcaje\",\"valor\":1}],\"txt\":\"Chiqui Tapia: Marcaje Zonas\"},\"keepMarcaje\":{\"mark\":0,\"rival\":1,\"ops\":[{\"nombre\":\"marcaje\",\"valor\":0}],\"txt\":\"Chiqui Tapia: Marcaje Marcaje\"},\"keepHN\":{\"mark\":2,\"rival\":1,\"ops\":null}}"
+    },
+    {
+      "name": "admin item3: «Ninguno» absent from Marca a",
+      "ok": true,
+      "detail": "{\"count\":10,\"names\":[\"Keno Lomuerda\",\"Galvao\",\"Javier Guimarae\",\"Aurelio Parra\",\"Castor Polux\",\"$C. Ponce\",\"Da Costa\",\"$Estev\",\"Sebastian\",\"Allejo\"]}"
+    },
+    {
+      "name": "admin item3: selected Chino Rios starts HN with rival 255",
+      "ok": true,
+      "detail": "{\"name\":\"Chino Rios\",\"mark\":2,\"rival\":null}"
+    },
+    {
+      "name": "admin item3: to HA auto-selects nearest rival (casilla 9)",
+      "ok": true,
+      "detail": "{\"after\":{\"mark\":3,\"rival\":9,\"label\":\"Al hombre agresivo\"},\"expected\":{\"casilla\":9,\"dist\":1},\"distances\":[{\"casilla\":9,\"x\":32,\"y\":18,\"mirrorX\":17,\"mirrorY\":30,\"dist\":1},{\"casilla\":10,\"x\":32,\"y\":28,\"mirrorX\":17,\"mirrorY\":20,\"dist\":10.05},{\"casilla\":5,\"x\":18,\"y\":15,\"mirrorX\":31,\"mirrorY\":33,\"dist\":13.342},{\"casilla\":7,\"x\":24,\"y\":4,\"mirrorX\":25,\"mirrorY\":44,\"dist\":15.652}]}"
+    },
+    {
+      "name": "admin item3: pending change carries type + rival in the same item",
+      "ok": true,
+      "detail": "{\"ops\":[{\"op\":\"campo\",\"nombre\":\"marcaje\",\"casilla\":6,\"valor\":3},{\"op\":\"campo\",\"nombre\":\"rivalMarcado\",\"casilla\":6,\"valor\":9}],\"orderLen\":2,\"before\":1}"
+    },
+    {
+      "name": "admin item3: line to nearest rival drawn and row selected",
+      "ok": true,
+      "detail": "{\"lines\":[{\"slot\":\"4\",\"x1\":18.87333333333333,\"y1\":88.16521739130434,\"x2\":33.9,\"y2\":41.96521739130435},{\"slot\":\"5\",\"x1\":36.04666666666667,\"y1\":31.921739130434787,\"x2\":85.42,\"y2\":72.09565217391304},{\"slot\":\"6\",\"x1\":36.04666666666667,\"y1\":62.05217391304348,\"x2\":33.9,\"y2\":62.05217391304348}],\"rowOn\":[\"9\"]}"
+    },
+    {
+      "name": "admin item3: pending HA->HN never sends rival 255",
+      "ok": true,
+      "detail": "{\"mark\":2,\"rival\":null,\"ops\":null}"
+    },
+    {
+      "name": "admin phone 412x915: rival chips same size as own, red translucent, behind, dorsal",
+      "ok": true,
+      "detail": "{\"sizeOwn\":{\"w\":30.25,\"h\":30.25},\"sizeRival\":{\"w\":30.25,\"h\":30.25},\"bg\":\"color(srgb 0.607843 0.172549 0.172549 / 0.52)\",\"stacking\":{\"dotsZ\":\"3\",\"capaZ\":\"auto\",\"rivalZ\":\"2\"},\"chipW\":\"9.44%\",\"dorsals\":[\"30\",\"2\",\"3\",\"13\",\"6\",\"14\",\"5\",\"19\",\"7\",\"21\",\"9\"]}"
+    },
+    {
+      "name": "president desktop: 11 rival chips, 11 own chips",
+      "ok": true,
+      "detail": "{\"own\":11,\"rival\":11}"
+    },
+    {
+      "name": "president desktop: rival chips same size as own",
+      "ok": true,
+      "detail": "{\"own\":{\"w\":37.3,\"h\":37.3},\"rival\":{\"w\":37.3,\"h\":37.3}}"
+    },
+    {
+      "name": "president desktop: rival chips red and translucent (~0.5)",
+      "ok": true,
+      "detail": "{\"bg\":\"color(srgb 0.607843 0.172549 0.172549 / 0.52)\",\"border\":\"rgba(255, 255, 255, 0.72)\",\"opacity\":\"1\"}"
+    },
+    {
+      "name": "president desktop: rival chips behind own chips (z-order)",
+      "ok": true,
+      "detail": "{\"stacking\":{\"dotsZ\":\"3\",\"capaZ\":\"auto\",\"rivalZ\":\"2\"},\"overlap\":{\"rivalIndex\":9,\"distancePx\":11.8,\"idxOwn\":2,\"idxRival\":4,\"ownAbove\":true}}"
+    },
+    {
+      "name": "president desktop: rival dorsal present on every chip",
+      "ok": true,
+      "detail": "[\"30\",\"2\",\"3\",\"13\",\"6\",\"14\",\"5\",\"19\",\"7\",\"21\",\"9\"]"
+    },
+    {
+      "name": "president desktop hover A: preview line A only",
+      "ok": true,
+      "detail": "{\"prev\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":1},\"prevLineCount\":1,\"prevLine\":{\"slot\":null,\"x1\":\"36.04666666666667\",\"y1\":\"31.921739130434787\",\"x2\":\"85.42\",\"y2\":\"72.09565217391304\"},\"prevDot\":{\"label\":\"Keno Lomuerda, CT\",\"left\":\"85.42%\",\"top\":\"72.0957%\",\"dorsal\":\"2\"},\"mainSlots\":[\"4\"],\"mainCount\":1,\"rowsOn\":[\"9\"],\"rowCount\":10,\"rows\":[{\"v\":\"1\",\"name\":\"Keno Lomuerda\"},{\"v\":\"2\",\"name\":\"Galvao\"},{\"v\":\"3\",\"name\":\"Javier Guimarae\"},{\"v\":\"4\",\"name\":\"Aurelio Parra\"},{\"v\":\"5\",\"name\":\"Castor Polux\"},{\"v\":\"6\",\"name\":\"$C. Ponce\"},{\"v\":\"7\",\"name\":\"Da Costa\"},{\"v\":\"8\",\"name\":\"$Estev\"},{\"v\":\"9\",\"name\":\"Sebastian\"},{\"v\":\"10\",\"name\":\"Allejo\"}],\"activeTag\":\"BODY\"}"
+    },
+    {
+      "name": "president desktop hover B: preview line switches to B (no stale A)",
+      "ok": true,
+      "detail": "{\"A\":\"Keno Lomuerda, CT\",\"B\":\"Allejo, DC\",\"prev\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":10},\"mainSlots\":[\"4\"],\"prevLineCount\":1}"
+    },
+    {
+      "name": "president desktop leave list: preview cleared, confirmed line shown",
+      "ok": true,
+      "detail": "{\"prev\":null,\"prevLineCount\":0,\"prevLine\":null,\"prevDot\":null,\"mainSlots\":[\"4\",\"5\"],\"mainCount\":2,\"rowsOn\":[\"9\"],\"rowCount\":10,\"rows\":[{\"v\":\"1\",\"name\":\"Keno Lomuerda\"},{\"v\":\"2\",\"name\":\"Galvao\"},{\"v\":\"3\",\"name\":\"Javier Guimarae\"},{\"v\":\"4\",\"name\":\"Aurelio Parra\"},{\"v\":\"5\",\"name\":\"Castor Polux\"},{\"v\":\"6\",\"name\":\"$C. Ponce\"},{\"v\":\"7\",\"name\":\"Da Costa\"},{\"v\":\"8\",\"name\":\"$Estev\"},{\"v\":\"9\",\"name\":\"Sebastian\"},{\"v\":\"10\",\"name\":\"Allejo\"}],\"activeTag\":\"BODY\"}"
+    },
+    {
+      "name": "president desktop focus: only focused rival preview; blur clears",
+      "ok": true,
+      "detail": "{\"focusA\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":1},\"focusB\":{\"tipo\":\"rival\",\"casilla\":5,\"rival\":10},\"blur\":null,\"blurLines\":0}"
+    },
+    {
+      "name": "president desktop touch tap: rival chosen, no stale preview line",
+      "ok": true,
+      "detail": "{\"tapped\":{\"prev\":null,\"prevLineCount\":0,\"prevLine\":null,\"prevDot\":null,\"mainSlots\":[\"4\",\"5\"],\"mainCount\":2,\"rowsOn\":[\"1\"],\"rowCount\":10,\"rows\":[{\"v\":\"1\",\"name\":\"Keno Lomuerda\"},{\"v\":\"2\",\"name\":\"Galvao\"},{\"v\":\"3\",\"name\":\"Javier Guimarae\"},{\"v\":\"4\",\"name\":\"Aurelio Parra\"},{\"v\":\"5\",\"name\":\"Castor Polux\"},{\"v\":\"6\",\"name\":\"$C. Ponce\"},{\"v\":\"7\",\"name\":\"Da Costa\"},{\"v\":\"8\",\"name\":\"$Estev\"},{\"v\":\"9\",\"name\":\"Sebastian\"},{\"v\":\"10\",\"name\":\"Allejo\"}],\"activeTag\":\"BODY\"},\"slot5\":{\"rival\":1,\"prev\":null}}"
+    },
+    {
+      "name": "president item3: switching back to Zonas/Marcaje keeps rival byte (never 255)",
+      "ok": true,
+      "detail": "{\"keepZonas\":{\"mark\":1,\"rival\":1,\"ops\":[{\"nombre\":\"marcaje\",\"valor\":1}],\"txt\":\"Chiqui Tapia: Marcaje Zonas\"},\"keepMarcaje\":{\"mark\":0,\"rival\":1,\"ops\":[{\"nombre\":\"marcaje\",\"valor\":0}],\"txt\":\"Chiqui Tapia: Marcaje Marcaje\"},\"keepHN\":{\"mark\":2,\"rival\":1,\"ops\":null}}"
+    },
+    {
+      "name": "president item3: «Ninguno» absent from Marca a",
+      "ok": true,
+      "detail": "{\"count\":10,\"names\":[\"Keno Lomuerda\",\"Galvao\",\"Javier Guimarae\",\"Aurelio Parra\",\"Castor Polux\",\"$C. Ponce\",\"Da Costa\",\"$Estev\",\"Sebastian\",\"Allejo\"]}"
+    },
+    {
+      "name": "president item3: selected Chino Rios starts HN with rival 255",
+      "ok": true,
+      "detail": "{\"name\":\"Chino Rios\",\"mark\":2,\"rival\":null}"
+    },
+    {
+      "name": "president item3: to HA auto-selects nearest rival (casilla 9)",
+      "ok": true,
+      "detail": "{\"after\":{\"mark\":3,\"rival\":9,\"label\":\"Al hombre agresivo\"},\"expected\":{\"casilla\":9,\"dist\":1},\"distances\":[{\"casilla\":9,\"x\":32,\"y\":18,\"mirrorX\":17,\"mirrorY\":30,\"dist\":1},{\"casilla\":10,\"x\":32,\"y\":28,\"mirrorX\":17,\"mirrorY\":20,\"dist\":10.05},{\"casilla\":5,\"x\":18,\"y\":15,\"mirrorX\":31,\"mirrorY\":33,\"dist\":13.342},{\"casilla\":7,\"x\":24,\"y\":4,\"mirrorX\":25,\"mirrorY\":44,\"dist\":15.652}]}"
+    },
+    {
+      "name": "president item3: pending change carries type + rival in the same item",
+      "ok": true,
+      "detail": "{\"ops\":[{\"op\":\"campo\",\"nombre\":\"marcaje\",\"casilla\":6,\"valor\":3},{\"op\":\"campo\",\"nombre\":\"rivalMarcado\",\"casilla\":6,\"valor\":9}],\"orderLen\":2,\"before\":1}"
+    },
+    {
+      "name": "president item3: line to nearest rival drawn and row selected",
+      "ok": true,
+      "detail": "{\"lines\":[{\"slot\":\"4\",\"x1\":18.87333333333333,\"y1\":88.16521739130434,\"x2\":33.9,\"y2\":41.96521739130435},{\"slot\":\"5\",\"x1\":36.04666666666667,\"y1\":31.921739130434787,\"x2\":85.42,\"y2\":72.09565217391304},{\"slot\":\"6\",\"x1\":36.04666666666667,\"y1\":62.05217391304348,\"x2\":33.9,\"y2\":62.05217391304348}],\"rowOn\":[\"9\"]}"
+    },
+    {
+      "name": "president item3: pending HA->HN never sends rival 255",
+      "ok": true,
+      "detail": "{\"mark\":2,\"rival\":null,\"ops\":null}"
+    },
+    {
+      "name": "president phone 412x915: rival chips same size as own, red translucent, behind, dorsal",
+      "ok": true,
+      "detail": "{\"sizeOwn\":{\"w\":30.25,\"h\":30.25},\"sizeRival\":{\"w\":30.25,\"h\":30.25},\"bg\":\"color(srgb 0.607843 0.172549 0.172549 / 0.52)\",\"stacking\":{\"dotsZ\":\"3\",\"capaZ\":\"auto\",\"rivalZ\":\"2\"},\"chipW\":\"9.44%\",\"dorsals\":[\"30\",\"2\",\"3\",\"13\",\"6\",\"14\",\"5\",\"19\",\"7\",\"21\",\"9\"]}"
+    },
+    {
+      "name": "bridge GET-only: no writes sent to 8765",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "admin/president mirror: same chip ratio and dorsal list",
+      "ok": true,
+      "detail": "{\"adminRatio\":1,\"presRatio\":1,\"adminD\":[\"30\",\"2\",\"3\",\"13\",\"6\",\"14\",\"5\",\"19\",\"7\",\"21\",\"9\"],\"presD\":[\"30\",\"2\",\"3\",\"13\",\"6\",\"14\",\"5\",\"19\",\"7\",\"21\",\"9\"]}"
+    },
+    {
+      "name": "admin/president mirror: identical nearest rival result",
+      "ok": true,
+      "detail": "{\"admin\":9,\"pres\":9}"
+    }
+  ],
+  "errors": [],
+  "bridge": [
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ]
+  ],
+  "shots": [],
+  "metrics": {
+    "admin_desktop": {
+      "ownCount": 11,
+      "rivalCount": 11,
+      "ownSize": {
+        "w": 37.03,
+        "h": 37.03
+      },
+      "rivalSize": {
+        "w": 37.03,
+        "h": 37.03
+      },
+      "ownStyle": {
+        "bg": "rgb(242, 210, 74)",
+        "border": "rgba(255, 255, 255, 0.85)",
+        "opacity": "1",
+        "z": "auto",
+        "fs": "16px"
+      },
+      "rivalStyle": {
+        "bg": "color(srgb 0.607843 0.172549 0.172549 / 0.52)",
+        "border": "rgba(255, 255, 255, 0.72)",
+        "opacity": "1",
+        "z": "2",
+        "fs": "18px"
+      },
+      "rivalDorsalFont": "16px",
+      "rivalDorsals": [
+        "30",
+        "2",
+        "3",
+        "13",
+        "6",
+        "14",
+        "5",
+        "19",
+        "7",
+        "21",
+        "9"
+      ],
+      "rivalTitles": [
+        "Ismael David · PT",
+        "Keno Lomuerda · CT",
+        "Galvao · CT",
+        "Javier Guimarae · DD",
+        "Aurelio Parra · DI",
+        "Castor Polux · CCD",
+        "$C. Ponce · CCD",
+        "Da Costa · MP",
+        "$Estev · MP",
+        "Sebastian · DC",
+        "Allejo · DC"
+      ],
+      "stacking": {
+        "dotsZ": "3",
+        "capaZ": "auto",
+        "rivalZ": "2"
+      },
+      "overlap": {
+        "rivalIndex": 9,
+        "distancePx": 11.7,
+        "idxOwn": 2,
+        "idxRival": 4,
+        "ownAbove": true
+      },
+      "chipW": "9%",
+      "vertical": false,
+      "labels": {
+        "capa": "marcaje",
+        "menu": null,
+        "indSlot": null
+      }
+    },
+    "admin_phone": {
+      "ownCount": 11,
+      "rivalCount": 11,
+      "ownSize": {
+        "w": 30.25,
+        "h": 30.25
+      },
+      "rivalSize": {
+        "w": 30.25,
+        "h": 30.25
+      },
+      "ownStyle": {
+        "bg": "rgb(242, 210, 74)",
+        "border": "rgba(255, 255, 255, 0.85)",
+        "opacity": "1",
+        "z": "auto",
+        "fs": "11px"
+      },
+      "rivalStyle": {
+        "bg": "color(srgb 0.607843 0.172549 0.172549 / 0.52)",
+        "border": "rgba(255, 255, 255, 0.72)",
+        "opacity": "1",
+        "z": "2",
+        "fs": "18px"
+      },
+      "rivalDorsalFont": "14.6004px",
+      "rivalDorsals": [
+        "30",
+        "2",
+        "3",
+        "13",
+        "6",
+        "14",
+        "5",
+        "19",
+        "7",
+        "21",
+        "9"
+      ],
+      "rivalTitles": [
+        "Ismael David · PT",
+        "Keno Lomuerda · CT",
+        "Galvao · CT",
+        "Javier Guimarae · DD",
+        "Aurelio Parra · DI",
+        "Castor Polux · CCD",
+        "$C. Ponce · CCD",
+        "Da Costa · MP",
+        "$Estev · MP",
+        "Sebastian · DC",
+        "Allejo · DC"
+      ],
+      "stacking": {
+        "dotsZ": "3",
+        "capaZ": "auto",
+        "rivalZ": "2"
+      },
+      "overlap": {
+        "rivalIndex": 9,
+        "distancePx": 10.7,
+        "idxOwn": -1,
+        "idxRival": -1,
+        "ownAbove": false
+      },
+      "chipW": "9.44%",
+      "vertical": true,
+      "labels": {
+        "capa": "marcaje",
+        "menu": "individual",
+        "indSlot": 6
+      }
+    },
+    "president_desktop": {
+      "ownCount": 11,
+      "rivalCount": 11,
+      "ownSize": {
+        "w": 37.3,
+        "h": 37.3
+      },
+      "rivalSize": {
+        "w": 37.3,
+        "h": 37.3
+      },
+      "ownStyle": {
+        "bg": "rgb(242, 210, 74)",
+        "border": "rgba(255, 255, 255, 0.85)",
+        "opacity": "1",
+        "z": "auto",
+        "fs": "16px"
+      },
+      "rivalStyle": {
+        "bg": "color(srgb 0.607843 0.172549 0.172549 / 0.52)",
+        "border": "rgba(255, 255, 255, 0.72)",
+        "opacity": "1",
+        "z": "2",
+        "fs": "16px"
+      },
+      "rivalDorsalFont": "16px",
+      "rivalDorsals": [
+        "30",
+        "2",
+        "3",
+        "13",
+        "6",
+        "14",
+        "5",
+        "19",
+        "7",
+        "21",
+        "9"
+      ],
+      "rivalTitles": [
+        "Ismael David · PT",
+        "Keno Lomuerda · CT",
+        "Galvao · CT",
+        "Javier Guimarae · DD",
+        "Aurelio Parra · DI",
+        "Castor Polux · CCD",
+        "$C. Ponce · CCD",
+        "Da Costa · MP",
+        "$Estev · MP",
+        "Sebastian · DC",
+        "Allejo · DC"
+      ],
+      "stacking": {
+        "dotsZ": "3",
+        "capaZ": "auto",
+        "rivalZ": "2"
+      },
+      "overlap": {
+        "rivalIndex": 9,
+        "distancePx": 11.8,
+        "idxOwn": 2,
+        "idxRival": 4,
+        "ownAbove": true
+      },
+      "chipW": "9%",
+      "vertical": false,
+      "labels": {
+        "capa": "marcaje",
+        "menu": null,
+        "indSlot": null
+      }
+    },
+    "president_phone": {
+      "ownCount": 11,
+      "rivalCount": 11,
+      "ownSize": {
+        "w": 30.25,
+        "h": 30.25
+      },
+      "rivalSize": {
+        "w": 30.25,
+        "h": 30.25
+      },
+      "ownStyle": {
+        "bg": "rgb(242, 210, 74)",
+        "border": "rgba(255, 255, 255, 0.85)",
+        "opacity": "1",
+        "z": "auto",
+        "fs": "11px"
+      },
+      "rivalStyle": {
+        "bg": "color(srgb 0.607843 0.172549 0.172549 / 0.52)",
+        "border": "rgba(255, 255, 255, 0.72)",
+        "opacity": "1",
+        "z": "2",
+        "fs": "16px"
+      },
+      "rivalDorsalFont": "14.6004px",
+      "rivalDorsals": [
+        "30",
+        "2",
+        "3",
+        "13",
+        "6",
+        "14",
+        "5",
+        "19",
+        "7",
+        "21",
+        "9"
+      ],
+      "rivalTitles": [
+        "Ismael David · PT",
+        "Keno Lomuerda · CT",
+        "Galvao · CT",
+        "Javier Guimarae · DD",
+        "Aurelio Parra · DI",
+        "Castor Polux · CCD",
+        "$C. Ponce · CCD",
+        "Da Costa · MP",
+        "$Estev · MP",
+        "Sebastian · DC",
+        "Allejo · DC"
+      ],
+      "stacking": {
+        "dotsZ": "3",
+        "capaZ": "auto",
+        "rivalZ": "2"
+      },
+      "overlap": {
+        "rivalIndex": 9,
+        "distancePx": 10.7,
+        "idxOwn": -1,
+        "idxRival": -1,
+        "ownAbove": false
+      },
+      "chipW": "9.44%",
+      "vertical": true,
+      "labels": {
+        "capa": "marcaje",
+        "menu": "individual",
+        "indSlot": 6
+      }
+    }
+  },
+  "opsLog": {
+    "admin_keepRival": {
+      "keepZonas": {
+        "mark": 1,
+        "rival": 1,
+        "ops": [
+          {
+            "nombre": "marcaje",
+            "valor": 1
+          }
+        ],
+        "txt": "Chiqui Tapia: Marcaje Zonas"
+      },
+      "keepMarcaje": {
+        "mark": 0,
+        "rival": 1,
+        "ops": [
+          {
+            "nombre": "marcaje",
+            "valor": 0
+          }
+        ],
+        "txt": "Chiqui Tapia: Marcaje Marcaje"
+      },
+      "keepHN": {
+        "mark": 2,
+        "rival": 1,
+        "ops": null
+      }
+    },
+    "admin_item3_before": {
+      "nombre": "Chino Rios",
+      "markLabel": "Al hombre normal",
+      "mark": 2,
+      "rival": null,
+      "listCount": 10,
+      "names": [
+        "Keno Lomuerda",
+        "Galvao",
+        "Javier Guimarae",
+        "Aurelio Parra",
+        "Castor Polux",
+        "$C. Ponce",
+        "Da Costa",
+        "$Estev",
+        "Sebastian",
+        "Allejo"
+      ],
+      "hasNinguno": false,
+      "own": {
+        "x": 18,
+        "y": 30
+      },
+      "expected": {
+        "casilla": 9,
+        "dist": 1
+      },
+      "distances": [
+        {
+          "casilla": 9,
+          "x": 32,
+          "y": 18,
+          "mirrorX": 17,
+          "mirrorY": 30,
+          "dist": 1
+        },
+        {
+          "casilla": 10,
+          "x": 32,
+          "y": 28,
+          "mirrorX": 17,
+          "mirrorY": 20,
+          "dist": 10.05
+        },
+        {
+          "casilla": 5,
+          "x": 18,
+          "y": 15,
+          "mirrorX": 31,
+          "mirrorY": 33,
+          "dist": 13.342
+        },
+        {
+          "casilla": 7,
+          "x": 24,
+          "y": 4,
+          "mirrorX": 25,
+          "mirrorY": 44,
+          "dist": 15.652
+        },
+        {
+          "casilla": 6,
+          "x": 18,
+          "y": 30,
+          "mirrorX": 31,
+          "mirrorY": 18,
+          "dist": 17.692
+        },
+        {
+          "casilla": 1,
+          "x": 8,
+          "y": 13,
+          "mirrorX": 41,
+          "mirrorY": 35,
+          "dist": 23.537
+        },
+        {
+          "casilla": 8,
+          "x": 24,
+          "y": 42,
+          "mirrorX": 25,
+          "mirrorY": 6,
+          "dist": 25
+        },
+        {
+          "casilla": 3,
+          "x": 10,
+          "y": 3,
+          "mirrorX": 39,
+          "mirrorY": 45,
+          "dist": 25.807
+        },
+        {
+          "casilla": 2,
+          "x": 8,
+          "y": 33,
+          "mirrorX": 41,
+          "mirrorY": 15,
+          "dist": 27.459
+        },
+        {
+          "casilla": 4,
+          "x": 10,
+          "y": 43,
+          "mirrorX": 39,
+          "mirrorY": 5,
+          "dist": 32.65
+        }
+      ],
+      "orderBefore": 1
+    },
+    "admin_item3_after": {
+      "mark": 3,
+      "rival": 9,
+      "markLabel": "Al hombre agresivo",
+      "item": {
+        "txt": "Chino Rios: Marcaje Al hombre agresivo",
+        "ops": [
+          {
+            "op": "campo",
+            "nombre": "marcaje",
+            "casilla": 6,
+            "valor": 3
+          },
+          {
+            "op": "campo",
+            "nombre": "rivalMarcado",
+            "casilla": 6,
+            "valor": 9
+          }
+        ]
+      },
+      "orderLen": 2,
+      "mainLines": [
+        {
+          "slot": "4",
+          "x1": 18.87333333333333,
+          "y1": 88.16521739130434,
+          "x2": 33.9,
+          "y2": 41.96521739130435
+        },
+        {
+          "slot": "5",
+          "x1": 36.04666666666667,
+          "y1": 31.921739130434787,
+          "x2": 85.42,
+          "y2": 72.09565217391304
+        },
+        {
+          "slot": "6",
+          "x1": 36.04666666666667,
+          "y1": 62.05217391304348,
+          "x2": 33.9,
+          "y2": 62.05217391304348
+        }
+      ],
+      "rowOn": [
+        "9"
+      ],
+      "previewPresent": false,
+      "listCount": 10
+    },
+    "president_keepRival": {
+      "keepZonas": {
+        "mark": 1,
+        "rival": 1,
+        "ops": [
+          {
+            "nombre": "marcaje",
+            "valor": 1
+          }
+        ],
+        "txt": "Chiqui Tapia: Marcaje Zonas"
+      },
+      "keepMarcaje": {
+        "mark": 0,
+        "rival": 1,
+        "ops": [
+          {
+            "nombre": "marcaje",
+            "valor": 0
+          }
+        ],
+        "txt": "Chiqui Tapia: Marcaje Marcaje"
+      },
+      "keepHN": {
+        "mark": 2,
+        "rival": 1,
+        "ops": null
+      }
+    },
+    "president_item3_before": {
+      "nombre": "Chino Rios",
+      "markLabel": "Al hombre normal",
+      "mark": 2,
+      "rival": null,
+      "listCount": 10,
+      "names": [
+        "Keno Lomuerda",
+        "Galvao",
+        "Javier Guimarae",
+        "Aurelio Parra",
+        "Castor Polux",
+        "$C. Ponce",
+        "Da Costa",
+        "$Estev",
+        "Sebastian",
+        "Allejo"
+      ],
+      "hasNinguno": false,
+      "own": {
+        "x": 18,
+        "y": 30
+      },
+      "expected": {
+        "casilla": 9,
+        "dist": 1
+      },
+      "distances": [
+        {
+          "casilla": 9,
+          "x": 32,
+          "y": 18,
+          "mirrorX": 17,
+          "mirrorY": 30,
+          "dist": 1
+        },
+        {
+          "casilla": 10,
+          "x": 32,
+          "y": 28,
+          "mirrorX": 17,
+          "mirrorY": 20,
+          "dist": 10.05
+        },
+        {
+          "casilla": 5,
+          "x": 18,
+          "y": 15,
+          "mirrorX": 31,
+          "mirrorY": 33,
+          "dist": 13.342
+        },
+        {
+          "casilla": 7,
+          "x": 24,
+          "y": 4,
+          "mirrorX": 25,
+          "mirrorY": 44,
+          "dist": 15.652
+        },
+        {
+          "casilla": 6,
+          "x": 18,
+          "y": 30,
+          "mirrorX": 31,
+          "mirrorY": 18,
+          "dist": 17.692
+        },
+        {
+          "casilla": 1,
+          "x": 8,
+          "y": 13,
+          "mirrorX": 41,
+          "mirrorY": 35,
+          "dist": 23.537
+        },
+        {
+          "casilla": 8,
+          "x": 24,
+          "y": 42,
+          "mirrorX": 25,
+          "mirrorY": 6,
+          "dist": 25
+        },
+        {
+          "casilla": 3,
+          "x": 10,
+          "y": 3,
+          "mirrorX": 39,
+          "mirrorY": 45,
+          "dist": 25.807
+        },
+        {
+          "casilla": 2,
+          "x": 8,
+          "y": 33,
+          "mirrorX": 41,
+          "mirrorY": 15,
+          "dist": 27.459
+        },
+        {
+          "casilla": 4,
+          "x": 10,
+          "y": 43,
+          "mirrorX": 39,
+          "mirrorY": 5,
+          "dist": 32.65
+        }
+      ],
+      "orderBefore": 1
+    },
+    "president_item3_after": {
+      "mark": 3,
+      "rival": 9,
+      "markLabel": "Al hombre agresivo",
+      "item": {
+        "txt": "Chino Rios: Marcaje Al hombre agresivo",
+        "ops": [
+          {
+            "op": "campo",
+            "nombre": "marcaje",
+            "casilla": 6,
+            "valor": 3
+          },
+          {
+            "op": "campo",
+            "nombre": "rivalMarcado",
+            "casilla": 6,
+            "valor": 9
+          }
+        ]
+      },
+      "orderLen": 2,
+      "mainLines": [
+        {
+          "slot": "4",
+          "x1": 18.87333333333333,
+          "y1": 88.16521739130434,
+          "x2": 33.9,
+          "y2": 41.96521739130435
+        },
+        {
+          "slot": "5",
+          "x1": 36.04666666666667,
+          "y1": 31.921739130434787,
+          "x2": 85.42,
+          "y2": 72.09565217391304
+        },
+        {
+          "slot": "6",
+          "x1": 36.04666666666667,
+          "y1": 62.05217391304348,
+          "x2": 33.9,
+          "y2": 62.05217391304348
+        }
+      ],
+      "rowOn": [
+        "9"
+      ],
+      "previewPresent": false,
+      "listCount": 10
+    }
+  },
+  "adminDebug": {
+    "fuente": "vivo",
+    "conexion": "ok",
+    "estadoCrudo": true,
+    "lecturaCruda": true,
+    "lecturaPublicar": true,
+    "huellaLectura": {
+      "local": "marcaje-local",
+      "visitante": "marcaje-visitante"
+    },
+    "lecturaHuella": {
+      "local": "marcaje-local",
+      "visitante": "marcaje-visitante"
+    },
+    "estadoHuella": {
+      "local": "marcaje-local",
+      "visitante": "marcaje-visitante"
+    },
+    "url": "http://localhost:3001/?emu=1",
+    "role": "admin",
+    "ve": "object",
+    "fb": "object",
+    "proyecto": "tsc-web-yuna"
+  },
+  "adminPublishedAfter3s": true,
+  "presDebugBeforeOpen": true,
+  "presDebug": {
+    "ids": [
+      2386,
+      2396,
+      164,
+      1002,
+      2389,
+      2387,
+      2402,
+      4601,
+      2392,
+      4585,
+      1380
+    ],
+    "slot6": 2402,
+    "url": "http://localhost:3001/mejoras?emu=1",
+    "emu": true
+  },
+  "ok": true,
+  "restored": true
+}

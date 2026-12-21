@@ -67,6 +67,41 @@ function rivalElegibleParaMarca(s, casilla, rival){
   if (slot && String(slot.pos || '').toUpperCase() === 'PT') return false;
   return true;
 }
+/* MARCAJE: rival más cercano a la casilla propia con las mismas coordenadas
+   con las que se dibuja la línea de marcaje (el rival se espeja: 49 - x,
+   48 - y). Solo entre rivales elegibles para el tipo de marcaje; empate ->
+   casilla más baja. Si el rival no trae coordenadas, cae a la primera casilla
+   elegible para no dejar un marcaje al hombre sin rival. */
+function rivalMasCercanoParaMarca(m, casilla, rival, s){
+  if (!m || !m.slots || !rival || !Array.isArray(rival.slots)) return null;
+  const propio = m.slots[casilla];
+  if (!propio) return null;
+  const marca = s || propio;
+  const posPropia = (typeof puntoCapaPrevio === 'function') ? puntoCapaPrevio(m, casilla) : { x: propio.x, y: propio.y };
+  const ox = Number(posPropia && posPropia.x), oy = Number(posPropia && posPropia.y);
+  let mejor = null, mejorDist = Infinity;
+  if (Number.isFinite(ox) && Number.isFinite(oy)){
+    for (let i = 0; i <= 10; i++){
+      if (!rivalElegibleParaMarca(marca, i, rival) || !rival.slots[i]) continue;
+      const posR = (typeof puntoCapaPrevio === 'function') ? puntoCapaPrevio(rival, i) : rival.slots[i];
+      const rx = Number(posR && posR.x), ry = Number(posR && posR.y);
+      if (!Number.isFinite(rx) || !Number.isFinite(ry)) continue;
+      const dx = ox - (49 - rx), dy = oy - (48 - ry);
+      const d = dx * dx + dy * dy;
+      if (d < mejorDist - 1e-9){
+        mejorDist = d;
+        mejor = i;
+      }
+    }
+  }
+  if (mejor == null){
+    for (let i = 0; i <= 10; i++){
+      if (rivalElegibleParaMarca(marca, i, rival) && rival.slots[i]){ mejor = i; break; }
+    }
+  }
+  if (mejor == null) return null;
+  return { casilla: mejor, distancia: mejorDist === Infinity ? null : Math.sqrt(mejorDist) };
+}
 /* FV52: regla única de las flechas de ataque (clic y vista previa).
    - Con 0 o 1 activas, tocar agrega (o quita si ya estaba activa).
    - Con 2 activas solo se puede tocar una activa: queda marcada para cambiar.
@@ -3050,7 +3085,10 @@ function capaInteriorHTML(m, v){
       const linea = SIGLA_LINEA[s.pos] || 'mid';
       const objetivo = m.slots.some(function(j){ return j.mark >= 2 && j.rival === i && rivalElegibleParaMarca(j, i, R); });
       const siglaRival = s.pos || '—';
-      h += '<span class="fv-rdot ep-line-' + linea + (objetivo ? ' is-target' : '') + '" style="left:' + u.pctX(r.x, r.y, v) + '%;top:' + u.pctY(r.x, r.y, v) + '%" role="img" aria-label="' + escA(nombreDe(R, R.orden[i]) + ', ' + siglaRival) + '" title="' + escA(nombreDe(R, R.orden[i]) + ' · ' + siglaRival) + '"></span>';
+      const dorsalR = (typeof jugadorDe === 'function' && typeof dorsalTexto === 'function')
+        ? dorsalTexto(jugadorDe(R, R.orden[i])) : '';
+      h += '<span class="fv-rdot ep-line-' + linea + (objetivo ? ' is-target' : '') + '" style="left:' + u.pctX(r.x, r.y, v) + '%;top:' + u.pctY(r.x, r.y, v) + '%" role="img" aria-label="' + escA(nombreDe(R, R.orden[i]) + ', ' + siglaRival) + '" title="' + escA(nombreDe(R, R.orden[i]) + ' · ' + siglaRival) + '">'
+        + (dorsalR ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsalR) + '</span>' : '') + '</span>';
     });
   }
   return h;
@@ -3096,8 +3134,11 @@ function previewCapaHTML(m, v){
     const rs = D.rival.slots[p.rival];
     const r = { x: u.pctX(49 - rs.x, 48 - rs.y, v), y: u.pctY(49 - rs.x, 48 - rs.y, v) };
     const lineaRival = SIGLA_LINEA[rs.pos] || 'mid';
+    const dorsalPrev = (typeof jugadorDe === 'function' && typeof dorsalTexto === 'function')
+      ? dorsalTexto(jugadorDe(D.rival, D.rival.orden[p.rival])) : '';
     h += '<svg class="fv-mkline" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="' + c.x + '" y1="' + c.y + '" x2="' + r.x + '" y2="' + r.y + '"/></svg>'
-      + '<span class="fv-rdot fv-prev-op ep-line-' + lineaRival + '" style="left:' + r.x + '%;top:' + r.y + '%" role="img" aria-label="' + escA(nombreDe(D.rival, D.rival.orden[p.rival]) + ', ' + rs.pos) + '"></span>';
+      + '<span class="fv-rdot fv-prev-op ep-line-' + lineaRival + '" style="left:' + r.x + '%;top:' + r.y + '%" role="img" aria-label="' + escA(nombreDe(D.rival, D.rival.orden[p.rival]) + ', ' + rs.pos) + '">'
+      + (dorsalPrev ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsalPrev) + '</span>' : '') + '</span>';
   } else if (p.tipo === 'variante'){
     // FV28: la misma ficha que Config. rápida (.fv-prev-prof: círculo amarillo
     // punteado) con el dorsal dentro. FV36: los 11 titulares.
@@ -3824,15 +3865,14 @@ function rivalTexto(rival, i){
   return nombreDe(rival, rival.orden[i]) + ' · ' + rival.slots[i].pos;
 }
 /* R6 · FV36 «Marca a» como lista propia, ahora siempre visible bajo MARCAJE:
-   nombre del rival + sigla con color de línea, la elegida en dorado y
-   «Ninguno» primero. Conserva la vista previa de cada rival (data-fvprev) y
-   el clic que elige (fvRivalElegir). */
+   nombre del rival + sigla con color de línea y la elegida en dorado. Conserva
+   la vista previa de cada rival (data-fvprev) y el clic que elige
+   (fvRivalElegir). MARCAJE: sin «Ninguno»; al hombre siempre hay un rival. */
 function rivalesHTML(s){
   const rival = D.rival;
   const rivalElegible = function(i){ return !!(rival && rival.slots[i] && rivalElegibleParaMarca(s, i, rival)); };
   const tiene = !!(rival && s && s.rival != null && rivalElegible(s.rival) && rival.orden[s.rival] != null);
-  const items = ['<li><button type="button" class="fv-marca-row' + (!tiene ? ' on' : '') + '" role="option" aria-selected="' + (!tiene) + '" data-onclick="fvRivalElegir(this)" data-v="">'
-    + '<span class="fv-marca-nombre">Ninguno</span></button></li>'];
+  const items = [];
   if (rival) rival.orden.slice(0, 11).forEach(function(idx, i){
     if (!rivalElegible(i)) return;
     const pos = rival.slots[i] && rival.slots[i].pos ? rival.slots[i].pos : '';
@@ -7788,6 +7828,26 @@ const TOQUE_LARGO = { timer: 0, activo: false, x0: 0, y0: 0 };
 function esVariantePrev(el){
   return !!(el && el.dataset && /^variante\|/.test(el.dataset.fvprev || ''));
 }
+/* MARCAJE: las filas de «Marca a» son la única fuente de la línea de vista
+   previa. Se limpia al salir de la fila (pointerleave/pointerout o blur) y
+   solo se mantiene la del rival que está debajo del cursor o del foco. */
+function esFilaRivalPrev(el){
+  return !!(el && el.dataset && /^rival\|/.test(el.dataset.fvprev || ''));
+}
+function rivalFilaDe(el){
+  const p = String(el && el.dataset ? el.dataset.fvprev : '').split('|');
+  if (p[0] !== 'rival') return null;
+  return { casilla: Number(p[1]), rival: Number(p[2]) };
+}
+function previewRivalActivo(el){
+  if (!D.prev || D.prev.tipo !== 'rival') return false;
+  const r = rivalFilaDe(el);
+  return !!r && D.prev.casilla === r.casilla && D.prev.rival === r.rival;
+}
+function limpiarPreviewRival(el){
+  if (!esFilaRivalPrev(el)) return;
+  if (previewRivalActivo(el)) limpiarPreview();
+}
 function previewDe(el){
   const dato = el && el.dataset ? el.dataset.fvprev : null;
   if (!dato || !D.mio || D.cmp) return;
@@ -8077,7 +8137,9 @@ function enganchar(){
     const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
     // FV27: en el teléfono, una variante muestra su vista previa con toque largo
     // (el toque corto la aplica): el toque que empieza no la abre.
-    if (el && !(e.pointerType === 'touch' && esVariantePrev(el))) previewDe(el);
+    // MARCAJE: en táctil la lista «Marca a» no deja línea de previa colgada:
+    // el toque elige el rival y el clic la limpia.
+    if (el && !(e.pointerType === 'touch' && (esVariantePrev(el) || esFilaRivalPrev(el)))) previewDe(el);
   });
   /* FV49: tooltip de estadísticas/habilidades con el cursor en escritorio. */
   document.addEventListener('pointerover', function(e){
@@ -8158,6 +8220,14 @@ function enganchar(){
     const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
     if (!el) return;
     const destino = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget : null;
+    if (esFilaRivalPrev(el)){
+      // Salir de una fila de «Marca a» limpia su previa al instante; si se
+      // entra en otra, el pointerover siguiente dibuja la nueva (sin arrastrar
+      // la anterior). Moverse entre los hijos de la misma fila no cuenta.
+      if (destino && el.contains && el.contains(destino)) return;
+      limpiarPreviewRival(el);
+      return;
+    }
     const dentro = destino ? destino.closest('[data-fvprev]') : null;
     // FV42: pasar de una variante a otra no limpia nada (sin parpadeo); si el
     // cursor sale del todo, limpiarPreview deja las fichas de la formación vigente.
@@ -8168,6 +8238,16 @@ function enganchar(){
     if (destino && el.parentElement && el.parentElement.contains(destino)) return;
     if (!dentro) limpiarPreview();
   });
+  /* MARCAJE: pointerleave (sin propagación) equivalente al pointerout de la
+     fila: al salir de la fila se limpia la línea de su rival. */
+  document.addEventListener('pointerleave', function(e){
+    if (!D.abierto) return;
+    const el = e.target && e.target.closest ? e.target.closest('[data-fvprev^="rival|"]') : null;
+    if (!el) return;
+    const destino = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget : null;
+    if (destino && el.contains && el.contains(destino)) return;
+    limpiarPreviewRival(el);
+  }, true);
   // FV34: el foco solo abre la vista previa con teclado (:focus-visible). Un
   // clic de puntero enfoca el botón sin mostrar nada, y el foco que pintar()
   // devuelve tras aplicar una opción tampoco.
@@ -8180,6 +8260,14 @@ function enganchar(){
     if (!D.abierto) return;
     const el = e.target && e.target.closest ? e.target.closest('[data-fvprev]') : null;
     if (!el) return;
+    if (esFilaRivalPrev(el)){
+      // blur/leave de una fila de «Marca a»: se borra en el acto. Si el foco
+      // pasa a otra fila, su focusin dibuja la previa nueva.
+      const otra = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-fvprev^="rival|"]') : null;
+      if (otra && el.contains && el.contains(otra)) return;
+      limpiarPreviewRival(el);
+      return;
+    }
     const dentro = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-fvprev]') : null;
     if (!dentro) limpiarPreview();
   });
@@ -8999,11 +9087,14 @@ function fvIndAjuste(clave, delta){
   const nuevo = (antes + (Number(delta) >= 0 ? 1 : -1) + lista.length) % lista.length;
   s[clave] = nuevo;
   const ops = [{ op: 'campo', nombre: clave === 'act' ? 'actitudDefensiva' : 'marcaje', casilla: D.indSlot, valor: nuevo }];
-  if (clave === 'mark' && nuevo >= 2 && (s.rival == null || !rivalElegibleParaMarca(s, s.rival, D.rival)) && D.rival){
-    s.rival = 9;
-    ops.push(anotarMarcaRival({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 9 }, 9));
+  if (clave === 'mark' && nuevo >= 2 && D.rival && (s.rival == null || !rivalElegibleParaMarca(s, s.rival, D.rival))){
+    const cercano = rivalMasCercanoParaMarca(m, D.indSlot, D.rival, s);
+    if (cercano && cercano.casilla != null){
+      s.rival = cercano.casilla;
+      ops.push(anotarMarcaRival({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: cercano.casilla }, cercano.casilla));
+    }
   }
-  if (clave === 'mark' && nuevo >= 2 && s.rival != null && D.rival){
+  if (clave === 'mark' && nuevo >= 2 && s.rival != null && D.rival && rivalElegibleParaMarca(s, s.rival, D.rival)){
     ops.forEach(function(o){
       if (o.nombre === 'marcaje' || o.nombre === 'rivalMarcado') anotarMarcaRival(o, s.rival);
     });

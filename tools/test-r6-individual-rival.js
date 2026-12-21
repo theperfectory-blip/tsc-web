@@ -198,9 +198,9 @@ function nombreRival(m, idx){ return m.nombres && m.nombres[idx] ? m.nombres[idx
     'R6 · MARCAJE con ‹ valor › y sus cuatro valores');
   assert.match(html, /<span class="fv-rotulo">MARCA A<\/span><div class="fv-marca-a" role="listbox" aria-label="Marca a">/,
     'R6 · rótulo MARCA A y lista visible debajo');
-  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 3, 'FV50 · HN excluye al arquero y conserva «Ninguno» + los dos jugadores de campo disponibles');
+  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 2, 'FV50 · HN excluye al arquero y deja los dos jugadores de campo disponibles (sin «Ninguno»)');
   assert.doesNotMatch(html, /data-v="0"/, 'FV50 · el arquero rival no aparece en la lista HN');
-  assert.ok(html.indexOf('>Ninguno<') < html.indexOf('>V. Gonzalez<'), 'R6 · «Ninguno» va primero');
+  assert.doesNotMatch(html, /Ninguno/, 'R6 · «Ninguno» ya no se ofrece');
   assert.match(html, /class="fv-marca-row on" role="option" aria-selected="true"[^>]*data-v="1">\s*<span class="fv-marca-nombre">V\. Gonzalez<\/span><span class="fv-sigla-linea ep-line-mid">CC<\/span>/,
     'R6 · rival elegido en dorado con su sigla');
   assert.ok(html.includes('Se guarda por puesto del rival: si el rival cambia a ese jugador, marca al que entra en su lugar.'),
@@ -252,7 +252,7 @@ function nombreRival(m, idx){ return m.nombres && m.nombres[idx] ? m.nombres[idx
   const s = { rival: 2 };
   const html = T.rivalesHTML(s);
   assert.match(html, /<div class="fv-marca-a" role="listbox" aria-label="Marca a"><ul class="fv-marca-lista">/, 'R6 · lista visible de rivales');
-  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 12, 'R6 · «Ninguno» más los once rivales');
+  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 11, 'R6 · los once rivales (sin «Ninguno»)');
   assert.match(html, /class="fv-marca-row on" role="option" aria-selected="true"[^>]*data-v="2">\s*<span class="fv-marca-nombre">R\. Ferdinand<\/span><span class="fv-sigla-linea ep-line-def">CT<\/span>/,
     'R6 · el rival elegido queda dorado y con su sigla');
   assert.match(html, /data-fvprev="rival\|5\|2"[^>]*data-onclick="fvRivalElegir\(this\)" data-v="2"/, 'R6 · conserva vista previa FV36 y fvRivalElegir');

@@ -472,7 +472,12 @@
    (flechas, línea de marcaje, siglas, condiciones) puede salir de la cancha y
    se sigue viendo por fuera, como en el minimapa del juego. El margen interno
    que deja lugar a las flechas está en `.fv-cancha`. */
-.fv-root .fv-capa{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:visible;--fv-diam:12px;}
+.fv-root .fv-capa{position:absolute;inset:0;pointer-events:none;overflow:visible;--fv-diam:12px;}
+/* MARCAJE: sin z-index en .fv-capa (no crea contexto de apilado propio) para
+   que las fichas rivales (.fv-rdot, z-index 2) queden detrás de los chips
+   propios (#fv-pitch-dots, z-index 3) y las líneas/flechas/siglas (.fv-ov,
+   .fv-mkline, z-index 4) sigan por encima. La previa conserva su z-index 6. */
+.fv-root .fv-capa .fv-ov,.fv-root .fv-capa .fv-mkline{z-index:4;}
 .fv-ov{position:absolute;width:0;height:0;}
 /* Flecha de FV9: largo en diámetros del punto (`--fv-d`, lo escribe flechaHTML)
    y diámetro real del punto en `--fv-diam` (lo mide ajustarFlechas). El viewBox
@@ -499,14 +504,28 @@
 .fv-root .fv-mkline{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
 /* FV9: la línea de marcaje también es proporcional al punto del jugador. */
 .fv-root .fv-mkline line{stroke:var(--fv-line);stroke-width:calc(var(--fv-diam) * .34);stroke-linecap:round;vector-effect:non-scaling-stroke;}
-.fv-root .fv-rdot{position:absolute;width:2.6%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
-  background:#2B3442;border:2px solid #E05A55;box-shadow:0 1px 2px rgba(0,0,0,.5);}
+/* MARCAJE: ficha rival del tamaño de la ficha propia (6,8 % del ancho de la
+   cancha), roja de la familia --fv-rival-dot, translúcida y con su dorsal.
+   Queda detrás de los chips propios (z-index 2 < 3). */
+.fv-root .fv-rdot{position:absolute;z-index:2;width:6.8%;aspect-ratio:1/1;border-radius:50%;transform:translate(-50%,-50%);
+  display:grid;place-items:center;box-sizing:border-box;
+  background:#9B2C2C;background:color-mix(in srgb,var(--fv-rival-dot) 52%,transparent);
+  border:2px solid rgba(255,255,255,.72);box-shadow:0 1px 2px rgba(0,0,0,.4);}
 .fv-root .fv-rdot.ep-line-gk,.fv-root .fv-prev-op.ep-line-gk{background:#7A5E12;border-color:#F2D24A;}
 .fv-root .fv-rdot.ep-line-def,.fv-root .fv-prev-op.ep-line-def{background:#315D86;border-color:#8DB6DA;}
 .fv-root .fv-rdot.ep-line-mid,.fv-root .fv-prev-op.ep-line-mid{background:#28664B;border-color:#A6E3A1;}
 .fv-root .fv-rdot.ep-line-att,.fv-root .fv-prev-op.ep-line-att{background:#8C372E;border-color:#F5B17A;}
 .fv-root .fv-rdot.is-target,.fv-root .fv-prev-op{filter:drop-shadow(0 0 4px rgba(255,212,90,.95));outline:2px solid var(--fv-oro);outline-offset:2px;}
-.fv-root .ep-pitch-field.vertical .fv-rdot{width:4.2%;}
+/* La ficha rival siempre es roja translúcida (la clase ep-line-* se conserva
+   para la previa y el resaltado); el dorsal va centrado y legible encima. */
+.fv-root .fv-rdot.ep-line-gk,
+.fv-root .fv-rdot.ep-line-def,
+.fv-root .fv-rdot.ep-line-mid,
+.fv-root .fv-rdot.ep-line-att{background:#9B2C2C;
+  background:color-mix(in srgb,var(--fv-rival-dot) 52%,transparent);border-color:rgba(255,255,255,.72);}
+.fv-root .fv-rdot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2;
+  font-family:'Bebas Neue',Impact,sans-serif;font-weight:400;font-size:clamp(11px,1.9vw,16px);line-height:1;
+  color:var(--fv-rival-dot-texto);text-shadow:0 1px 2px rgba(0,0,0,.75);}
 .fv-root .fv-prev{position:absolute;inset:0;z-index:6;pointer-events:none;}
 .fv-root .fv-prev-dot{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;
   display:grid;place-items:center;background:rgba(201,168,76,.92);color:var(--ep-on-gold,#0C0F14);
@@ -1153,6 +1172,8 @@
   .fv-root .fv-cancha.vert>.ep-pitch-field.vertical{height:auto;aspect-ratio:361/560;}
   .fv-root #fv-pitch-dots .ep-pitch-dot{width:5.8%;}
   .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(9px,2.7vw,12px);}
+  .fv-root .fv-rdot{width:5.8%;}
+  .fv-root .fv-rdot .fv-dot-dorsal{font-size:clamp(9px,2.7vw,12px);}
   .fv-root .fv-dotcond{width:3.36%;}
   .fv-root .fv-info-slot,.fv-root .fv-info-vacio{height:auto;min-height:0;}
   .fv-root .fv-info-slot .ep-pitch-info.fv-info-sel{gap:6px;}
@@ -1299,6 +1320,8 @@
     stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
   .fv-root #fv-pitch-dots .ep-pitch-dot{width:var(--fv-chip-w,12.8%);max-width:40px;border-width:clamp(2px,0.55cqw,3px);}
   .fv-root #fv-pitch-dots .ep-pitch-dot .fv-dot-dorsal{font-size:clamp(13px,4.5cqw,17px);}
+  .fv-root .fv-rdot{width:var(--fv-chip-w,12.8%);max-width:40px;border-width:clamp(2px,0.55cqw,3px);}
+  .fv-root .fv-rdot .fv-dot-dorsal{font-size:clamp(13px,4.5cqw,17px);}
   .fv-root .ep-pitch-dot.me,
   .fv-root .ep-pitch-dot.gk.me{border-width:clamp(2px,0.6cqw,3px);
     box-shadow:0 0 0 clamp(4px,1.5cqw,6px) rgba(226,181,74,.32),0 2px 6px rgba(0,0,0,.55);}
