@@ -1632,3 +1632,15 @@
   .fv-root .fv-programado-acciones{display:grid;grid-template-columns:1fr;}
   .fv-root .fv-programado-acciones .ep-btn{width:100%;}
 }
+
+/* FATIGA_COMP · competición a la que se guarda la condición (Tool, admin) */
+.fv-root .fv-captura-admin{display:flex;flex-direction:column;gap:6px;border-color:var(--fv-oro-borde);background:var(--fv-panel);}
+.fv-root .fv-captura-admin .fv-captura-txt{margin:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;line-height:1.35;color:var(--fv-texto);}
+.fv-root .fv-captura-admin .fv-captura-ic{display:inline-flex;align-items:center;flex:none;color:var(--fv-oro-texto);}
+.fv-root .fv-captura-admin .fv-captura-ic svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.fv-root .fv-captura-admin .fv-captura-sel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--fv-apagado);}
+.fv-root .fv-captura-admin.fv-captura-sin{border-style:dashed;}
+@media (max-width:520px){
+  .fv-root .fv-captura-admin .fv-captura-sel{flex-direction:column;align-items:stretch;gap:4px;}
+  .fv-root .fv-captura-admin .fv-captura-sel .fv-sel{width:100%;}
+}

@@ -151,7 +151,7 @@ assert.match(panel, /Pr\u00f3ximo partido vs /, 'selector muestra rival');
 assert.match(panel, /Por defecto/, 'selector conserva modo por defecto');
 assert.match(panel, /Pr\u00f3ximo partido vs /, 'selector muestra rival');
 assert.match(chip, /fv-chip-programado/, 'chip propio PROGRAMADO');
-assert.match(panel, /Las flechas de condici\u00f3n se conocen al cargar el partido/, 'aviso de flechas pendientes');
+assert.match(panel, /Sin datos de esta competici\u00f3n todav\u00eda/, 'aviso de competici\u00f3n sin datos en el subt\u00edtulo programado');
 assert.match(esquema, /D\.fuente === 'defecto' \|\| D\.fuente === 'programado'/, 'auto alignment omitted in base modes');
 assert.match(pedido, /D\.fuente === 'programado'[\s\S]{0,140}D\.order\.length && !D\.aplicando && !bloq && !enVivoAhora\(\)/, 'Programar queda habilitado en modo programado');
 assert.doesNotMatch(pedido, /Disponible en la pr\u00f3xima versi\u00f3n/, 'Programar ya no anuncia disponibilidad futura');
