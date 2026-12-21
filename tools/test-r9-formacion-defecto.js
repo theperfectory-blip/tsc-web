@@ -207,8 +207,8 @@ const escA = esc;
 /* ---------- 5. Enviar manda el pedido por defecto como hoy ---------- */
 {
   const enviarJs = bloque(vivo, 'async function enviarDefecto(', 'async function aplicar(');
-  assert.match(enviarJs, /async function enviar\(\)\{\s*if \(D\.fuente === 'programado'\) return;\s*if \(esDefecto\(\)\)\{ await enviarDefecto\(\); return; \}/,
-    'R9 · Enviar bloquea programado y en por defecto delega en enviarDefecto');
+  assert.match(enviarJs, /async function enviar\(\)\{\s*if \(D\.fuente === 'programado'\)\{ await enviarProgramado\(\); return; \}\s*if \(esDefecto\(\)\)\{ await enviarDefecto\(\); return; \}/,
+    'R9 · Enviar despacha programado y en por defecto delega en enviarDefecto');
   assert.match(enviarJs, /const r = await api\.confirmar\(salida\);/, 'R9 · enviarDefecto confirma por la API de la por defecto');
   const confirmar = bloque(mejoras, 'async function confirmarDefecto(', 'function opcionesPosicion(');
   assert.match(confirmar, /return confirmFormation\(armarTacticaPedido\(FORMACION_PUBLICADA, FORM_TACTICA\)\);/,

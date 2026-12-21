@@ -9,6 +9,10 @@
 // las credenciales o, si no hay ninguno, del primer equipo del backup.
 // Credenciales: scripts/emu-credentials.json (local, ignorado) o, si no
 // existe, scripts/emu-credentials.example.json.
+// Crea admin, president y president2 (verificados en Auth y en su perfil),
+// escribe config/fv_probadores con los tres uid y, al terminar bien, exporta
+// el estado a sandbox/emu-data para que el próximo `emu-start` lo importe.
+import { spawnSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -22,6 +26,8 @@ const OWNER = { Authorization: 'Bearer owner', 'Content-Type': 'application/json
 const JSON_HDR = { 'Content-Type': 'application/json' };
 
 const dir = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(dir, '..');
+const exportRel = 'sandbox/emu-data';
 const args = process.argv.slice(2);
 const clean = args.includes('--clean');
 const teamArg = args.find(a => a.startsWith('--president-team='));
@@ -97,33 +103,61 @@ async function ensureUser(c) {
     body: JSON.stringify({ email: c.email, password: c.password, displayName: c.displayName, returnSecureToken: false }),
   });
   const j = await signUp.json();
-  if (j.localId) return j.localId;
-  if (j.error?.message !== 'EMAIL_EXISTS') throw new Error(`alta ${c.email}: ${JSON.stringify(j)}`);
-  const signIn = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=emu`, {
-    method: 'POST', headers: JSON_HDR,
-    body: JSON.stringify({ email: c.email, password: c.password, returnSecureToken: true }),
-  });
-  const k = await signIn.json();
-  if (!k.localId) throw new Error(`login ${c.email}: ${JSON.stringify(k)}`);
-  return k.localId;
+  let uid = j.localId;
+  if (!uid) {
+    if (j.error?.message !== 'EMAIL_EXISTS') throw new Error(`alta ${c.email}: ${JSON.stringify(j)}`);
+    const signIn = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=emu`, {
+      method: 'POST', headers: JSON_HDR,
+      body: JSON.stringify({ email: c.email, password: c.password, returnSecureToken: true }),
+    });
+    const k = await signIn.json();
+    if (!k.localId) throw new Error(`login ${c.email}: ${JSON.stringify(k)}`);
+    uid = k.localId;
+  }
+  await check(await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:update`, {
+    method: 'POST', headers: OWNER,
+    body: JSON.stringify({ localId: uid, emailVerified: true }),
+  }), `verificar ${c.email}`);
+  return uid;
 }
 
-for (const role of ['admin', 'president']) {
-  const c = creds[role];
+const accounts = [
+  { key: 'admin', role: 'admin' },
+  { key: 'president', role: 'president' },
+  { key: 'president2', role: 'president' },
+];
+const uids = [];
+for (const { key, role } of accounts) {
+  const c = creds[key];
+  if (!c) throw new Error(`faltan las credenciales de ${key}`);
   const uid = await ensureUser(c);
+  uids.push(uid);
   let teamId = null;
   if (role === 'president') {
-    teamId = teamArg ? Number(teamArg.split('=')[1]) : (c.teamId ?? firstTeamId);
+    teamId = (key === 'president' && teamArg) ? Number(teamArg.split('=')[1]) : (c.teamId ?? firstTeamId);
   }
   // Mismos campos que crea _loadProfile (tsc-src/js/auth.js). lockEdits en
   // false a propósito: un registro real nace bloqueado, pero acá se quiere
   // poder probar la edición del presidente sin pasar antes por el admin.
   await commit([setDoc('users', uid, {
-    uid, email: c.email, displayName: c.displayName, username: role,
+    uid, email: c.email, displayName: c.displayName, username: key,
     photoURL: null, timezone: null,
     role, teamId, lockEdits: c.lockEdits ?? false,
+    emailVerified: true,
     createdAt: new Date().toISOString(),
   })]);
-  console.log(`Usuario ${role}: ${c.email} (uid ${uid}${role === 'president' ? `, equipo ${teamId ?? 'ninguno'}` : ''})`);
+  console.log(`Usuario ${key}: ${c.email} (uid ${uid}${role === 'president' ? `, equipo ${teamId ?? 'ninguno'}` : ''})`);
 }
+await commit([setDoc('config', 'fv_probadores', { uids })]);
+console.log(`config/fv_probadores con ${uids.length} uid.`);
 console.log(`Credenciales en ${path.relative(process.cwd(), credPath)}`);
+
+console.log(`Exportando estado a ${exportRel}...`);
+const exported = spawnSync(`firebase emulators:export ${exportRel} --force --project ${PROJECT}`, {
+  cwd: root, stdio: 'inherit', shell: true,
+});
+if ((exported.status ?? 1) !== 0) {
+  console.error(`Falló la exportación a ${exportRel}.`);
+  process.exit(exported.status || 1);
+}
+console.log(`Estado exportado a ${exportRel}.`);

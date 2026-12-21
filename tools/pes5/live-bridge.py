@@ -134,6 +134,8 @@ def equipo_contrato(equipo):
         # FV35: frescura acumulada entre partidos por índice de plantel
         # (100 = fresco).
         "fatiga": equipo["fatiga"],
+        # FATIGA_FIN: fatiga oculta H (0 = fresco, mayor = más cansado).
+        "fatigaOculta": equipo.get("fatigaOculta"),
         "resistencia": equipo["resistencia"],
         # FV8: familia de medio por banda que usa la formación ("dl", "ci" o
         # None si esa banda no tiene medio declarado). Se lee de los códigos de

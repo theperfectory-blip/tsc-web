@@ -235,7 +235,7 @@ class TestPuente(base.Base):
         self.assertEqual(equipo["fatiga"][:2], [100, 81])
         self.assertEqual(equipo["fatiga"][2], 100)
         self.assertEqual(len(equipo["resistencia"]), 32)
-        self.assertEqual(equipo["resistencia"][0], {"actual": 80, "maxSaque": None})
+        self.assertEqual(equipo["resistencia"][0], {"actual": 80, "maxSaque": None, "ini24": 0, "act24": 5242880, "attr327": 0})
         self.assertIsNone(equipo["resistencia"][5])
         cabecera = equipo["cabecera"]
         self.assertEqual(len(cabecera["botones"]), 4)
@@ -310,7 +310,7 @@ class TestPuente(base.Base):
         self.arrancar(mem)
         _estado, _cabeceras, datos = self.pedir("/leer?lado=local")
         self.assertEqual(datos["equipos"][0]["resistencia"][0],
-                         {"actual": 90, "maxSaque": 90})
+                         {"actual": 90, "maxSaque": 90, "ini24": 0, "act24": 5898240, "attr327": 0})
         self.assertEqual(self.puente._maximos, {1000: 90})
 
     # -- POST /aplicar

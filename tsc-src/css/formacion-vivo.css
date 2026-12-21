@@ -72,6 +72,13 @@
   --fv-rival-dot:#9B2C2C;
   --fv-rival-dot-borde:#FFFFFF;
   --fv-rival-dot-texto:#FFFFFF;
+  /* ANILLOS (diseño B): pista tenue, stamina verde/amarilla/roja y fatiga marrón. */
+  --fv-anillo-pista:rgba(127,127,127,.42);
+  --fv-anillo-fat-pista:rgba(139,90,43,.32);
+  --fv-anillo-st-ok:#2FA84F;
+  --fv-anillo-st-mid:#E8B21E;
+  --fv-anillo-st-low:#E2452B;
+  --fv-anillo-fat:#8B5A2B;
   box-sizing:border-box;
   color:var(--fv-texto);
   font-family:'Barlow',sans-serif;
@@ -122,6 +129,12 @@
   --fv-rival-dot:#9B2C2C;
   --fv-rival-dot-borde:#FFFFFF;
   --fv-rival-dot-texto:#FFFFFF;
+  --fv-anillo-pista:rgba(23,32,43,.28);
+  --fv-anillo-fat-pista:rgba(139,90,43,.30);
+  --fv-anillo-st-ok:#17784A;
+  --fv-anillo-st-mid:#B8861B;
+  --fv-anillo-st-low:#B42318;
+  --fv-anillo-fat:#8B5A2B;
 }
 .fv-root *,.fv-root *::before,.fv-root *::after{box-sizing:border-box;}
 
@@ -518,6 +531,8 @@
 /* FV35: «vuelve de lesión» es gris (la más baja), con un borde fino que la
    distingue de la gris de siempre. */
 .fv-root .fv-dotcond.c6{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55,0 1px 2px rgba(0,0,0,.6);}
+/* FATIGA_WEB: c'odigo 8 = vuelve de lesi'on, flecha gris diagonal arriba. */
+.fv-root .fv-dotcond.c8{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55,0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond.c5{background:#1B1F27;box-shadow:inset 0 0 0 2px #F2D24A,0 1px 2px rgba(0,0,0,.6);}
 .fv-root .fv-dotcond.c5 svg{stroke:#F2D24A;}
 /* FV35D: lesión larga (código 11) es la misma cruz, en rojo (cruz y borde). */
@@ -526,6 +541,7 @@
 .fv-root .fv-cond-desconocida{background:var(--fv-cond-g);color:#fff;}
 .fv-root .fv-cond-desconocida svg{stroke:currentColor;}
 .fv-root .fv-lesion{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:600;}
+.fv-root .fv-lesion-nota{margin:-4px 0 10px;font-size:12.5px;line-height:1.35;color:var(--txt2);}
 .fv-root .fv-dorsal{flex:none;min-width:24px;text-align:right;font-family:'Bebas Neue',Impact,sans-serif;font-size:15px;line-height:1;color:var(--txt2);font-variant-numeric:tabular-nums;}
 .fv-root .fv-sincond{width:24px;height:24px;flex:none;}
 /* colores del juego (flecha roja, naranja, verde, azul, gris y cruz amarilla) */
@@ -537,6 +553,7 @@
 .fv-root .fv-cond.c7,.ep-root .fv-cond.c7{background:#1B1F27;box-shadow:inset 0 0 0 2px #E2452B;}
 .fv-root .fv-cond.c7 svg,.ep-root .fv-cond.c7 svg{stroke:#E2452B;}
 .fv-root .fv-cond.c6,.ep-root .fv-cond.c6{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55;}
+.fv-root .fv-cond.c8,.ep-root .fv-cond.c8{background:#6B7280;box-shadow:inset 0 0 0 2px #F2D24A55;}
 /* FV35/FV35B: bajo la flecha, la barra de energía de la lista (barrita + número)
    y la línea con barra de la ficha. El relleno marrón mide el CANSANCIO del
    juego: se llena entero a los 40 puntos de gasto (byte ≤ 60), por eso el número
@@ -611,10 +628,10 @@
 .fv-root .fv-bloque-reservas{margin-top:10px;padding:8px;border:1px dashed var(--fv-borde);border-radius:10px;
   background:transparent;gap:3px;}
 .fv-root .fv-bloque-reservas>.ep-form-grp{color:var(--fv-apagado);padding:0;}
-.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:20px 20px minmax(0,1fr) 28px auto;
+.fv-root .fv-bench .ep-form-subbtn.fv-fila{grid-template-columns:24px 20px minmax(0,1fr) 28px auto;
   min-height:32px;padding:3px 6px;gap:4px;border-radius:8px;
   background:var(--fv-caja);border:1px solid transparent;font-family:'Barlow',sans-serif;color:var(--fv-texto);}
-.fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:20px minmax(0,1fr) 28px auto;}
+.fv-root .fv-bench.fv-sin-estado .ep-form-subbtn.fv-fila{grid-template-columns:24px minmax(0,1fr) 28px auto;}
 .fv-root .fv-bench .ep-form-subbtn.fv-fila:hover,
 .fv-root .fv-bench .ep-form-subbtn.fv-fila:focus-visible{border-color:var(--fv-oro-borde);outline:none;}
 .fv-root .fv-bench .ep-form-subbtn.fv-fila.armado,
@@ -622,6 +639,26 @@
 .fv-root .fv-fila .fv-dorsal{width:100%;min-width:0;text-align:right;font-family:'Barlow',sans-serif;
   font-weight:600;font-size:12px;line-height:1;color:var(--fv-apagado);font-variant-numeric:tabular-nums;}
 .fv-root .fv-fila .fv-condbox{width:20px;display:flex;align-items:center;justify-content:center;gap:0;}
+/* ANILLOS (diseño B): aro alrededor del dorsal en la lista. El SVG escala con
+   la caja de 24 px (misma fila de 32 px) y el dorsal queda centrado encima. */
+.fv-root .fv-anillo-dorsal{position:relative;display:inline-grid;place-items:center;width:24px;height:24px;flex:none;}
+.fv-root .fv-anillo-dorsal .fv-dorsal{position:relative;z-index:2;display:grid;place-items:center;width:auto;min-width:0;
+  text-align:center;font-size:10px;line-height:1;}
+.fv-root .fv-anillo-dorsal .fv-anillos{position:absolute;inset:0;z-index:1;width:100%;height:100%;overflow:visible;pointer-events:none;}
+.fv-root .fv-anillos{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));}
+.fv-root .fv-anillos circle{fill:none;}
+.fv-root .fv-anillos .fv-anillo-pista{stroke:var(--fv-anillo-pista);}
+.fv-root .fv-anillos .fv-anillo-fat-pista{stroke:var(--fv-anillo-fat-pista);}
+.fv-root .fv-anillos .fv-anillo-st.hi{stroke:var(--fv-anillo-st-ok);}
+.fv-root .fv-anillos .fv-anillo-st.md{stroke:var(--fv-anillo-st-mid);}
+.fv-root .fv-anillos .fv-anillo-st.lo{stroke:var(--fv-anillo-st-low);}
+.fv-root .fv-anillos .fv-anillo-fat{stroke:var(--fv-anillo-fat);}
+/* En el punto de la cancha los anillos van dentro del círculo, alrededor del
+   dorsal; escalan solos con el chip (CANCHAMOVIL incluido). La pista blanca
+   tenue se lee sobre el azul, el dorado y el gris de la previa. */
+.fv-root .ep-pitch-dot .fv-anillo-dorsal-punto{position:absolute;inset:0;width:100%;height:100%;}
+.fv-root .ep-pitch-dot .fv-anillos{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1;}
+.fv-root .ep-pitch-dot .fv-anillos .fv-anillo-pista{stroke:rgba(255,255,255,.40);}
 
 .fv-root .fv-fila .fv-cond,.fv-root .fv-fila .fv-sincond{width:20px;height:20px;border-radius:5px;}
 .fv-root .fv-fila .fv-cond svg{width:12px;height:12px;}
@@ -814,7 +851,7 @@
 .fv-root .fv-dotcond.fv-ind-focus{animation:fv-ind-blink 1s steps(1,end) infinite;}
 /* FV22: dorsal dentro del círculo de la cancha. Chico, centrado y legible en
    los colores del punto; el del arquero va oscuro sobre el amarillo. */
-.fv-root .ep-pitch-dot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+.fv-root .ep-pitch-dot .fv-dot-dorsal{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:2;
   font-family:'Bebas Neue',Impact,sans-serif;font-size:clamp(7px,1.1vw,13px);line-height:1;letter-spacing:.02em;
   color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.85);}
 .fv-root .ep-pitch-dot.gk .fv-dot-dorsal{color:#171A1F;text-shadow:none;}
@@ -899,7 +936,20 @@
   font-weight:600;font-size:13px;color:var(--fv-texto);}
 .fv-root .fv-pedido-chev{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;
   stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;}
-.fv-root .fv-pedido-contador[aria-expanded="true"] .fv-pedido-chev{transform:rotate(180deg);}
+.fv-root .fv-pedido-contador[aria-expanded="true"] .fv-pedido-chev,
+.fv-root .fv-pedido-enviado[aria-expanded="true"] .fv-pedido-chev{transform:rotate(180deg);}
+.fv-root .fv-pedido-enviado{flex:none;min-width:0;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 12px;
+  border:1px solid var(--fv-programado-borde,var(--fv-borde));border-radius:10px;
+  background:var(--fv-programado-fondo,var(--fv-caja));color:var(--fv-programado,var(--fv-oro));
+  font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;letter-spacing:.02em;
+  white-space:nowrap;cursor:pointer;}
+.fv-root .fv-pedido-enviado:hover,.fv-root .fv-pedido-enviado:focus-visible{border-color:var(--fv-programado,var(--fv-oro-borde));
+  outline:2px solid var(--fv-oro);outline-offset:1px;}
+.fv-root .fv-pedido-enviado[aria-expanded="true"]{border-color:var(--fv-programado,var(--fv-oro-borde));}
+.fv-root .fv-pedido-enviado-txt{flex:none;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.fv-root .fv-enviado-pop .fv-pedido-estado{flex:none;align-self:flex-start;}
+.fv-root .fv-enviado-pop .fv-programado-lista{max-height:180px;}
+.fv-root .fv-enviado-pop .fv-pedido-item,.fv-root .fv-enviado-pop .fv-ol li{background:var(--fv-caja);border:1px solid var(--fv-borde);}
 .fv-root .fv-pedido-fondo[hidden],.fv-root .fv-pedido-pop[hidden]{display:none !important;}
 .fv-root .fv-pedido-fondo{position:fixed;inset:0;z-index:150;background:transparent;pointer-events:none;}
 .fv-root .fv-pedido-pop{position:absolute;left:16px;right:auto;bottom:calc(100% + 8px);z-index:160;
@@ -1025,6 +1075,7 @@
   .fv-root .fv-menu-card{flex:1 0 0;flex-shrink:0;min-height:0;}
   .fv-root .fv-pie-fila{flex-wrap:wrap;}
   .fv-root .fv-pedido-contador{flex:1 1 100%;order:-1;}
+  .fv-root .fv-pedido-enviado{flex:1 1 100%;order:-1;justify-content:center;height:40px;padding:0 10px;font-size:14px;}
   .fv-root .fv-pedido-deshacer,.fv-root .fv-pedido-enviar{flex:1 1 auto;padding:0 10px;font-size:14px;}
   .fv-root .fv-pedido-cancelar{flex:none;padding:0 10px;font-size:13px;}
   .fv-root .fv-pedido-pop{left:10px;right:10px;width:auto;}
@@ -1540,7 +1591,10 @@
   font-family:'Barlow',sans-serif;font-size:13px;color:var(--fv-texto);}
 .fv-root .fv-rival-num{text-align:right;font-weight:600;font-size:12px;color:var(--fv-apagado);
   font-variant-numeric:tabular-nums;overflow:hidden;}
-.fv-root .fv-rival-jugador{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival-jugador{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:6px;}
+.fv-root .fv-rival-nombre-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.fv-root .fv-rival-jugador .fv-cond{width:18px;height:18px;flex:none;border-radius:4px;}
+.fv-root .fv-rival-jugador .fv-cond svg{width:12px;height:12px;}
 .fv-root .fv-rival-fila .fv-sigla-linea{width:32px;min-width:32px;padding:2px 0;}
 .fv-root .fv-rival-por{width:72px;text-align:right;font-size:12px;font-weight:700;color:var(--fv-oro);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -1562,3 +1616,19 @@
 .fv-root .fv-confirm-modo-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px;}
 .fv-root .fv-confirm-modo-acts .ep-btn{min-height:40px;}
 @media(max-width:520px){.fv-root .fv-confirm-modo-box{padding:16px}.fv-root .fv-confirm-modo-acts{display:grid;grid-template-columns:1fr}.fv-root .fv-confirm-modo-acts .ep-btn{width:100%;}}
+
+/* FV48/PROG_UX · pedido programado para el próximo partido */
+.fv-root .fv-programado-lista{margin:4px 0 0;max-height:160px;overflow:auto;}
+.fv-root .fv-programado-acciones{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.fv-root .fv-programado-acciones .ep-btn{min-height:40px;}
+.fv-root .fv-pedido-admin-prog{border-color:var(--fv-programado-borde,var(--fv-borde));}
+.fv-root .fv-pedido-admin-validacion{display:flex;flex-direction:column;gap:4px;}
+.fv-root .fv-pedido-admin-resumen{margin:0;font-size:12px;font-weight:700;color:var(--fv-texto);}
+.fv-root .fv-programados-validacion li{background:var(--fv-panel);}
+.fv-root .fv-programados-saltados li{border-color:var(--fv-rojo-borde);background:var(--fv-rojo-fondo);color:var(--fv-rojo);}
+.fv-root .fv-programados-avisos{margin:0;padding-left:18px;font-size:12px;line-height:1.4;color:var(--fv-oro-texto);}
+.fv-root .fv-pedido-admin-prog .fv-chip-programado{margin-right:2px;}
+@media (max-width:520px){
+  .fv-root .fv-programado-acciones{display:grid;grid-template-columns:1fr;}
+  .fv-root .fv-programado-acciones .ep-btn{width:100%;}
+}

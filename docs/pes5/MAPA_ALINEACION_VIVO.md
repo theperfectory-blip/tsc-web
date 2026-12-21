@@ -365,6 +365,89 @@ al confirmar.
 > motor sino estado de interfaz del menú (ver [Zonas de interfaz a
 > ignorar](#zonas-de-interfaz-a-ignorar)).
 
+### Repintado: copias de pantalla confirmadas en pausa (REPINTADO, 2026-12-19)
+
+Medido con el puente y PES5 en pausa dentro de un partido (`/estado` →
+`momento: pausa`, `alineacionAbierta: 1`) aplicando una operación y saliendo y
+reentrando una vez en «Alineación» (submenú de 4 filas en pausa; `rec+2920 = 4`).
+Capturas y volcados en `docs/reportes/REPINTADO/`.
+
+| Dirección | Contenido | Comprobación / volcados |
+|---|---|---|
+| `rec+956..966` (= `c2+49..59`) | Tipo de marcaje (11 bytes), espejo de `rec+254..264` | cambiar `marcaje` casilla 5 `1→3` por el puente deja `254+5 = 956+5 = 3` y `4204+5 = 3`; restaurar vuelve a 1 |
+| `rec+967..977` (= `c2+60..70`) | Rival marcado (11 bytes), espejo de `rec+265..275` | `rivalMarcado` casilla 5 `255→7` deja `265+5 = 967+5 = 4215+5 = 7` |
+| `rec+1077..1087` (= `c2+170..180`) | Actitud defensiva (11 bytes), espejo de `rec+243..253` | `actitudDefensiva` casilla 5 `0→2` deja `243+5 = 1077+5 = 4337+5 = 2` |
+| `rec+4150..4160` (= `c3+50..60`) | Profundidad del bloque mostrado: `4150` fijo a 2 y `4151+c` = `rec+113+c` | `profundidad` casilla 5 `17→20` deja `4155 = 20` (`prof_final_0_antes.bin` → `prof_final_1_aplicado.bin`) |
+| `rec+4162..4171` (= `c3+62..71`) | Laterales del bloque mostrado (`10` bytes) | se reescribe junto con la profundidad; `mover`/`variante` lo sincronizan |
+| `rec+4204..4214` (= `c3+104..114`) | Tipo de marcaje del bloque mostrado | marcaje casilla 5 `1→3` deja `4209 = 3` |
+| `rec+4215..4225` (= `c3+115..125`) | Rival marcado del bloque mostrado | rival casilla 5 `255→7` deja `4220 = 7` |
+| `rec+4337..4347` (= `c3+237..247`) | Actitud defensiva del bloque mostrado | actitud casilla 5 `0→2` deja `4342 = 2` |
+| `rec+3622..3701` / `rec+3806..3885` | Tabla propia `float32` (10 pares `(x,y)`) y su duplicado exacto | con `profundidad` casilla 5 `17→20` cambian solo los bytes de `x`: `rec+3654..3656` y `rec+3838..3840` (`aa 6a 5e` → `55 d5 82`) |
+| `rec+3894..3973` del **otro** lado | Copia de la tabla propia del equipo en el registro rival (misma orientación, no espejada) | el mismo cambio escribe `visitante+3926..3928`; `rec+3894..3973` del visitante = tabla propia del local, y la del local = tabla propia del visitante |
+
+Las tablas `float32` se reproducen byte a byte multiplicando con las constantes
+en `float32`: `kx = float32(157/48)`, `ky = float32(95/104)`;
+`x = float32(p·kx)`, `y = float32(l·ky)`; para el visitante se usan
+`p' = 48 − p`, `l' = 104 − l`. Usar doble precisión da 1 ULP de diferencia en
+algunas casillas (se vio al comparar `prof_final_0_antes.bin` con
+`prof_final_1_aplicado.bin`).
+
+La pantalla principal **no** dibuja profundidad/lateral ni flechas sobre el
+minimapa en la previa/pausa medidas: cambiar `profundidad` o `lateral` no altera
+los píxeles tras reentrar en «Alineación» (`prof_final_0_antes.png` →
+`prof_final_3_reentrada.png`), aunque las copias de arriba queden exactas; el
+lugar donde Luis lo comprueba es «Editar posición» / «Config. rápida». Un cambio
+de `posicion`, `mover` o `variante` sí cambia las insignias y la formación
+(`posicion_antes.png` → `posicion_reentrada.png`, `mover_*`,
+`variante_*`).
+
+**Orden e intercambios.** Un escaneo de toda la memoria legible del proceso
+solo encuentra tres copias del orden de 32 bytes: `rec+4`, `rec+911` (c2) y
+`rec+4104` (c3). Volcados completos de 420.569.088 bytes (913 regiones;
+`full_stale.raw` / `full_fixed.raw` con sus `.json`) confirman que no hay una
+cuarta copia del orden ni un array de ids por casilla en memoria: `rec-0x46A`
+(`0x3956AF4`, 32 u16 por índice) y `rec+36..99` tampoco cambian la columna de
+nombres al permutarlos (probado y restaurado). Tras `intercambiar` el puente
+actualiza las tres copias; al salir y reentrar en «Alineación» se actualizan
+los dorsales (columna numérica) e insignias, pero la columna de **nombres** de
+la lista se queda con el texto anterior hasta abrir y cerrar un submenú como
+«Cambio» (probado también en pausa: `swap_pausa_3_reentrada.png` → abrir
+«Cambio» → `w`). El diff completo entre `full_stale` y `full_fixed` son sobre
+todo búferes de vértices/texturas de Direct3D, sin un flag de datos
+identificable; los bytes `rec+661`, `rec+675`, `0x39564DB` y el estado de menú
+`D9/DB/E6` no forzaron el repintado de nombres (`probe_enter.png`,
+`probe_db_enter.png`, `STATE_enter.png`). Queda como pregunta abierta: la
+columna de nombres parece un caché de texto/render del juego, no una copia de
+datos direccionable. Las copias de orden actuales sí son correctas.
+
+**NEW TARGET (11:15): «Cambio» reconstruye las copias.** Medido en pausa y
+previa: escribir solo el registro principal (`profundidad` casilla 5 `17→20`,
+`actitudDefensiva` casilla 5 `0→2`) y abrir/cerrar «Cambio» (`enter` sobre
+Cambio en el submenú Alineación y `w` para volver) hace que el juego copie al
+instante `c3+4150..4160`, `c2`/`c3` de actitud (`1077+5`/`4337+5`) y las tablas
+float (`rec+3654..3656`, `3838..3840`) desde el registro. Por eso el puente no
+necesita escribir esas copias tras el paso «Cambio»; los helpers añadidos se
+retiraron. Las copias de posiciones de cada lado están en 6 sitios dentro de
+los registros y además en copias globales; las del visitante medidas en esta
+sesión: `rec-2523`, `rec-2002`, `local+4062`, `0xFF1688`, `0xFF16DD`,
+`0x3B8E66F`, `0x3B90FA9`, `0xD34BEA1` (todas se restauraron; el juego las
+recompone desde el registro al abrir/cerrar «Cambio»).
+
+**Cadenas de nombres (timebox).** En `full_stale.raw` y
+`full_fixed.raw` los únicos hits de `J. Schunke` / `Clarisa` / `$Clarisa` son
+la base ASCII (`0x3bd4248`, `0x3bd458c`) y la tabla Unicode UTF-16LE
+(`0xd2d51b4`, `0xd2d50bc`), idénticos en los dos volcados; las únicas
+referencias a las cadenas ASCII están en `0x39569d4` y `0x3957578`, también
+iguales. No existe un búfer por fila con los nombres que cambie al refrescar.
+
+**Pausa (partido empezado).** En pausa el menú «Alineación» tiene 4 filas
+(`Cambio`, `Editar posición`, `Selec. posición`, `Alineación auto.`), no 5; el
+arreglo `rec+2920 = 4` sirve para distinguirlo del menú `Local` (`10`). El
+puente permite escribir en pausa con `alineacionAbierta != 0` y
+`momento: pausa`. `cambio` en pausa encola en `rec-20/-19/-6` y espejos
+(`rec+1826/1827/1840`) sin tocar el orden (probado con `entra=11`, `sale=9` y
+restaurado byte a byte), como ya decía [Cambios en pausa](#cambios-en-pausa-partido-empezado).
+
 ## Copias c2 y c3, tablas float y laterales
 
 Resumen de [`mapa-vivo/COPIAS.md`](mapa-vivo/COPIAS.md). `A = rec + 4` es el
@@ -533,9 +616,10 @@ el jugador vuelve a su flecha 0..4 y las semanas a 0. El lector las expone en
 
 | Qué | Dirección | Detalle |
 |---|---|---|
-| Tabla | `0x3BD3E00` | Entradas de **836 bytes** (`0x344`), hasta ~46. |
-| Id del jugador | entrada `+0` | u16 little-endian; identifica al jugador. |
-| Resistencia actual | entrada `+146` | 1 byte. Vale **0 antes del saque**. |
+| Tabla | `0x3BD3E00` | 64 entradas de **836 bytes** (`0x344`): `k=0..31` local, `k=32..63` visitante. |
+| Id del jugador | entrada `+0` | u16 little-endian; identifica al jugador (0 = entrada vacía). |
+| Resistencia inicial | entrada `+116..+118` | u24 little-endian; 0 antes de cargar el partido. |
+| Resistencia actual | entrada `+144..+146` | u24 little-endian; `+146` es el byte alto (`ini24 >> 16`). Antes del saque vale lo mismo que la inicial; 0 antes de cargar el partido. |
 
 Se recorre la tabla, se asocia cada entrada con el `id` del plantel y se
 devuelve un valor por **índice de plantel**. El **máximo** («maxSaque») no está
@@ -547,6 +631,128 @@ El núcleo lo expone en `leer_equipo()["estadoJugador"]`,
 `leer_equipo()["semanasLesion"]` (FV29) y `leer_equipo()["resistencia"]`; el detalle del contrato HTTP está en
 [CONTROL_VIVO.md](CONTROL_VIVO.md#puente-local).
 
+### Resistencia antes del saque (STAMINA, 2026-12-19)
+
+Medido en la liga guardada de Luis (Carpeta 1, slot 1, «TEAMS SUBS CUP»,
+partidos 10–13; 4 partidos), solo lectura. Capturas en
+`docs/reportes/STAMINA/`; volcados y scripts en `tareas/stamina/` y `%TEMP%`.
+
+- **La tabla ya tiene la stamina inicial antes del saque.** En el menú de liga
+  («Alineación» del hub, antes de «Siguiente partido») la tabla está a cero. Al
+  elegir **Siguiente partido → Selección del Uniforme → pantalla previa de
+  Alineación** (menú Local/Visitante, `momento="previa"`, `partidoEmpezado=0`)
+  la tabla ya está rellena para todos los ids del plantel: `+116..+118`
+  (inicial) y `+144..+146` (actual) son u24 little-endian, no cero e iguales
+  antes del saque. La stamina inicial en % es `ini24 / 65536`; el byte `+146`
+  es `ini24 >> 16`. Ejemplo: `3440664 → 52.5004 %` (`+146 = 52`).
+- **Evidencia de que es el valor de arranque:** en los 4 partidos, para todas
+  las entradas con id (58, 59, 55 y 53), `ini24` y `act24` de la previa son
+  idénticos a los del primer registro del monitor con `partidoEmpezado=1`
+  (incluidos k=0 y k=32). `GET /leer` devuelve ese entero en
+  `resistencia[].actual` ya en la previa: 43/43, 43/43, 40/40 y 43/43 entradas
+  leídas coinciden con `ini24 >> 16`. En el hub devuelve `null`; `maxSaque`
+  sigue `null` hasta el saque.
+- **Límite del puente:** `ENTRADAS_RESISTENCIA = 46` solo recorre `k=0..45`;
+  los índices de plantel del visitante 14..31 (suplentes/reservas) salen
+  `null`. Los 11 titulares (índices 0..10) siempre están dentro. Para el
+  plantel completo hay que recorrer las 64 entradas.
+- **Fórmula del juego (opcional si se lee la tabla):** por entrada,
+  `R = g(attr_ajustada) + delta`; `g(a) = 44000a + 270000` si `a <= 70` y
+  `300a² + 64000a - 2600000` si `a >= 70`; `attr_ajustada` es el campo de
+  7 bits de Resistencia de la copia ajustada de la ficha (`entrada+36..75`,
+  bit 327), que ya incluye la flecha y el factor 0,946 del visitante;
+  `delta` = `+72000, +36000, 0, −36000, −72000` para flecha 0..4;
+  `ini24 = R * fatiga / 100` (exacto en 279 de 281 filas; 2 entradas
+  anómalas del partido 13 tenían la copia ajustada a 24). La fatiga
+  (`rec-1742`, `leer_fatiga`) sigue siendo independiente y ya se lee bien.
+
+### Fatiga al final del partido y recuperación (FATIGA_FIN, 2026-12-19/20)
+
+Medido con el grabador pasivo `tareas/fatiga/recorder.py` en 12 partidos de
+liga de Jimbo (FK TUPADRE alternando local/visitante, 10 min, DT) y la previa
+P13 de `rec_match_014`; datos en `tareas/fatiga/` (`transitions_fk.csv`,
+`end_stamina.csv`, `hidden_fat.json`, `extract_all.json`), capturas en
+`docs/reportes/FATIGA_FIN/` y detalle en `tareas/REPORTE_FATIGA_FIN.md`.
+
+- **Cuándo se escribe la fatiga post-partido (`rec-1742`):** no se escribe en
+  el partido, ni en el pitido final, ni en el resultado, ni en el hub. Se
+  queda el valor previo (o, si se abre el menú `entretiempo` en el descanso,
+  como en el partido 2 a las 21:00:17, se sobreescribe ahí mismo con un valor
+  parcial para los que jugaron la 1.ª parte). El valor definitivo aparece al
+  cargar el **siguiente** partido, en la primera pantalla previa de
+  Alineación (`momento="previa"`, `partidoCargado=true`), antes del saque; ahí
+  es estable. `/leer` y la lectura directa de `rec-1742` devuelven el valor
+  viejo/parcial en resultado/hub y el definitivo solo en esa previa siguiente.
+- **Byte oculto de fatiga `H` (nuevo):** justo después de `rec-1742`, en
+  `rec-1710..rec-1679` (32 bytes, uno por índice de plantel; 0..94, **mayor =
+  más cansado**), hay otra tabla de fatiga. Direcciones: local `0x39568B0`,
+  visitante `0x395B504`; copia en `rec+1270` (local `0x3957454`, visitante
+  `0x395C0A8`); la entrada de la tabla de resistencia la refleja en el byte
+  `entry+121`. No cambia durante el partido ni en el `entretiempo`; se escribe
+  a la vez que `F` en la previa siguiente. Correlación con `F` r = −0.979 en
+  377 observaciones; no es determinista desde `H` (residuo ±1–3), pero explica
+  la recuperación desde el suelo: en un partido de descanso `H` baja 40–49
+  (rango observado; media 44,2 en 16 casos sin tope) y en los que juegan sube
+  proporcional a la stamina gastada.
+- **Fórmula de `ini24` en partido de 10 min:** `ini24 = 2 * (g(attr327) +
+  delta_arrow) * fatiga / 100`, con el mismo `g`, bit 327 y deltas de flecha
+  0..4 de arriba. El factor 2 es exacto (ratio 2,000000 en todas las filas
+  con flecha 0..4, local y visitante) cuando se usa el bit 327; no hace falta
+  reajustar flechas ni visitante. Excepción: los códigos 8 y 10 (vuelta de
+  lesión / lesionado) no siguen un `delta_arrow` único (delta implícito 0,
+  −36000, −72000 o +36000); para ellos vale el `ini24` guardado en la tabla.
+- **Stamina al final del partido:** `stamina % = 100 * act24 / ini24`
+  (`entry+116..118` = `ini24`, `entry+144..146` = `act24`). En el pitido
+  final `act24` se congela: el último registro con `partidoEmpezado=1` y el
+  primero con 0 son idénticos (0 diferencias en los 12 partidos); la tabla
+  sigue con esos valores en resultado/hub y se limpia/actualiza justo antes de
+  cargar el partido siguiente (p. ej. partido 1: congelada 20:42:43→20:45:33,
+  cambia a 1–3 s de la previa P2). El descanso del medio tiempo sube `act24`
+  en todos los partidos (264 saltos, 22 por partido): es ~23–34 % (media
+  ~29,4 %) del depósito sin fatiga (`ini24 * 100 / fatiga`), tope `ini24`;
+  en términos de `ini24` actual es ~30 % con fatiga 100 pero 36–45 % con
+  fatiga 60–69 (no es un +30 fijo del `ini24` actual). Se aplica en la
+  transición de descanso (`menu`, `partidoEmpezado=1`, `balonEnJuego=0`) antes
+  de abrir o no el menú `entretiempo`.
+- **Recuperación entre partidos (F y H):** comparar Pk → P(k+1) (previa antes
+  del partido k → previa antes del k+1, que ya trae el resultado del partido
+  k). `F` tiene piso 60. **Regla exacta para no convocados:** si `F >= 72`,
+  un partido de descanso devuelve `F = 100` exactamente (203/203 casos). Si
+  `F < 72` (12 casos) sube +9..+22 (media +14,3), no constante; con `H`:
+  `F' ≈ clamp(100, redondear(123,59 − 0,532·H))` (MAE 1,25, máx 3,4); sin `H`,
+  `F' ≈ min(100, F + 15)` (MAE 3,7). **Titulares (partido completo, 131
+  casos):** no se encontró regla exacta (±1) con resistencia, edad, `cond`,
+  flecha, posición/portero, local/visitante, minutos ni fatiga actual; el
+  mejor estimador práctico usa la stamina total gastada
+  `D = 100 * (act24 perdido en todo el partido) / (ini24 * 100 / F)`:
+  `F' ≈ clamp(60, 100, redondear(0,757·F − 0,233·D + 33,01))` (MAE 2,44,
+  máx 8, 78 % dentro de ±3); con `H`:
+  `F' ≈ clamp(60, 100, redondear(0,999·F + 0,106·H − 0,238·D + 9,56))`
+  (MAE 2,39, máx 7); usando solo `S_end = 100*act_final/ini24`:
+  `F' ≈ clamp(60, 100, redondear(0,564·F + 0,193·S_end + 23,83))`
+  (MAE 2,53). Porteros: pérdida 0–6 puntos en 12 titularidades (media 1,58),
+  `H` sube 0–7 (mucho más lento que jugadores de campo: media 7,85, máx 20).
+  Solo 2 casos de cambio: René Orozco (2.ª parte, partido 2) 100→90; Kurosawa
+  (1.ª parte, sustituido en el descanso) 100→100; insuficiente para una regla
+  por minutos. No se midieron días de calendario (partidos consecutivos de
+  liga).
+- **Lesiones:** `estadoJugador` `rec-1678` (local `0x39568D0`, visitante
+  `0x395B524`) y `semanasLesion` `rec-1454` (local `0x39569B0`, visitante
+  `0x395B604`) se escriben también en la previa siguiente (el código 10 de
+  Kurosawa se vio al abrir `entretiempo`, con semanas aún 0; en P3 ya 1).
+  Todas las lesiones vistas: código 10 con 1 semana; descansar un partido cura
+  en uno (10/1 → código normal/0). Si el lesionado sigue jugando: 10/1 → 8/0
+  → 2/0 (Keegan, partidos 8 y 9). Códigos 5, 6 y 7 no aparecieron en la serie
+  (recuento: 0:107, 1:163, 2:412, 3:57, 4:9, 8:1, 10:10); no hay captura de
+  flecha gris de 5–7. El 8 apareció en Keegan en P9 (captura
+  `cap_s0216_20261219_222046_previa.png`); la lista de esa pantalla no dibuja
+  el glifo de flecha, así que la forma se queda en la observación en vivo del
+  coordinador (gris diagonal arriba) y no se verificó por píxeles aquí.
+
+- **Dónde lo guarda la web:** la Tool PES5 (admin, pestaña «En vivo») escribe en
+  `pes5_plantillas/{teamId}` los campos `condicion` (en la previa) y
+  `ultimoPartido` (en el pitido final), asociados por id de jugador; «Publicar»
+  los conserva. La formación programada los lee desde ahí.
 ## Lo que reescribe cada menú
 
 | Acción | Bytes del registro que cambia | Notas |
@@ -923,4 +1129,36 @@ la raíz, `reglaActitud` (sigla → actitud, más `excepciones`) y `varact`
 (procedencia, `variantesLeidas`, `variantesConFlechas`, `actitudPorCodigo` y
 `sinDato`). El modo `--varact` del script repite el recorrido y `--varact-merge`
 vuelca las lecturas en el JSON.
+
+## Visitante con teclado en «Visitante» (medido 2026-12-19, previa y pausa)
+
+- En «Configuración personal», la fila 0 es el teclado; se mueve con
+  `left`/`right` entre el hueco «Local» (izquierda), el centro (sin asignar,
+  icono de mando gris) y «Visitante» (derecha). Filas 1–7 son los mandos.
+- Con el teclado en «Visitante», el menú rojo «Visitante» se controla con el
+  teclado y el indicador global `0x39564DA` (`IND_ALINEACION`) permanece en 0
+  incluso con «Alineación → Cambio» abierto: `/estado` da
+  `alineacionAbierta=0`, `momento="menu"`, `puedeEscribir=false`. En cambio el
+  registro visitante guarda el estado de pantalla: `visitante+2919` cursor,
+  `visitante+2920` filas (5 en el submenú Alineación de previa/pausa; 0 en el
+  registro local). Esto explica que `/aplicar` por el puente rechace escrituras
+  mientras el menú visitante está abierto; para la verificación se usó
+  `aplicar(..., forzar=True)` y el paso «Cambio» del propio juego.
+- Tras abrir y cerrar «Cambio» desde el menú visitante, el juego reconstruye
+  las copias del visitante desde su registro (probado con `posicion`, lote de
+  `campo` / Config. rápida, `mover`, `variante` e `intercambiar`), pero **no**
+  repinta la lista local. Cada lado necesita su propio menú y su propio paso
+  «Cambio». Capturas en `docs/reportes/REPINTADO/vis_*.png` y línea base en
+  `fase2b_leer_inicio.json`.
+- **Arreglo del gate (2026-12-19):** el byte de pantalla abierta del visitante
+  es `rec+2920` (`visitante` = `0x395C71A`; local = `0x3957AC6`):
+  `0` cerrada, `10` menú del lado, `5` submenú Alineación en previa, `4`
+  submenú Alineación en pausa; `rec+2919` (`0x395C719` / `0x3957AC5`) es la
+  fila del cursor. `estado()` ahora considera abierta la pantalla si
+  `IND_ALINEACION != 0` **o** `local+2920 != 0` **o** `visitante+2920 != 0`, y
+  fuerza `puedeEscribir=false` con el balón en juego (`balon != 0`); añade
+  `ladoAbierto` (`local`/`visitante`/`null`). `POST /aplicar` ya escribe por el
+  puente real con el menú visitante abierto (verificado en pausa) y con el
+  local en previa; capturas `fix_vis_*` y `fix_local_*` en
+  `docs/reportes/REPINTADO/`.
 

@@ -908,28 +908,154 @@ function invalidarCacheUsuarios(){ _DATOS_TOOL.usuarios = null; }
    La suscripción vive en pedidos-vivo.js (un solo listener para toda la app). */
 let PEDIDOS_PEND = 0;
 let PEDIDOS_STOP = null;
+let PEDIDOS_LIVE = 0;
+let PEDIDOS_PROGRAMADOS = [];
+let PEDIDOS_PROG_STOP = null;
+let PEDIDOS_PROG_TIMER = null;
+let PEDIDOS_PROG_SEQ = 0;
+let PEDIDOS_PROG_CLAVE = null;
 function nombreEquipoPedido(teamId){
   const eq = (Array.isArray(EQUIPOS_TSC) ? EQUIPOS_TSC : []).filter(t => t && String(t.id) === String(teamId))[0];
   return (eq && eq.name) ? String(eq.name) : ('equipo #' + (teamId == null ? '—' : teamId));
 }
+function _ptRefrescarTotalPedidos(){
+  const antes = PEDIDOS_PEND;
+  PEDIDOS_PEND = PEDIDOS_LIVE + PEDIDOS_PROGRAMADOS.length;
+  if (PEDIDOS_PEND !== antes && typeof renderTabs === 'function') renderTabs();
+}
 function iniciarPedidosAdmin(){
-  if (PEDIDOS_STOP || !window.PEDIDOS_VIVO || typeof window.PEDIDOS_VIVO.suscribirPendientes !== 'function') return;
-  PEDIDOS_STOP = window.PEDIDOS_VIVO.suscribirPendientes((lista) => {
-    const antes = PEDIDOS_PEND;
-    const pedidos = Array.isArray(lista) ? lista : [];
-    PEDIDOS_PEND = pedidos.length;
-    if (PEDIDOS_PEND !== antes) renderTabs();
-    if (PEDIDOS_PEND > antes){
-      const ultimo = pedidos[pedidos.length - 1] || {};
-      showToast('Pedido en vivo de ' + nombreEquipoPedido(ultimo.teamId) + ': revisa la pestaña «En vivo».');
-    }
-  });
+  if (!window.PEDIDOS_VIVO || typeof window.PEDIDOS_VIVO.suscribirPendientes !== 'function') return;
+  if (!PEDIDOS_STOP){
+    PEDIDOS_STOP = window.PEDIDOS_VIVO.suscribirPendientes((lista) => {
+      const antesLive = PEDIDOS_LIVE;
+      const pedidos = Array.isArray(lista) ? lista : [];
+      PEDIDOS_LIVE = pedidos.length;
+      _ptRefrescarTotalPedidos();
+      if (PEDIDOS_LIVE > antesLive){
+        const ultimo = pedidos[pedidos.length - 1] || {};
+        showToast('Pedido en vivo de ' + nombreEquipoPedido(ultimo.teamId) + ': revisa la pestaña «En vivo».');
+      }
+    });
+  }
+  if (!PEDIDOS_PROG_TIMER) iniciarProgramadosAdminTool();
 }
 function pararPedidosAdmin(){
-  if (!PEDIDOS_STOP) return;
-  try { PEDIDOS_STOP(); } catch (e) { /* el listener ya se cerró */ }
+  if (PEDIDOS_STOP){ try { PEDIDOS_STOP(); } catch (e) { /* el listener ya se cerró */ } }
   PEDIDOS_STOP = null;
+  pararProgramadosAdminTool();
+  PEDIDOS_LIVE = 0;
+  PEDIDOS_PROGRAMADOS = [];
   PEDIDOS_PEND = 0;
+  if (typeof renderTabs === 'function') renderTabs();
+}
+/* FV48: en la Tool, además del aviso/contador de pedidos en vivo, se
+   escucha el puente para saber qué equipos están cargados y suscribirse a
+   los pedidos programados de su próximo partido. */
+function _ptLeerPartidosActivos(){
+  if (typeof dbGetAll !== 'function') return Promise.resolve(typeof getForSeason === 'function' ? getForSeason('matches') : []);
+  return (async () => {
+    try {
+      const seasons = await dbGetAll('seasons');
+      const activa = (Array.isArray(seasons) ? seasons : []).find(s => s && s.status === 'active' && !s.archived);
+      if (!activa) return typeof getForSeason === 'function' ? getForSeason('matches') : [];
+      const todos = await dbGetAll('matches');
+      return (Array.isArray(todos) ? todos : []).filter(m => m && Number(m.season) === Number(activa.number));
+    } catch (e) { return []; }
+  })();
+}
+async function _ptPlantillasLectura(){
+  try {
+    const docs = await _cachePlantillasTodas();
+    return Object.keys(docs || {}).map(id => ({ teamId: String(id), data: docs[id] }));
+  } catch (e) { return []; }
+}
+function _ptProgramadosActualizar(lista){
+  const antes = PEDIDOS_PROGRAMADOS.map(p => String(p._id || '')).join(',');
+  PEDIDOS_PROGRAMADOS = Array.isArray(lista) ? lista : [];
+  _ptRefrescarTotalPedidos();
+  const ahora = PEDIDOS_PROGRAMADOS.map(p => String(p._id || '')).join(',');
+  if (ahora && ahora !== antes){
+    const antesIds = new Set(antes.split(',').filter(Boolean));
+    const nuevos = PEDIDOS_PROGRAMADOS.filter(p => !antesIds.has(String(p._id || '')));
+    if (nuevos.length){
+      const ultimo = nuevos[nuevos.length - 1] || {};
+      showToast('Pedido programado de ' + nombreEquipoPedido(ultimo.teamId) + ': revisa la pestaña «En vivo».');
+    }
+  }
+}
+function pararProgramadosAdminTool(){
+  PEDIDOS_PROG_SEQ++;
+  if (PEDIDOS_PROG_TIMER){ clearInterval(PEDIDOS_PROG_TIMER); PEDIDOS_PROG_TIMER = null; }
+  if (PEDIDOS_PROG_STOP){ try { PEDIDOS_PROG_STOP(); } catch (e) {} PEDIDOS_PROG_STOP = null; }
+  PEDIDOS_PROG_CLAVE = null;
+  PEDIDOS_PROGRAMADOS = [];
+  if (PEDIDOS_PEND) _ptRefrescarTotalPedidos();
+}
+async function _ptSondearProgramadosAdmin(){
+  if (!AUTH.user || AUTH.role !== 'admin') return;
+  const seq = ++PEDIDOS_PROG_SEQ;
+  let url = 'http://127.0.0.1:8765';
+  try { url = localStorage.getItem('tsc_fv_url') || url; } catch (e) {}
+  let lectura = null;
+  try {
+    const res = await fetch(String(url).replace(/\/+$/, '') + '/leer?lado=ambos', { cache: 'no-store' });
+    if (res.ok) lectura = await res.json();
+  } catch (e) { lectura = null; }
+  if (seq !== PEDIDOS_PROG_SEQ) return;
+  const equipos = lectura && Array.isArray(lectura.equipos) ? lectura.equipos : [];
+  if (!equipos.length){
+    if (PEDIDOS_PROG_STOP){ try { PEDIDOS_PROG_STOP(); } catch (e) {} PEDIDOS_PROG_STOP = null; }
+    PEDIDOS_PROG_CLAVE = '';
+    _ptProgramadosActualizar([]);
+    return;
+  }
+  const [plantillas, matches] = await Promise.all([_ptPlantillasLectura(), _ptLeerPartidosActivos()]);
+  if (seq !== PEDIDOS_PROG_SEQ) return;
+  const resolver = window.PES5_PLANTILLA && typeof window.PES5_PLANTILLA.resolverPlantillaRival === 'function' ? window.PES5_PLANTILLA : null;
+  const proximo = window.FORMACION_VIVO && typeof window.FORMACION_VIVO.proximoPartidoEquipo === 'function' ? window.FORMACION_VIVO.proximoPartidoEquipo : null;
+  if (!resolver || !proximo || !Array.isArray(EQUIPOS_TSC) || !EQUIPOS_TSC.length) return;
+  const mapa = {};
+  ['local', 'visitante'].forEach(side => {
+    const eq = equipos.filter(e => e && String(e.lado || '').toLowerCase() === side)[0];
+    if (!eq) return;
+    const r = resolver.resolverPlantillaRival(eq, EQUIPOS_TSC, plantillas);
+    if (r && r.teamId != null) mapa[side] = { teamId: String(r.teamId) };
+  });
+  const conds = [];
+  ['local', 'visitante'].forEach(side => {
+    const otro = side === 'local' ? 'visitante' : 'local';
+    if (!mapa[side] || !mapa[otro]) return;
+    const next = proximo(mapa[side].teamId, matches);
+    if (!next || next.rivalId == null) return;
+    if (String(next.rivalId) !== String(mapa[otro].teamId)) return;
+    const matchId = next.match && next.match.id != null ? String(next.match.id) : null;
+    if (!matchId) return;
+    conds.push({ teamId: mapa[side].teamId, matchId: matchId, rivalId: String(next.rivalId), lado: side });
+  });
+  const teamIds = Array.from(new Set(conds.map(c => c.teamId)));
+  const clave = conds.map(c => [c.lado, c.teamId, c.matchId, c.rivalId].sort().join(':')).sort().join('|');
+  if (clave === PEDIDOS_PROG_CLAVE && (PEDIDOS_PROG_STOP || !teamIds.length)) return;
+  if (PEDIDOS_PROG_STOP){ try { PEDIDOS_PROG_STOP(); } catch (e) {} PEDIDOS_PROG_STOP = null; }
+  PEDIDOS_PROG_CLAVE = clave;
+  const prog = window.PEDIDOS_VIVO && window.PEDIDOS_VIVO.programados;
+  if (!teamIds.length || !prog || typeof prog.suscribirActivos !== 'function'){
+    _ptProgramadosActualizar([]);
+    return;
+  }
+  try {
+    PEDIDOS_PROG_STOP = prog.suscribirActivos(teamIds, (lista) => {
+      const filtrados = (lista || []).filter(p => conds.some(c =>
+        String(p.teamId) === c.teamId && String(p.matchId) === c.matchId && String(p.rivalId) === c.rivalId));
+      _ptProgramadosActualizar(filtrados);
+    });
+  } catch (e) {
+    _ptProgramadosActualizar([]);
+  }
+}
+function iniciarProgramadosAdminTool(){
+  if (PEDIDOS_PROG_TIMER) return;
+  PEDIDOS_PROG_TIMER = setInterval(() => { _ptSondearProgramadosAdmin(); }, 5000);
+  _ptSondearProgramadosAdmin();
 }
 
 function switchTab(id){
@@ -3764,6 +3890,9 @@ async function _escribirPlantillas(equipos, escritos, linea, sinFormacion){
       jugadores, formacion, formacionCompleta, saveHash, teamHash, publicadoPor: AUTH.user.email,
       publicadoEn: firebase.firestore.FieldValue.serverTimestamp(),
     };
+    // FATIGA_WEB: publicar no borra la condición guardada por En vivo.
+    if (previa && previa.condicion) publicado.condicion = previa.condicion;
+    if (previa && previa.ultimoPartido) publicado.ultimoPartido = previa.ultimoPartido;
     await refPlantilla.set(publicado);
     // FVPUB: el Timestamp tiene la misma forma que una lectura real (toDate/toMillis),
     // así todos los lectores de la caché compartida leen la fecha sin distinguir el origen.

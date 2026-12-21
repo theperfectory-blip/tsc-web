@@ -48,12 +48,15 @@ Reglas que respeta el módulo
   códigos de posición que dibuja la pantalla (``rec+945..955``), salvo la marca
   de LIB del líbero, que pone el juego y no se pisa (FV10).
 - La lectura incluye ``estadoJugador`` (flecha de condición por índice de
-  plantel, en ``rec-1678``; 0..4 flechas, 5..7 vuelve de lesión, 10 lesionado y
-  11 lesión larga; cualquier otro ≥ 8 se trata como lesionado),
-  ``semanasLesion`` (semanas de baja por índice de plantel, en ``rec-1454``;
-  0 = sano), ``fatiga`` (frescura acumulada entre partidos por índice de
-  plantel, en ``rec-1742``; 100 = fresco, con piso 60) y ``resistencia`` (tabla global en ``0x3BD3E00``,
-  asociada por id). El máximo de resistencia no está en memoria: lo guarda el
+  plantel, en ``rec-1678``; 0..4 flechas, 5..7 vuelve de lesión, 8 vuelve de
+  lesión con flecha gris diagonal arriba, 10 y 9/≥12 lesionado y 11 lesión
+  larga), ``semanasLesion`` (semanas de baja por índice de plantel, en
+  ``rec-1454``; 0 = sano), ``fatiga`` y ``fatigaOculta`` (frescura visible y
+  fatiga oculta acumuladas entre partidos por índice de plantel, en
+  ``rec-1742`` y ``rec-1710``; 100 = fresco la visible, 0 = fresco la oculta)
+  y ``resistencia`` (tabla global en ``0x3BD3E00``, asociada por id; cada
+  entrada trae la resistencia actual histórica, ``ini24``, ``act24`` y
+  ``attr327``). El máximo de resistencia no está en memoria: lo guarda el
   llamador con ``maximos`` y lo reinicia cuando el partido termina.
 
 Nunca toca el option file ni los saves: solo la memoria del proceso.
@@ -122,6 +125,12 @@ IND_PARTIDO = 0xD8CCEA       # 1 = desde el saque inicial
 IND_PAUSA = 0xD8CD16         # 1 = menú de pausa / alineación dentro de la pausa
 IND_BALON = 0x100541C        # 1 = balón en juego
 
+# Pantalla de equipo abierta por lado (registro de cada equipo). El indicador
+# global IND_ALINEACION solo se activa con el menú «Local»; el menú «Visitante»
+# deja sus filas en su propio registro.
+REL_PANTALLA_CURSOR = 2919   # fila del cursor del menú de equipo activo
+REL_PANTALLA_FILAS = 2920    # 0 = cerrada; 10 = menú del lado; 4/5 = submenú Alineación
+
 # Un partido cargado tiene el plantel con sus ids (al menos 11 distintos de 0,
 # el mínimo para una alineación); por debajo, el registro todavía no es una
 # alineación real (menú principal, selección de equipos a medio cargar).
@@ -134,12 +143,14 @@ REL_ESTADO_JUGADOR = -1678
 REL_ESTADO_COPIA = 1302
 LARGO_ESTADO = 32
 NOMBRES_ESTADO = {0: "roja", 1: "naranja", 2: "verde", 3: "azul", 4: "gris"}
-# FV29/FV35/FV35D: en esa misma tabla, 5..7 son «vuelve de una lesión» (en
-# pantalla, flecha gris horizontal: se trata como la gris), 10 es «lesionado»
-# (cruz amarilla) y 11 es «lesión larga» (cruz roja; caso real: 6 semanas de
-# baja). 8, 9 y ≥ 12 no se vieron: se tratan como lesionado. El puente lo
-# devuelve tal cual; la web lo interpreta.
+# FV29/FV35/FV35D/FATIGA_WEB: en esa misma tabla, 5..7 son «vuelve de una
+# lesión» (en pantalla, flecha gris horizontal: se trata como la gris), 8 es
+# «vuelve de una lesión» con flecha gris diagonal arriba (medido en Keegan,
+# P9), 10 es «lesionado» (cruz amarilla), 11 es «lesión larga» (cruz roja; caso
+# real: 6 semanas de baja) y 9/≥ 12 no se vieron: se tratan como lesionado.
+# El puente lo devuelve tal cual; la web lo interpreta.
 ESTADO_VUELVE = 7
+ESTADO_VUELVE_DIAGONAL = 8
 ESTADO_LESIONADO = 10
 ESTADO_LESION_LARGA = 11
 
@@ -149,6 +160,10 @@ ESTADO_LESION_LARGA = 11
 # ahí, aunque el jugador acumule más partidos). Es el % que multiplica la
 # resistencia inicial del partido; en amistosos vale siempre 100.
 REL_FATIGA = -1742
+# FATIGA_FIN: fatiga oculta por índice de plantel, 32 bytes justo después de
+# la visible (rec-1710; local 0x39568B0, visitante 0x395B504). 0 = fresco,
+# 94 = más cansado. Se escribe a la vez que la fatiga visible en la previa.
+REL_FATIGA_OCULTA = -1710
 
 # FV29: semanas de baja por índice de plantel, 32 bytes relativos a rec
 # (rec-1454). 0 = sano. Al curarse, el jugador vuelve a su flecha 0..4 y las
@@ -161,9 +176,18 @@ REL_SEMANAS_LESION = -1454
 # guarda el llamador (el puente) la primera vez que ve un valor > 0.
 TABLA_RESISTENCIA = 0x3BD3E00
 PASO_RESISTENCIA = 836
-ENTRADAS_RESISTENCIA = 46
+# 64 entradas: k=0..31 local y k=32..63 visitante (se asocian por id de jugador).
+ENTRADAS_RESISTENCIA = 64
 OFF_RESISTENCIA_ID = 0
+# La entrada guarda ini24 y act24 como u24 little-endian (FATIGA_FIN); el byte
+# +146 es el byte alto de act24, que es el campo histórico «actual».
+OFF_RESISTENCIA_INI24 = 116
+OFF_RESISTENCIA_ACTUAL24 = 144
 OFF_RESISTENCIA_ACTUAL = 146
+# attr327: campo de 7 bits desde el bit 327 de la entrada (byte 40 bit 7 y
+# byte 41 bits 0..5). Es la «Resistencia» ajustada por flecha y visitante.
+OFF_RESISTENCIA_ATTR327 = 40
+BIT_RESISTENCIA_ATTR327 = 7
 
 # Cola de sustituciones (relativa a rec).
 COLA_ENTRA = -20
@@ -506,32 +530,52 @@ def estado(mem):
     ``partidoCargado`` es falso mientras el juego no tenga un partido cargado
     (menú principal, selección de equipos): en ese momento el registro no
     tiene una alineación real y ``/leer`` no devuelve equipos.
+
+    La pantalla de alineación puede estar abierta por el menú «Local»
+    (``IND_ALINEACION`` o filas del registro local) o por el menú «Visitante»
+    (filas del registro visitante, p. ej. 10 en el menú del lado o 4/5 en el
+    submenú «Alineación»). Con el balón en juego nunca se permite escribir.
     """
     alineacion = _byte(mem, IND_ALINEACION)
     partido = _byte(mem, IND_PARTIDO)
     pausa = _byte(mem, IND_PAUSA)
     balon = _byte(mem, IND_BALON)
+    filas_local = _byte(mem, REC["local"] + REL_PANTALLA_FILAS)
+    filas_visitante = _byte(mem, REC["visitante"] + REL_PANTALLA_FILAS)
 
-    abierta = alineacion != 0
     empezado = partido != 0
     en_pausa = pausa != 0
+    en_juego = empezado and not en_pausa and balon != 0
+    pantalla_local = alineacion != 0 or filas_local != 0
+    pantalla_visitante = filas_visitante != 0
+    abierta = (pantalla_local or pantalla_visitante) and not en_juego and balon == 0
 
-    if abierta and not empezado:
+    if en_juego:
+        momento = "jugando"
+    elif abierta and not empezado:
         momento = "previa"
     elif abierta and empezado:
         momento = "pausa" if en_pausa else "entretiempo"
-    elif empezado and not en_pausa and balon:
-        momento = "jugando"
     else:
         momento = "menu"
 
+    if not abierta:
+        lado_abierto = None
+    elif pantalla_visitante and not pantalla_local:
+        lado_abierto = "visitante"
+    elif pantalla_local:
+        lado_abierto = "local"
+    else:
+        lado_abierto = "visitante"
+
     return {
-        "alineacionAbierta": alineacion,
+        "alineacionAbierta": 1 if abierta else 0,
         "partidoEmpezado": partido,
         "pausa": pausa,
         "balonEnJuego": balon,
         "momento": momento,
         "puedeEscribir": abierta,
+        "ladoAbierto": lado_abierto,
         "partidoCargado": partido_cargado(mem),
     }
 
@@ -548,10 +592,11 @@ def leer_estado_jugador(mem, lado):
     """Flecha de condición de los 32 índices de plantel de un lado.
 
     Los valores son los del juego: 0 roja, 1 naranja, 2 verde, 3 azul y
-    4 gris; 5..7 = vuelve de una lesión (se trata como gris), 10 = lesionado
-    (cruz amarilla) y 11 = lesión larga (cruz roja). Cualquier otro ≥ 8 se trata
-    como lesionado. La tabla principal está en ``rec-1678``; el juego mantiene
-    una copia en ``rec+1302`` que no se usa para leer.
+    4 gris; 5..7 = vuelve de una lesión (flecha gris horizontal), 8 = vuelve
+    de una lesión (flecha gris diagonal arriba), 10 = lesionado (cruz
+    amarilla), 11 = lesión larga (cruz roja). 9 y ≥ 12 se tratan como
+    lesionado. La tabla principal está en ``rec-1678``; el juego mantiene una
+    copia en ``rec+1302`` que no se usa para leer.
     """
     rec = rec_de(lado)
     return list(mem.leer(rec + REL_ESTADO_JUGADOR, LARGO_ESTADO))
@@ -578,12 +623,38 @@ def leer_fatiga(mem, lado):
     return list(mem.leer(rec + REL_FATIGA, LARGO_ESTADO))
 
 
-def _tabla_resistencia(mem):
-    """``{id: resistencia actual}`` de la tabla global del partido.
+def leer_fatiga_oculta(mem, lado):
+    """Fatiga oculta H de los 32 índices de plantel de un lado (0 = fresco).
 
-    Recorre hasta ``ENTRADAS_RESISTENCIA`` entradas y salta las que no tienen
-    id. Si una entrada no se puede leer (la tabla puede no estar asignada
-    antes del partido) se ignora: el jugador simplemente no aparece.
+    Vive en ``rec-1710`` (justo después de la fatiga visible). Rango observado
+    0..94; mayor = más cansado. Se escribe a la vez que la visible en la previa
+    siguiente al partido.
+    """
+    rec = rec_de(lado)
+    return list(mem.leer(rec + REL_FATIGA_OCULTA, LARGO_ESTADO))
+
+
+def _u24(buf, offset):
+    return buf[offset] | (buf[offset + 1] << 8) | (buf[offset + 2] << 16)
+
+
+def _attr327(buf, offset=0):
+    """Campo de 7 bits desde el bit 327 de la entrada de resistencia."""
+    byte = offset + OFF_RESISTENCIA_ATTR327
+    return (((buf[byte] >> BIT_RESISTENCIA_ATTR327) & 1) | ((buf[byte + 1] & 0x3F) << 1)) & 0x7F
+
+
+def _tabla_resistencia(mem):
+    """``{id: {actual, ini24, act24, attr327}}`` de la tabla global del partido.
+
+    Recorre las ``ENTRADAS_RESISTENCIA`` (64) entradas —k=0..31 local,
+    k=32..63 visitante— y salta las que no tienen id. Cada valor se asocia por
+    el id u16 del jugador (no por k), así que ``leer_resistencia()`` lo mapea al
+    índice de plantel correcto de cada lado. Si una entrada no se puede leer (la
+    tabla puede no estar asignada antes del partido) se ignora: el jugador
+    simplemente no aparece. ``actual`` es el byte +146 (compatible con la
+    lectura histórica); ``ini24`` y ``act24`` son los u24 completos de +116 y
+    +144.
     """
     valores = {}
     for k in range(ENTRADAS_RESISTENCIA):
@@ -592,10 +663,18 @@ def _tabla_resistencia(mem):
             ident = u16(mem.leer(base + OFF_RESISTENCIA_ID, 2), 0)
             if ident == 0:
                 continue
-            actual = mem.leer(base + OFF_RESISTENCIA_ACTUAL, 1)[0]
+            datos = mem.leer(base, PASO_RESISTENCIA)
+            ini24 = _u24(datos, OFF_RESISTENCIA_INI24)
+            act24 = _u24(datos, OFF_RESISTENCIA_ACTUAL24)
+            actual = datos[OFF_RESISTENCIA_ACTUAL]
         except ErrorMemoria:
             continue
-        valores[ident] = actual
+        valores[ident] = {
+            "actual": actual,
+            "ini24": ini24,
+            "act24": act24,
+            "attr327": _attr327(datos),
+        }
     return valores
 
 
@@ -614,15 +693,22 @@ def leer_resistencia(mem, ids, maximos=None, partidoEmpezado=True):
     tabla = _tabla_resistencia(mem)
     salida = []
     for ident in ids:
-        actual = tabla.get(ident)
-        if actual is None or actual == 0:
+        entry = tabla.get(ident)
+        if entry is None:
+            salida.append(None)
+            continue
+        actual = entry["actual"]
+        if actual == 0 and entry["act24"] == 0 and entry["ini24"] == 0:
             salida.append(None)
             continue
         if maximos is not None and partidoEmpezado:
             if actual > maximos.get(ident, 0):
                 maximos[ident] = actual
         salida.append({"actual": actual,
-                       "maxSaque": maximos.get(ident) if maximos is not None else None})
+                       "maxSaque": maximos.get(ident) if maximos is not None else None,
+                       "ini24": entry["ini24"],
+                       "act24": entry["act24"],
+                       "attr327": entry["attr327"]})
     return salida
 
 
@@ -634,9 +720,10 @@ def leer_equipo(mem, lado, maximos=None):
     todos los campos del bloque principal del mapa, la cola de cambios, los
     cambios restantes, la flecha de condición por índice de plantel
     (``estadoJugador``), las semanas de baja (``semanasLesion``), la fatiga
-    acumulada (``fatiga``, 100 = fresco, ver ``leer_fatiga``) y la
-    resistencia (``resistencia``, ver
-    ``leer_resistencia``). Con ``maximos`` se actualiza ese diccionario.
+    acumulada (``fatiga``, 100 = fresco, ver ``leer_fatiga``), la fatiga
+    oculta (``fatigaOculta``, ver ``leer_fatiga_oculta``) y la resistencia
+    (``resistencia``, ver ``leer_resistencia``). Con ``maximos`` se actualiza
+    ese diccionario.
     """
     rec = rec_de(lado)
     buf = mem.leer(rec, LARGO_REGISTRO)
@@ -737,6 +824,8 @@ def leer_equipo(mem, lado, maximos=None):
         "semanasLesion": list(mem.leer(rec + REL_SEMANAS_LESION, LARGO_ESTADO)),
         # FV35: frescura acumulada entre partidos (100 = fresco).
         "fatiga": list(mem.leer(rec + REL_FATIGA, LARGO_ESTADO)),
+        # FATIGA_FIN: fatiga oculta H (0 = fresco, mayor = más cansado).
+        "fatigaOculta": list(mem.leer(rec + REL_FATIGA_OCULTA, LARGO_ESTADO)),
         "resistencia": leer_resistencia(mem, ids, maximos,
                                         bool(estado(mem)["partidoEmpezado"])),
         # FV8: familia de medio por banda que usa la formación ("dl", "ci" o None).

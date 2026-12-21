@@ -33,7 +33,7 @@ const MS_RECONEXION = 3000;
 const FALLOS_PARA_REINTENTAR = 3;
 
 const MS_ANIMACION_PUNTOS = 600;   // FV52: deslizamiento de las fichas azules
-const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado', 'Vuelve de lesión', 'Lesión larga'];
+const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado', 'Vuelve de lesión', 'Lesión larga', 'Vuelve de lesión'];
 const SVG_COND = [
   '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
   '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
@@ -43,6 +43,7 @@ const SVG_COND = [
   '<path d="M12 5v14"/><path d="M5 12h14"/>',
   '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
 ];
 /* Las 8 flechas de ataque, en el orden de los bytes del juego (FV20F):
    0 atrás, 2 lado bajo, 4 adelante, 6 lado alto. El índice es el bit de
@@ -483,6 +484,7 @@ const ICONO = {
   sinPartido: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
   cargando: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg>',
   alerta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+  calendarioReloj: '<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 2v3"/><path d="M17 15.5v1.7l1 .625"/><path d="M21 8.936V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.935"/><path d="M3 9h9.873"/><path d="M8 2v3"/><circle cx="17" cy="17" r="5"/></svg>',
   recargar: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
   swap: '<svg class="icn" viewBox="0 0 24 24"><path d="M4 8h13"/><path d="m14 4 4 4-4 4"/><path d="M20 16H7"/><path d="m10 12-4 4 4 4"/></svg>',
   lista: '<svg class="icn" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 2 2 4-4"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>',
@@ -519,6 +521,15 @@ const D = {
   partidoProgramado: null,
   datosProgramados: null,
   siguientePartido: false,
+  teamIdProgramado: null,
+  plantillaPropia: null,
+  plantillaRival: null,
+  pedidoProgramado: null,
+  programadosAdmin: [],
+  progModeloBase: null,     // PROG_UX: copia del modelo por defecto para reiniciar el programado
+  progAplicado: null,       // PROG_UX: huella del pedido programado ya reflejado en la cancha
+  cambiosBase: null,        // PROG_UX: estado editable antes de los cambios pendientes
+  enviadoAbierto: false,
   defectoExterno: false,
   datosDefectoExterno: null,
   nombresSeq: 0,
@@ -577,12 +588,18 @@ function clicTrasArrastreSuprimido(ahora){
   return dentro;
 }
 let _pedidoFocus = null;
+let _enviadoFocus = null;
+let _progSyncSeq = 0;
 let _propios = null;       // promesa de carga del plantel propio (FV21)
 let _propiosTeam = null;   // teamId con el que se cargaron los registros propios
 let _propiosListo = false; // ya se intentó cargar (aunque el plantel venga vacío)
 let _pedidosPropiosStop = null;   // FV23B: suscripción a los pedidos propios
 let _pedidosAdminStop = null;     // FV23B: suscripción a los pedidos pendientes
 let _pedidoTick = 0;              // FV23B: cuenta atrás del pedido pendiente
+let _pedidoProgStop = null;       // FV48: suscripción al pedido programado propio
+let _progAdminStop = null;        // FV48: suscripción a los pedidos programados activos (admin)
+let _progAdminClave = null;
+let _progAdminSeq = 0;
 
 /* ---------- ayudas ---------- */
 function util(){ return (window.MEJORAS_EDITOR && window.MEJORAS_EDITOR.vivo) || null; }
@@ -714,7 +731,7 @@ function estadoBotonDe(d, admin, presidente){
    su plantel publicado; cualquier otro caso queda en solo lectura. FV23B: con
    un pedido pendiente la cola queda bloqueada (solo se puede cancelar). */
 function puedeEditar(){
-  if (esBaseDefecto()) return !!D.mio && !D.defectoExterno;
+  if (esBaseDefecto()) return !!D.mio && (!D.defectoExterno || (esProgramado() && esAdmin()));
   if (bloqueadoPorPedido()) return false;
   if (!hayPartido()) return false;
   if (esAdmin()) return true;
@@ -737,6 +754,7 @@ function olvidarEquipos(){
   D.lecturaCruda = null; D.firmasPublicadas = null;
   D.huellaLectura = null; D.avisoCambio = false;   // FV38
   D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
+  if (typeof pararProgramadosAdmin === 'function') pararProgramadosAdmin();
 }
 function puedeEscribir(){
   if (D.defectoExterno) return false;
@@ -966,7 +984,21 @@ function modeloDe(eq, lado){
     fat: Array.isArray(eq.fatiga)
       ? eq.fatiga.map(function(v){ const n = num(v); return n == null ? null : Math.max(0, Math.min(100, n)); })
       : null,
-    res: Array.isArray(eq.resistencia) ? eq.resistencia.map(function(r){ return r ? { actual: num(r.actual), max: num(r.maxSaque) } : null; }) : null,
+    /* FATIGA_FIN: fatiga oculta H (0 = fresco, mayor = más cansado). */
+    fatOculta: Array.isArray(eq.fatigaOculta)
+      ? eq.fatigaOculta.map(function(v){ const n = num(v); return n == null ? null : Math.max(0, n); })
+      : null,
+    /* FATIGA_WEB: la resistencia del partido conserva los campos históricos
+       y añade ini24/act24 (u24) y attr327. */
+    res: Array.isArray(eq.resistencia) ? eq.resistencia.map(function(r){
+      return r ? {
+        actual: num(r.actual),
+        max: num(r.maxSaque),
+        ini24: num(r.ini24),
+        act24: num(r.act24),
+        attr327: num(r.attr327),
+      } : null;
+    }) : null,
   };
 }
 /* FV10: la familia de partida sobrevive a la relectura que sigue a un cambio
@@ -1180,16 +1212,162 @@ function instalarModeloProgramado(datosRival, partido){
   D.equipos = { local: D.mio }; D.rival = null;
   D.lado = 'local'; D.ladoMio = 'local';
   D.nombresRival = new Map(); D.nombreRival = '';
+  // FATIGA_WEB: condición y último partido guardados en pes5_plantillas.
+  if (typeof aplicarDatosGuardados === 'function' && D.plantillaPropia) aplicarDatosGuardados(D.mio, D.plantillaPropia);
   if (datosRival){
     const rival = modeloDefectoDe(datosRival);
     if (rival){
       rival.lado = 'visitante'; D.rival = rival;
       D.nombreRival = datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival';
       (datosRival.players || []).forEach(function(p){ const id=reg(p && p.id); if(id!=null) D.nombresRival.set(id,jugadorPublicado(p)); });
+      if (typeof aplicarDatosGuardados === 'function' && D.plantillaRival) aplicarDatosGuardados(rival, D.plantillaRival);
     }
   }
   if (!D.rival && D.datosProgramados && D.datosProgramados.rivalName) D.nombreRival = D.datosProgramados.rivalName;
+  D.progModeloBase = clonarModeloBase(D.mio);
+  D.progAplicado = null;
   return true;
+}
+/* FATIGA_WEB: vuelca la condición guardada por la Tool y el último partido
+   (sEnd/jugo) en un modelo de la formación programada. Se asocia por id de
+   jugador, nunca por índice de plantel: un save nuevo puede reordenar la
+   plantilla. Devuelve false si el documento no trae `condicion`.
+   FATIGA_WEB_B: `condicion` y `ultimoPartido` sólo forman pareja si
+   `ultimoPartido.capturadoEn` es posterior a `condicion.capturadoEn` (en la
+   semana real: previa N escribe condicion -> pitido final N escribe
+   ultimoPartido). Si no hay ultimoPartido, es más viejo, o el jugador no está
+   en `ultimoPartido.ids`, se conserva la F guardada como valor real (sin
+   estimar, `fatEstimada = false`). */
+function aplicarDatosGuardados(m, doc){
+  if (!m || !Array.isArray(m.ids) || !doc || typeof doc !== 'object') return false;
+  const cond = doc.condicion;
+  if (!cond || !Array.isArray(cond.ids)) return false;
+  function millisDeSello(v){
+    if (v == null) return null;
+    try {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+      if (typeof v === 'string'){ const p = Date.parse(v); return Number.isFinite(p) ? p : null; }
+      if (typeof v.toMillis === 'function'){
+        const p = Number(v.toMillis());
+        return Number.isFinite(p) ? p : null;
+      }
+      if (v instanceof Date){ const p = v.getTime(); return Number.isFinite(p) ? p : null; }
+      if (typeof v.toDate === 'function'){
+        const d = v.toDate();
+        const p = d && typeof d.getTime === 'function' ? d.getTime() : null;
+        return Number.isFinite(p) ? p : null;
+      }
+      const sec = typeof v.seconds === 'number' ? v.seconds
+        : (typeof v._seconds === 'number' ? v._seconds : null);
+      if (sec != null){
+        const ns = typeof v.nanoseconds === 'number' ? v.nanoseconds
+          : (typeof v._nanoseconds === 'number' ? v._nanoseconds : 0);
+        return sec * 1000 + Math.floor(ns / 1e6);
+      }
+    } catch(e){}
+    return null;
+  }
+  const idxCond = new Map();
+  cond.ids.forEach(function(id, k){ const n = num(id); if (n != null && !idxCond.has(n)) idxCond.set(n, k); });
+  const ult = doc.ultimoPartido;
+  const condMs = millisDeSello(cond.capturadoEn);
+  const ultMs = ult ? millisDeSello(ult.capturadoEn) : null;
+  const ultimoValido = !!(ult && Array.isArray(ult.ids) && condMs != null && ultMs != null && ultMs > condMs);
+  const idxUlt = new Map();
+  if (ultimoValido) ult.ids.forEach(function(id, k){
+    const n = num(id); if (n != null && !idxUlt.has(n)) idxUlt.set(n, k);
+  });
+  const resPorId = new Map();
+  if (Array.isArray(doc.jugadores)) doc.jugadores.forEach(function(j){
+    const id = reg(j && j.id);
+    const r = num(j && j.stats ? j.stats.res : null);
+    if (id != null && r != null) resPorId.set(id, r);
+  });
+  const condArr = new Array(32).fill(null);
+  const semArr = new Array(32).fill(null);
+  const fatArr = new Array(32).fill(null);
+  const fatEstArr = new Array(32).fill(false);
+  const estIniArr = new Array(32).fill(null);
+  let alguno = false;
+  for (let i = 0; i < 32 && i < m.ids.length; i++){
+    const id = num(m.ids[i]);
+    if (id == null || !idxCond.has(id)) continue;
+    const k = idxCond.get(id);
+    const crudo = num(cond.estado ? cond.estado[k] : null);
+    const sm = num(cond.semanasLesion ? cond.semanasLesion[k] : null);
+    const F0 = num(cond.fatiga ? cond.fatiga[k] : null);
+    const H0 = num(cond.fatigaOculta ? cond.fatigaOculta[k] : null);
+    condArr[i] = crudo;
+    semArr[i] = sm != null && sm > 0 ? sm : 0;
+    alguno = true;
+    let est = null;
+    if (ultimoValido && idxUlt.has(id)){
+      const ku = idxUlt.get(id);
+      const jugo = ult && ult.jugo ? !!ult.jugo[ku] : false;
+      const sEnd = ult && Array.isArray(ult.sEnd) ? num(ult.sEnd[ku]) : null;
+      est = estimarFatigaSiguiente(F0, H0, jugo, sEnd);
+    } else if (F0 != null){
+      // Sin pareja válida o jugador ausente de ultimoPartido: F real, sin estimar.
+      est = { valor: Math.max(0, Math.min(100, F0)), estimada: false };
+    }
+    if (!est) continue;
+    fatArr[i] = est.valor;
+    fatEstArr[i] = est.estimada;
+    let attr = resPorId.has(id) ? resPorId.get(id) : null;
+    if (attr == null){
+      const jug = (typeof jugadorDe === 'function') ? jugadorDe(m, i) : null;
+      attr = num(jug && jug.stats ? jug.stats.res : null);
+    }
+    estIniArr[i] = staminaInicialRelativa(attr, crudo, est.valor);
+  }
+  if (!alguno) return false;
+  m.cond = condArr;
+  m.sem = semArr;
+  m.fat = fatArr;
+  m.fatEstimada = fatEstArr;
+  m.estInicial = estIniArr;
+  m.condGuardada = true;
+  return true;
+}
+function subtituloProgramado(m){
+  if (!m || !m.condGuardada) return 'Las flechas de condición se conocen al cargar el partido';
+  const hay = Array.isArray(m.fatEstimada) && m.fatEstimada.some(function(v){ return v === true; });
+  return 'Condición del último partido cargado' + (hay ? ' · fatiga estimada' : '');
+}
+function clonarModeloBase(m){
+  if (!m) return null;
+  const slots = (m.slots || []).map(function(s){
+    const c = Object.assign({}, s);
+    c.flechas = Array.isArray(s.flechas) ? s.flechas.slice() : [];
+    return c;
+  });
+  if (m.slots && m.slots.bandasBase) slots.bandasBase = Object.assign({}, m.slots.bandasBase);
+  if (m.slots && m.slots.bandasVivas) slots.bandasVivas = Object.assign({}, m.slots.bandasVivas);
+  return {
+    lado: m.lado,
+    pes5ClubIdx: m.pes5ClubIdx,
+    ids: Array.isArray(m.ids) ? m.ids.slice() : [],
+    orden: Array.isArray(m.orden) ? m.orden.slice() : [],
+    slots: slots,
+    cambiosRestantes: m.cambiosRestantes,
+    maxCambios: m.maxCambios,
+    cola: Array.isArray(m.cola) ? m.cola.map(function(q){ return Object.assign({}, q); }) : [],
+    cab: m.cab ? {
+      botones: Array.isArray(m.cab.botones) ? m.cab.botones.slice() : [],
+      modo: m.cab.modo,
+      lanzadores: Object.assign({}, m.cab.lanzadores || {}),
+      capitan: m.cab.capitan,
+    } : null,
+    aj: m.aj ? Object.assign({}, m.aj) : {},
+    cond: Array.isArray(m.cond) ? m.cond.slice() : (m.cond || null),
+    sem: Array.isArray(m.sem) ? m.sem.slice() : (m.sem || null),
+    fat: Array.isArray(m.fat) ? m.fat.slice() : (m.fat || null),
+    fatOculta: Array.isArray(m.fatOculta) ? m.fatOculta.slice() : (m.fatOculta || null),
+    fatEstimada: Array.isArray(m.fatEstimada) ? m.fatEstimada.slice() : null,
+    estInicial: Array.isArray(m.estInicial) ? m.estInicial.slice() : null,
+    condGuardada: !!m.condGuardada,
+    res: Array.isArray(m.res) ? m.res.map(function(r){ return r ? Object.assign({}, r) : r; }) : (m.res || null),
+  };
 }
 function cargarModeloDefecto(datosExternos){
   const api = apiDefecto();
@@ -1304,6 +1482,229 @@ async function leerPlantillaPorClubIdx(idx){
     return ids.map(function(id){ return { teamId:id, data:c.docs[id] }; });
   } catch(e){ return []; }
 }
+/* FATIGA_WEB: captura de la condición del equipo en pes5_plantillas/{teamId}.
+   La Tool «En vivo» (admin) escribe:
+     - condicion en la previa con el partido cargado (momento previa,
+       partidoCargado true, partidoEmpezado 0): ids, fatiga, fatigaOculta,
+       estado, semanasLesion, capturadoEn y capturadoPor;
+     - ultimoPartido en el pitido final (partidoEmpezado 1 -> 0) con las
+       muestras congeladas de la tabla: ids, sEnd, jugo y capturadoEn.
+   Sólo se escribe si el contenido cambió y con update/merge (sólo ese campo).
+   Los lados se asocian a su equipo TSC con la misma resolución que el resto
+   de Formación en vivo (plantilla publicada / pes5ClubIdx). */
+const _capturaAdmin = { prevEmpezado: null, prevPrevia: false, cola: Promise.resolve() };
+function selloServidorCaptura(){
+  try {
+    if (typeof firebase !== 'undefined' && firebase && firebase.firestore && firebase.firestore.FieldValue){
+      return firebase.firestore.FieldValue.serverTimestamp();
+    }
+  } catch(e){}
+  return new Date();
+}
+function emailCaptura(){
+  try {
+    if (typeof AUTH !== 'undefined' && AUTH){
+      if (AUTH.user && AUTH.user.email) return String(AUTH.user.email);
+      if (AUTH.email) return String(AUTH.email);
+    }
+  } catch(e){}
+  return '';
+}
+function arreglo32(val, fn, porDefecto){
+  const arr = Array.isArray(val) ? val : [];
+  const out = new Array(32);
+  for (let i = 0; i < 32; i++){
+    const n = num(arr[i]);
+    out[i] = n == null ? (porDefecto !== undefined ? porDefecto : null) : fn(n);
+  }
+  return out;
+}
+function mismoContenidoCondicion(a, b){
+  if (!a || !b) return false;
+  return igualLista(a.ids, b.ids) && igualLista(a.fatiga, b.fatiga)
+    && igualLista(a.fatigaOculta, b.fatigaOculta) && igualLista(a.estado, b.estado)
+    && igualLista(a.semanasLesion, b.semanasLesion);
+}
+function mismoContenidoUltimoPartido(a, b){
+  if (!a || !b) return false;
+  return igualLista(a.ids, b.ids) && igualLista(a.sEnd, b.sEnd) && igualLista(a.jugo, b.jugo);
+}
+async function equipoTscParaCaptura(eq){
+  if (!eq) return null;
+  try {
+    if (typeof equipoTscDeLectura === 'function'){
+      const r = equipoTscDeLectura(eq);
+      if (r && r.teamId != null) return r;
+    }
+  } catch(e){}
+  try {
+    if ((!Array.isArray(D.equiposTsc) || !D.equiposTsc.length) && typeof dbGetAll === 'function'){
+      const teams = await dbGetAll('teams');
+      if (Array.isArray(teams)) D.equiposTsc = teams;
+    }
+    if (typeof leerTodasPlantillasCache === 'function'){
+      const docs = await leerTodasPlantillasCache();
+      if (docs && typeof docs === 'object'){
+        const mapa = new Map((D.plantillasPublicadas || []).map(function(p){ return [String(p.teamId), p]; }));
+        Object.keys(docs).forEach(function(id){
+          if (docs[id]) mapa.set(String(id), { teamId: String(id), data: docs[id] });
+        });
+        D.plantillasPublicadas = Array.from(mapa.values());
+      }
+    }
+    if (typeof equipoTscDeLectura === 'function'){
+      const r2 = equipoTscDeLectura(eq);
+      if (r2 && r2.teamId != null) return r2;
+    }
+  } catch(e){}
+  return null;
+}
+async function escribirCampoPlantillaCaptura(teamId, campo, dato){
+  const fs = _fsPlantillas();
+  if (!fs) return false;
+  const id = String(teamId);
+  const payload = {};
+  payload[campo] = dato;
+  await fs.collection('pes5_plantillas').doc(id).set(payload, { merge: true });
+  const c = cachePlantillas();
+  if (!c.all && !Object.prototype.hasOwnProperty.call(c.docs || {}, id)) return true;
+  const prev = c.docs[id] && typeof c.docs[id] === 'object' ? c.docs[id] : {};
+  // La caché compartida no puede guardar el sentinel de serverTimestamp: se
+  // sustituye por Timestamp.now() (misma forma que una lectura de Firestore),
+  // como ya hace la publicación de plantillas (FVPUB).
+  let datoCache = dato;
+  try {
+    if (dato && typeof dato === 'object' && typeof firebase !== 'undefined' && firebase
+        && firebase.firestore && firebase.firestore.Timestamp
+        && typeof firebase.firestore.Timestamp.now === 'function'){
+      datoCache = Object.assign({}, dato, { capturadoEn: firebase.firestore.Timestamp.now() });
+    }
+  } catch(e){}
+  const payloadCache = {};
+  payloadCache[campo] = datoCache;
+  c.docs[id] = Object.assign({}, prev, payloadCache);
+  if (Array.isArray(D.plantillasPublicadas)){
+    let encontrado = false;
+    D.plantillasPublicadas.forEach(function(p){
+      if (p && String(p.teamId) === id){ p.data = c.docs[id]; encontrado = true; }
+    });
+    if (!encontrado) D.plantillasPublicadas.push({ teamId: id, data: c.docs[id] });
+  }
+  return true;
+}
+function condicionDesdeLectura(eq){
+  return {
+    ids: arreglo32(eq.ids, function(v){ return v; }),
+    fatiga: arreglo32(eq.fatiga, function(v){ return Math.max(0, Math.min(100, v)); }),
+    fatigaOculta: arreglo32(eq.fatigaOculta, function(v){ return Math.max(0, v); }),
+    estado: arreglo32(eq.estadoJugador, function(v){ return v; }),
+    semanasLesion: arreglo32(eq.semanasLesion, function(v){ return Math.max(0, v); }, 0),
+    capturadoEn: selloServidorCaptura(),
+    capturadoPor: emailCaptura(),
+  };
+}
+function ultimoPartidoDesdeLectura(eq){
+  const ids = arreglo32(eq.ids, function(v){ return v; });
+  const sEnd = new Array(32).fill(null);
+  const jugo = new Array(32).fill(false);
+  const res = Array.isArray(eq.resistencia) ? eq.resistencia : [];
+  for (let i = 0; i < 32; i++){
+    const r = res[i];
+    const ini = num(r && r.ini24), act = num(r && r.act24);
+    if (ini != null && ini > 0 && act != null){
+      sEnd[i] = Math.round((100 * act / ini) * 100) / 100;
+      jugo[i] = act < ini;
+    } else {
+      sEnd[i] = null;
+      jugo[i] = false;
+    }
+  }
+  return { ids: ids, sEnd: sEnd, jugo: jugo, capturadoEn: selloServidorCaptura() };
+}
+function encolarCapturaAdmin(fn){
+  _capturaAdmin.cola = _capturaAdmin.cola.then(fn, fn).catch(function(e){
+    console.warn('[formacion-vivo] captura admin:', e && e.message ? e.message : e);
+  });
+  return _capturaAdmin.cola;
+}
+async function capturarCondicionAdmin(eq, lado){
+  if (!eq) return;
+  const r = await equipoTscParaCaptura(eq);
+  if (!r || r.teamId == null){
+    console.warn('[formacion-vivo] condicion: no se pudo mapear el lado ' + (lado || eq.lado || '?') + ' a un equipo TSC');
+    return;
+  }
+  const teamId = String(r.teamId);
+  const doc = await leerPlantillaCache(teamId);
+  const dato = condicionDesdeLectura(eq);
+  if (doc && mismoContenidoCondicion(doc.condicion, dato)) return;
+  await escribirCampoPlantillaCaptura(teamId, 'condicion', dato);
+}
+async function capturarUltimoPartidoAdmin(eq, lado){
+  if (!eq) return;
+  const r = await equipoTscParaCaptura(eq);
+  if (!r || r.teamId == null){
+    console.warn('[formacion-vivo] ultimoPartido: no se pudo mapear el lado ' + (lado || eq.lado || '?') + ' a un equipo TSC');
+    return;
+  }
+  const teamId = String(r.teamId);
+  const doc = await leerPlantillaCache(teamId);
+  const dato = ultimoPartidoDesdeLectura(eq);
+  if (doc && mismoContenidoUltimoPartido(doc.ultimoPartido, dato)) return;
+  await escribirCampoPlantillaCaptura(teamId, 'ultimoPartido', dato);
+}
+async function capturarEquiposDeLectura(lectura, fn){
+  if (!lectura || !Array.isArray(lectura.equipos)) return;
+  for (let i = 0; i < lectura.equipos.length; i++){
+    const eq = lectura.equipos[i];
+    if (eq) await fn(eq, eq.lado);
+  }
+}
+async function leerFrescoParaCaptura(){
+  try {
+    const r = await pedirJson('/leer?lado=ambos');
+    if (r && r.ok !== false && Array.isArray(r.equipos) && r.equipos.length) return r;
+  } catch(e){}
+  return null;
+}
+/* Observa el estado que sondea la Tool (admin, fuente vivo). Detecta la
+   entrada en previa y el pitido final (1 -> 0) y encola una única captura
+   por equipo; el contenido repetido no se vuelve a escribir. */
+function observarCapturaAdmin(estado, lectura){
+  if (!esAdmin() || esDefecto() || esProgramado()) return;
+  const stBody = estado || (lectura && lectura.estado) || null;
+  const st = stBody && stBody.estado ? stBody.estado : stBody;
+  if (!st || typeof st !== 'object') return;
+  if (!st.partidoCargado){ _capturaAdmin.prevEmpezado = false; _capturaAdmin.prevPrevia = false; return; }
+  const empezado = !!st.partidoEmpezado;
+  const prev = _capturaAdmin.prevEmpezado;
+  _capturaAdmin.prevEmpezado = empezado;
+  const previa = !empezado && (String(st.momento || '').toLowerCase() === 'previa' || !!st.alineacionAbierta);
+  const entroPrevia = previa && !_capturaAdmin.prevPrevia;
+  _capturaAdmin.prevPrevia = previa;
+  if (empezado) return;
+  if (prev === true){
+    encolarCapturaAdmin(async function(){
+      let lect = lectura;
+      if (!lect || !Array.isArray(lect.equipos) || !lect.equipos.length) lect = await leerFrescoParaCaptura();
+      if (lect) await capturarEquiposDeLectura(lect, capturarUltimoPartidoAdmin);
+    });
+  }
+  if (previa){
+    const lectActual = lectura || D.lecturaPublicar || D.lecturaCruda;
+    const conEquipos = !!(lectActual && Array.isArray(lectActual.equipos) && lectActual.equipos.length);
+    if (conEquipos && !entroPrevia){
+      // Una lectura nueva durante la previa (cambio de alineación, relectura).
+      encolarCapturaAdmin(function(){ return capturarEquiposDeLectura(lectActual, capturarCondicionAdmin); });
+    } else if (entroPrevia || !conEquipos){
+      encolarCapturaAdmin(async function(){
+        const fresca = await leerFrescoParaCaptura();
+        const lect = fresca || lectActual;
+        if (lect) await capturarEquiposDeLectura(lect, capturarCondicionAdmin);
+      });
+    }
+  }
+}
 async function cargarPlantillaRivalVivo(){
   if (esAdmin() || !D.rival || D.rival.pes5ClubIdx == null) return false;
   const docs = await leerPlantillaPorClubIdx(Number(D.rival.pes5ClubIdx));
@@ -1339,22 +1740,57 @@ async function prepararProximoPartido(teamId){
   if (!siguiente || siguiente.rivalId == null) return null;
   const rivalTeam = equipos.find(function(t){ return String(t.id) === String(siguiente.rivalId); }) || null;
   let datosRival = null;
+  let plantillaRival = null;
   try {
-    const plantilla = await leerPlantillaCache(String(siguiente.rivalId));
-    if (plantilla) datosRival = datosPublicadosPlantilla(plantilla, rivalTeam);
+    plantillaRival = await leerPlantillaCache(String(siguiente.rivalId));
+    if (plantillaRival) datosRival = datosPublicadosPlantilla(plantillaRival, rivalTeam);
   } catch(e) {}
+  let plantillaPropia = null;
+  try { plantillaPropia = await leerPlantillaCache(id); } catch(e){}
+  if (!plantillaPropia){
+    try {
+      const api = apiDefecto();
+      const datos = api && typeof api.datos === 'function' ? api.datos() : null;
+      if (datos && datos.publicada) plantillaPropia = datos.publicada;
+    } catch(e){}
+  }
   D.siguientePartido = siguiente;
+  D.teamIdProgramado = id;
+  D.plantillaRival = plantillaRival;
+  if (plantillaPropia) D.plantillaPropia = plantillaPropia;
   D.datosProgramados = { rival: datosRival, rivalName: rivalTeam && rivalTeam.name ? String(rivalTeam.name) : (datosRival && datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival') };
   D.nombreRival = D.datosProgramados.rivalName;
   return D.datosProgramados;
 }
+/* Partidos de la temporada activa, igual que prepararProximoPartido. */
+async function partidosTemporadaActiva(){
+  if (typeof getForSeason !== 'function') return [];
+  if (typeof dbGetAll !== 'function') return getForSeason('matches');
+  try {
+    const seasons = await dbGetAll('seasons');
+    const activa = (Array.isArray(seasons) ? seasons : []).find(function(s){
+      return s && s.status === 'active' && !s.archived;
+    });
+    if (!activa) return getForSeason('matches');
+    const todos = await dbGetAll('matches');
+    return (Array.isArray(todos) ? todos : []).filter(function(m){
+      return m && Number(m.season) === Number(activa.number);
+    });
+  } catch(e){ return []; }
+}
 function aplicarModoFormacion(modo){
   D.confirmModo = null;
   D.order = []; D.sent = []; D.msg = null; D.menu = null; D.indSlot = null; D.menuNivel = null; D.flechaMarca = null;
-  D.capa = 'estado'; D.sel = null; D.banca = null; D.cmp = null;
+  D.capa = 'estado'; D.sel = null; D.banca = null; D.cmp = null; D.enviadoAbierto = false;
+  D.cambiosBase = null; D.progAplicado = null; D.progModeloBase = null;
+  pararProgramadoPropio();
   if (modo === 'programado'){
     if (!D.datosProgramados || !cargarModeloDefecto() || !instalarModeloProgramado(D.datosProgramados.rival, D.siguientePartido.match)) return;
-  } else if (!cargarModeloDefecto()) return;
+    escucharProgramadoPropio();
+  } else {
+    D.pedidoProgramado = null;
+    if (!cargarModeloDefecto()) return;
+  }
   pintar();
 }
 function cambiarModoFormacion(modo){
@@ -1475,6 +1911,7 @@ async function cargarNombres(){
   const propio = equipoDeAjustes();
   D.equipoPropio = propio && propio.name ? String(propio.name) : '';
   if (Object.keys(D.equipos || {}).length) asignarLados();
+  if (esAdmin() && D.lectura && D.abierto && !esBaseDefecto()) actualizarProgramadosAdmin();
 }
 function nombresCargaVigente(seq){ return D.abierto && seq === D.nombresSeq; }
 /* FV21: el botón de Mejoras se evalúa antes de abrir el panel, cuando
@@ -1697,20 +2134,23 @@ function condIcono(c, semanas){
   return '<span class="fv-cond c' + i + '" role="img" aria-label="Estado: ' + escA(texto) + '" title="Estado: ' + escA(texto) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
-/* FV29/FV35/FV35D: el juego marca la lesión con un valor ≥ 8: 11 es la lesión
-   larga (cruz roja) y el resto ≥ 8 el lesionado de siempre (cruz amarilla; se
-   vio 10, y 8, 9 y ≥ 12 se tratan igual). El «vuelve de una lesión» es 5..7 (en
-   pantalla, flecha gris horizontal). 0..4 son las flechas; 5..7 se tratan como
-   gris y cuentan como COND_VUELTA.
-   COND_LESIONADO, COND_VUELTA y COND_LESION_LARGA son los índices de TEXTO_COND
-   y SVG_COND que se dibujan. */
+/* FV29/FV35/FV35D/FATIGA_WEB: el juego marca lesión y vuelta así:
+   11 = lesión larga (cruz roja); 10, 9 y ≥ 12 = lesionado (cruz amarilla);
+   8 = vuelve de lesión con flecha gris diagonal arriba; 5..7 = vuelve de
+   lesión con flecha gris horizontal; 0..4 = flechas. Se añadió el índice 8 a
+   TEXTO_COND/SVG_COND para conservar la flecha diagonal también en los mapas
+   que pasan sólo el índice (por ejemplo la fuente «defecto»).
+   COND_LESIONADO, COND_VUELTA, COND_VUELVE_LESION y COND_LESION_LARGA son los
+   índices de TEXTO_COND y SVG_COND que se dibujan. */
 const COND_LESIONADO = 5;
 const COND_VUELTA = 6;
 const COND_LESION_LARGA = 7;
+const COND_VUELVE_LESION = 8;
 function condicionDe(c){
   const n = num(c);
   if (n == null) return null;
   if (n === 11) return COND_LESION_LARGA;
+  if (n === 8) return COND_VUELVE_LESION;
   if (n >= 8) return COND_LESIONADO;
   if (n >= 5) return COND_VUELTA;
   return Math.max(0, n);
@@ -1917,6 +2357,27 @@ function previaFlechaCandidata(m, i){
 function puntosCanchaHTML(m, o){
   const u = util();
   if (!u || !m) return '';
+  const tipAnillos = function(k){
+    if (typeof tituloAnillos === 'function') return tituloAnillos(m, k);
+    const r = Array.isArray(m.res) ? m.res[k] : null;
+    const rv = r ? r.actual : null;
+    let st = null;
+    if (rv !== '' && rv != null){
+      const n = Number(rv);
+      if (Number.isFinite(n) && n >= 0 && n <= 100) st = n;
+    }
+    const fv = Array.isArray(m.fat) ? m.fat[k] : null;
+    let pct = null;
+    if (fv !== '' && fv != null){
+      const f = Number(fv);
+      if (Number.isFinite(f)){
+        const c = Math.max(0, Math.min(100, f));
+        pct = Math.round(Math.min(1, Math.max(0, (100 - c) / 40)) * 100);
+      }
+    }
+    return (st == null ? 'Estamina sin dato' : 'Estamina ' + st + ' %')
+      + ' · ' + (pct == null ? 'Fatiga sin dato' : 'Fatiga ' + pct + ' %');
+  };
   const v = !!o.vertical;
   if (o.rival){
     return m.slots.map(function(s, i){
@@ -1956,20 +2417,29 @@ function puntosCanchaHTML(m, o){
     const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
     const etiqueta = nombre + ', ' + pos;
     const dorsal = dorsalTexto(jugadorDe(m, idx));
-    const numero = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
+    const anillos = (typeof anillosDorsalHTML === 'function') ? anillosDorsalHTML(m, idx, 'punto') : '';
+    const dorsalHTMLPunto = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
+    let numero = dorsalHTMLPunto;
+    if (anillos){
+      const tip = tipAnillos(idx);
+      numero = '<span class="fv-anillo-dorsal fv-anillo-dorsal-punto"' + (tip ? ' title="' + escA(tip) + '"' : '') + '>'
+        + anillos + dorsalHTMLPunto + '</span>';
+    }
     const posCond = 'left:' + x + '%;top:' + y + '%';
     const focoIndividual = ((D.menu === 'individual' && D.indSlot === i) || (!!D.menu && D.sel === i)) && !enChip;
     // FV49: el chip de condición (flecha o «?») parpadea con el círculo elegido.
     const selCond = [yo ? 'sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
     const cond = D.capa === 'estado'
-      ? (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond))
+      ? ((m.condGuardada && m.cond && m.cond[idx] != null && typeof condMini === 'function')
+          ? condMini(m.cond[idx], posCond, m.sem ? m.sem[idx] : null, i, selCond)
+          : (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond)))
       : '';
     const condVisible = enChip ? '' : cond;
     if (o.soloLectura){
-      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '" title="' + escA(etiqueta) + '">' + numero + '</span>' + condVisible;
+      return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '">' + numero + '</span>' + condVisible;
     }
     const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
-    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '" title="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
+    return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
   }).join('');
 }
 function canchaHTML(m, opciones){
@@ -2191,7 +2661,7 @@ function previewCapaHTML(m, v){
     let out = '<span class="fv-prev-prof fv-prev-ficha' + (clases ? ' ' + clases : '') + '" style="' + pos + '">'
       + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
     // FV53B2: la condición lleva su casilla (data-fvcond) para viajar con la ficha.
-    if (esProgramado()) out += condDesconocidaHTML(pos, pt.casilla, true);
+    if (esProgramado() && !(m && m.condGuardada && pt.cond != null)) out += condDesconocidaHTML(pos, pt.casilla, true);
     else if (pt.cond != null && typeof condMini === 'function') out += condMini(pt.cond, pos, pt.sem, pt.casilla);
     return out;
   };
@@ -3037,7 +3507,9 @@ function individualHTML(){
     /* FV24B: la ficha del jugador (estadísticas, datos, posiciones y
        habilidades) vive dentro de su configuración, no en un popover. */
     const MC = window.MEJORAS_CAMBIO;
-    if (MC && jugador && jugador.stats) h += '<div class="fv-ind-ficha">' + MC.htmlFicha(jugador, { rol: 'sale' }) + '</div>';
+    if (MC && jugador && jugador.stats) h += '<div class="fv-ind-ficha">'
+      + lesionFichaHTML(m, idx) + fatigaFichaHTML(m, idx)
+      + MC.htmlFicha(jugador, { rol: 'sale' }) + '</div>';
   }
   return '<div class="fv-sub">' + h + '</div>';
 }
@@ -3407,11 +3879,14 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
      la lesión siguen como antes (la lesión es la cruz del cuadrado de
      condición). */
   return '<button type="button" class="' + clase + '"' + accion + deshabilitado + titulo + ' aria-pressed="' + (!!armado) + '">'
-    + dorsalHTML(jugador)
+    + dorsalHTML(jugador, m, indice)
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
        la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
        hueco para que los nombres sigan alineados. */
-    + (esProgramado() ? '<span class="fv-condbox">' + condDesconocidaHTML('', null, false) + '</span>'
+    + (esProgramado()
+      ? (m.condGuardada && cond != null
+        ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>'
+        : '<span class="fv-condbox">' + condDesconocidaHTML('', null, false) + '</span>')
       : (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : '')))
     + '<span class="fv-fila-txt"><span class="ep-form-subname">' + esc(nombre) + '</span></span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
@@ -3425,9 +3900,252 @@ function dorsalTexto(jugador){
   const d = jugador && jugador.dorsal != null ? String(jugador.dorsal).trim() : '';
   return d && d !== '?' ? d : '';
 }
-function dorsalHTML(jugador){
+/* ANILLOS (diseño B): dos anillos concéntricos alrededor del dorsal, en la
+   ficha de la cancha y en la lista de titulares, suplentes y reservas.
+   - Exterior: stamina (resistencia del partido). El arco visible mide
+     `res[indice].actual` % y se vacía al bajar; verde >= 75, amarillo >= 50,
+     rojo < 50. Sin dato (null o fuera de 0..100) queda solo la pista tenue del
+     anillo, sin arco ni número inventado.
+   - Interior marrón: cansancio acumulado (`fat[indice]`, 100 = fresco). Se
+     llena con la misma escala de FV35/FV35B: llenadoFatiga = (100 - fat) / 40,
+     limitada a 0..1 (llena a los 40 puntos gastados). */
+/* FATIGA_WEB: fórmulas medidas en tareas/REPORTE_FATIGA_FIN.md.
+   - g(a): Resistencia ajustada (attr327 en la tabla del partido; en la
+     formación programada se usa stats.res de la plantilla como aproximación).
+   - delta de flecha 0..4 = [+72000, +36000, 0, -36000, -72000].
+   - stamina inicial relativa al mismo jugador fresco con flecha neutra:
+     100 · (g(a) + delta) · F / 100 / g(a) = (g(a)+delta)·F/g(a).
+   - fatiga estimada del próximo partido:
+       no jugó: F >= 72 -> 100; si no, con H min(100, round(123.59 - 0.532·H));
+                sin H min(100, F + 15).
+       jugó:    clamp(60, 100, round(0.564·F + 0.193·S_end + 23.83));
+                sin S_end no se estima y se conserva F.
+   - S_end = 100 · act24 / ini24 (stamina al final del partido). */
+const DELTA_CONDICION = [72000, 36000, 0, -36000, -72000];
+function gResistencia(a){
+  const n = Number(a);
+  if (!Number.isFinite(n)) return 0;
+  return n <= 70 ? 44000 * n + 270000 : 300 * n * n + 64000 * n - 2600000;
+}
+function staminaInicialRelativa(attr, code, fatiga){
+  const a = num(attr), c = num(code), f = num(fatiga);
+  if (a == null || c == null || f == null) return null;
+  if (c < 0 || c > 4) return null;
+  const g = gResistencia(a);
+  if (!(g > 0)) return null;
+  return (g + DELTA_CONDICION[Math.round(c)]) * f / g;
+}
+/* Factor de partido k = ini24 / ((g + delta)·F/100) calculado con los
+   compañeros de flecha 0..4; sirve para derivar la stamina inicial guardada
+   de los códigos 8/10/11 (que no tienen un delta único). */
+function factorPartido(m){
+  if (!m || !Array.isArray(m.res)) return null;
+  let suma = 0, n = 0;
+  for (let i = 0; i < m.res.length; i++){
+    const c = num(m.cond ? m.cond[i] : null);
+    if (c == null || c < 0 || c > 4) continue;
+    const r = m.res[i];
+    if (!r) continue;
+    const ini = num(r.ini24), a = num(r.attr327), f = num(m.fat ? m.fat[i] : null);
+    if (!(ini > 0) || a == null || f == null || !(f > 0)) continue;
+    const g = gResistencia(a);
+    if (!(g > 0)) continue;
+    const den = (g + DELTA_CONDICION[Math.round(c)]) * f / 100;
+    if (!(den > 0)) continue;
+    suma += ini / den; n++;
+  }
+  return n ? suma / n : null;
+}
+function estimarFatigaSiguiente(F0, H0, jugo, sEnd){
+  const F = num(F0);
+  if (F == null) return null;
+  const f = Math.max(0, Math.min(100, F));
+  if (!jugo){
+    if (f >= 72) return { valor: 100, estimada: true };
+    const H = num(H0);
+    if (H != null) return { valor: Math.min(100, Math.round(123.59 - 0.532 * H)), estimada: true };
+    return { valor: Math.min(100, Math.round(f + 15)), estimada: true };
+  }
+  const se = num(sEnd);
+  if (se == null) return { valor: f, estimada: false };
+  const valor = Math.max(60, Math.min(100, Math.round(0.564 * f + 0.193 * se + 23.83)));
+  return { valor: valor, estimada: true };
+}
+/* Fase de la stamina en vivo: antes del saque la tabla está llena con
+   act24 == ini24 y se muestra la stamina inicial relativa; en el partido y
+   después (tabla congelada) se usa 100·act24/ini24. */
+function esPreviaVivo(m){
+  if (typeof esProgramado === 'function' && esProgramado()) return false;
+  if (typeof esDefecto === 'function' && esDefecto()) return false;
+  if (typeof enPartido === 'function' && enPartido()) return false;
+  const st = (typeof D !== 'undefined' && D) ? D.st : null;
+  if (!st) return false;
+  if (st.partidoEmpezado) return false;
+  return String(st.momento || '').toLowerCase() === 'previa' || !!st.alineacionAbierta;
+}
+function infoStamina(m, indice){
+  const i = Number(indice);
+  if (!m || !Number.isFinite(i) || i < 0) return { pct: null, real: null, tipo: null };
+  if (typeof esProgramado === 'function' && esProgramado()){
+    if (!m.condGuardada) return { pct: null, real: null, tipo: null };
+    const arr = Array.isArray(m.estInicial) ? m.estInicial : null;
+    const raw = arr ? num(arr[i]) : null;
+    if (raw == null) return { pct: null, real: null, tipo: 'inicialEstimada' };
+    return { pct: Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10, real: raw, tipo: 'inicialEstimada' };
+  }
+  const previa = typeof esPreviaVivo === 'function' && esPreviaVivo(m);
+  const r = (Array.isArray(m.res) ? m.res[i] : null);
+  if (!r) return { pct: null, real: null, tipo: previa ? 'inicial' : null };
+  const ini = num(r.ini24), act = num(r.act24), a = num(r.attr327);
+  if (ini != null && ini > 0 && act != null){
+    if (previa){
+      const c = num(m.cond ? m.cond[i] : null);
+      const f = num(m.fat ? m.fat[i] : null);
+      let raw = null;
+      if (c != null && c >= 0 && c <= 4){
+        raw = staminaInicialRelativa(a, c, f);
+      } else if (c === 8 || c === 10 || c === 11){
+        const k = factorPartido(m);
+        const g = a != null ? gResistencia(a) : 0;
+        if (k != null && k > 0 && g > 0) raw = 100 * ini / (k * g);
+      }
+      if (raw == null) return { pct: null, real: null, tipo: 'inicial' };
+      return { pct: Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10, real: raw, tipo: 'inicial' };
+    }
+    const raw = 100 * act / ini;
+    return { pct: Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10, real: raw, tipo: 'actual' };
+  }
+  // Forma histórica del puente (sólo actual/max, sin u24).
+  if (ini == null && act == null){
+    const rv = num(r.actual);
+    if (rv != null && rv >= 0 && rv <= 100) return { pct: rv, real: rv, tipo: 'actual' };
+  }
+  return { pct: null, real: null, tipo: previa ? 'inicial' : null };
+}
+function valorStamina(m, indice){
+  return infoStamina(m, indice).pct;
+}
+function tituloAnillos(m, indice){
+  const i = Number(indice);
+  if (!m || !Number.isFinite(i) || i < 0) return '';
+  const info = typeof infoStamina === 'function' ? infoStamina(m, i) : { pct: null, real: null, tipo: null };
+  let stam = info.pct;
+  if (typeof valorStamina === 'function' && info.tipo == null){
+    const v = valorStamina(m, i);
+    if (v != null) { stam = v; info.real = v; }
+  }
+  let fat = null;
+  if (typeof fatigaValor === 'function'){
+    fat = fatigaValor(m, i);
+  } else {
+    const fv = Array.isArray(m.fat) ? m.fat[i] : null;
+    if (fv !== '' && fv != null){
+      const fn = Number(fv);
+      if (Number.isFinite(fn)) fat = Math.max(0, Math.min(100, fn));
+    }
+  }
+  let pctFat = 0;
+  if (fat != null){
+    if (typeof anchoFatiga === 'function'){
+      pctFat = anchoFatiga(fat);
+    } else {
+      const l = typeof llenadoFatiga === 'function'
+        ? llenadoFatiga(fat)
+        : Math.min(1, Math.max(0, (100 - fat) / 40));
+      pctFat = Math.round(l * 1000) / 10;
+    }
+  }
+  let estTxt;
+  if (info.tipo === 'inicial'){
+    estTxt = 'Estamina inicial ' + (info.real == null ? 'sin dato' : Math.round(info.real) + ' %');
+  } else if (info.tipo === 'inicialEstimada'){
+    estTxt = 'Estamina inicial estimada ' + (info.real == null ? 'sin dato' : Math.round(info.real) + ' %');
+  } else {
+    estTxt = 'Estamina ' + (stam == null ? 'sin dato' : Math.round(info.real != null ? info.real : stam) + ' %');
+  }
+  const programado = typeof esProgramado === 'function' && esProgramado();
+  const conGuard = programado && !!m.condGuardada;
+  let fatTxt;
+  if (conGuard){
+    const estimada = Array.isArray(m.fatEstimada) ? m.fatEstimada[i] !== false : true;
+    if (estimada) fatTxt = fat == null ? 'Fatiga estimada sin dato' : 'Fatiga estimada ' + Math.round(pctFat) + ' %';
+    else fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
+  } else {
+    fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
+  }
+  return estTxt + ' · ' + fatTxt;
+}
+function anillosDorsalHTML(m, indice, modo){
+  const i = Number(indice);
+  if (!m || !Number.isFinite(i) || i < 0) return '';
+  let fat = null;
+  if (typeof fatigaValor === 'function'){
+    fat = fatigaValor(m, i);
+  } else {
+    const fv = Array.isArray(m.fat) ? m.fat[i] : null;
+    if (fv !== '' && fv != null){
+      const fn = Number(fv);
+      if (Number.isFinite(fn)) fat = Math.max(0, Math.min(100, fn));
+    }
+  }
+  const stam = valorStamina(m, i);
+  let pctFat = 0;
+  if (fat != null){
+    if (typeof anchoFatiga === 'function'){
+      pctFat = anchoFatiga(fat);
+    } else {
+      const l = typeof llenadoFatiga === 'function'
+        ? llenadoFatiga(fat)
+        : Math.min(1, Math.max(0, (100 - fat) / 40));
+      pctFat = Math.round(l * 1000) / 10;
+    }
+  }
+  const nivel = stam == null ? '' : (stam >= 75 ? 'hi' : (stam >= 50 ? 'md' : 'lo'));
+  const clase = 'fv-anillos' + (modo === 'punto' ? ' fv-anillos-punto' : (modo === 'lista' ? ' fv-anillos-lista' : ''));
+  let h = '<svg class="' + clase + '" viewBox="0 0 36 36" fill="none" aria-hidden="true" focusable="false">';
+  h += '<circle class="fv-anillo-pista" cx="18" cy="18" r="16.2" stroke-width="2"></circle>';
+  if (stam != null && stam > 0){
+    h += '<circle class="fv-anillo-st ' + nivel + '" cx="18" cy="18" r="16.2" stroke-width="2.4" pathLength="100" stroke-dasharray="' + stam + ' 100" transform="rotate(-90 18 18)"></circle>';
+  }
+  h += '<circle class="fv-anillo-pista fv-anillo-fat-pista" cx="18" cy="18" r="11.6" stroke-width="2"></circle>';
+  if (pctFat > 0){
+    h += '<circle class="fv-anillo-fat" cx="18" cy="18" r="11.6" stroke-width="2.4" pathLength="100" stroke-dasharray="' + pctFat + ' 100" transform="rotate(-90 18 18)"></circle>';
+  }
+  h += '</svg>';
+  return h;
+}
+function dorsalHTML(jugador, m, indice){
   const d = dorsalTexto(jugador);
-  return '<span class="fv-dorsal" aria-label="Dorsal ' + escA(d || 'sin dato') + '">' + esc(d || '—') + '</span>';
+  const texto = '<span class="fv-dorsal" aria-label="Dorsal ' + escA(d || 'sin dato') + '">' + esc(d || '—') + '</span>';
+  const anillos = (m && indice != null && typeof anillosDorsalHTML === 'function')
+    ? anillosDorsalHTML(m, indice, 'lista') : '';
+  if (!anillos) return texto;
+  let tip = '';
+  if (typeof tituloAnillos === 'function'){
+    tip = tituloAnillos(m, indice);
+  } else {
+    const k = Number(indice);
+    const r = Array.isArray(m.res) ? m.res[k] : null;
+    const rv = r ? r.actual : null;
+    let st = null;
+    if (rv !== '' && rv != null){
+      const n = Number(rv);
+      if (Number.isFinite(n) && n >= 0 && n <= 100) st = n;
+    }
+    const fv = Array.isArray(m.fat) ? m.fat[k] : null;
+    let pct = null;
+    if (fv !== '' && fv != null){
+      const f = Number(fv);
+      if (Number.isFinite(f)){
+        const c = Math.max(0, Math.min(100, f));
+        pct = Math.round(Math.min(1, Math.max(0, (100 - c) / 40)) * 100);
+      }
+    }
+    tip = (st == null ? 'Estamina sin dato' : 'Estamina ' + st + ' %')
+      + ' · ' + (pct == null ? 'Fatiga sin dato' : 'Fatiga ' + pct + ' %');
+  }
+  const attr = tip ? ' title="' + escA(tip) + '"' : '';
+  return '<span class="fv-anillo-dorsal"' + attr + '>' + anillos + texto + '</span>';
 }
 function deltaHTML(m, casilla, indice){
   const MC = window.MEJORAS_CAMBIO;
@@ -3467,7 +4185,11 @@ function lesionFichaHTML(m, indice){
   const i = condicionDe(crudo);
   if (!esLesion(i)) return '';
   const semanas = m.sem ? m.sem[indice] : null;
-  return '<p class="fv-lesion">' + condIcono(crudo, semanas) + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>';
+  let aviso = '';
+  if (typeof esProgramado === 'function' && esProgramado() && i === COND_LESIONADO && num(crudo) === 10){
+    aviso = '<p class="fv-lesion-nota">Si descansa este partido, vuelve recuperado</p>';
+  }
+  return '<p class="fv-lesion">' + condIcono(crudo, semanas) + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>' + aviso;
 }
 /* FV35/FV35B: la fatiga que da el juego es un byte de energía (100 = fresco, 0 =
    agotado; no la resistencia del partido). La barrita marrón NO mide esa energía
@@ -3601,12 +4323,12 @@ function swapbarHTML(){
   if (D.cmp || D.menu) return '';
   const m = D.mio;
   if (!m) return '';
-  if (D.banca != null) return '<div class="fv-swapbar"><span>' + esc(nombreDe(m, D.banca)) + ': elige titular o compañero de banca</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
+  if (D.banca != null) return '<div class="fv-swapbar"><span>' + esc(nombreDe(m, D.banca)) + ': elige titular o compañero de banca</span><button type="button" class="ep-btn" data-onclick="fvCancelarSeleccion()">Cancelar</button></div>';
   // FV54: la barra de «Cambiar a …» pertenece solo al flujo de «Cambiar o
   // intercambiar» (D.modoCambio). Un jugador seleccionado normal (Config.
   // individual o recién soltado tras un arrastre) no es una espera de cambio.
   if (D.modoCambio && D.modoCambio.casilla != null && D.sel === D.modoCambio.casilla)
-    return '<div class="fv-swapbar"><span>Cambiar a ' + esc(nombreDe(m, m.orden[D.sel])) + ': elige quién entra o un titular para intercambiar</span><button type="button" class="ep-btn" data-onclick="fvCancelar()">Cancelar</button></div>';
+    return '<div class="fv-swapbar"><span>Cambiar a ' + esc(nombreDe(m, m.orden[D.sel])) + ': elige quién entra o un titular para intercambiar</span><button type="button" class="ep-btn" data-onclick="fvCancelarSeleccion()">Cancelar</button></div>';
   return '';
 }
 
@@ -3896,15 +4618,78 @@ function pedidoHTML(){
   // FV52: aria-disabled en vez de disabled para que el foco pueda quedarse en
   // Deshacer aun cuando la cola quede vacía tras deshacer el último cambio.
   const deshacer = '<button type="button" class="ep-btn fv-pedido-deshacer" data-onclick="fvRestablecer()"' + ((D.order.length && !bloq) ? '' : ' aria-disabled="true"') + '>Deshacer</button>';
-  const cancelar = '<button type="button" class="ep-btn fv-pedido-cancelar" data-onclick="fvCancelar()"' + ((D.sel != null || D.banca != null || D.cmp || !!(D.modoIntercambio && D.mio)) ? '' : ' disabled') + '>Cancelar</button>';
-  const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + ((D.fuente !== 'programado' && D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio) ? '' : ' disabled') + (D.fuente === 'programado' ? ' title="Disponible en la próxima versión"' : '') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
+  const puedeCancelar = !bloq && (!!total || D.sel != null || D.banca != null || D.cmp || !!(D.modoIntercambio && D.mio));
+  const cancelar = '<button type="button" class="ep-btn fv-pedido-cancelar" data-onclick="fvCancelar()"' + (puedeCancelar ? '' : ' disabled') + '>Cancelar</button>';
+  const puedeEnviar = D.fuente === 'programado'
+    ? (D.order.length && !D.aplicando && !bloq && !enVivoAhora())
+    : (D.order.length && !D.aplicando && !bloq && !vivoDesactualizada() && !D.avisoCambio);
+  const enviar = '<button type="button" class="ep-btn primary fv-pedido-enviar" data-onclick="fvEnviar()"' + (puedeEnviar ? '' : ' disabled') + '>' + ICONO.check + (D.aplicando ? 'Enviando…' : accion) + '</button>';
+  const enviado = pedidoEnviadoHTML();
   const cambios = cambiosPitchHTML();
   const meta = (aviso || estadoLinea || cambios)
     ? '<div class="fv-foot-meta">' + (cambios ? '<span class="fv-cambios-linea">' + cambios + '</span>' : '') + aviso + estadoLinea + '</div>'
     : '';
-  return detalle
-    + '<div class="fv-pie-fila">' + contador + deshacer + cancelar + enviar + '</div>'
+  return detalle + enviado.detalle
+    + '<div class="fv-pie-fila">' + contador + enviado.boton + deshacer + cancelar + enviar + '</div>'
     + meta;
+}
+/* PROG_UX: «Pedido enviado (N)» en el mismo pie que los cambios pendientes.
+   El pedido programado se muestra en un desplegable (cerrado por defecto) con
+   el resumen, el estado y «Cancelar programación». Mismo componente para
+   admin y presidente. */
+function pedidoEnviadoHTML(){
+  const vacio = { boton: '', detalle: '' };
+  const p = D.pedidoProgramado;
+  if (!p) return vacio;
+  const estado = String(p.estado || '');
+  if (estado !== 'programado' && estado !== 'enviado' && estado !== 'error' && estado !== 'rechazado') return vacio;
+  const resumen = Array.isArray(p.resumen) ? p.resumen : [];
+  const n = resumen.length || (Array.isArray(p.ops) ? p.ops.length : 0);
+  const abierto = !!D.enviadoAbierto;
+  const vivo = (typeof enVivoAhora === 'function') ? !!enVivoAhora() : false;
+  let texto = '';
+  let clase = 'ok';
+  let detalleResultado = '';
+  if (estado === 'programado'){
+    texto = 'Programado'; clase = 'wait';
+  } else if (estado === 'enviado'){
+    texto = 'Aplicada en el juego'; clase = 'ok';
+    if (p.resultado && p.resultado !== 'Aplicado en el juego.') detalleResultado = String(p.resultado);
+  } else if (estado === 'error'){
+    texto = 'No se aplicó: ' + String(p.resultado || 'sin detalle'); clase = 'bad';
+  } else if (estado === 'rechazado'){
+    texto = 'Rechazada'; clase = 'bad';
+  }
+  const lista = resumen.length
+    ? '<ol class="fv-ol fv-ol-compacta fv-programado-lista">' + resumen.map(function(t){
+      const linea = (typeof resumenCambioHTML === 'function') ? resumenCambioHTML(t) : esc(t);
+      return '<li><span>' + linea + '</span></li>';
+    }).join('') + '</ol>'
+    : '';
+  const cancelar = estado === 'programado'
+    ? '<div class="fv-acts fv-programado-acciones">'
+      + '<button type="button" class="ep-btn fv-enviado-cancelar" data-onclick="fvCancelarProgramacion()"' + (vivo || D.aplicando ? ' disabled' : '') + '>Cancelar programación</button>'
+      + '</div>'
+    : '';
+  const detalle = detalleResultado ? '<p class="fv-hint">' + esc(detalleResultado) + '</p>' : '';
+  const avisoVivo = (estado === 'programado' && vivo)
+    ? '<p class="fv-hint">El partido ya está en vivo: espera la confirmación de Luis.</p>'
+    : '';
+  const cambiosTxt = n === 1 ? '1 cambio' : (n + ' cambios');
+  const boton = '<button type="button" class="fv-pedido-enviado" id="fv-enviado-contador" data-onclick="fvEnviadoAbrir(this)"'
+    + ' aria-haspopup="dialog" aria-controls="fv-enviado-pop" aria-expanded="' + abierto + '"'
+    + ' aria-label="Ver pedido enviado: ' + escA(cambiosTxt) + '">'
+    + '<span class="fv-pedido-enviado-txt">Pedido enviado (' + n + ')</span>'
+    + '<svg class="fv-pedido-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>'
+    + '</button>';
+  const fondo = '<div class="fv-pedido-fondo" data-onclick="fvEnviadoFondo(event)"' + (abierto ? '' : ' hidden') + ' aria-hidden="true"></div>';
+  const pop = '<section class="fv-pedido-pop fv-enviado-pop" id="fv-enviado-pop" role="dialog" aria-label="Pedido enviado"' + (abierto ? '' : ' hidden') + '>'
+    + '<div class="fv-pedido-pop-cab"><span class="fv-pedido-pop-rotulo">Pedido enviado</span>'
+    + '<button type="button" class="fv-pedido-cerrar" data-onclick="fvEnviadoCerrar()" aria-label="Cerrar pedido enviado">' + ICONO.cerrar + '</button></div>'
+    + '<span class="fv-pedido-estado ' + clase + '" role="status">' + esc(texto) + '</span>'
+    + detalle + avisoVivo + lista + cancelar
+    + '</section>';
+  return { boton: boton, detalle: fondo + pop };
 }
 /* R6 · contenido del menú «Rival», solo lectura: nombre + chip del esquema,
    cancha mini espejada (su arquero a la derecha, ataca hacia la izquierda) con
@@ -3934,6 +4719,10 @@ function rivalCardHTML(){
     puntos += '<span class="fv-rm-dot' + (i === 0 ? ' gk' : '') + '" style="left:' + left + '%;top:' + top + '%;">' + esc(dorsal) + '</span>';
     const pos = s.pos || '';
     const linea = SIGLA_LINEA[pos] || 'mid';
+    const condR = (R.condGuardada && R.cond) ? R.cond[idx] : null;
+    const semR = (R.condGuardada && R.sem) ? R.sem[idx] : null;
+    const icoCondR = condR != null && typeof condIcono === 'function' ? condIcono(condR, semR) : '';
+    const numR = (R.condGuardada && typeof dorsalHTML === 'function') ? dorsalHTML(jugador, R, idx) : esc(dorsal);
     let por = '—';
     const mio = D.mio;
     if (mio && Array.isArray(mio.slots) && Array.isArray(mio.orden)){
@@ -3946,9 +4735,12 @@ function rivalCardHTML(){
         }
       }
     }
+    const jugadorR = R.condGuardada
+      ? '<span class="fv-rival-jugador">' + icoCondR + '<span class="fv-rival-nombre-txt">' + esc(nombreDe(R, idx)) + '</span></span>'
+      : '<span class="fv-rival-jugador">' + esc(nombreDe(R, idx)) + '</span>';
     filas += '<div class="fv-rival-fila">'
-      + '<span class="fv-rival-num">' + esc(dorsal) + '</span>'
-      + '<span class="fv-rival-jugador">' + esc(nombreDe(R, idx)) + '</span>'
+      + '<span class="fv-rival-num">' + numR + '</span>'
+      + jugadorR
       + '<span class="fv-sigla-linea ep-line-' + linea + '">' + esc(pos) + '</span>'
       + '<span class="fv-rival-por' + (por === '—' ? ' sin' : '') + '">' + esc(por) + '</span>'
       + '</div>';
@@ -4063,11 +4855,11 @@ function panelHTML(){
   const titulo = esProgramado()
     ? esc(nombreDeEquipo(m)) + ' · Próximo partido vs ' + esc(D.nombreRival || 'Rival')
     : (m ? esc(nombreDeEquipo(m)) + ' · ' : '') + (esDefecto() ? 'Formación' : 'Formación en vivo');
-  const selectorModo = D.siguientePartido && !esVivoActivo()
+  const selectorModo = D.siguientePartido && !esVivoActivo() && !enVivoAhora()
     ? '<div class="fv-modo" role="group" aria-label="Modo de formación">'
       + '<button type="button" class="' + (esProgramado() ? 'on' : '') + '" aria-pressed="' + esProgramado() + '" data-onclick="fvModo(\'programado\')">Próximo partido vs ' + esc(D.nombreRival || 'Rival') + '</button>'
       + '<button type="button" class="' + (esDefecto() ? 'on' : '') + '" aria-pressed="' + esDefecto() + '" data-onclick="fvModo(\'defecto\')">Por defecto</button></div>' : '';
-  const cabecera = '<div class="fv-hd">'
+  let cabecera = '<div class="fv-hd">'
     + '<div class="fv-hd-t">' + ICONO.shield
     + '<div class="fv-hd-txt"><h2>' + titulo + '</h2>'
     + (esBaseDefecto() ? '' : estadoLineaHTML())
@@ -4082,6 +4874,9 @@ function panelHTML(){
     + '</div>'
     + '<button type="button" class="fv-cerrar" data-onclick="fvCerrar()" aria-label="Cerrar">' + ICONO.cerrar + '</button>'
     + '</div>';
+  if (esProgramado() && m && m.condGuardada && typeof subtituloProgramado === 'function'){
+    cabecera = cabecera.replace('Las flechas de condición se conocen al cargar el partido', subtituloProgramado(m));
+  }
   const panel = (!esDefecto() && D.panelConexion && puedeConfigurarConexion()) ? conexionPanelHTML() : '';
   const intercambiando = enModoIntercambio();
   let cuerpo, pie = '';
@@ -4346,6 +5141,7 @@ function pintar(opts){
   // FV24D: en la fuente «defecto» las condiciones del juego llegan por el
   // sondeo del botón; se aplican al modelo antes de dibujar cancha y plantel.
   aplicarCondicionesDefecto();
+  capturarCambiosBase();
   const firma = firmaCancha();
   // Solo se anima cuando los puntos cambiaron de casilla: abrir un menú o
   // redimensionar no mueve los jugadores y no debe deslizar nada.
@@ -4510,6 +5306,403 @@ function sesionActual(){
     presidente: !!(a && a.role === 'president'),
   };
 }
+/* ---------- pedido programado (FV48) ---------- */
+function teamIdProgramacion(){
+  if (D.teamIdProgramado != null) return String(D.teamIdProgramado);
+  const ses = sesionActual();
+  return ses.teamId != null ? String(ses.teamId) : null;
+}
+function matchIdProgramacion(){
+  const m = D.siguientePartido && D.siguientePartido.match;
+  return (m && m.id != null) ? String(m.id) : null;
+}
+function rivalIdProgramacion(){
+  return (D.siguientePartido && D.siguientePartido.rivalId != null) ? String(D.siguientePartido.rivalId) : null;
+}
+function plantillaPropiaActual(){
+  if (D.plantillaPropia) return D.plantillaPropia;
+  const api = apiDefecto();
+  if (api && typeof api.datos === 'function' && !D.defectoExterno){
+    try {
+      const d = api.datos();
+      if (d && d.publicada) return d.publicada;
+    } catch(e){}
+  }
+  return null;
+}
+function pedidosProgramadosHuella(p){
+  if (!p) return '';
+  const ops = Array.isArray(p.ops) ? p.ops : [];
+  const salieron = Array.isArray(p.salieron) ? p.salieron : [];
+  return String(p.estado || '') + '|' + String(p.base || '') + '|' + JSON.stringify(ops) + '|' + JSON.stringify(salieron);
+}
+function pararProgramadoPropio(){
+  _progSyncSeq++;
+  if (_pedidoProgStop){ try { _pedidoProgStop(); } catch(e){} _pedidoProgStop = null; }
+}
+function escucharProgramadoPropio(){
+  pararProgramadoPropio();
+  D.pedidoProgramado = null;
+  D.progAplicado = null;
+  const api = pedidosApi();
+  const ses = sesionActual();
+  const teamId = teamIdProgramacion();
+  const matchId = matchIdProgramacion();
+  if (!api || !api.programados || !matchId || !teamId || !ses.uid) return;
+  try {
+    _pedidoProgStop = api.programados.suscribirPropio(matchId, teamId, function(doc){
+      D.pedidoProgramado = doc;
+      if (!D.abierto || !esProgramado()) return;
+      sincronizarModeloProgramado(doc).then(function(cambiado){
+        if (!cambiado && D.abierto && esProgramado()) pintar();
+      });
+    });
+  } catch(e){
+    console.warn('[formacion-vivo] programado propio:', e && e.message ? e.message : e);
+  }
+}
+/* PROG_UX: estado editable de la cancha antes de los cambios pendientes.
+   Permite que «Cancelar» devuelva la formación completa al instante aunque
+   los cambios sean de tipos distintos (esquema, flechas, ajustes, roles…). */
+function instantaneaEditable(m){
+  if (!m) return null;
+  return {
+    orden: Array.isArray(m.orden) ? m.orden.slice() : [],
+    slots: (m.slots || []).map(function(s){
+      return {
+        prof: s.prof, lat: s.lat, pos: s.pos, codigo: s.codigo,
+        flechas: Array.isArray(s.flechas) ? s.flechas.slice() : [],
+        act: s.act, mark: s.mark, rival: s.rival, x: s.x, y: s.y,
+      };
+    }),
+    bandasBase: m.slots && m.slots.bandasBase ? Object.assign({}, m.slots.bandasBase) : null,
+    bandasVivas: m.slots && m.slots.bandasVivas ? Object.assign({}, m.slots.bandasVivas) : null,
+    cab: m.cab ? {
+      botones: Array.isArray(m.cab.botones) ? m.cab.botones.slice() : [],
+      modo: m.cab.modo,
+      lanzadores: Object.assign({}, m.cab.lanzadores || {}),
+      capitan: m.cab.capitan,
+    } : null,
+    aj: m.aj ? Object.assign({}, m.aj) : null,
+    cola: Array.isArray(m.cola) ? m.cola.map(function(q){ return Object.assign({}, q); }) : [],
+    cambiosRestantes: m.cambiosRestantes,
+  };
+}
+function restaurarEditable(m, snap){
+  if (!m || !snap) return false;
+  if (Array.isArray(snap.orden)) m.orden = snap.orden.slice();
+  if (Array.isArray(m.slots) && Array.isArray(snap.slots)){
+    snap.slots.forEach(function(v, i){
+      const s = m.slots[i];
+      if (!s) return;
+      s.prof = v.prof; s.lat = v.lat; s.pos = v.pos;
+      if (v.codigo !== undefined) s.codigo = v.codigo;
+      s.flechas = Array.isArray(v.flechas) ? v.flechas.slice() : [];
+      s.act = v.act; s.mark = v.mark; s.rival = v.rival; s.x = v.x; s.y = v.y;
+    });
+    if (snap.bandasBase) m.slots.bandasBase = Object.assign({}, snap.bandasBase);
+    if (snap.bandasVivas) m.slots.bandasVivas = Object.assign({}, snap.bandasVivas);
+  }
+  if (m.cab && snap.cab){
+    m.cab.botones = Array.isArray(snap.cab.botones) ? snap.cab.botones.slice() : m.cab.botones;
+    m.cab.modo = snap.cab.modo;
+    m.cab.lanzadores = Object.assign({}, snap.cab.lanzadores);
+    m.cab.capitan = snap.cab.capitan;
+  }
+  if (m.aj && snap.aj) m.aj = Object.assign({}, snap.aj);
+  m.cola = Array.isArray(snap.cola) ? snap.cola.map(function(q){ return Object.assign({}, q); }) : [];
+  m.cambiosRestantes = snap.cambiosRestantes;
+  return true;
+}
+function capturarCambiosBase(){
+  if (D.order.length || D.sent.length) return;
+  D.cambiosBase = { modelo: instantaneaEditable(D.mio), modoAutoPrevio: D.modoAutoPrevio };
+}
+function cancelarCambiosPendientes(){
+  if (bloqueadoPorPedido()) return false;
+  if (!D.order.length && !D.sent.length) return false;
+  const base = D.cambiosBase;
+  if (base && base.modelo && D.mio) restaurarEditable(D.mio, base.modelo);
+  else {
+    for (let i = D.order.length - 1; i >= 0; i--){
+      const it = D.order[i];
+      if (it && typeof it.undo === 'function'){ try { it.undo(); } catch(e){} }
+    }
+    for (let i = D.sent.length - 1; i >= 0; i--){
+      const it = D.sent[i];
+      if (it && typeof it.undo === 'function'){ try { it.undo(); } catch(e){} }
+    }
+  }
+  D.order = []; D.sent = [];
+  D.modoAutoPrevio = base ? base.modoAutoPrevio : null;
+  D.flechaMarca = null; D.prev = null; D.esqSel = null; D.varSel = null; D.msg = null; D.autoPausa = false;
+  if (D.menu === 'alineacion' && D.mio) D.prev = previewFormacionVigente(D.mio);
+  guardarBorradorDefecto();
+  return true;
+}
+function resetPanelEstadoFormacion(){
+  D.menu = null; D.indSlot = null; D.menuNivel = null;
+  D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
+  D.esqSel = null; D.varSel = null; D.prev = null;
+  D.flechaMarca = null; D.modoIntercambio = null; D.modoCambio = null;
+  D.capa = 'estado'; D.auto = null; D.lanzadorDetalle = null; D.rivalAbierta = false;
+  D.pedidoAbierto = false; D.enviadoAbierto = false; D.autoPausa = false;
+  D.lado = 'local'; D.ladoMio = 'local';
+}
+async function aplicarVarianteModeloProgramado(m, op){
+  const cat = await cargarVariantes();
+  const esqNom = String(op && op.esquema != null ? op.esquema : '').trim().toUpperCase();
+  const varNom = String(op && op.variante != null ? op.variante : '').trim().toUpperCase();
+  let variante = null;
+  ((cat && cat.esquemas) || []).forEach(function(e){
+    if (variante || String(e && e.nombre || '').trim().toUpperCase() !== esqNom) return;
+    ((e && e.variantes) || []).forEach(function(v){
+      if (!variante && String(v && v.nombre || '').trim().toUpperCase() === varNom) variante = v;
+    });
+  });
+  if (!variante) return;
+  const resultado = resultadoVariante(m, variante, cat && cat.reglaActitud, false);
+  (variante.puestos || []).forEach(function(p, i){
+    const s = m.slots && m.slots[i];
+    const r = resultado[i];
+    if (!s || !r) return;
+    s.prof = r.prof; s.lat = r.lat; s.pos = r.pos || s.pos; s.x = r.x; s.y = r.y;
+    if (i > 0){ s.flechas = r.flechas.slice(); s.act = r.act; }
+  });
+  const u = util();
+  if (u && typeof u.fijarBandasBase === 'function') u.fijarBandasBase(m.slots);
+}
+/* Aplica la cola de ops acumuladas de un pedido programado sobre una copia
+   limpia del modelo por defecto. Las ops posteriores del mismo campo pisan a
+   las anteriores en el mismo orden en que las aplicaría el puente. */
+async function aplicarOpsModeloProgramado(m, ops){
+  if (!m || !Array.isArray(ops)) return;
+  for (let idx = 0; idx < ops.length; idx++){
+    const op = ops[idx];
+    if (!op || typeof op !== 'object') continue;
+    const tipo = String(op.op || '');
+    if (tipo === 'mover'){
+      const c = num(op.casilla);
+      const s = (c != null && c >= 0 && c <= 10 && m.slots) ? m.slots[c] : null;
+      if (!s) continue;
+      if (num(op.prof) != null) s.prof = num(op.prof);
+      if (c === 0) s.lat = null;
+      else if (num(op.lat) != null) s.lat = num(op.lat);
+      if (typeof op.pos === 'string' && op.pos) s.pos = op.pos;
+      s.x = s.prof;
+      s.y = (c === 0 || s.lat == null) ? 24 : filaLateral(s.lat);
+      continue;
+    }
+    if (tipo === 'intercambiar'){
+      const a = num(op.casillaA), b = num(op.casillaB);
+      if (a == null || b == null || !Array.isArray(m.orden)) continue;
+      if (a < 0 || a >= m.orden.length || b < 0 || b >= m.orden.length) continue;
+      const t = m.orden[a]; m.orden[a] = m.orden[b]; m.orden[b] = t;
+      continue;
+    }
+    if (tipo === 'cambio'){
+      const entra = num(op.entra), sale = num(op.sale);
+      if (entra == null || sale == null || !Array.isArray(m.orden)) continue;
+      const ca = m.orden.indexOf(entra), cb = m.orden.indexOf(sale);
+      if (ca >= 0 && cb >= 0){
+        m.orden[ca] = sale; m.orden[cb] = entra;
+        if (m.cab && m.cab.lanzadores){
+          Object.keys(m.cab.lanzadores).forEach(function(k){
+            if (m.cab.lanzadores[k] === sale) m.cab.lanzadores[k] = entra;
+          });
+          if (m.cab.capitan === sale) m.cab.capitan = entra;
+        }
+      }
+      continue;
+    }
+    if (tipo === 'variante'){
+      await aplicarVarianteModeloProgramado(m, op);
+      continue;
+    }
+    if (tipo !== 'campo') continue;
+    const nombre = String(op.nombre || '');
+    const valor = num(op.valor);
+    if (!nombre || valor == null) continue;
+    const c = num(op.casilla);
+    const s = (c != null && c >= 0 && c <= 10 && m.slots) ? m.slots[c] : null;
+    if (nombre === 'profundidad'){
+      if (!s) continue;
+      s.prof = valor; s.x = valor;
+    } else if (nombre === 'lateral'){
+      if (!s) continue;
+      s.lat = valor;
+      if (c > 0) s.y = filaLateral(valor);
+    } else if (nombre === 'posicion'){
+      if (!s) continue;
+      s.codigo = valor;
+      if (CODIGO_SIGLA[valor]) s.pos = CODIGO_SIGLA[valor];
+    } else if (nombre === 'flechasAtaque'){
+      if (!s) continue;
+      const dir = FLECHAS[num(op.indice)];
+      if (!dir) continue;
+      const activas = (Array.isArray(s.flechas) ? s.flechas : []).slice();
+      const k = activas.indexOf(dir);
+      if (valor && k < 0) activas.push(dir);
+      else if (!valor && k >= 0) activas.splice(k, 1);
+      s.flechas = FLECHAS.filter(function(f){ return activas.indexOf(f) >= 0; });
+    } else if (nombre === 'actitudDefensiva'){
+      if (s) s.act = valor;
+    } else if (nombre === 'marcaje'){
+      if (s) s.mark = valor;
+    } else if (nombre === 'rivalMarcado'){
+      if (s) s.rival = valor === 255 ? null : valor;
+    } else if (nombre === 'libero'){
+      if (!m.aj) m.aj = {};
+      m.aj.libero = valor;
+    } else if (nombre === 'modoEstrategia'){
+      if (!m.aj) m.aj = {};
+      m.aj.modo = valor;
+      if (m.cab) m.cab.modo = valor;
+    } else if (nombre === 'estrategiaBoton'){
+      if (!m.cab) m.cab = { botones: [0, 0, 0, 0], modo: 0, lanzadores: {}, capitan: null };
+      if (!Array.isArray(m.cab.botones)) m.cab.botones = [0, 0, 0, 0];
+      const k = entero(num(op.indice), 0, 3);
+      if (k != null) m.cab.botones[k] = valor;
+    } else {
+      const ajuste = AJUSTES.find(function(a){ return a[1] === nombre; });
+      if (ajuste){
+        if (!m.aj) m.aj = {};
+        m.aj[ajuste[0]] = valor;
+        continue;
+      }
+      const lanz = LANZADORES.find(function(l){ return l[1] === nombre; });
+      if (lanz){
+        if (!m.cab) m.cab = { botones: [0, 0, 0, 0], modo: 0, lanzadores: {}, capitan: null };
+        if (!m.cab.lanzadores) m.cab.lanzadores = {};
+        m.cab.lanzadores[lanz[0]] = valor;
+        if (lanz[0] === 'cap') m.cab.capitan = valor;
+      }
+    }
+  }
+}
+function entero(v, min, max){
+  const n = num(v);
+  return (n != null && Math.round(n) === n && n >= min && n <= max) ? n : null;
+}
+async function sincronizarModeloProgramado(doc, opciones){
+  const forzar = !!(opciones && opciones.forzar);
+  if (!esProgramado()) return false;
+  const huella = pedidosProgramadosHuella(doc);
+  if (!forzar && huella === D.progAplicado) return false;
+  const estado = doc ? String(doc.estado || '') : '';
+  const cancelado = estado === 'cancelado';
+  if (!forzar && !cancelado && (D.order.length || D.sent.length)) return false;
+  if (!D.progModeloBase) return false;
+  const seq = ++_progSyncSeq;
+  const m = clonarModeloBase(D.progModeloBase);
+  if (doc && !cancelado && Array.isArray(doc.ops)){
+    try { await aplicarOpsModeloProgramado(m, doc.ops); }
+    catch(e){ console.warn('[formacion-vivo] aplicar programado:', e && e.message ? e.message : e); }
+  }
+  if (seq !== _progSyncSeq || !D.abierto || !esProgramado()) return false;
+  D.order = []; D.sent = []; D.salidos = []; D.msg = null;
+  D.autoPausa = false; D.modoAutoPrevio = null;
+  D.equipos = { local: m };
+  D.mio = m;
+  D.lado = 'local'; D.ladoMio = 'local';
+  D.progAplicado = huella;
+  if (cancelado) resetPanelEstadoFormacion();
+  D.cambiosBase = { modelo: instantaneaEditable(m), modoAutoPrevio: null };
+  pintar();
+  return true;
+}
+/* Con el partido ya en vivo no se edita ni se cancela la programación: el
+   pedido queda esperando la confirmación del admin. */
+function enVivoAhora(){
+  try {
+    if (typeof estadoBotonAhora === 'function') return !!estadoBotonAhora().conectado;
+  } catch(e){}
+  return false;
+}
+async function fvCancelarProgramacion(){
+  const api = pedidosApi();
+  const p = D.pedidoProgramado;
+  const teamId = teamIdProgramacion();
+  const matchId = matchIdProgramacion();
+  if (!api || !api.programados || !p || !teamId || !matchId || enVivoAhora()) return;
+  try {
+    await api.programados.cancelar(matchId, teamId);
+    const cancelado = Object.assign({}, p, { estado: 'cancelado' });
+    D.pedidoProgramado = cancelado;
+    D.enviadoAbierto = false;
+    if (esProgramado()) await sincronizarModeloProgramado(cancelado, { forzar: true });
+    resetPanelEstadoFormacion();
+    D.msg = { t: 'Programación cancelada. Puedes volver a programar.', w: false };
+  } catch(e){
+    msg((e && e.message) || 'No se pudo cancelar la programación.', true);
+  }
+  pintar();
+}
+async function enviarProgramado(){
+  const api = pedidosApi();
+  const ses = sesionActual();
+  if (!api || !api.programados){ msg('Los pedidos programados no están disponibles en esta página.', true); pintar(); return; }
+  if (D.aplicando) return;
+  if (!D.order.length) return;
+  if (!puedeEditar()){ msg('Solo lectura: este partido no es de tu equipo.', true); pintar(); return; }
+  if (!D.siguientePartido || !D.siguientePartido.match || rivalIdProgramacion() == null){
+    msg('No hay un próximo partido para programar.', true); pintar(); return;
+  }
+  const teamId = teamIdProgramacion();
+  const matchId = matchIdProgramacion();
+  if (!ses.uid || !teamId || !matchId){
+    msg('Inicia sesión con tu cuenta de presidente para programar la formación.', true);
+    pintar(); return;
+  }
+  const items = itemsUnicos(D.order.slice());
+  const opsNuevas = opsDe(items);
+  if (!opsNuevas.length){ msg('Esos cambios todavía no se pueden escribir en el juego.', true); pintar(); return; }
+  const resumenNuevo = items.slice(0, 60).map(function(it){ return String(it.txt || 'Cambio').slice(0, 200); });
+  const p = D.pedidoProgramado;
+  const acumula = !!(p && (p.estado === 'programado' || p.estado === 'error' || p.estado === 'rechazado'));
+  const base = (acumula && p.base) ? p.base : api.firmaPlantilla(plantillaPropiaActual());
+  if (!base){ msg('No se pudo leer la plantilla publicada de tu equipo.', true); pintar(); return; }
+  let ops = opsNuevas;
+  let resumen = resumenNuevo;
+  let salieron = [];
+  const vistos = new Set();
+  const sumarSalieron = function(v){
+    const n = num(v);
+    if (n != null && !vistos.has(n)){ vistos.add(n); salieron.push(n); }
+  };
+  if (acumula){
+    ops = (Array.isArray(p.ops) ? p.ops : []).concat(opsNuevas);
+    resumen = (Array.isArray(p.resumen) ? p.resumen : []).concat(resumenNuevo);
+    (Array.isArray(p.salieron) ? p.salieron : []).forEach(sumarSalieron);
+  }
+  (Array.isArray(D.salidos) ? D.salidos : []).forEach(sumarSalieron);
+  let doc;
+  try {
+    doc = api.programados.armar({
+      uid: ses.uid, teamId: teamId, matchId: matchId, rivalId: rivalIdProgramacion(),
+      ops: ops, salieron: salieron, resumen: resumen, base: base,
+    });
+  } catch(e){
+    msg((e && e.message) || 'No se pudo armar el pedido programado.', true);
+    pintar();
+    return;
+  }
+  D.aplicando = true; D.msg = null;
+  pintar();
+  try {
+    const id = await api.programados.guardar(doc);
+    D.pedidoProgramado = Object.assign({}, doc, { _id: id, estado: 'programado' });
+    D.progAplicado = pedidosProgramadosHuella(D.pedidoProgramado);
+    D.order = []; D.sent = []; D.salidos = [];
+    D.aplicando = false;
+    msg('Formación programada para el partido vs ' + (D.nombreRival || 'Rival') + '.');
+    pintar();
+  } catch(e){
+    D.aplicando = false;
+    msg((e && e.message) || 'No se pudo programar la formación.', true);
+    pintar();
+  }
+}
 /* Mientras hay un pedido pendiente la cola queda bloqueada: solo se puede
    cancelar (nada de agregar, deshacer ni volver a enviar). */
 function esperandoPedido(){
@@ -4612,14 +5805,235 @@ function resumenCambioHTML(t){
   out += esc(texto.slice(last));
   return out;
 }
-/* Aviso del admin con los pedidos pendientes (arriba del panel). */
+/* ---------- cola del admin: pedidos programados activos (FV48) ---------- */
+let _nombresMapa = null;
+let _nombresMapaRef = null;
+function nombresJugadoresMapa(){
+  if (_nombresMapa && _nombresMapaRef === D.plantillasPublicadas) return _nombresMapa;
+  const m = {};
+  (D.plantillasPublicadas || []).forEach(function(item){
+    const data = item && item.data ? item.data : item;
+    if (!data || !Array.isArray(data.jugadores)) return;
+    data.jugadores.forEach(function(j){
+      const r = reg(j && j.id);
+      if (r != null && j && j.name) m[r] = String(j.name);
+    });
+  });
+  _nombresMapa = m;
+  _nombresMapaRef = D.plantillasPublicadas;
+  return m;
+}
+function lecturaConNombres(lectura){
+  if (!lectura) return lectura;
+  return Object.assign({}, lectura, { nombres: nombresJugadoresMapa() });
+}
+function equipoTscDeLectura(eq){
+  if (!eq || typeof PES5_PLANTILLA === 'undefined' || !PES5_PLANTILLA
+      || typeof PES5_PLANTILLA.resolverPlantillaRival !== 'function') return null;
+  try {
+    const r = PES5_PLANTILLA.resolverPlantillaRival(eq, D.equiposTsc, D.plantillasPublicadas);
+    if (r && r.teamId != null) return { teamId: String(r.teamId), team: r.team || null };
+  } catch(e){}
+  return null;
+}
+function ladoDeEquipoEnLectura(lectura, teamId){
+  if (!lectura || teamId == null) return null;
+  const eqs = Array.isArray(lectura.equipos) ? lectura.equipos : (Array.isArray(lectura) ? lectura : []);
+  const lados = ['local', 'visitante'];
+  for (let i = 0; i < lados.length; i++){
+    const side = lados[i];
+    let eq = eqs.filter(function(e){ return e && String(e.lado || '').toLowerCase() === side; })[0];
+    if (!eq && eqs.length === 1 && !eqs[0].lado) eq = eqs[0];
+    if (!eq) continue;
+    const r = equipoTscDeLectura(eq);
+    if (r && r.teamId === String(teamId)) return side;
+  }
+  return null;
+}
+function pararProgramadosAdmin(){
+  _progAdminSeq++;
+  if (_progAdminStop){ try { _progAdminStop(); } catch(e){} _progAdminStop = null; }
+  _progAdminClave = null;
+  if (Array.isArray(D.programadosAdmin) && D.programadosAdmin.length) D.programadosAdmin = [];
+  else D.programadosAdmin = [];
+}
+async function actualizarProgramadosAdmin(){
+  if (!esAdmin() || esBaseDefecto()) return;
+  const seq = ++_progAdminSeq;
+  const lectura = D.lectura;
+  if (!lectura || !Array.isArray(lectura.equipos) || !lectura.equipos.length){
+    if (_progAdminStop){ try { _progAdminStop(); } catch(e){} _progAdminStop = null; }
+    _progAdminClave = null;
+    if (D.programadosAdmin && D.programadosAdmin.length){ D.programadosAdmin = []; if (D.abierto) pintar(); }
+    return;
+  }
+  let matches = [];
+  try { matches = await partidosTemporadaActiva(); } catch(e){ matches = []; }
+  if (seq !== _progAdminSeq || !D.abierto || esBaseDefecto() || !esAdmin()) return;
+  const mapa = {};
+  ['local', 'visitante'].forEach(function(side){
+    const eq = lectura.equipos.filter(function(e){ return e && String(e.lado || '').toLowerCase() === side; })[0];
+    if (!eq) return;
+    const r = equipoTscDeLectura(eq);
+    if (r) mapa[side] = r;
+  });
+  const conds = [];
+  ['local', 'visitante'].forEach(function(side){
+    const otro = side === 'local' ? 'visitante' : 'local';
+    if (!mapa[side] || !mapa[otro]) return;
+    const next = proximoPartidoEquipo(mapa[side].teamId, matches);
+    if (!next || next.rivalId == null) return;
+    if (String(next.rivalId) !== String(mapa[otro].teamId)) return;
+    conds.push({ teamId: mapa[side].teamId, matchId: String(next.match.id), rivalId: String(next.rivalId), lado: side });
+  });
+  const teamIds = Array.from(new Set(conds.map(function(c){ return c.teamId; })));
+  const clave = JSON.stringify(conds.map(function(c){
+    return [c.lado, c.teamId, c.matchId, c.rivalId];
+  }).sort());
+  if (clave === _progAdminClave && (_progAdminStop || !teamIds.length)) return;
+  if (_progAdminStop){ try { _progAdminStop(); } catch(e){} _progAdminStop = null; }
+  _progAdminClave = clave;
+  D.programadosAdmin = [];
+  const api = pedidosApi();
+  if (!teamIds.length || !api || !api.programados || typeof api.programados.suscribirActivos !== 'function'){
+    if (D.abierto) pintar();
+    return;
+  }
+  _progAdminStop = api.programados.suscribirActivos(teamIds, function(lista){
+    const filtrados = (lista || []).filter(function(p){
+      return conds.some(function(c){
+        return String(p.teamId) === c.teamId && String(p.matchId) === c.matchId && String(p.rivalId) === c.rivalId;
+      });
+    });
+    D.programadosAdmin = filtrados;
+    if (D.abierto && esAdmin() && !esBaseDefecto()) pintar();
+  });
+}
+/* Etiqueta legible de una op programada con las mismas palabras que ve el
+   presidente (nunca nombres crudos de campo ni valores numéricos). */
+function etiquetaProgramadaDe(op){
+  if (!op || typeof op !== 'object') return 'Cambio';
+  if (op.op === 'mover') return 'Posición';
+  if (op.op === 'intercambiar') return 'Intercambio de posición';
+  if (op.op === 'cambio') return 'Cambio';
+  if (op.op === 'variante'){
+    const partes = ['Esquema'];
+    if (op.esquema) partes.push(String(op.esquema));
+    if (op.variante) partes.push(String(op.variante));
+    return partes.join(' ');
+  }
+  if (op.op === 'campo'){
+    const nombre = String(op.nombre || '');
+    const ajuste = AJUSTES.find(function(a){ return a[1] === nombre; });
+    if (ajuste){
+      const valor = ajuste[3][Number(op.valor)];
+      return ajuste[2] + (valor != null ? ' ' + valor : '');
+    }
+    if (nombre === 'libero') return Number(op.valor) === 255 ? 'Sin líbero' : 'Líbero';
+    if (nombre === 'modoEstrategia') return 'Estrategia';
+    if (nombre === 'estrategiaBoton'){
+      const k = Number(op.indice);
+      const nom = ESTRATEGIAS[Number(op.valor)];
+      return 'Estrategia del botón ' + (Number.isInteger(k) ? String(k + 1) : '') + (nom ? ': ' + nom : '');
+    }
+    const lanz = LANZADORES.find(function(l){ return l[1] === nombre; });
+    if (lanz) return lanz[2];
+    if (nombre === 'profundidad') return 'Profundidad';
+    if (nombre === 'lateral') return 'Lateral';
+    if (nombre === 'posicion') return 'Posición';
+    if (nombre === 'flechasAtaque') return 'Actitud atacante';
+    if (nombre === 'actitudDefensiva'){
+      const v = ACTITUD[Number(op.valor)];
+      return 'Actitud defensiva' + (v ? ' ' + v : '');
+    }
+    if (nombre === 'marcaje'){
+      const v = MARCAJE[Number(op.valor)];
+      return 'Marcaje' + (v ? ' ' + v : '');
+    }
+    if (nombre === 'rivalMarcado') return Number(op.valor) === 255 ? 'Sin marca fija' : 'Marca a rival';
+  }
+  return 'Cambio';
+}
+/* El resumen guardado trae los nombres de jugador que la op sola no tiene
+   (posiciones, cambios, lanzadores, actitudes…). Se usa una sola vez por
+   línea y solo para ops que no traen ya su texto completo. */
+function buscarResumenProgramado(op, etiqueta, resumen, usados){
+  const e = String(etiqueta || '').toLowerCase();
+  for (let i = 0; i < resumen.length; i++){
+    if (usados[i]) continue;
+    const l = String(resumen[i] == null ? '' : resumen[i]).toLowerCase();
+    let si = false;
+    if (op && op.op === 'mover') si = l.indexOf('posición:') === 0 || l.indexOf('posición ') === 0;
+    else if (op && op.op === 'intercambiar') si = l.indexOf('intercambio de posición') === 0;
+    else if (op && op.op === 'cambio') si = l.indexOf('cambio:') === 0 || l.indexOf('sustitución:') === 0;
+    else if (op && op.op === 'campo'){
+      const n = String(op.nombre || '');
+      if (n === 'flechasAtaque') si = l.indexOf('actitud atacante') >= 0;
+      else if (n === 'marcaje') si = l.indexOf('marcaje') >= 0;
+      else if (n === 'rivalMarcado') si = l.indexOf('marca a') >= 0 || l.indexOf('sin marca fija') >= 0;
+      else if (n === 'actitudDefensiva') si = l.indexOf('actitud defensiva') >= 0;
+      else if (n === 'profundidad' || n === 'lateral' || n === 'posicion') si = l.indexOf('config. rápida') === 0;
+    }
+    if (!si && e) si = l.indexOf(e + ':') === 0 || l.indexOf(e + ' ') === 0 || l === e;
+    if (!si) continue;
+    usados[i] = true;
+    return String(resumen[i]).trim().replace(/^([^:]{1,48}):\s*/, '$1 ');
+  }
+  return null;
+}
+function textoProgramadoLegible(op, saltado, resumen, usados){
+  const etiqueta = etiquetaProgramadaDe(op);
+  if (saltado || !op) return etiqueta;
+  if (op.op === 'variante') return etiqueta;
+  if (op.op === 'campo'){
+    const n = String(op.nombre || '');
+    if (AJUSTES.some(function(a){ return a[1] === n; })) return etiqueta;
+    if (n === 'estrategiaBoton') return etiqueta;
+  }
+  return buscarResumenProgramado(op, etiqueta, resumen, usados) || etiqueta;
+}
+function validacionProgramadoAdminHTML(p, api, lectura, lado){
+  let val = null;
+  if (api && api.programados && typeof api.programados.validar === 'function' && lectura && lado){
+    try { val = api.programados.validar(p, lecturaConNombres(lectura), lado); } catch(e){ val = null; }
+  }
+  const resumen = Array.isArray(p.resumen) ? p.resumen : [];
+  if (!val){
+    return '<p class="fv-hint">No hay lectura actual para validar; se valida al aprobar.</p>'
+      + (resumen.length
+        ? '<ul class="fv-ol fv-ol-compacta fv-pedidos-cambios abierto">' + resumen.map(function(t){
+          return '<li><span>' + resumenCambioHTML(t) + '</span></li>';
+        }).join('') + '</ul>'
+        : '');
+  }
+  const total = Array.isArray(p.ops) ? p.ops.length : 0;
+  const usados = [];
+  const entra = (val.aplicables || []).map(function(o){
+    return '<li><span>Entra: ' + esc(textoProgramadoLegible(o, false, resumen, usados)) + '</span></li>';
+  }).join('');
+  const salta = (val.saltados || []).map(function(s){
+    return '<li><span>Se salta: ' + esc(textoProgramadoLegible(s.op, true, resumen, usados)) + ' (' + esc(s.motivo) + ')</span></li>';
+  }).join('');
+  const avisos = (val.avisos || []).map(function(a){
+    return '<li><span>' + esc(a) + '</span></li>';
+  }).join('');
+  return '<div class="fv-pedido-admin-validacion">'
+    + '<p class="fv-pedido-admin-resumen">Entran ' + (val.aplicables || []).length + ' de ' + total
+      + (total === 1 ? ' cambio.' : ' cambios.') + '</p>'
+    + ((entra || salta || avisos)
+      ? '<ul class="fv-ol fv-ol-compacta fv-pedidos-cambios abierto">' + entra + salta + avisos + '</ul>'
+      : '')
+    + '</div>';
+}
 function pedidosAdminHTML(){
   if (esDefecto() || !esAdmin()) return '';
   const lista = D.pedidosAdmin || [];
+  const prog = D.programadosAdmin || [];
+  const total = lista.length + prog.length;
   const aviso = D.pedidoMsg
     ? '<span class="fv-msg' + (D.pedidoMsg.w ? ' wait' : '') + '" role="status">' + esc(D.pedidoMsg.t) + '</span>'
     : '';
-  if (!lista.length) {
+  if (!total) {
     return aviso
       ? '<section class="fv-card fv-pedidos-admin" aria-live="polite">' + aviso + '</section>'
       : '';
@@ -4652,10 +6066,31 @@ function pedidosAdminHTML(){
       + '</div>'
     + '</div>';
   }).join('');
+  const filasProg = prog.map(function(p){
+    const id = String(p._id || '');
+    const resumen = Array.isArray(p.resumen) ? p.resumen : [];
+    const n = resumen.length || (Array.isArray(p.ops) ? p.ops.length : 0);
+    const abierto = D.pedidoVer === id;
+    const lado = ladoDeEquipoEnLectura(D.lectura, p.teamId);
+    return '<div class="fv-pedido-admin fv-pedido-admin-prog' + (abierto ? ' abierto' : '') + '">'
+      + '<div class="fv-pedido-admin-cab">'
+        + '<span class="fv-chip fv-chip-programado">PROGRAMADO</span>'
+        + '<b class="fv-pedido-admin-eq">' + esc(nombreEquipoDe(p.teamId)) + '</b>'
+        + '<span class="fv-pedido-admin-hora">' + esc(horaDe(p.creadoEn)) + ' · ' + n + (n === 1 ? ' cambio' : ' cambios') + '</span>'
+      + '</div>'
+      + validacionProgramadoAdminHTML(p, api, D.lectura, lado)
+      + '<div class="fv-acts fv-pedido-admin-acciones">'
+        + '<button type="button" class="ep-btn" data-onclick="fvRechazarPedido(this)" data-p="' + escA(id) + '" data-prog="1"' + (D.pedidoAplicando ? ' disabled' : '') + '>Rechazar</button>'
+        + '<button type="button" class="ep-btn" data-onclick="fvVerPedido(this)" data-p="' + escA(id) + '" aria-expanded="' + abierto + '">Ver cambios</button>'
+        + '<button type="button" class="ep-btn primary" data-onclick="fvAprobarPedido(this)" data-p="' + escA(id) + '" data-prog="1"' + (D.pedidoAplicando ? ' disabled' : '') + '>'
+        + (D.pedidoAplicando === id ? 'Enviando…' : 'Aprobar') + '</button>'
+      + '</div>'
+    + '</div>';
+  }).join('');
   return '<section class="fv-card fv-pedidos-admin" aria-live="polite">'
-    + '<h3>Pedidos pendientes <span class="fv-chip wait">' + lista.length + '</span></h3>'
+    + '<h3>Pedidos pendientes <span class="fv-chip wait">' + total + '</span></h3>'
     + '<p class="fv-hint">Un presidente envió cambios. No entran al juego hasta que los envíes.</p>'
-    + filas + aviso + '</section>';
+    + filas + filasProg + aviso + '</section>';
 }
 /* Envío del presidente: arma el pedido y espera la aprobación de Luis. */
 async function enviarPedido(items){
@@ -4731,7 +6166,10 @@ function pedirLecturaPublicar(huella){
   if (actual && huellasCoinciden(huella, actual.huella)) return Promise.resolve(false);
   _lecturaPublicarEnVuelo = true;
   return pedirJson('/leer?lado=ambos').then(function(r){
-    if (r && r.ok !== false) D.lecturaPublicar = r;
+    if (r && r.ok !== false){
+      D.lecturaPublicar = r;
+      if (typeof observarCapturaAdmin === 'function') observarCapturaAdmin(r.estado || D.estadoCrudo, r);
+    }
     return true;
   }, function(){
     return false;   // se reintenta en el próximo sondeo
@@ -4866,8 +6304,11 @@ function cerrarPedidos(){
   pararTickPedido();
   if (_pedidosPropiosStop){ try { _pedidosPropiosStop(); } catch(e){} _pedidosPropiosStop = null; }
   if (_pedidosAdminStop){ try { _pedidosAdminStop(); } catch(e){} _pedidosAdminStop = null; }
+  pararProgramadoPropio(); pararProgramadosAdmin();
   D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
+  D.programadosAdmin = []; D.pedidoProgramado = null;
+  D.progAplicado = null; D.progModeloBase = null; D.cambiosBase = null; D.enviadoAbierto = false;
 }
 function fvVerPedido(el){
   const id = el && el.dataset ? el.dataset.p : '';
@@ -4878,6 +6319,49 @@ function fvVerPedido(el){
 async function fvAprobarPedido(el){
   const api = pedidosApi();
   const id = el && el.dataset ? el.dataset.p : '';
+  const esProg = !!(el && el.dataset && el.dataset.prog === '1')
+    || (D.programadosAdmin || []).some(function(x){ return x._id === id; });
+  if (esProg){
+    const p = (D.programadosAdmin || []).filter(function(x){ return x._id === id; })[0];
+    const prog = api && api.programados;
+    if (!api || !prog || !p || D.pedidoAplicando) return;
+    D.pedidoAplicando = id; D.pedidoMsg = null;
+    pintar();
+    let lectura = null;
+    try { lectura = await pedirJson('/leer?lado=ambos'); }
+    catch(e){
+      D.pedidoMsg = { t: (e && e.message) || 'No se pudo leer el juego.', w: true };
+      D.pedidoAplicando = null;
+      if (D.abierto) pintar();
+      return;
+    }
+    const lado = ladoDeEquipoEnLectura(lectura, p.teamId);
+    if (!lado){
+      D.pedidoMsg = { t: 'No se pudo determinar el lado del equipo en el juego.', w: true };
+      D.pedidoAplicando = null;
+      if (D.abierto) pintar();
+      return;
+    }
+    const lecturaEnriquecida = lecturaConNombres(lectura);
+    let r = null;
+    try {
+      r = await prog.aprobar(p, {
+        lado: lado,
+        leerActual: function(){ return lecturaEnriquecida; },
+        aplicar: function(cuerpo){ return pedirJson('/aplicar', { method: 'POST', body: cuerpo }); },
+      });
+    } catch(e){
+      D.pedidoMsg = { t: (e && e.message) || 'No se pudo enviar el pedido al juego.', w: true };
+    }
+    D.pedidoAplicando = null;
+    if (r){
+      D.pedidoMsg = r.ok
+        ? { t: r.resultado || 'Pedido programado enviado al juego.', w: false }
+        : { t: 'No se pudo enviar: ' + (r.motivo || r.estado || 'error'), w: true };
+    }
+    if (D.abierto) pintar();
+    return;
+  }
   const p = (D.pedidosAdmin || []).filter(function(x){ return x._id === id; })[0];
   if (!api || !p || D.pedidoAplicando) return;
   D.pedidoAplicando = id; D.pedidoMsg = null;
@@ -4910,11 +6394,19 @@ async function fvRechazarPedido(el){
   const api = pedidosApi();
   const id = el && el.dataset ? el.dataset.p : '';
   if (!api || !id || D.pedidoAplicando) return;
+  const esProg = !!(el && el.dataset && el.dataset.prog === '1')
+    || (D.programadosAdmin || []).some(function(x){ return x._id === id; });
   D.pedidoAplicando = id; D.pedidoMsg = null;
   pintar();
   try {
-    await api.marcar(id, 'rechazado', { resultado: 'Rechazado por el admin' });
-    D.pedidoMsg = { t: 'Pedido rechazado.', w: false };
+    if (esProg){
+      if (!api.programados || typeof api.programados.marcar !== 'function') throw new Error('Los pedidos programados no están disponibles.');
+      await api.programados.marcar(id, 'rechazado', { resultado: 'Rechazado por el admin' });
+      D.pedidoMsg = { t: 'Pedido programado rechazado.', w: false };
+    } else {
+      await api.marcar(id, 'rechazado', { resultado: 'Rechazado por el admin' });
+      D.pedidoMsg = { t: 'Pedido rechazado.', w: false };
+    }
   } catch(e){
     D.pedidoMsg = { t: (e && e.message) || 'No se pudo rechazar el pedido.', w: true };
   }
@@ -4957,7 +6449,7 @@ async function enviarDefecto(){
   }
 }
 async function enviar(){
-  if (D.fuente === 'programado') return;
+  if (D.fuente === 'programado'){ await enviarProgramado(); return; }
   if (esDefecto()){ await enviarDefecto(); return; }
   if (D.aplicando) return;
   if (D.avisoCambio){   // FV38: hay que recargar antes de enviar
@@ -5475,7 +6967,8 @@ function estadoBotonAhora(){
    FV28C: sigue la condición de «en vivo» con frescura; si la publicación deja de
    ser fresca, el aviso se quita. */
 function comprobarAvisoVivo(){
-  if (!D.abierto || !esDefecto() || esAdmin()) return;
+  const baseModo = esDefecto() || (typeof esProgramado === 'function' && esProgramado());
+  if (!D.abierto || !baseModo || esAdmin()) return;
   const enVivo = !!estadoBotonAhora().conectado;
   if (enVivo === !!D.avisoVivo) return;
   D.avisoVivo = enVivo;
@@ -5495,7 +6988,8 @@ function pararSondeoBoton(){
   if (_sondeoBoton){ clearInterval(_sondeoBoton); _sondeoBoton = 0; }
 }
 function avisoVivoHTML(){
-  if (!D.avisoVivo || !esDefecto()) return '';
+  const esProg = typeof esProgramado === 'function' && esProgramado();
+  if (!D.avisoVivo || !(esDefecto() || esProg)) return '';
   const n = D.order.length;
   return '<div class="fv-aviso-vivo" role="alertdialog" aria-modal="true" aria-labelledby="fv-aviso-vivo-t" aria-describedby="fv-aviso-vivo-d">'
     + '<section class="fv-aviso-vivo-box">'
@@ -5625,6 +7119,7 @@ async function consultar(forzar, soloEstado){
   if ((releyo || claveEstado() !== antes) && !escribiendo) pintar();
   refrescarEdad();
   publicarVivo();   // FV25: el admin publica lo que acaba de leer del puente
+  if (typeof observarCapturaAdmin === 'function') observarCapturaAdmin(D.estadoCrudo, D.lecturaPublicar || D.lecturaCruda);
   if (D.abierto && hayPartido() && puedeEditar() && D.sent.length && puedeEscribir() && !D.aplicando && !D.autoPausa) await aplicar(D.sent.slice());
 }
 async function leer(forzar){
@@ -5663,10 +7158,13 @@ async function leer(forzar){
   D.lecturaPublicar = r;   // FV40: se publica la lectura nueva del juego
   D.huellaLectura = r.huella || null;   // FV38: el panel ya muestra esta lectura
   D.avisoCambio = false;
+  if (typeof observarCapturaAdmin === 'function') observarCapturaAdmin({ ok: true, juego: true, estado: r.estado || D.st }, r);
   D.firmasPublicadas = usaLecturaPublicada() ? Object.assign({}, REMOTO.firmas) : null;
   asignarLados();
   if (!esAdmin()){
     try { if (await cargarPlantillaRivalVivo()) asignarLados(); } catch(e){}
+  } else {
+    actualizarProgramadosAdmin();
   }
   D.releerPendiente = false;
   if (!puedeEditar()){
@@ -5703,11 +7201,14 @@ function reiniciar(){
   D.equipos = {}; D.mio = null; D.rival = null; D.lado = 'local'; D.ladoMio = 'local'; D.eleccionManual = false;
   D.confirmModo = null; D.capa = 'estado'; D.sel = null; D.banca = null; D.ver = null; D.cmp = null;
   D.menu = null; D.indSlot = null; D.menuNivel = null; D.flechaMarca = null; D.prev = null; D.esqSel = null; D.varSel = null;
-  D.pedidoAbierto = false; D.nombresSeq++;
+  D.pedidoAbierto = false; D.enviadoAbierto = false; D.nombresSeq++;
   D.modoIntercambio = null;
   D.modoCambio = null;
   D.pedido = null; D.pedidosAdmin = []; D.pedidoVer = null; D.pedidoAplicando = null; D.pedidoMsg = null;
   D.pedidosListo = false;
+  D.pedidoProgramado = null; D.programadosAdmin = []; D.progAplicado = null; D.progModeloBase = null; D.cambiosBase = null;
+  D.teamIdProgramado = null; D.plantillaPropia = null; D.plantillaRival = null;
+  pararProgramadoPropio(); pararProgramadosAdmin();
   D.lectura = null;
   D.estadoCrudo = null; D.lecturaCruda = null; D.firmasPublicadas = null;
   D.lecturaPublicar = null; D.esperandoPublicacion = false;   // FV40
@@ -5723,6 +7224,25 @@ function reiniciar(){
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
   D.defectoExterno = false;
   D.datosDefectoExterno = null;
+}
+async function prepararProgramadoDeEquipo(opciones){
+  const auth = typeof AUTH !== 'undefined' ? AUTH : null;
+  if (opciones.teamId != null) D.teamIdProgramado = String(opciones.teamId);
+  else if (auth && auth.teamId != null) D.teamIdProgramado = String(auth.teamId);
+  if (opciones.plantillaCruda) D.plantillaPropia = opciones.plantillaCruda;
+  const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
+  if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
+  if (esProgramado()) escucharProgramadoPropio();
+  return datos;
+}
+async function prepararDefecto(opciones, host){
+  if (!cargarModeloDefecto(opciones.datosDefecto || null)){
+    D.abierto = false; document.documentElement.classList.remove('ep-lock'); host.innerHTML = ''; D.host = null;
+    const api = apiDefecto(); if (!opciones.datosDefecto && api && typeof api.cerrar === 'function') api.cerrar();
+    return false;
+  }
+  await prepararProgramadoDeEquipo(opciones);
+  return true;
 }
 async function abrir(opciones){
   if (D.abierto) return;
@@ -5743,14 +7263,7 @@ async function abrir(opciones){
   document.documentElement.classList.add('ep-lock');
   enganchar();
   if (opciones && opciones.fuente === 'defecto'){
-    if (!cargarModeloDefecto(opciones.datosDefecto || null)){
-      D.abierto = false; document.documentElement.classList.remove('ep-lock'); host.innerHTML = ''; D.host = null;
-      const api = apiDefecto(); if (!opciones.datosDefecto && api && typeof api.cerrar === 'function') api.cerrar();
-      return;
-    }
-    const auth = typeof AUTH !== 'undefined' ? AUTH : null;
-    const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
-    if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
+    if (!(await prepararDefecto(opciones, host))) return;
     pintar();
     // FV28: sondeo del estado del equipo (aviso «jugando en vivo»).
     arrancarSondeoBoton();
@@ -5781,7 +7294,7 @@ function cerrar(){
   if (!D.inline) document.documentElement.classList.remove('ep-lock');
   D.host = null;
   D.equipos = {}; D.mio = null; D.rival = null; D.order = []; D.sent = []; D.cmp = null;
-  D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false; D.flechaMarca = null;
+  D.menu = null; D.indSlot = null; D.menuNivel = null; D.prev = null; D.pedidoAbierto = false; D.enviadoAbierto = false; D.flechaMarca = null;
   D.modoIntercambio = null;
   D.modoCambio = null;
   D.ordenBase = null;
@@ -5793,6 +7306,8 @@ function cerrar(){
   D.avisoVivo = false;
   D.fuente = 'vivo';
   D.partidoProgramado = null; D.datosProgramados = null; D.siguientePartido = false;
+  D.pedidoProgramado = null; D.programadosAdmin = []; D.progAplicado = null; D.progModeloBase = null; D.cambiosBase = null;
+  D.teamIdProgramado = null; D.plantillaPropia = null; D.plantillaRival = null;
   if (eraDefecto && !D.defectoExterno){
     const api = apiDefecto();
     if (api && typeof api.cerrar === 'function') api.cerrar();
@@ -5812,9 +7327,7 @@ async function montarPanel(contenedor, opciones){
   enganchar();
   if (opciones && opciones.fuente === 'defecto'){
     if (!cargarModeloDefecto()){ D.abierto = false; D.host = null; return; }
-    const auth = typeof AUTH !== 'undefined' ? AUTH : null;
-    const datos = await prepararProximoPartido(opciones.teamId != null ? opciones.teamId : (auth && auth.teamId));
-    if (datos) instalarModeloProgramado(datos.rival, D.siguientePartido.match);
+    await prepararProgramadoDeEquipo(opciones);
     pintar();
     return;
   }
@@ -5975,6 +7488,7 @@ function enganchar(){
         return;
       }
       if (D.pedidoAbierto){ fvPedidoCerrar(); e.preventDefault(); return; }
+      if (D.enviadoAbierto){ fvEnviadoCerrar(); e.preventDefault(); return; }
       if (D.panelConexion){ D.panelConexion = false; pintar(); e.preventDefault(); return; }
       /* FV24B/FV49: en modo intercambio, Esc cierra la comparación y sigue
          esperando destino; otro Esc (o sin comparación) sale sin cambios. */
@@ -5993,7 +7507,7 @@ function enganchar(){
       if (!D.inline){ cerrar(); e.preventDefault(); }
       return;
     }
-    if (D.pedidoAbierto && e.key === 'Tab'){
+    if ((D.pedidoAbierto || D.enviadoAbierto) && e.key === 'Tab'){
       const focos = D.host ? Array.from(D.host.querySelectorAll('.fv-pedido-pop button:not([disabled])')) : [];
       if (!focos.length) return;
       const primero = focos[0], ultimo = focos[focos.length - 1];
@@ -6243,6 +7757,7 @@ function fvPedidoAbrir(el){
   if (D.pedidoAbierto){ fvPedidoCerrar(); return; }
   _pedidoFocus = el || document.activeElement;
   D.pedidoAbierto = true;
+  D.enviadoAbierto = false;
   pintar();
   const cerrarBtn = D.host && D.host.querySelector('.fv-pedido-pop .fv-pedido-cerrar');
   if (cerrarBtn) cerrarBtn.focus();
@@ -6260,6 +7775,28 @@ function fvPedidoCerrar(){
   _pedidoFocus = null;
 }
 function fvPedidoFondo(e){ if (e && e.target === e.currentTarget) fvPedidoCerrar(); }
+function fvEnviadoAbrir(el){
+  if (D.enviadoAbierto){ fvEnviadoCerrar(); return; }
+  _enviadoFocus = el || document.activeElement;
+  D.enviadoAbierto = true;
+  D.pedidoAbierto = false;
+  pintar();
+  const cerrarBtn = D.host && D.host.querySelector('.fv-enviado-pop .fv-pedido-cerrar');
+  if (cerrarBtn) cerrarBtn.focus();
+  else {
+    const contador = D.host && D.host.querySelector('.fv-pedido-enviado');
+    if (contador) contador.focus();
+  }
+}
+function fvEnviadoCerrar(){
+  const origen = _enviadoFocus;
+  D.enviadoAbierto = false;
+  pintar();
+  const foco = origen && origen.isConnected ? origen : (D.host && D.host.querySelector('.fv-pedido-enviado'));
+  if (foco) foco.focus();
+  _enviadoFocus = null;
+}
+function fvEnviadoFondo(e){ if (e && e.target === e.currentTarget) fvEnviadoCerrar(); }
 function fvCerrar(){ D.auto = null; cerrar(); }
 function fvReintentar(){
   D.error = null; D.firma = null; D.fallos = 0;
@@ -6365,7 +7902,7 @@ function fvSelPos(valor){
   registrarMovimiento(D.sel, antes);
   pintar();
 }
-function fvCancelar(){
+function fvCancelarSeleccion(){
   if (enModoIntercambio()){ fvIntercambioCancelar(); return; }
   if (D.menu === 'individual' && D.indSlot != null && D.cmp == null && D.banca == null){
     cerrarIndividual();
@@ -6376,6 +7913,22 @@ function fvCancelar(){
   D.indSlot = null;
   D.modoCambio = null;
   pintar();
+}
+function fvCancelar(){
+  if (D.order.length || D.sent.length){
+    if (bloqueadoPorPedido()) return;
+    cancelarCambiosPendientes();
+    D.sel = null; D.banca = null; D.cmp = null; D.ver = null;
+    D.modoCambio = null; D.modoIntercambio = null; D.indSlot = null;
+    D.flechaMarca = null; D.auto = null; D.esqSel = null; D.varSel = null;
+    if (D.menu === 'individual'){ D.menu = null; D.menuNivel = null; }
+    D.prev = D.menu === 'alineacion' && D.mio ? previewFormacionVigente(D.mio) : null;
+    guardarBorradorDefecto();
+    pintar();
+    if (!esBaseDefecto() && !D.order.length && !D.sent.length && D.releerPendiente) consultar(true);
+    return;
+  }
+  fvCancelarSeleccion();
 }
 function fvFichaCerrar(){
   D.cmp = null; D.ver = null;
@@ -6639,7 +8192,9 @@ function autoCapaHTML(m, v){
       const clase = 'fv-prev-prof fv-prev-ficha' + (enFoco ? (enFoco.indexOf(c) >= 0 ? ' is-hl' : ' is-dim') : '');
       h += '<span class="' + clase + '" style="' + pos + '">'
         + '<span class="fv-prev-num">' + esc(dorsal) + '</span></span>';
-      if (esProgramado()) h += condDesconocidaHTML(pos, null, true);
+      if (m.condGuardada && typeof condMini === 'function' && idx != null && m.cond && m.cond[idx] != null){
+        h += condMini(m.cond[idx], pos, m.sem ? m.sem[idx] : null);
+      } else if (esProgramado()) h += condDesconocidaHTML(pos, null, true);
       else if (typeof condMini === 'function' && idx != null && m.cond){
         const cond = m.cond[idx];
         if (cond != null) h += condMini(cond, pos, m.sem ? m.sem[idx] : null);
@@ -6971,6 +8526,35 @@ function fvFlecha(el){
     'flechas:' + casilla, s.flechas.slice().sort(), antes.slice().sort());
   pintar();
 }
+/* FV48: datos mínimos del rival para un marcaje programado: casilla rival,
+   nombre del jugador que la ocupa hoy (solo para mostrar) y su registro para
+   detectar en la validación si ahora hay otro jugador. No se guarda ninguna
+   firma ni alineación del rival. */
+function datosMarcaRival(casilla){
+  if (casilla == null || !D.rival) return null;
+  const c = Number(casilla);
+  if (!(c >= 0 && c <= 10)) return null;
+  const s = D.rival.slots && D.rival.slots[c];
+  const idx = D.rival.orden && D.rival.orden[c] != null ? D.rival.orden[c] : c;
+  let id = s && s.id != null ? num(s.id) : null;
+  if (id == null && D.rival.ids) id = num(D.rival.ids[idx]);
+  let nombre = '';
+  try { nombre = nombreDe(D.rival, idx) || ''; } catch(e){}
+  if (!nombre && s && s.nombre) nombre = String(s.nombre);
+  if (!nombre){
+    const jug = jugadorDe(D.rival, idx);
+    if (jug && jug.name) nombre = String(jug.name);
+    if (id == null && jug) id = reg(jug.id);
+  }
+  return { casilla: c, jugador: id, nombre: nombre };
+}
+function anotarMarcaRival(op, casilla){
+  const d = datosMarcaRival(casilla);
+  if (!d) return op;
+  op.rivalCasilla = d.casilla;
+  if (d.nombre) op.rivalNombre = d.nombre;
+  return op;
+}
 function fvIndAjuste(clave, delta){
   const m = D.mio;
   if (!puedeEditar() || !m || D.indSlot == null) return;
@@ -6985,7 +8569,12 @@ function fvIndAjuste(clave, delta){
   const ops = [{ op: 'campo', nombre: clave === 'act' ? 'actitudDefensiva' : 'marcaje', casilla: D.indSlot, valor: nuevo }];
   if (clave === 'mark' && nuevo >= 2 && (s.rival == null || !rivalElegibleParaMarca(s, s.rival, D.rival)) && D.rival){
     s.rival = 9;
-    ops.push({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 9 });
+    ops.push(anotarMarcaRival({ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: 9 }, 9));
+  }
+  if (clave === 'mark' && nuevo >= 2 && s.rival != null && D.rival){
+    ops.forEach(function(o){
+      if (o.nombre === 'marcaje' || o.nombre === 'rivalMarcado') anotarMarcaRival(o, s.rival);
+    });
   }
   D.capa = clave === 'act' ? 'defensa' : 'marcaje';
   D.menuNivel = clave === 'act' ? 'Actitud defensiva' : 'Marcaje';
@@ -7028,9 +8617,10 @@ function fvRival(valor){
     const casilla = Number(valor);
     if (!D.rival || !rivalElegibleParaMarca(s, casilla, D.rival) || !D.rival.slots[casilla]) return;
     s.rival = casilla;
+    const opMarca = { op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: casilla };
     pedir(nombreDe(m, m.orden[D.indSlot]) + ': marca a ' + (D.rival ? nombreDe(D.rival, D.rival.orden[casilla]) : ('rival ' + (casilla + 1))),
       function(){ s.rival = antes; },
-      [{ op: 'campo', nombre: 'rivalMarcado', casilla: D.indSlot, valor: casilla }], clave, casilla, antes);
+      [typeof anotarMarcaRival === 'function' ? anotarMarcaRival(opMarca, casilla) : opMarca], clave, casilla, antes);
   }
   D.capa = 'marcaje';
   D.menuNivel = 'Marca';
@@ -7143,6 +8733,9 @@ window.fvFondo = fvFondo;
 window.fvPedidoAbrir = fvPedidoAbrir;
 window.fvPedidoCerrar = fvPedidoCerrar;
 window.fvPedidoFondo = fvPedidoFondo;
+window.fvEnviadoAbrir = fvEnviadoAbrir;
+window.fvEnviadoCerrar = fvEnviadoCerrar;
+window.fvEnviadoFondo = fvEnviadoFondo;
 window.fvCerrar = fvCerrar;
 window.fvAvisoAbrirVivo = fvAvisoAbrirVivo;
 window.fvAvisoCerrar = fvAvisoCerrar;
@@ -7159,6 +8752,7 @@ window.fvIntercambiar = fvIntercambiar;
 window.fvRecargarCambio = fvRecargarCambio;
 window.fvIntercambioCancelar = fvIntercambioCancelar;
 window.fvCancelar = fvCancelar;
+window.fvCancelarSeleccion = fvCancelarSeleccion;
 window.fvFichaCerrar = fvFichaCerrar;
 window.fvCmpVolver = fvCmpVolver;
 window.fvCmpConfirmar = fvCmpConfirmar;
@@ -7202,6 +8796,7 @@ window.fvCancelarPedido = fvCancelarPedido;
 window.fvVerPedido = fvVerPedido;
 window.fvAprobarPedido = fvAprobarPedido;
 window.fvRechazarPedido = fvRechazarPedido;
+window.fvCancelarProgramacion = fvCancelarProgramacion;
 
 /* FV31: al salir de la página se corta la escucha (no quedan listeners). */
 if (typeof window !== 'undefined' && window.addEventListener){
@@ -7214,7 +8809,7 @@ return {
   abrirPublicado: async function(plantilla, equipo, teamId){
     const datos = datosPublicadosPlantilla(plantilla, equipo);
     if (!datos) return false;
-    await abrir({ fuente: 'defecto', teamId: teamId, datosDefecto: datos });
+    await abrir({ fuente: 'defecto', teamId: teamId, datosDefecto: datos, plantillaCruda: plantilla });
     return true;
   },
   cerrar: cerrar,

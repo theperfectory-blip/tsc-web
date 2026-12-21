@@ -1128,17 +1128,17 @@ class TestCondicionYResistencia(Base):
         self.sembrar_tabla(mem, [(1000, 80), (1001, 0), (1005, 55)])
         maximos = {}
         resistencia = vivo.leer_resistencia(mem, ids, maximos, True)
-        self.assertEqual(resistencia[0], {"actual": 80, "maxSaque": 80})
+        self.assertEqual(resistencia[0], {"actual": 80, "maxSaque": 80, "ini24": 0, "act24": 5242880, "attr327": 0})
         self.assertIsNone(resistencia[1])          # actual 0: antes del saque
         self.assertIsNone(resistencia[2])          # no está en la tabla
-        self.assertEqual(resistencia[5], {"actual": 55, "maxSaque": 55})
+        self.assertEqual(resistencia[5], {"actual": 55, "maxSaque": 55, "ini24": 0, "act24": 3604480, "attr327": 0})
         self.assertEqual(maximos, {1000: 80, 1005: 55})
 
         # Un valor menor no baja el máximo; uno mayor lo sube.
         self.sembrar_tabla(mem, [(1000, 70), (1005, 60)])
         resistencia = vivo.leer_resistencia(mem, ids, maximos, True)
-        self.assertEqual(resistencia[0], {"actual": 70, "maxSaque": 80})
-        self.assertEqual(resistencia[5], {"actual": 60, "maxSaque": 60})
+        self.assertEqual(resistencia[0], {"actual": 70, "maxSaque": 80, "ini24": 0, "act24": 4587520, "attr327": 0})
+        self.assertEqual(resistencia[5], {"actual": 60, "maxSaque": 60, "ini24": 0, "act24": 3932160, "attr327": 0})
         self.assertEqual(maximos, {1000: 80, 1005: 60})
 
     def test_resistencia_sin_partido_no_actualiza_maximos(self):
@@ -1147,7 +1147,7 @@ class TestCondicionYResistencia(Base):
         self.sembrar_tabla(mem, [(1000, 90)])
         maximos = {}
         resistencia = vivo.leer_resistencia(mem, ids, maximos, False)
-        self.assertEqual(resistencia[0], {"actual": 90, "maxSaque": None})
+        self.assertEqual(resistencia[0], {"actual": 90, "maxSaque": None, "ini24": 0, "act24": 5898240, "attr327": 0})
         self.assertEqual(maximos, {})
 
     def test_resistencia_sin_estado_guardado(self):
@@ -1155,7 +1155,7 @@ class TestCondicionYResistencia(Base):
         ids = [1000 + i for i in range(32)]
         self.sembrar_tabla(mem, [(1000, 90)])
         resistencia = vivo.leer_resistencia(mem, ids)
-        self.assertEqual(resistencia[0], {"actual": 90, "maxSaque": None})
+        self.assertEqual(resistencia[0], {"actual": 90, "maxSaque": None, "ini24": 0, "act24": 5898240, "attr327": 0})
 
     def test_leer_equipo_incluye_condicion_y_resistencia(self):
         mem = self.memoria(alineacion=1, partido=1, pausa=1)
@@ -1165,7 +1165,7 @@ class TestCondicionYResistencia(Base):
         equipo = vivo.leer_equipo(mem, "local", maximos)
         self.assertEqual(equipo["estadoJugador"], [2] * 32)
         self.assertEqual(len(equipo["resistencia"]), 32)
-        self.assertEqual(equipo["resistencia"][0], {"actual": 90, "maxSaque": 90})
+        self.assertEqual(equipo["resistencia"][0], {"actual": 90, "maxSaque": 90, "ini24": 0, "act24": 5898240, "attr327": 0})
         self.assertIsNone(equipo["resistencia"][1])
         self.assertEqual(maximos, {1000: 90})
 

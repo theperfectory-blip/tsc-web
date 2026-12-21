@@ -5,10 +5,14 @@
 // Uso: node scripts/emu-start.mjs   (config tsc-emu-backend de launch.json)
 // Con --functions también levanta el emulador de Functions (:5001); necesita
 // `npm install` dentro de functions/.
+// Si existe sandbox/emu-data/firebase-export-metadata.json, importa ese estado
+// al arrancar y lo vuelve a exportar al salir (`--fresh` evita ambos).
+// `--dry-run` imprime el comando y sale sin levantar nada.
 import { spawn } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const exe = process.platform === 'win32' ? 'java.exe' : 'java';
 const candidates = [process.env.JAVA_HOME, path.join(homedir(), 'jdk-temurin-21')].filter(Boolean);
@@ -39,9 +43,30 @@ if (existsSync(sockDir)) {
 }
 
 const only = process.argv.includes('--functions') ? 'firestore,auth,functions' : 'firestore,auth';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const exportRel = 'sandbox/emu-data';
+const exportMeta = path.join(root, 'sandbox', 'emu-data', 'firebase-export-metadata.json');
+const fresh = process.argv.includes('--fresh');
+const dryRun = process.argv.includes('--dry-run');
+const usePersisted = !fresh && existsSync(exportMeta);
+
+if (usePersisted) {
+  console.log(`[emu-start] Modo persistente: importa ${exportRel} al arrancar y exporta al salir (--fresh para ignorarlo).`);
+} else if (fresh) {
+  console.log('[emu-start] Modo limpio (--fresh): sin importar ni exportar estado.');
+} else {
+  console.log(`[emu-start] Modo limpio: no existe ${exportRel}/firebase-export-metadata.json.`);
+}
+
 // Comando en un solo string: en Windows firebase es un .cmd y necesita shell.
-const child = spawn(`firebase emulators:start --only ${only} --project tsc-web-yuna`, {
-  env, stdio: 'inherit', shell: true,
+let cmd = `firebase emulators:start --only ${only} --project tsc-web-yuna`;
+if (usePersisted) cmd += ` --import="${exportRel}" --export-on-exit="${exportRel}"`;
+if (dryRun) {
+  console.log(`[emu-start] Comando: ${cmd}`);
+  process.exit(0);
+}
+const child = spawn(cmd, {
+  cwd: root, env, stdio: 'inherit', shell: true,
 });
 child.on('exit', code => process.exit(code ?? 0));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => child.kill(sig));

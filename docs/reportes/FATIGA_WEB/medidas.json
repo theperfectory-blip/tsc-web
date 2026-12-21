@@ -1,0 +1,316 @@
+{
+  "checks": [
+    {
+      "name": "admin programado con condicion guardada",
+      "ok": true,
+      "detail": "programado"
+    },
+    {
+      "name": "admin code 8 en Keegan (1380)",
+      "ok": true,
+      "detail": "{\"id\":1380,\"idx\":10,\"cond\":8,\"sem\":0,\"fat\":60,\"fatEst\":true,\"estIni\":null}"
+    },
+    {
+      "name": "admin code 10 en Jeffrey (2392)",
+      "ok": true,
+      "detail": "{\"id\":2392,\"idx\":8,\"cond\":10,\"sem\":1,\"fat\":60,\"fatEst\":true,\"estIni\":null}"
+    },
+    {
+      "name": "admin arco code8 con trazo diagonal",
+      "ok": true,
+      "detail": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 17 17 7\"></path><path d=\"M8 7h9v9\"></path></svg>"
+    },
+    {
+      "name": "admin cruz code10 c5",
+      "ok": true,
+      "detail": "[{\"cls\":\"fv-dotcond c5\",\"title\":\"Estado: Lesionado · 1 semana\"},{\"cls\":\"fv-cond c5\",\"title\":\"Estado: Lesionado · 1 semana\"}]"
+    },
+    {
+      "name": "admin anillos y titulos estimados",
+      "ok": true,
+      "detail": "[\"Estamina inicial estimada 87 % · Fatiga estimada 33 %\",\"Estamina inicial estimada 60 % · Fatiga estimada 100 %\",\"Estamina inicial estimada 81 % · Fatiga estimada 48 %\"]"
+    },
+    {
+      "name": "admin hover estimado N %",
+      "ok": true,
+      "detail": "Estamina inicial estimada 87 % · Fatiga estimada 33 %"
+    },
+    {
+      "name": "admin ficha code10 aviso descanso",
+      "ok": true,
+      "detail": "Lesionado · 1 semana Si descansa este partido, vuelve recuperado Energía 60 % $JeffreyEpstein #9 · DC · 24 años · Izq. DC 85 ESTADÍSTICAS Ataque 88 Defensa 84 Equilibrio 88 Resistencia 84 Vel. máxima 84 Aceleración 85 Respuesta 88 Agilidad "
+    },
+    {
+      "name": "president programado con condicion guardada",
+      "ok": true,
+      "detail": "programado"
+    },
+    {
+      "name": "president code 8 en Keegan",
+      "ok": true,
+      "detail": "{\"id\":1380,\"idx\":10,\"cond\":8,\"sem\":0,\"fat\":60,\"fatEst\":true,\"estIni\":null}"
+    },
+    {
+      "name": "president code 10 en Jeffrey",
+      "ok": true,
+      "detail": "{\"id\":2392,\"idx\":8,\"cond\":10,\"sem\":1,\"fat\":60,\"fatEst\":true,\"estIni\":null}"
+    },
+    {
+      "name": "espejo admin/presidencia signature",
+      "ok": true,
+      "detail": "signature length 4836/4836"
+    },
+    {
+      "name": "espejo titulos por jugador",
+      "ok": true,
+      "detail": "titles 43/43"
+    },
+    {
+      "name": "president ficha code10 aviso descanso",
+      "ok": true,
+      "detail": "Lesionado · 1 semana Si descansa este partido, vuelve recuperado Energía 60 % $JeffreyEpstein #9 · DC · 24 años · Izq. DC 85 ESTADÍSTICAS Ataque 88 Defensa 84 Equilibrio 88 Resistencia 84 Vel. máxima "
+    }
+  ],
+  "errors": [],
+  "bridgeLog": [
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ]
+  ],
+  "admin": {
+    "fuente": "programado",
+    "condGuardada": true,
+    "especial": {
+      "k1380": {
+        "id": 1380,
+        "idx": 10,
+        "cond": 8,
+        "sem": 0,
+        "fat": 60,
+        "fatEst": true,
+        "estIni": null
+      },
+      "j2392": {
+        "id": 2392,
+        "idx": 8,
+        "cond": 10,
+        "sem": 1,
+        "fat": 60,
+        "fatEst": true,
+        "estIni": null
+      }
+    },
+    "wrappersCount": 43,
+    "ringsWithStamina": 36,
+    "ringsWithFat": 21,
+    "titles": [
+      "Estamina inicial estimada 87 % · Fatiga estimada 33 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 80 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 86 % · Fatiga estimada 38 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 87 % · Fatiga estimada 33 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 80 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 86 % · Fatiga estimada 38 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 102 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 102 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 99 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 83 % · Fatiga estimada 43 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada sin dato · Fatiga sin dato",
+      "Estamina inicial estimada sin dato · Fatiga sin dato",
+      "Estamina inicial estimada sin dato · Fatiga sin dato"
+    ],
+    "sampleTitles": [
+      "Estamina inicial estimada 87 % · Fatiga estimada 33 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 80 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 86 % · Fatiga estimada 38 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %"
+    ],
+    "cond8": [
+      {
+        "cls": "fv-dotcond c8",
+        "title": "Estado: Vuelve de lesión",
+        "svg": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 17 17 7\"></path><path d=\"M8 7h9v9\"></path></svg>"
+      },
+      {
+        "cls": "fv-cond c8",
+        "title": "Estado: Vuelve de lesión",
+        "svg": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 17 17 7\"></path><path d=\"M8 7h9v9\"></path></svg>"
+      }
+    ],
+    "cond10": [
+      {
+        "cls": "fv-dotcond c5",
+        "title": "Estado: Lesionado · 1 semana"
+      },
+      {
+        "cls": "fv-cond c5",
+        "title": "Estado: Lesionado · 1 semana"
+      }
+    ],
+    "cond8Count": 2,
+    "cond10Count": 2,
+    "k1380Html": "<span class=\"fv-anillo-dorsal\" title=\"Estamina inicial estimada sin dato · Fatiga estimada 100 %\"><svg class=\"fv-anillos fv-anillos-lista\" viewBox=\"0 0 36 36\" fill=\"none\" aria-hidden=\"true\" focusable=\"false\"><circle class=\"fv-anillo-pista\" cx=\"18\" cy=\"18\" r=\"16.2\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-pista fv-anillo-fat-pista\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-fat\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2.4\" pathLength=\"100\" stroke-dasharray=\"100 100\" transform=\"rotate(-90 18 18)\"></circle></svg><span class=\"fv-dorsal\" aria-label=\"Dorsal 15\">15</span></span><span class=\"fv-condbox\"><span class=\"fv-cond c8\" role=\"img\" aria-label=\"Estado: Vuelve de lesión\" title=\"Estado: Vuelve de lesión\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 17 17 7\"></path><path d=\"M8 7h9v9\"></path></svg></span></span><span class=\"fv-fila-txt\"><span class=\"ep-form-subname\">Keegan</span></span><span class=\"ep-form-cod ep-line-mid\">MP</span>",
+    "j2392Html": "<span class=\"fv-anillo-dorsal\" title=\"Estamina inicial estimada sin dato · Fatiga estimada 100 %\"><svg class=\"fv-anillos fv-anillos-lista\" viewBox=\"0 0 36 36\" fill=\"none\" aria-hidden=\"true\" focusable=\"false\"><circle class=\"fv-anillo-pista\" cx=\"18\" cy=\"18\" r=\"16.2\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-pista fv-anillo-fat-pista\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-fat\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2.4\" pathLength=\"100\" stroke-dasharray=\"100 100\" transform=\"rotate(-90 18 18)\"></circle></svg><span class=\"fv-dorsal\" aria-label=\"Dorsal 9\">9</span></span><span class=\"fv-condbox\"><span class=\"fv-cond c5\" role=\"img\" aria-label=\"Estado: Lesionado · 1 semana\" title=\"Estado: Lesionado · 1 semana\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14\"></path><path d=\"M5 12h14\"></path></svg></span></span><span class=\"fv-fila-txt\"><span class=\"ep-form-subname\">$JeffreyEpstein</span></span><span class=\"ep-form-cod ep-line-att\">DC</span>",
+    "rowsCount": 32,
+    "pitchDots": 11,
+    "signature": "87 100|fv-anillo-st hi#32.5 100#Estamina inicial estimada 87 % · Fatiga estimada 33 %||59.5 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||80.5 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 80 % · Fatiga estimada 48 %||86.1 100|fv-anillo-st hi#37.5 100#Estamina inicial estimada 86 % · Fatiga estimada 38 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||87 100|fv-anillo-st hi#32.5 100#Estamina inicial estimada 87 % · Fatiga estimada 33 %||59.5 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||80.5 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 80 % · Fatiga estimada 48 %||86.1 100|fv-anillo-st hi#37.5 100#Estamina inicial estimada 86 % · Fatiga estimada 38 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||100 100|fv-anillo-st hi##Estamina inicial estimada 102 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 102 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||99.3 100|fv-anillo-st hi##Estamina inicial estimada 99 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||83 100|fv-anillo-st hi#42.5 100#Estamina inicial estimada 83 % · Fatiga estimada 43 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||##Estamina inicial estimada sin dato · Fatiga sin dato||##Estamina inicial estimada sin dato · Fatiga sin dato||##Estamina inicial estimada sin dato · Fatiga sin dato::fv-dotcond c2|Estado: Normal||fv-dotcond c3|Estado: Baja||fv-dotcond c2|Estado: Normal||fv-dotcond c2|Estado: Normal||fv-dotcond c3|Estado: Baja||fv-dotcond c0|Estado: Excelente||fv-dotcond c2|Estado: Normal||fv-dotcond c2|Estado: Normal||fv-dotcond c5|Estado: Lesionado · 1 semana||fv-dotcond c2|Estado: Normal||fv-dotcond c8|Estado: Vuelve de lesión||fv-cond c2|Estado: Normal||fv-cond c3|Estado: Baja||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c3|Estado: Baja||fv-cond c0|Estado: Excelente||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c5|Estado: Lesionado · 1 semana||fv-cond c2|Estado: Normal||fv-cond c8|Estado: Vuelve de lesión||fv-cond c0|Estado: Excelente||fv-cond c1|Estado: Buena||fv-cond c1|Estado: Buena||fv-cond c0|Estado: Excelente||fv-cond c2|Estado: Normal||fv-cond c1|Estado: Buena||fv-cond c2|Estado: Normal||fv-cond c3|Estado: Baja||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c1|Estado: Buena||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c1|Estado: Buena||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond fv-cond-desconocida|Condición desconocida hasta cargar el partido||fv-cond fv-cond-desconocida|Condición desconocida hasta cargar el partido||fv-cond fv-cond-desconocida|Condición desconocida hasta cargar el partido"
+  },
+  "president": {
+    "fuente": "programado",
+    "condGuardada": true,
+    "especial": {
+      "k1380": {
+        "id": 1380,
+        "idx": 10,
+        "cond": 8,
+        "sem": 0,
+        "fat": 60,
+        "fatEst": true,
+        "estIni": null
+      },
+      "j2392": {
+        "id": 2392,
+        "idx": 8,
+        "cond": 10,
+        "sem": 1,
+        "fat": 60,
+        "fatEst": true,
+        "estIni": null
+      }
+    },
+    "wrappersCount": 43,
+    "ringsWithStamina": 36,
+    "ringsWithFat": 21,
+    "titles": [
+      "Estamina inicial estimada 87 % · Fatiga estimada 33 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 80 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 86 % · Fatiga estimada 38 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 87 % · Fatiga estimada 33 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 80 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 86 % · Fatiga estimada 38 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada sin dato · Fatiga estimada 100 %",
+      "Estamina inicial estimada 102 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 102 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 99 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 83 % · Fatiga estimada 43 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 101 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %",
+      "Estamina inicial estimada sin dato · Fatiga sin dato",
+      "Estamina inicial estimada sin dato · Fatiga sin dato",
+      "Estamina inicial estimada sin dato · Fatiga sin dato"
+    ],
+    "sampleTitles": [
+      "Estamina inicial estimada 87 % · Fatiga estimada 33 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 81 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 80 % · Fatiga estimada 48 %",
+      "Estamina inicial estimada 86 % · Fatiga estimada 38 %",
+      "Estamina inicial estimada 60 % · Fatiga estimada 100 %",
+      "Estamina inicial estimada 100 % · Fatiga estimada 0 %"
+    ],
+    "cond8": [
+      {
+        "cls": "fv-dotcond c8",
+        "title": "Estado: Vuelve de lesión",
+        "svg": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 17 17 7\"></path><path d=\"M8 7h9v9\"></path></svg>"
+      },
+      {
+        "cls": "fv-cond c8",
+        "title": "Estado: Vuelve de lesión",
+        "svg": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 17 17 7\"></path><path d=\"M8 7h9v9\"></path></svg>"
+      }
+    ],
+    "cond10": [
+      {
+        "cls": "fv-dotcond c5",
+        "title": "Estado: Lesionado · 1 semana"
+      },
+      {
+        "cls": "fv-cond c5",
+        "title": "Estado: Lesionado · 1 semana"
+      }
+    ],
+    "cond8Count": 2,
+    "cond10Count": 2,
+    "k1380Html": "<span class=\"fv-anillo-dorsal\" title=\"Estamina inicial estimada sin dato · Fatiga estimada 100 %\"><svg class=\"fv-anillos fv-anillos-lista\" viewBox=\"0 0 36 36\" fill=\"none\" aria-hidden=\"true\" focusable=\"false\"><circle class=\"fv-anillo-pista\" cx=\"18\" cy=\"18\" r=\"16.2\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-pista fv-anillo-fat-pista\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-fat\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2.4\" pathLength=\"100\" stroke-dasharray=\"100 100\" transform=\"rotate(-90 18 18)\"></circle></svg><span class=\"fv-dorsal\" aria-label=\"Dorsal 15\">15</span></span><span class=\"fv-condbox\"><span class=\"fv-cond c8\" role=\"img\" aria-label=\"Estado: Vuelve de lesión\" title=\"Estado: Vuelve de lesión\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M7 17 17 7\"></path><path d=\"M8 7h9v9\"></path></svg></span></span><span class=\"fv-fila-txt\"><span class=\"ep-form-subname\">Keegan</span></span><span class=\"ep-form-cod ep-line-mid\">MP</span>",
+    "j2392Html": "<span class=\"fv-anillo-dorsal\" title=\"Estamina inicial estimada sin dato · Fatiga estimada 100 %\"><svg class=\"fv-anillos fv-anillos-lista\" viewBox=\"0 0 36 36\" fill=\"none\" aria-hidden=\"true\" focusable=\"false\"><circle class=\"fv-anillo-pista\" cx=\"18\" cy=\"18\" r=\"16.2\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-pista fv-anillo-fat-pista\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2\"></circle><circle class=\"fv-anillo-fat\" cx=\"18\" cy=\"18\" r=\"11.6\" stroke-width=\"2.4\" pathLength=\"100\" stroke-dasharray=\"100 100\" transform=\"rotate(-90 18 18)\"></circle></svg><span class=\"fv-dorsal\" aria-label=\"Dorsal 9\">9</span></span><span class=\"fv-condbox\"><span class=\"fv-cond c5\" role=\"img\" aria-label=\"Estado: Lesionado · 1 semana\" title=\"Estado: Lesionado · 1 semana\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 5v14\"></path><path d=\"M5 12h14\"></path></svg></span></span><span class=\"fv-fila-txt\"><span class=\"ep-form-subname\">$JeffreyEpstein</span></span><span class=\"ep-form-cod ep-line-att\">DC</span>",
+    "rowsCount": 32,
+    "pitchDots": 11,
+    "signature": "87 100|fv-anillo-st hi#32.5 100#Estamina inicial estimada 87 % · Fatiga estimada 33 %||59.5 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||80.5 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 80 % · Fatiga estimada 48 %||86.1 100|fv-anillo-st hi#37.5 100#Estamina inicial estimada 86 % · Fatiga estimada 38 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||87 100|fv-anillo-st hi#32.5 100#Estamina inicial estimada 87 % · Fatiga estimada 33 %||59.5 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||81 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 81 % · Fatiga estimada 48 %||80.5 100|fv-anillo-st hi#47.5 100#Estamina inicial estimada 80 % · Fatiga estimada 48 %||86.1 100|fv-anillo-st hi#37.5 100#Estamina inicial estimada 86 % · Fatiga estimada 38 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||60 100|fv-anillo-st md#100 100#Estamina inicial estimada 60 % · Fatiga estimada 100 %||#100 100#Estamina inicial estimada sin dato · Fatiga estimada 100 %||100 100|fv-anillo-st hi##Estamina inicial estimada 102 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 102 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||99.3 100|fv-anillo-st hi##Estamina inicial estimada 99 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||83 100|fv-anillo-st hi#42.5 100#Estamina inicial estimada 83 % · Fatiga estimada 43 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 101 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||100 100|fv-anillo-st hi##Estamina inicial estimada 100 % · Fatiga estimada 0 %||##Estamina inicial estimada sin dato · Fatiga sin dato||##Estamina inicial estimada sin dato · Fatiga sin dato||##Estamina inicial estimada sin dato · Fatiga sin dato::fv-dotcond c2|Estado: Normal||fv-dotcond c3|Estado: Baja||fv-dotcond c2|Estado: Normal||fv-dotcond c2|Estado: Normal||fv-dotcond c3|Estado: Baja||fv-dotcond c0|Estado: Excelente||fv-dotcond c2|Estado: Normal||fv-dotcond c2|Estado: Normal||fv-dotcond c5|Estado: Lesionado · 1 semana||fv-dotcond c2|Estado: Normal||fv-dotcond c8|Estado: Vuelve de lesión||fv-cond c2|Estado: Normal||fv-cond c3|Estado: Baja||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c3|Estado: Baja||fv-cond c0|Estado: Excelente||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c5|Estado: Lesionado · 1 semana||fv-cond c2|Estado: Normal||fv-cond c8|Estado: Vuelve de lesión||fv-cond c0|Estado: Excelente||fv-cond c1|Estado: Buena||fv-cond c1|Estado: Buena||fv-cond c0|Estado: Excelente||fv-cond c2|Estado: Normal||fv-cond c1|Estado: Buena||fv-cond c2|Estado: Normal||fv-cond c3|Estado: Baja||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c1|Estado: Buena||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond c1|Estado: Buena||fv-cond c2|Estado: Normal||fv-cond c2|Estado: Normal||fv-cond fv-cond-desconocida|Condición desconocida hasta cargar el partido||fv-cond fv-cond-desconocida|Condición desconocida hasta cargar el partido||fv-cond fv-cond-desconocida|Condición desconocida hasta cargar el partido"
+  },
+  "ok": true
+}

@@ -464,6 +464,87 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // --- Pedidos programados para el próximo partido (FV48) ---
+    // Un pedido por equipo y partido: el doc se llama `<matchId>_<teamId>`.
+    // El presidente solo escribe el suyo mientras esté programado, cancelado,
+    // rechazado o con error (re-programar); también puede cancelarlo (estado +
+    // canceladoEn). El admin programa para cualquier equipo y resuelve
+    // (enviado/error/rechazado).
+    // Allowlist y límites iguales a pedidos_vivo; creadoEn == request.time en
+    // cada alta/re-programación. Nadie borra.
+    match /pedidos_programados/{id} {
+      allow read: if esProbadorFV() && (isAdmin() || (signedIn() && resource.data.uid == request.auth.uid));
+
+      allow create: if esProbadorFV() && signedIn() && meExists()
+                    && request.resource.data.keys().hasOnly([
+                         'uid', 'teamId', 'matchId', 'rivalId', 'ops', 'salieron', 'resumen',
+                         'base', 'creadoEn', 'estado',
+                       ])
+                    && request.resource.data.uid is string
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.uid.size() <= 128
+                    && request.resource.data.teamId is string
+                    && request.resource.data.teamId.size() <= 64
+                    && request.resource.data.matchId is string
+                    && request.resource.data.matchId.size() <= 64
+                    && request.resource.data.rivalId is string
+                    && request.resource.data.rivalId.size() <= 64
+                    && request.resource.data.estado == 'programado'
+                    && id == request.resource.data.matchId + '_' + request.resource.data.teamId
+                    && (isAdmin()
+                        || (me().teamId != null
+                            && string(me().teamId) == request.resource.data.teamId))
+                    && request.resource.data.ops is list
+                    && request.resource.data.ops.size() > 0
+                    && request.resource.data.ops.size() <= 400
+                    && request.resource.data.salieron is list
+                    && request.resource.data.salieron.size() <= 32
+                    && request.resource.data.resumen is list
+                    && request.resource.data.resumen.size() <= 60
+                    && request.resource.data.base is string
+                    && request.resource.data.base.size() <= 128
+                    && request.resource.data.creadoEn == request.time;
+
+      allow update: if esProbadorFV() && (isAdmin()
+                    || (signedIn() && meExists()
+                        && resource.data.uid == request.auth.uid
+                        && (
+                          (resource.data.estado in ['programado', 'cancelado', 'rechazado', 'error']
+                            && me().teamId != null
+                            && string(me().teamId) == request.resource.data.teamId
+                            && request.resource.data.keys().hasOnly([
+                                 'uid', 'teamId', 'matchId', 'rivalId', 'ops', 'salieron', 'resumen',
+                                 'base', 'creadoEn', 'estado',
+                               ])
+                            && request.resource.data.uid is string
+                            && request.resource.data.uid == request.auth.uid
+                            && request.resource.data.uid.size() <= 128
+                            && request.resource.data.teamId is string
+                            && request.resource.data.teamId.size() <= 64
+                            && request.resource.data.matchId is string
+                            && request.resource.data.matchId.size() <= 64
+                            && request.resource.data.rivalId is string
+                            && request.resource.data.rivalId.size() <= 64
+                            && request.resource.data.estado == 'programado'
+                            && id == request.resource.data.matchId + '_' + request.resource.data.teamId
+                            && request.resource.data.ops is list
+                            && request.resource.data.ops.size() > 0
+                            && request.resource.data.ops.size() <= 400
+                            && request.resource.data.salieron is list
+                            && request.resource.data.salieron.size() <= 32
+                            && request.resource.data.resumen is list
+                            && request.resource.data.resumen.size() <= 60
+                            && request.resource.data.base is string
+                            && request.resource.data.base.size() <= 128
+                            && request.resource.data.creadoEn == request.time)
+                          ||
+                          (resource.data.estado == 'programado'
+                            && request.resource.data.estado == 'cancelado'
+                            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'canceladoEn']))
+                        )));
+      allow delete: if false;
+    }
+
     // --- FV25: lectura publicada de la formación en vivo (vivo-estado.js) ---
     // El admin publica, con el puente conectado, el cuerpo de /estado y /leer en
     // un doc único; los presidentes remotos lo leen (no alcanzan el puente). Solo
