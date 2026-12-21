@@ -7,19 +7,20 @@ const source = fs.readFileSync('tsc-src/js/formacion-vivo.js', 'utf8');
 const start = source.indexOf('function proximoPartidoEquipo(');
 const end = source.indexOf('\nfunction ', start + 10);
 assert.ok(start >= 0 && end > start, 'helper puro proximoPartidoEquipo existe');
-const fn = vm.runInNewContext(source.slice(start, end) + '\nproximoPartidoEquipo', {
-  _calViewerTodayStr: () => '2026-12-15',
-});
-const match = (o) => Object.assign({ goalsA: null, goalsB: null, scheduledDate: '2026-12-20', scheduledTime: '18:00' }, o);
+const ahora = Date.now();
+const fechaLima = (dias) => new Date(ahora + dias * 86400000 - 5 * 3600 * 1000).toISOString().slice(0, 10);
+const hoy = fechaLima(0);
+const fn = vm.runInNewContext(source.slice(start, end) + '\nproximoPartidoEquipo', {});
+const match = (o) => Object.assign({ goalsA: null, goalsB: null, scheduledDate: fechaLima(5), scheduledTime: '18:00' }, o);
 
-assert.equal(fn(1, [match({ id: 4, teamA: 1, teamB: 2 })]).rivalId, 2, 'local devuelve visitante');
-assert.equal(fn('1', [match({ id: 4, teamA: 2, teamB: 1 })]).rivalId, 2, 'visitante devuelve local');
-assert.equal(fn(1, [match({ teamA: 1, teamB: 9, goalsA: 2, goalsB: 0 })]), null, 'partido con resultado se omite');
-assert.equal(fn(1, []), null, 'sin partidos devuelve null');
-const pendiente = fn(1, [match({ teamA: 1, teamB: null })]);
+assert.equal(fn(1, [match({ id: 4, teamA: 1, teamB: 2 })], hoy).rivalId, 2, 'local devuelve visitante');
+assert.equal(fn('1', [match({ id: 4, teamA: 2, teamB: 1 })], hoy).rivalId, 2, 'visitante devuelve local');
+assert.equal(fn(1, [match({ teamA: 1, teamB: 9, goalsA: 2, goalsB: 0 })], hoy), null, 'partido con resultado se omite');
+assert.equal(fn(1, [], hoy), null, 'sin partidos devuelve null');
+const pendiente = fn(1, [match({ teamA: 1, teamB: null })], hoy);
 assert.equal(pendiente.rivalId, null, 'slot sin equipo devuelve rival null');
 assert.equal(pendiente.motivo, 'por_definir', 'slot sin equipo explica el motivo');
-assert.equal(fn(1, [match({ teamA: 1, teamB: 2, scheduledDate: '2026-12-14' })]), null, 'partido anterior sin resultado no es el prÃ³ximo');
+assert.equal(fn(1, [match({ teamA: 1, teamB: 2, scheduledDate: fechaLima(-1) })], hoy), null, 'partido anterior sin resultado no es el prÃ³ximo');
 
 const publishedStart = source.indexOf('function datosPublicadosPlantilla(');
 const publishedEnd = source.indexOf('\nfunction ', publishedStart + 10);
