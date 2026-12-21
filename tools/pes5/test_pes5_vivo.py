@@ -753,14 +753,18 @@ class TestCoherencia(Base):
 
     def test_libero_invalido_preexistente_no_bloquea_marcaje(self):
         # Sistema Líbero con el líbero preexistente en una casilla no CT: un
-        # lote que solo cambia el marcaje no se bloquea (VIVO3).
+        # lote que solo cambia el marcaje no se bloquea (VIVO3). El marcaje al
+        # hombre incluye su rival en el mismo lote (MARCAJE_B).
         posiciones = list(CT)
         posiciones[8] = 9  # DI: no es CT ni LIB
         mem = self.memoria(campos={"posicion": posiciones, "sistemaDefensivo": 1, "libero": 8})
-        resultado = self.aplicar(mem, [{"op": "campo", "nombre": "marcaje",
-                                        "casilla": 4, "valor": 2}])
+        resultado = self.aplicar(mem, [
+            {"op": "campo", "nombre": "marcaje", "casilla": 4, "valor": 2},
+            {"op": "campo", "nombre": "rivalMarcado", "casilla": 4, "valor": 7},
+        ])
         self.assertTrue(resultado["ok"], resultado["errores"])
         self.assertEqual(self.byte(mem, 254 + 4), 2)
+        self.assertEqual(self.byte(mem, 265 + 4), 7)
         self.assertEqual(self.byte(mem, 277), 8)
         self.assertEqual(self.byte(mem, 276), 1)
 

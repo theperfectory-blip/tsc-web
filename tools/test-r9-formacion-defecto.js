@@ -71,7 +71,7 @@ const escA = esc;
     'R9 · el subtítulo usa el token apagado (oscuro y claro)');
   assert.match(vivo, /const titulo = esProgramado\(\)[\s\S]{0,180}esDefecto\(\) \? 'Formación' : 'Formación en vivo'/,
     'R9 · el título por defecto se conserva y se suma el título programado');
-  assert.match(vivo, /<div class="fv-hd-txt"><h2>' \+ titulo \+ '<\/h2>'\s*\+ \(esBaseDefecto\(\) \? '' : estadoLineaHTML\(\)\)\s*\+ \(esProgramado\(\) \? '<p class="fv-hd-sub">Las flechas de condición se conocen al cargar el partido<\/p>' : \(esDefecto\(\) \? '<p class="fv-hd-sub">/,
+  assert.match(vivo, /<div class="fv-hd-txt"><h2>' \+ titulo \+ '<\/h2>'\s*\+ \(esBaseDefecto\(\) \? '' : estadoLineaHTML\(\)\)\s*\+ \(esProgramado\(\) \? '<p class="fv-hd-sub">' \+ esc\(typeof subtituloProgramado === 'function' \? subtituloProgramado\(m\) : 'Sin datos de esta competición todavía'\) \+ '<\/p>' : \(esDefecto\(\) \? '<p class="fv-hd-sub">/,
     'R9 · los subtítulos por defecto y programado van bajo el título');
 }
 

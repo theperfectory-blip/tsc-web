@@ -1,0 +1,593 @@
+{
+  "checks": [
+    {
+      "name": "caso1 admin: próximo partido = copa (match 1345, comp 17)",
+      "ok": true,
+      "detail": "{\"matchId\":\"1345\",\"compId\":\"17\",\"mapped\":29,\"mismatch\":0}"
+    },
+    {
+      "name": "caso1 admin: subtítulo nombra la copa",
+      "ok": true,
+      "detail": "Condición del último partido de Copa Prueba Condición FATIGA_COMP"
+    },
+    {
+      "name": "caso1 admin: datos de copa (F=100, estado 2, sin estimar)",
+      "ok": true,
+      "detail": "[\"Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %\",\"Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %\",\"Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %\"]"
+    },
+    {
+      "name": "caso1 president: próximo partido = copa (match 1345, comp 17)",
+      "ok": true,
+      "detail": "{\"matchId\":\"1345\",\"compId\":\"17\",\"mapped\":29,\"mismatch\":0}"
+    },
+    {
+      "name": "caso1 president: subtítulo nombra la copa",
+      "ok": true,
+      "detail": "Condición del último partido de Copa Prueba Condición FATIGA_COMP"
+    },
+    {
+      "name": "caso1 president: datos de copa (F=100, estado 2, sin estimar)",
+      "ok": true,
+      "detail": "[\"Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %\",\"Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %\",\"Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %\"]"
+    },
+    {
+      "name": "caso1: espejo admin/presidente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "caso2 admin: próximo partido = liga (match 1267, comp 13)",
+      "ok": true,
+      "detail": "{\"matchId\":\"1267\",\"compId\":\"13\",\"mapped\":29,\"estimated\":29,\"mismatch\":0}"
+    },
+    {
+      "name": "caso2 admin: subtítulo nombra la liga y fatiga estimada",
+      "ok": true,
+      "detail": "Condición del último partido de T1 - 2da División · fatiga estimada"
+    },
+    {
+      "name": "caso2 admin: hover con Fatiga estimada",
+      "ok": true,
+      "detail": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %"
+    },
+    {
+      "name": "caso2 president: próximo partido = liga (match 1267, comp 13)",
+      "ok": true,
+      "detail": "{\"matchId\":\"1267\",\"compId\":\"13\",\"mapped\":29,\"estimated\":29,\"mismatch\":0}"
+    },
+    {
+      "name": "caso2 president: subtítulo nombra la liga y fatiga estimada",
+      "ok": true,
+      "detail": "Condición del último partido de T1 - 2da División · fatiga estimada"
+    },
+    {
+      "name": "caso2 president: hover con Fatiga estimada",
+      "ok": true,
+      "detail": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %"
+    },
+    {
+      "name": "caso2: espejo admin/presidente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "caso3 admin: sin datos de la competición (match 1345)",
+      "ok": true,
+      "detail": "{\"matchId\":\"1345\",\"compId\":\"17\",\"subtitle\":\"Sin datos de esta competición todavía\",\"condGuardada\":false,\"unknownIcons\":43,\"arcsSt\":0,\"arcsFat\":0,\"titlesCount\":43}"
+    },
+    {
+      "name": "caso3 admin: subtítulo sin datos",
+      "ok": true,
+      "detail": "Sin datos de esta competición todavía"
+    },
+    {
+      "name": "caso3 president: sin datos de la competición (match 1345)",
+      "ok": true,
+      "detail": "{\"matchId\":\"1345\",\"compId\":\"17\",\"subtitle\":\"Sin datos de esta competición todavía\",\"condGuardada\":false,\"unknownIcons\":43,\"arcsSt\":0,\"arcsFat\":0,\"titlesCount\":43}"
+    },
+    {
+      "name": "caso3 president: subtítulo sin datos",
+      "ok": true,
+      "detail": "Sin datos de esta competición todavía"
+    },
+    {
+      "name": "caso3: espejo admin/presidente",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "caso4: panel muestra competición y cruce",
+      "ok": true,
+      "detail": "FK TUPADRE · Formación en vivo PREVIA · alineación abierta · Actualizado hace 0 s EN ESPERA EDITO Local Visitante Guardando condición en: Copa Prueba Condición FATIGA_COMP · FK TUPADRE vs FC PROMETEUS FK TUPADRE · ALINEACIÓN 0-10-0 Posición"
+    },
+    {
+      "name": "caso4: previa escribe solo condicionPorComp de la copa (61 y 19, 1 vez c/u)",
+      "ok": true,
+      "detail": "[{\"teamId\":\"61\",\"campo\":\"condicionPorComp\",\"compId\":\"17\"},{\"teamId\":\"19\",\"campo\":\"condicionPorComp\",\"compId\":\"17\"}]"
+    },
+    {
+      "name": "caso4: previa guarda matchId de la copa y valores del puente",
+      "ok": true,
+      "detail": "{\"m61\":\"1345\",\"m19\":\"1345\"}"
+    },
+    {
+      "name": "caso4: previa deja intacta la otra competición (liga 13)",
+      "ok": true,
+      "detail": "league maps changed"
+    },
+    {
+      "name": "caso4: pitido final escribe solo ultimoPartidoPorComp de la copa (61 y 19, 1 vez c/u)",
+      "ok": true,
+      "detail": "[{\"teamId\":\"61\",\"campo\":\"condicionPorComp\",\"compId\":\"17\"},{\"teamId\":\"19\",\"campo\":\"condicionPorComp\",\"compId\":\"17\"},{\"teamId\":\"61\",\"campo\":\"ultimoPartidoPorComp\",\"compId\":\"17\"},{\"teamId\":\"19\",\"campo\":\"ultimoPartidoPorComp\",\"compId\":\"17\"}]"
+    },
+    {
+      "name": "caso4: pitido final guarda matchId y sEnd/jugo correctos",
+      "ok": true,
+      "detail": "{\"u61\":\"1345\",\"u19\":\"1345\"}"
+    },
+    {
+      "name": "caso4: pitido final no toca la liga ni la condición de la copa",
+      "ok": true,
+      "detail": "other maps changed at final"
+    },
+    {
+      "name": "caso5: aviso visible y sin escrituras",
+      "ok": true,
+      "detail": "{\"writes\":0,\"hasNotice\":true}"
+    },
+    {
+      "name": "caso5: selector admin «Competición de este partido» con competiciones de la temporada",
+      "ok": true,
+      "detail": "{\"label\":\"Competición de este partido\\n— Elegir competición —\\nT1 - 1ra Division\\nT1 - 2da División\\nCopa del Emperador de la TSC\\nPlay Off Ascenso o Permanencia\\nSuper Copa\\nCopa Prueba Condición FATIGA_COMP\",\"options\":[{\"value\":\"\",\"text\":\"— Elegir competición —\"},{\"value\":\"12\",\"text\":\"T1 - 1ra Division\"},{\"value\":\"13\",\"text\":\"T1 - 2da División\"},{\"value\":\"14\",\"text\":\"Copa del Emperador de la TSC\"},{\"value\":\"15\",\"text\":\"Play Off Ascenso o Permanencia\"},{\"value\":\"16\",\"text\":\"Super Copa\"},{\"value\":\"17\",\"text\":\"Copa Prueba Condición FATIGA_COMP\"}]}"
+    },
+    {
+      "name": "caso5: sin partido no escribe nada en los equipos",
+      "ok": true,
+      "detail": "docs changed before choosing"
+    },
+    {
+      "name": "caso5: elegir competición escribe solo esa competición (61 y 38)",
+      "ok": true,
+      "detail": "[{\"teamId\":\"61\",\"campo\":\"condicionPorComp\",\"compId\":\"14\"},{\"teamId\":\"38\",\"campo\":\"condicionPorComp\",\"compId\":\"14\"}]"
+    },
+    {
+      "name": "caso5: elegir competición no toca las otras competiciones",
+      "ok": true,
+      "detail": "seed maps changed"
+    },
+    {
+      "name": "caso5: panel muestra la competición elegida y el cruce",
+      "ok": true,
+      "detail": "FK TUPADRE · Formación en vivo PREVIA · alineación abierta · Actualizado hace 0 s EN ESPERA EDITO Local Visitante Guardando condición en: Copa del Emperador de la TSC · FK TUPADRE vs GUARANI AF FK TUPADRE · ALINEACIÓN 0-10-0 Posición Ataque"
+    },
+    {
+      "name": "caso6: publicar plantilla conserva ambos mapas (y no crea campos planos)",
+      "ok": true,
+      "detail": "{\"res\":{\"ok\":true},\"mapsKept\":true,\"noFlat\":true,\"teamHash\":\"24e191b038f72ad79dc4b8254b3de286d8b2f3800704656a037c2013faf3f810\"}"
+    }
+  ],
+  "errors": [],
+  "ok": true,
+  "seed": {
+    "competitionId": "17",
+    "competitionName": "Copa Prueba Condición FATIGA_COMP",
+    "phaseId": "31",
+    "phaseName": "Fase de prueba",
+    "cupMatchId": "1345",
+    "cupMatchDate": "2027-02-27",
+    "cupMatchTime": "20:00",
+    "leagueId": "13",
+    "seeded": {
+      "leagueConditionCapturedEn": "2026-12-20T23:32:54.625Z",
+      "leagueUltimoCapturedEn": "2026-12-20T23:42:54.625Z",
+      "leagueMatchId": "9",
+      "cupMatchId": "1345",
+      "cupConditionCapturedEn": "2026-12-20T23:32:54.625Z",
+      "leagueFatigaSample": [
+        88,
+        62,
+        88,
+        85,
+        84,
+        89
+      ],
+      "leagueEstadoSample": [
+        2,
+        3,
+        2,
+        2,
+        3,
+        0,
+        2,
+        2,
+        10,
+        2,
+        8,
+        0
+      ],
+      "cupFatiga": 100,
+      "cupEstado": 2
+    }
+  },
+  "cases": {
+    "cup": {
+      "admin": {
+        "matchId": "1345",
+        "compId": "17",
+        "compName": "Copa Prueba Condición FATIGA_COMP",
+        "subtitle": "Condición del último partido de Copa Prueba Condición FATIGA_COMP",
+        "mapped": 29,
+        "mismatch": 0,
+        "sampleTitle": "Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %",
+        "titlesCount": 43,
+        "arcsSt": 40,
+        "arcsFat": 0,
+        "unknownIcons": 43
+      },
+      "president": {
+        "matchId": "1345",
+        "compId": "17",
+        "compName": "Copa Prueba Condición FATIGA_COMP",
+        "subtitle": "Condición del último partido de Copa Prueba Condición FATIGA_COMP",
+        "mapped": 29,
+        "mismatch": 0,
+        "sampleTitle": "Estamina inicial estimada (sin flecha) 100 % · Fatiga 0 %",
+        "titlesCount": 43,
+        "arcsSt": 40,
+        "arcsFat": 0,
+        "unknownIcons": 43
+      }
+    },
+    "league": {
+      "admin": {
+        "matchId": "1267",
+        "compId": "13",
+        "compName": "T1 - 2da División",
+        "subtitle": "Condición del último partido de T1 - 2da División · fatiga estimada",
+        "mapped": 29,
+        "estimated": 29,
+        "mismatch": 0,
+        "sampleTitle": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %",
+        "titleSergio": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %",
+        "titlesCount": 43,
+        "arcsSt": 36,
+        "arcsFat": 21
+      },
+      "president": {
+        "matchId": "1267",
+        "compId": "13",
+        "compName": "T1 - 2da División",
+        "subtitle": "Condición del último partido de T1 - 2da División · fatiga estimada",
+        "mapped": 29,
+        "estimated": 29,
+        "mismatch": 0,
+        "sampleTitle": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %",
+        "titleSergio": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %",
+        "titlesCount": 43,
+        "arcsSt": 36,
+        "arcsFat": 21
+      }
+    },
+    "nodata": {
+      "admin": {
+        "matchId": "1345",
+        "compId": "17",
+        "subtitle": "Sin datos de esta competición todavía",
+        "condGuardada": false,
+        "unknownIcons": 43,
+        "arcsSt": 0,
+        "arcsFat": 0,
+        "titlesCount": 43
+      },
+      "president": {
+        "matchId": "1345",
+        "compId": "17",
+        "subtitle": "Sin datos de esta competición todavía",
+        "condGuardada": false,
+        "unknownIcons": 43,
+        "arcsSt": 0,
+        "arcsFat": 0,
+        "titlesCount": 43
+      }
+    }
+  },
+  "capture": {
+    "panelTextoPrevia": "Guardando condición en: Copa Prueba Condición FATIGA_COMP · FK TUPADRE vs FC PROMETEUS",
+    "writesPre": [
+      {
+        "teamId": "61",
+        "campo": "condicionPorComp",
+        "compId": "17"
+      },
+      {
+        "teamId": "19",
+        "campo": "condicionPorComp",
+        "compId": "17"
+      }
+    ],
+    "writesFinal": [
+      {
+        "teamId": "61",
+        "campo": "condicionPorComp",
+        "compId": "17"
+      },
+      {
+        "teamId": "19",
+        "campo": "condicionPorComp",
+        "compId": "17"
+      },
+      {
+        "teamId": "61",
+        "campo": "ultimoPartidoPorComp",
+        "compId": "17"
+      },
+      {
+        "teamId": "19",
+        "campo": "ultimoPartidoPorComp",
+        "compId": "17"
+      }
+    ],
+    "condicionCup61": {
+      "matchId": "1345",
+      "fatiga": [
+        70,
+        71,
+        72,
+        73,
+        74,
+        75
+      ],
+      "estado": [
+        1,
+        2,
+        3,
+        1,
+        2,
+        3
+      ]
+    },
+    "ultimoCup61": {
+      "matchId": "1345",
+      "sEnd": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    "leagueIntacta": true,
+    "bridgeGets": 24,
+    "bridgeWritesBlocked": 0,
+    "case5": {
+      "noticeOk": true,
+      "selectorOptions": [
+        ":— Elegir competición —",
+        "12:T1 - 1ra Division",
+        "13:T1 - 2da División",
+        "14:Copa del Emperador de la TSC",
+        "15:Play Off Ascenso o Permanencia",
+        "16:Super Copa",
+        "17:Copa Prueba Condición FATIGA_COMP"
+      ],
+      "writesBefore": 0,
+      "writesAfter": [
+        {
+          "teamId": "61",
+          "campo": "condicionPorComp",
+          "compId": "14"
+        },
+        {
+          "teamId": "38",
+          "campo": "condicionPorComp",
+          "compId": "14"
+        }
+      ],
+      "panelAfter": "Guardando condición en: Copa del Emperador de la TSC · FK TUPADRE vs GUARANI AF"
+    }
+  },
+  "publicar": {
+    "publishResult": {
+      "ok": true
+    },
+    "beforeCondKeys": [
+      "13",
+      "17"
+    ],
+    "beforeUltKeys": [
+      "13"
+    ],
+    "afterHasCondicionPorComp": true,
+    "afterHasUltimoPartidoPorComp": true,
+    "condicionEqual": true,
+    "ultimoEqual": true,
+    "afterHasFlatCondicion": false,
+    "afterHasFlatUltimo": false,
+    "afterTeamHash": "24e191b038f72ad79dc4b8254b3de286d8b2f3800704656a037c2013faf3f810"
+  },
+  "bridge": [
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos"
+    ]
+  ],
+  "screenshots": [
+    "admin_cup_1440.png",
+    "president_cup_1440.png",
+    "admin_league_1440.png",
+    "admin_league_hover_1440.png",
+    "president_league_1440.png",
+    "president_league_hover_1440.png",
+    "admin_nodata_1440.png",
+    "president_nodata_1440.png",
+    "admin_captura_guardando_1440.png",
+    "admin_captura_sin_partido_1440.png",
+    "admin_captura_comp_elegida_1440.png"
+  ],
+  "restored": {
+    "ok": true,
+    "checks": [
+      {
+        "path": "pes5_plantillas/61",
+        "equal": true
+      },
+      {
+        "path": "pes5_plantillas/19",
+        "equal": true
+      },
+      {
+        "path": "pes5_plantillas/38",
+        "equal": true
+      },
+      {
+        "path": "matches/1345",
+        "equal": true
+      }
+    ]
+  }
+}

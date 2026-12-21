@@ -29,7 +29,8 @@ Reglas que respeta el módulo
   nada) y después de escribir se relee y se compara.
 - Además de las reglas por operación, un lote tiene que dejar un estado
   **coherente**: con sistema Líbero el líbero tiene que ser un CT titular
-  (casillas 1–10) y el rival marcado 0–10 o 255. El capitán y los lanzadores
+  (casillas 1–10), el rival marcado 0–10 o 255 y un titular con marcaje al
+  hombre (tipo 2 o 3) no puede quedarse sin rival (255). El capitán y los lanzadores
   (`rec+106..111`) guardan el **índice de plantel** del titular: solo se
   validan cuando el lote los escribe, y ese índice tiene que estar en una
   casilla 0–10 del orden final. Si el estado final del lote no cumple, no se
@@ -236,6 +237,7 @@ CODIGOS_CT_O_LIBERO = (1, 2, 3, 4, 5, 6, 7)
 CASILLAS_CABECERA = range(0, 11)        # 0..10: casillas de titular
 INDICES_PLANTEL = range(0, 32)          # 0..31: índice de plantel
 RIVAL_NINGUNO = 255
+MARCAS_AL_HOMBRE = (2, 3)                # Al hombre normal / Al hombre agresivo
 # Capitán y lanzadores: índice de plantel (0–31), no casilla (VIVO3).
 CAMPOS_CABECERA_INDICE = (
     ("capitan", "el capitán"),
@@ -1506,15 +1508,50 @@ def _comprobar_rival_marcado(vista, rec):
     return errores
 
 
-def _comprobar_coherencia(vista, rec, campos_escritos=None, toca_orden=False):
+def _comprobar_marcaje_con_rival(vista, rec, tocados=None):
+    """Un titular con marcaje al hombre (tipo 2/3) no puede quedar sin rival.
+
+    PES5 muestra un recuadro de rival vacío cuando ``marcaje`` es 2 o 3 y
+    ``rivalMarcado`` sigue en 255; el lote no se escribe y se avisa al Tool.
+    Solo se valida la casilla (por bloque) si el lote escribe ``marcaje`` o
+    ``rivalMarcado`` en esa casilla (VIVO3): un estado inválido preexistente
+    en una casilla que el lote no toca no lo bloquea.
+    """
+    errores = []
+    for bloque in BLOQUES_ESCRIBIBLES:
+        campo_marca = campo_de("marcaje", bloque)
+        campo_rival = campo_de("rivalMarcado", bloque)
+        if campo_marca is None or campo_rival is None:
+            continue
+        inicial_m = campo_marca.get("casillaInicial", 0)
+        inicial_r = campo_rival.get("casillaInicial", 0)
+        for casilla in TITULARES:
+            if tocados is not None and (bloque, casilla) not in tocados:
+                continue
+            marca = vista.leer(rec + campo_marca["offset"] + (casilla - inicial_m), 1)[0]
+            if marca not in MARCAS_AL_HOMBRE:
+                continue
+            rival = vista.leer(rec + campo_rival["offset"] + (casilla - inicial_r), 1)[0]
+            if rival == RIVAL_NINGUNO:
+                errores.append(
+                    "%s: la casilla %d tiene marcaje al hombre (tipo %d) sin rival "
+                    "(255); elige un rival en «Marca a»" % (
+                        NOMBRE_BLOQUE.get(bloque, bloque), casilla, marca))
+    return errores
+
+
+def _comprobar_coherencia(vista, rec, campos_escritos=None, toca_orden=False,
+                          marcaje_tocado=None):
     """Reglas que se comprueban sobre el estado final del lote.
 
     Se miran todas las operaciones ya aplicadas en la vista en copia, así que
     las reglas ven el resultado del lote y no cada operación por separado.
     Solo se validan los valores que el lote escribe o mueve (VIVO3): un
     ``intercambiar`` no se bloquea por un capitán o un lanzador preexistente,
-    y un líbero inválido preexistente tampoco bloquea un lote que no toca el
-    sistema, el líbero ni el orden.
+    un líbero inválido preexistente tampoco bloquea un lote que no toca el
+    sistema, el líbero ni el orden, y un marcaje al hombre sin rival
+    preexistente solo se valida en las casillas que el lote escribe en
+    ``marcaje`` o ``rivalMarcado``.
     """
     escritos = campos_escritos or set()
     bloques_sistema = {bloque for bloque, nombre in escritos if nombre == "sistemaDefensivo"}
@@ -1524,6 +1561,7 @@ def _comprobar_coherencia(vista, rec, campos_escritos=None, toca_orden=False):
         vista, rec, bloques_sistema, bloques_libero, toca_orden))
     errores.extend(_comprobar_casillas_cabecera(vista, rec, escritos))
     errores.extend(_comprobar_rival_marcado(vista, rec))
+    errores.extend(_comprobar_marcaje_con_rival(vista, rec, marcaje_tocado))
     return errores
 
 
@@ -1548,12 +1586,19 @@ def validar(mem, lado, ops, salieron=None):
     vista = _Vista(mem)
     nuevos_salidos = set()
     campos_escritos = set()
+    marcaje_tocado = set()
     toca_orden = False
     errores = []
     for numero, op in enumerate(ops, 1):
         try:
             if _validar_op(vista, rec, st, op, salidos, nuevos_salidos, campos_escritos):
                 toca_orden = True
+            if (isinstance(op, dict) and op.get("op") == "campo"
+                    and op.get("nombre") in ("marcaje", "rivalMarcado")):
+                bloque_m = _bloque_de(op.get("nombre"), op)
+                casilla_m = op.get("casilla")
+                if bloque_m in BLOQUES_ESCRIBIBLES and casilla_m is not None:
+                    marcaje_tocado.add((bloque_m, int(casilla_m)))
         except ErrorOperacion as e:
             errores.append("operación %d: %s" % (numero, e))
 
@@ -1564,7 +1609,7 @@ def validar(mem, lado, ops, salieron=None):
     if not errores and (toca_orden or toca_libero):
         _sincronizar_espejo_libero(vista, rec)
     if not errores:
-        errores.extend(_comprobar_coherencia(vista, rec, campos_escritos, toca_orden))
+        errores.extend(_comprobar_coherencia(vista, rec, campos_escritos, toca_orden, marcaje_tocado))
     if errores:
         return {"ok": False, "errores": errores, "escrituras": [],
                 "escrituras_bytes": [], "salieron": sorted(salidos)}

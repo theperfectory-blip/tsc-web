@@ -109,7 +109,7 @@ function rivalModelo(posEspecial){
   assert.doesNotMatch(html, /data-v="5"/, 'la lista HN no ofrece la casilla con pos PT');
   assert.match(html, /data-v="1"/, 'la lista conserva el índice original 1');
   assert.match(html, /data-v="10"/, 'la lista conserva el índice original 10');
-  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 10, 'Ninguno + nueve jugadores de campo');
+  assert.equal((html.match(/class="fv-marca-row/g) || []).length, 9, 'nueve jugadores de campo (sin Ninguno)');
   // La previa por llamada directa también rechaza al arquero por casilla 0 o pos PT.
   D.prev = null;
   T.previewDe({ dataset: { fvprev: 'rival|5|0' } });
@@ -133,7 +133,8 @@ function rivalModelo(posEspecial){
   assert.match(html, /El objetivo guardado era el arquero; elige otro/, 'aviso breve y exacto bajo Marca a');
   assert.ok(html.indexOf('MARCA A') < html.indexOf('El objetivo guardado era el arquero'), 'el aviso va debajo de Marca a');
   assert.ok(html.indexOf('El objetivo guardado era el arquero') < html.indexOf('fv-marca-lista'), 'el aviso precede a la lista y queda visible');
-  assert.match(html, /class="fv-marca-row on" role="option" aria-selected="true"[^>]*data-v="">/, 'la lista muestra Ninguno');
+  assert.doesNotMatch(html, /Ninguno/, 'la lista ya no muestra Ninguno');
+  assert.doesNotMatch(html, /fv-marca-row on/, 'sin rival elegible ninguna fila queda elegida');
   assert.equal(D.mio.slots[5].rival, 0, 'no se escribe nada solo');
   for (const modo of [2, 3]){
     D.mio.slots[5].mark = modo;

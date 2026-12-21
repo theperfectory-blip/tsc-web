@@ -3573,9 +3573,10 @@ async function _escribirPlantillas(equipos, escritos, linea, sinFormacion){
       jugadores, formacion, saveHash, teamHash, publicadoPor: AUTH.user.email,
       publicadoEn: firebase.firestore.FieldValue.serverTimestamp(),
     };
-    // FATIGA_WEB: publicar no borra la condición guardada por En vivo.
-    if (previa && previa.condicion) publicado.condicion = previa.condicion;
-    if (previa && previa.ultimoPartido) publicado.ultimoPartido = previa.ultimoPartido;
+    // FATIGA_COMP: publicar no borra la condición guardada por En vivo
+    // (mapas por competición).
+    if (previa && previa.condicionPorComp) publicado.condicionPorComp = previa.condicionPorComp;
+    if (previa && previa.ultimoPartidoPorComp) publicado.ultimoPartidoPorComp = previa.ultimoPartidoPorComp;
     await refPlantilla.set(publicado);
     // FVPUB: el Timestamp tiene la misma forma que una lectura real (toDate/toMillis),
     // así todos los lectores de la caché compartida leen la fecha sin distinguir el origen.

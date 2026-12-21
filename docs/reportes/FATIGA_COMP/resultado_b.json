@@ -1,0 +1,244 @@
+{
+  "checks": [
+    {
+      "name": "B admin: próximo partido = liga (para datos P9 con 8/10)",
+      "ok": true,
+      "detail": "Condición del último partido de T1 - 2da División · fatiga estimada"
+    },
+    {
+      "name": "B admin: todos los jugadores muestran «?» en lista y cancha, sin flechas ni cruces",
+      "ok": true,
+      "detail": "{\"listUnknown\":32,\"pitchUnknown\":11,\"listKnown\":0,\"pitchKnown\":0,\"anyKnown\":0}"
+    },
+    {
+      "name": "B admin: Keegan (1380, código 8) muestra «?», sin arco de estamina y hover de saliendo de lesión",
+      "ok": true,
+      "detail": "{\"idx\":10,\"casilla\":10,\"cond\":8,\"sem\":0,\"fat\":60,\"fatEst\":true,\"title\":\"Estamina sin dato (saliendo de lesión) · Fatiga estimada 100 %\",\"arcsSt\":0,\"arcsFat\":1,\"iconUnknown\":1,\"iconKnown\":0}"
+    },
+    {
+      "name": "B admin: Jeffrey (2392, código 10) muestra «?», sin arco de estamina y hover de lesionado",
+      "ok": true,
+      "detail": "{\"idx\":8,\"casilla\":8,\"cond\":10,\"sem\":1,\"fat\":60,\"fatEst\":true,\"title\":\"Estamina sin dato (lesionado) · Fatiga estimada 100 %\",\"arcsSt\":0,\"arcsFat\":1,\"iconUnknown\":1,\"iconKnown\":0}"
+    },
+    {
+      "name": "B admin: jugador sano usa flecha neutra «Estamina inicial estimada (sin flecha)» y conserva arco",
+      "ok": true,
+      "detail": "{\"idx\":0,\"casilla\":0,\"cond\":2,\"sem\":0,\"fat\":87,\"fatEst\":true,\"title\":\"Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %\",\"arcsSt\":1,\"arcsFat\":1,\"iconUnknown\":1,\"iconKnown\":0}"
+    },
+    {
+      "name": "B admin: ficha de Jeffrey conserva «Lesionado · 1 semana» y nota, con icono «?» (sin cruz)",
+      "ok": true,
+      "detail": "{\"text\":\"Lesionado · 1 semana\",\"unknown\":1,\"known\":0,\"c5\":0,\"c7\":0,\"nota\":\"Si descansa este partido, vuelve recuperado\"}"
+    },
+    {
+      "name": "B admin: lista del rival muestra «?» en todos, sin flechas ni cruces",
+      "ok": true,
+      "detail": "{\"rows\":11,\"unknown\":11,\"known\":0}"
+    },
+    {
+      "name": "B president: próximo partido = liga (para datos P9 con 8/10)",
+      "ok": true,
+      "detail": "Condición del último partido de T1 - 2da División · fatiga estimada"
+    },
+    {
+      "name": "B president: todos los jugadores muestran «?» en lista y cancha, sin flechas ni cruces",
+      "ok": true,
+      "detail": "{\"listUnknown\":32,\"pitchUnknown\":11,\"listKnown\":0,\"pitchKnown\":0,\"anyKnown\":0}"
+    },
+    {
+      "name": "B president: Keegan (1380, código 8) muestra «?», sin arco de estamina y hover de saliendo de lesión",
+      "ok": true,
+      "detail": "{\"idx\":10,\"casilla\":10,\"cond\":8,\"sem\":0,\"fat\":60,\"fatEst\":true,\"title\":\"Estamina sin dato (saliendo de lesión) · Fatiga estimada 100 %\",\"arcsSt\":0,\"arcsFat\":1,\"iconUnknown\":1,\"iconKnown\":0}"
+    },
+    {
+      "name": "B president: Jeffrey (2392, código 10) muestra «?», sin arco de estamina y hover de lesionado",
+      "ok": true,
+      "detail": "{\"idx\":8,\"casilla\":8,\"cond\":10,\"sem\":1,\"fat\":60,\"fatEst\":true,\"title\":\"Estamina sin dato (lesionado) · Fatiga estimada 100 %\",\"arcsSt\":0,\"arcsFat\":1,\"iconUnknown\":1,\"iconKnown\":0}"
+    },
+    {
+      "name": "B president: jugador sano usa flecha neutra «Estamina inicial estimada (sin flecha)» y conserva arco",
+      "ok": true,
+      "detail": "{\"idx\":0,\"casilla\":0,\"cond\":2,\"sem\":0,\"fat\":87,\"fatEst\":true,\"title\":\"Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %\",\"arcsSt\":1,\"arcsFat\":1,\"iconUnknown\":1,\"iconKnown\":0}"
+    },
+    {
+      "name": "B president: ficha de Jeffrey conserva «Lesionado · 1 semana» y nota, con icono «?» (sin cruz)",
+      "ok": true,
+      "detail": "{\"text\":\"Lesionado · 1 semana\",\"unknown\":1,\"known\":0,\"c5\":0,\"c7\":0,\"nota\":\"Si descansa este partido, vuelve recuperado\"}"
+    },
+    {
+      "name": "B president: lista del rival muestra «?» en todos, sin flechas ni cruces",
+      "ok": true,
+      "detail": "{\"rows\":11,\"unknown\":11,\"known\":0}"
+    },
+    {
+      "name": "B: espejo exacto admin/presidente",
+      "ok": true,
+      "detail": "signature mismatch"
+    },
+    {
+      "name": "B live: los iconos reales siguen en vivo (sin «?») y aparecen códigos 8/10 reales",
+      "ok": true,
+      "detail": "{\"listKnown\":23,\"listUnknown\":0,\"pitchKnown\":11,\"pitchUnknown\":0,\"c8\":4,\"c5\":4,\"titlesCount\":34,\"badTitles\":[]}"
+    },
+    {
+      "name": "B live: los hovers no usan textos de programado",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "errors": [],
+  "ok": true,
+  "programmed": {
+    "admin": {
+      "subtitle": "Condición del último partido de T1 - 2da División · fatiga estimada",
+      "listUnknown": 32,
+      "pitchUnknown": 11,
+      "listKnown": 0,
+      "pitchKnown": 0,
+      "anyUnknown": 43,
+      "keegan": {
+        "idx": 10,
+        "casilla": 10,
+        "cond": 8,
+        "sem": 0,
+        "fat": 60,
+        "fatEst": true,
+        "title": "Estamina sin dato (saliendo de lesión) · Fatiga estimada 100 %",
+        "arcsSt": 0,
+        "arcsFat": 1,
+        "iconUnknown": 1,
+        "iconKnown": 0
+      },
+      "jeffrey": {
+        "idx": 8,
+        "casilla": 8,
+        "cond": 10,
+        "sem": 1,
+        "fat": 60,
+        "fatEst": true,
+        "title": "Estamina sin dato (lesionado) · Fatiga estimada 100 %",
+        "arcsSt": 0,
+        "arcsFat": 1,
+        "iconUnknown": 1,
+        "iconKnown": 0
+      },
+      "healthy": {
+        "idx": 0,
+        "casilla": 0,
+        "cond": 2,
+        "sem": 0,
+        "fat": 87,
+        "fatEst": true,
+        "title": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %",
+        "arcsSt": 1,
+        "arcsFat": 1,
+        "iconUnknown": 1,
+        "iconKnown": 0
+      }
+    },
+    "president": {
+      "subtitle": "Condición del último partido de T1 - 2da División · fatiga estimada",
+      "listUnknown": 32,
+      "pitchUnknown": 11,
+      "listKnown": 0,
+      "pitchKnown": 0,
+      "anyUnknown": 43,
+      "keegan": {
+        "idx": 10,
+        "casilla": 10,
+        "cond": 8,
+        "sem": 0,
+        "fat": 60,
+        "fatEst": true,
+        "title": "Estamina sin dato (saliendo de lesión) · Fatiga estimada 100 %",
+        "arcsSt": 0,
+        "arcsFat": 1,
+        "iconUnknown": 1,
+        "iconKnown": 0
+      },
+      "jeffrey": {
+        "idx": 8,
+        "casilla": 8,
+        "cond": 10,
+        "sem": 1,
+        "fat": 60,
+        "fatEst": true,
+        "title": "Estamina sin dato (lesionado) · Fatiga estimada 100 %",
+        "arcsSt": 0,
+        "arcsFat": 1,
+        "iconUnknown": 1,
+        "iconKnown": 0
+      },
+      "healthy": {
+        "idx": 0,
+        "casilla": 0,
+        "cond": 2,
+        "sem": 0,
+        "fat": 87,
+        "fatEst": true,
+        "title": "Estamina inicial estimada (sin flecha) 87 % · Fatiga estimada 33 %",
+        "arcsSt": 1,
+        "arcsFat": 1,
+        "iconUnknown": 1,
+        "iconKnown": 0
+      }
+    }
+  },
+  "ficha": {
+    "admin": {
+      "text": "Lesionado · 1 semana",
+      "unknown": 1,
+      "known": 0,
+      "c5": 0,
+      "c7": 0,
+      "nota": "Si descansa este partido, vuelve recuperado"
+    },
+    "president": {
+      "text": "Lesionado · 1 semana",
+      "unknown": 1,
+      "known": 0,
+      "c5": 0,
+      "c7": 0,
+      "nota": "Si descansa este partido, vuelve recuperado"
+    }
+  },
+  "rival": {
+    "admin": {
+      "rows": 11,
+      "unknown": 11,
+      "known": 0
+    },
+    "president": {
+      "rows": 11,
+      "unknown": 11,
+      "known": 0
+    }
+  },
+  "live": {
+    "listKnown": 23,
+    "listUnknown": 0,
+    "pitchKnown": 11,
+    "pitchUnknown": 0,
+    "c8": 4,
+    "c5": 4,
+    "titlesCount": 34,
+    "badTitles": []
+  },
+  "screenshots": [
+    "admin_ficha_jeffrey_1440_b.png",
+    "admin_rival_1440_b.png",
+    "admin_programado_1440_b.png",
+    "admin_hover_keegan_1440_b.png",
+    "admin_hover_jeffrey_1440_b.png",
+    "president_ficha_jeffrey_1440_b.png",
+    "president_rival_1440_b.png",
+    "president_programado_1440_b.png",
+    "president_hover_keegan_1440_b.png",
+    "president_hover_jeffrey_1440_b.png"
+  ],
+  "restored": {
+    "ok": true,
+    "match": true,
+    "plantilla61": true
+  }
+}
