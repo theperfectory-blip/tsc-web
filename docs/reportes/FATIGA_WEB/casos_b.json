@@ -1,0 +1,157 @@
+{
+  "checks": [
+    {
+      "name": "caso1: pareja válida estima como hoy",
+      "ok": true,
+      "detail": "{\"estimated\":29,\"mismatch\":0}"
+    },
+    {
+      "name": "caso1: subtítulo con fatiga estimada",
+      "ok": true,
+      "detail": "Condición del último partido cargado · fatiga estimada"
+    },
+    {
+      "name": "caso1: hover dice Fatiga estimada",
+      "ok": true,
+      "detail": "[\"Estamina inicial estimada 87 % · Fatiga estimada 33 %\",\"Estamina inicial estimada 73 % · Fatiga estimada 65 %\",\"Estamina inicial estimada 77 % · Fatiga estimada 58 %\"]"
+    },
+    {
+      "name": "caso2 admin: F real sin estimar",
+      "ok": true,
+      "detail": "{\"mapped\":29,\"mismatchF\":0}"
+    },
+    {
+      "name": "caso2 admin: subtítulo sin fatiga estimada",
+      "ok": true,
+      "detail": "Condición del último partido cargado"
+    },
+    {
+      "name": "caso2 admin: hover Fatiga M % real",
+      "ok": true,
+      "detail": "Estamina inicial estimada 88 % · Fatiga 30 %"
+    },
+    {
+      "name": "caso2 admin: estamina inicial estimada se mantiene",
+      "ok": true,
+      "detail": "[\"Estamina inicial estimada 88 % · Fatiga 30 %\",\"Estamina inicial estimada 61 % · Fatiga 95 %\"]"
+    },
+    {
+      "name": "caso2 president: F real sin estimar",
+      "ok": true,
+      "detail": "{\"mapped\":29,\"mismatchF\":0}"
+    },
+    {
+      "name": "caso2 president: subtítulo sin fatiga estimada",
+      "ok": true,
+      "detail": "Condición del último partido cargado"
+    },
+    {
+      "name": "caso2 president: hover Fatiga M % real",
+      "ok": true,
+      "detail": "Estamina inicial estimada 88 % · Fatiga 30 %"
+    },
+    {
+      "name": "caso2 president: estamina inicial estimada se mantiene",
+      "ok": true,
+      "detail": "[\"Estamina inicial estimada 88 % · Fatiga 30 %\",\"Estamina inicial estimada 61 % · Fatiga 95 %\"]"
+    },
+    {
+      "name": "caso2: espejo admin/presidente",
+      "ok": true,
+      "detail": "signature mismatch"
+    },
+    {
+      "name": "caso3: F real sin ultimoPartido",
+      "ok": true,
+      "detail": "{\"mapped\":29,\"mismatchF\":0}"
+    },
+    {
+      "name": "caso3: subtítulo sin fatiga estimada",
+      "ok": true,
+      "detail": "Condición del último partido cargado"
+    },
+    {
+      "name": "caso3: hover Fatiga M % real",
+      "ok": true,
+      "detail": "Estamina inicial estimada 88 % · Fatiga 30 %"
+    }
+  ],
+  "errors": [],
+  "bridge": [
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ],
+    [
+      "GET",
+      "/estado"
+    ]
+  ],
+  "ok": true,
+  "case1": {
+    "subtitle": "Condición del último partido cargado · fatiga estimada",
+    "estimated": 29,
+    "mismatch": 0,
+    "sampleTitle": "Estamina inicial estimada 87 % · Fatiga estimada 33 %",
+    "wrappers": 43,
+    "withStamina": 36,
+    "withFat": 25,
+    "foundMatch9": 29
+  },
+  "case2": {
+    "admin": {
+      "subtitle": "Condición del último partido cargado",
+      "mismatchF": 0,
+      "mapped": 29,
+      "titleNormal": "Estamina inicial estimada 88 % · Fatiga 30 %",
+      "titleSergio": "Estamina inicial estimada 88 % · Fatiga 30 %",
+      "titlesCount": 43
+    },
+    "president": {
+      "subtitle": "Condición del último partido cargado",
+      "mismatchF": 0,
+      "mapped": 29,
+      "titleNormal": "Estamina inicial estimada 88 % · Fatiga 30 %",
+      "titleSergio": "Estamina inicial estimada 88 % · Fatiga 30 %",
+      "titlesCount": 43
+    }
+  },
+  "case3": {
+    "subtitle": "Condición del último partido cargado",
+    "mismatchF": 0,
+    "mapped": 29,
+    "titleSergio": "Estamina inicial estimada 88 % · Fatiga 30 %",
+    "titlesCount": 43
+  },
+  "restored": {
+    "ok": true
+  }
+}

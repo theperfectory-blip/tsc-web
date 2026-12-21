@@ -43,7 +43,7 @@ vm.runInContext(
   + ' this.lesionLarga = COND_LESION_LARGA; this.esLesion = esLesion;'
   + ' this.textos = TEXTO_COND; this.svgs = SVG_COND;', ctxCond);
 
-assert.equal(ctxCond.textos.length, 8, 'FV35D · hay ocho textos de condición');
+assert.equal(ctxCond.textos.length, 9, 'FV35D/FATIGA_WEB · hay nueve textos de condición (8 = vuelve también)');
 assert.equal(ctxCond.textos[6], 'Vuelve de lesión', 'FV35 · el índice 6 se llama «Vuelve de lesión»');
 assert.equal(ctxCond.textos[7], 'Lesión larga', 'FV35D · el índice 7 se llama «Lesión larga»');
 assert.match(ctxCond.svgs[6], /M5 12h14/, 'FV35 · la flecha de vuelta es horizontal');
@@ -58,7 +58,7 @@ assert.deepEqual([0, 1, 2, 3, 4].map(ctxCond.condicion), [0, 1, 2, 3, 4],
 assert.equal(ctxCond.condicion(5), 6, 'FV35 · la flecha 5 es «vuelve de lesión»');
 assert.equal(ctxCond.condicion(6), 6, 'FV35 · la flecha 6 es «vuelve de lesión»');
 assert.equal(ctxCond.condicion(7), 6, 'FV35 · la flecha 7 es «vuelve de lesión», no lesionado');
-assert.equal(ctxCond.condicion(8), 5, 'FV35D · desde la flecha 8 es lesionado');
+assert.equal(ctxCond.condicion(8), 8, 'FATIGA_WEB · la flecha 8 es vuelve de lesión (diagonal arriba)');
 assert.equal(ctxCond.condicion(9), 5, 'FV35D · la flecha 9 es lesionado (cruz amarilla)');
 assert.equal(ctxCond.condicion(10), 5, 'FV35 · la flecha 10 es lesionado');
 assert.equal(ctxCond.condicion(11), 7, 'FV35D · la flecha 11 es lesión larga (cruz roja)');
@@ -155,7 +155,7 @@ function armar(e){
 /* 7 no es lesionado y puntúa igual que la gris (4). */
 assert.equal(AA.lesionado(4), false, 'FV35 · la gris no es lesión');
 assert.equal(AA.lesionado(7), false, 'FV35 · «vuelve de lesión» no es lesión');
-assert.equal(AA.lesionado(8), true, 'FV35 · la flecha 8 es lesión');
+assert.equal(AA.lesionado(8), false, 'FATIGA_WEB · la flecha 8 es vuelve de lesión, no lesión');
 assert.equal(AA.lesionado(11), true, 'FV35 · la flecha 11 es lesión');
 assert.equal(AA.estadoPuntos(7), -9, 'FV35/FV47 · «vuelve de lesión» puntúa como la gris');
 assert.equal(AA.estadoPuntos(11), 0, 'FV35 · el lesionado no llega a puntuar (nunca entra)');

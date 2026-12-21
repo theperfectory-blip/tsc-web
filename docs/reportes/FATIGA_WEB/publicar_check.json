@@ -1,0 +1,59 @@
+{
+  "ok": true,
+  "errors": [],
+  "loaded": {
+    "loaded": true
+  },
+  "publish": {
+    "ok": true,
+    "log": ""
+  },
+  "beforeCond": {
+    "estado8_10": [
+      [
+        2392,
+        10
+      ],
+      [
+        1380,
+        8
+      ]
+    ],
+    "len": 32
+  },
+  "afterHasCondicion": true,
+  "afterHasUltimo": true,
+  "afterTeamHash": "24e191b038f72ad79dc4b8254b3de286d8b2f3800704656a037c2013faf3f810",
+  "condicionEqual": true,
+  "ultimoEqual": true,
+  "afterCondMuestra": {
+    "estado": [
+      2,
+      3,
+      2,
+      2,
+      3,
+      0,
+      2,
+      2,
+      10,
+      2,
+      8,
+      0
+    ],
+    "fatiga": [
+      88,
+      62,
+      88,
+      85,
+      84,
+      89,
+      62,
+      72,
+      65,
+      63,
+      62,
+      100
+    ]
+  }
+}

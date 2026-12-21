@@ -711,7 +711,7 @@ function slotsDeLectura(eq){
 function esLesionado(eq, indice){
   if (!eq || indice == null || indice < 0 || indice > 31) return false;
   const estado = Array.isArray(eq.estadoJugador) ? num(eq.estadoJugador[indice]) : null;
-  if (estado !== null && estado >= 8) return true;
+  if (estado !== null && estado >= 8 && estado !== 8) return true; // 8 = vuelve de lesión
   const sem = Array.isArray(eq.semanasLesion) ? num(eq.semanasLesion[indice]) : null;
   return !!(sem !== null && sem > 0);
 }

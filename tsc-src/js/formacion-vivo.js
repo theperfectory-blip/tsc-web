@@ -33,7 +33,7 @@ const MS_RECONEXION = 3000;
 const FALLOS_PARA_REINTENTAR = 3;
 
 const MS_ANIMACION_PUNTOS = 600;   // FV52: deslizamiento de las fichas azules
-const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado', 'Vuelve de lesión', 'Lesión larga'];
+const TEXTO_COND = ['Excelente', 'Buena', 'Normal', 'Baja', 'Muy baja', 'Lesionado', 'Vuelve de lesión', 'Lesión larga', 'Vuelve de lesión'];
 const SVG_COND = [
   '<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
   '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
@@ -43,6 +43,7 @@ const SVG_COND = [
   '<path d="M12 5v14"/><path d="M5 12h14"/>',
   '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   '<path d="M12 5v14"/><path d="M5 12h14"/>',
+  '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
 ];
 /* Las 8 flechas de ataque, en el orden de los bytes del juego (FV20F):
    0 atrás, 2 lado bajo, 4 adelante, 6 lado alto. El índice es el bit de
@@ -983,7 +984,21 @@ function modeloDe(eq, lado){
     fat: Array.isArray(eq.fatiga)
       ? eq.fatiga.map(function(v){ const n = num(v); return n == null ? null : Math.max(0, Math.min(100, n)); })
       : null,
-    res: Array.isArray(eq.resistencia) ? eq.resistencia.map(function(r){ return r ? { actual: num(r.actual), max: num(r.maxSaque) } : null; }) : null,
+    /* FATIGA_FIN: fatiga oculta H (0 = fresco, mayor = más cansado). */
+    fatOculta: Array.isArray(eq.fatigaOculta)
+      ? eq.fatigaOculta.map(function(v){ const n = num(v); return n == null ? null : Math.max(0, n); })
+      : null,
+    /* FATIGA_WEB: la resistencia del partido conserva los campos históricos
+       y añade ini24/act24 (u24) y attr327. */
+    res: Array.isArray(eq.resistencia) ? eq.resistencia.map(function(r){
+      return r ? {
+        actual: num(r.actual),
+        max: num(r.maxSaque),
+        ini24: num(r.ini24),
+        act24: num(r.act24),
+        attr327: num(r.attr327),
+      } : null;
+    }) : null,
   };
 }
 /* FV10: la familia de partida sobrevive a la relectura que sigue a un cambio
@@ -1197,18 +1212,127 @@ function instalarModeloProgramado(datosRival, partido){
   D.equipos = { local: D.mio }; D.rival = null;
   D.lado = 'local'; D.ladoMio = 'local';
   D.nombresRival = new Map(); D.nombreRival = '';
+  // FATIGA_WEB: condición y último partido guardados en pes5_plantillas.
+  if (typeof aplicarDatosGuardados === 'function' && D.plantillaPropia) aplicarDatosGuardados(D.mio, D.plantillaPropia);
   if (datosRival){
     const rival = modeloDefectoDe(datosRival);
     if (rival){
       rival.lado = 'visitante'; D.rival = rival;
       D.nombreRival = datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival';
       (datosRival.players || []).forEach(function(p){ const id=reg(p && p.id); if(id!=null) D.nombresRival.set(id,jugadorPublicado(p)); });
+      if (typeof aplicarDatosGuardados === 'function' && D.plantillaRival) aplicarDatosGuardados(rival, D.plantillaRival);
     }
   }
   if (!D.rival && D.datosProgramados && D.datosProgramados.rivalName) D.nombreRival = D.datosProgramados.rivalName;
   D.progModeloBase = clonarModeloBase(D.mio);
   D.progAplicado = null;
   return true;
+}
+/* FATIGA_WEB: vuelca la condición guardada por la Tool y el último partido
+   (sEnd/jugo) en un modelo de la formación programada. Se asocia por id de
+   jugador, nunca por índice de plantel: un save nuevo puede reordenar la
+   plantilla. Devuelve false si el documento no trae `condicion`.
+   FATIGA_WEB_B: `condicion` y `ultimoPartido` sólo forman pareja si
+   `ultimoPartido.capturadoEn` es posterior a `condicion.capturadoEn` (en la
+   semana real: previa N escribe condicion -> pitido final N escribe
+   ultimoPartido). Si no hay ultimoPartido, es más viejo, o el jugador no está
+   en `ultimoPartido.ids`, se conserva la F guardada como valor real (sin
+   estimar, `fatEstimada = false`). */
+function aplicarDatosGuardados(m, doc){
+  if (!m || !Array.isArray(m.ids) || !doc || typeof doc !== 'object') return false;
+  const cond = doc.condicion;
+  if (!cond || !Array.isArray(cond.ids)) return false;
+  function millisDeSello(v){
+    if (v == null) return null;
+    try {
+      if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+      if (typeof v === 'string'){ const p = Date.parse(v); return Number.isFinite(p) ? p : null; }
+      if (typeof v.toMillis === 'function'){
+        const p = Number(v.toMillis());
+        return Number.isFinite(p) ? p : null;
+      }
+      if (v instanceof Date){ const p = v.getTime(); return Number.isFinite(p) ? p : null; }
+      if (typeof v.toDate === 'function'){
+        const d = v.toDate();
+        const p = d && typeof d.getTime === 'function' ? d.getTime() : null;
+        return Number.isFinite(p) ? p : null;
+      }
+      const sec = typeof v.seconds === 'number' ? v.seconds
+        : (typeof v._seconds === 'number' ? v._seconds : null);
+      if (sec != null){
+        const ns = typeof v.nanoseconds === 'number' ? v.nanoseconds
+          : (typeof v._nanoseconds === 'number' ? v._nanoseconds : 0);
+        return sec * 1000 + Math.floor(ns / 1e6);
+      }
+    } catch(e){}
+    return null;
+  }
+  const idxCond = new Map();
+  cond.ids.forEach(function(id, k){ const n = num(id); if (n != null && !idxCond.has(n)) idxCond.set(n, k); });
+  const ult = doc.ultimoPartido;
+  const condMs = millisDeSello(cond.capturadoEn);
+  const ultMs = ult ? millisDeSello(ult.capturadoEn) : null;
+  const ultimoValido = !!(ult && Array.isArray(ult.ids) && condMs != null && ultMs != null && ultMs > condMs);
+  const idxUlt = new Map();
+  if (ultimoValido) ult.ids.forEach(function(id, k){
+    const n = num(id); if (n != null && !idxUlt.has(n)) idxUlt.set(n, k);
+  });
+  const resPorId = new Map();
+  if (Array.isArray(doc.jugadores)) doc.jugadores.forEach(function(j){
+    const id = reg(j && j.id);
+    const r = num(j && j.stats ? j.stats.res : null);
+    if (id != null && r != null) resPorId.set(id, r);
+  });
+  const condArr = new Array(32).fill(null);
+  const semArr = new Array(32).fill(null);
+  const fatArr = new Array(32).fill(null);
+  const fatEstArr = new Array(32).fill(false);
+  const estIniArr = new Array(32).fill(null);
+  let alguno = false;
+  for (let i = 0; i < 32 && i < m.ids.length; i++){
+    const id = num(m.ids[i]);
+    if (id == null || !idxCond.has(id)) continue;
+    const k = idxCond.get(id);
+    const crudo = num(cond.estado ? cond.estado[k] : null);
+    const sm = num(cond.semanasLesion ? cond.semanasLesion[k] : null);
+    const F0 = num(cond.fatiga ? cond.fatiga[k] : null);
+    const H0 = num(cond.fatigaOculta ? cond.fatigaOculta[k] : null);
+    condArr[i] = crudo;
+    semArr[i] = sm != null && sm > 0 ? sm : 0;
+    alguno = true;
+    let est = null;
+    if (ultimoValido && idxUlt.has(id)){
+      const ku = idxUlt.get(id);
+      const jugo = ult && ult.jugo ? !!ult.jugo[ku] : false;
+      const sEnd = ult && Array.isArray(ult.sEnd) ? num(ult.sEnd[ku]) : null;
+      est = estimarFatigaSiguiente(F0, H0, jugo, sEnd);
+    } else if (F0 != null){
+      // Sin pareja válida o jugador ausente de ultimoPartido: F real, sin estimar.
+      est = { valor: Math.max(0, Math.min(100, F0)), estimada: false };
+    }
+    if (!est) continue;
+    fatArr[i] = est.valor;
+    fatEstArr[i] = est.estimada;
+    let attr = resPorId.has(id) ? resPorId.get(id) : null;
+    if (attr == null){
+      const jug = (typeof jugadorDe === 'function') ? jugadorDe(m, i) : null;
+      attr = num(jug && jug.stats ? jug.stats.res : null);
+    }
+    estIniArr[i] = staminaInicialRelativa(attr, crudo, est.valor);
+  }
+  if (!alguno) return false;
+  m.cond = condArr;
+  m.sem = semArr;
+  m.fat = fatArr;
+  m.fatEstimada = fatEstArr;
+  m.estInicial = estIniArr;
+  m.condGuardada = true;
+  return true;
+}
+function subtituloProgramado(m){
+  if (!m || !m.condGuardada) return 'Las flechas de condición se conocen al cargar el partido';
+  const hay = Array.isArray(m.fatEstimada) && m.fatEstimada.some(function(v){ return v === true; });
+  return 'Condición del último partido cargado' + (hay ? ' · fatiga estimada' : '');
 }
 function clonarModeloBase(m){
   if (!m) return null;
@@ -1238,6 +1362,10 @@ function clonarModeloBase(m){
     cond: Array.isArray(m.cond) ? m.cond.slice() : (m.cond || null),
     sem: Array.isArray(m.sem) ? m.sem.slice() : (m.sem || null),
     fat: Array.isArray(m.fat) ? m.fat.slice() : (m.fat || null),
+    fatOculta: Array.isArray(m.fatOculta) ? m.fatOculta.slice() : (m.fatOculta || null),
+    fatEstimada: Array.isArray(m.fatEstimada) ? m.fatEstimada.slice() : null,
+    estInicial: Array.isArray(m.estInicial) ? m.estInicial.slice() : null,
+    condGuardada: !!m.condGuardada,
     res: Array.isArray(m.res) ? m.res.map(function(r){ return r ? Object.assign({}, r) : r; }) : (m.res || null),
   };
 }
@@ -1353,6 +1481,229 @@ async function leerPlantillaPorClubIdx(idx){
     c.clubQueries[key] = ids;
     return ids.map(function(id){ return { teamId:id, data:c.docs[id] }; });
   } catch(e){ return []; }
+}
+/* FATIGA_WEB: captura de la condición del equipo en pes5_plantillas/{teamId}.
+   La Tool «En vivo» (admin) escribe:
+     - condicion en la previa con el partido cargado (momento previa,
+       partidoCargado true, partidoEmpezado 0): ids, fatiga, fatigaOculta,
+       estado, semanasLesion, capturadoEn y capturadoPor;
+     - ultimoPartido en el pitido final (partidoEmpezado 1 -> 0) con las
+       muestras congeladas de la tabla: ids, sEnd, jugo y capturadoEn.
+   Sólo se escribe si el contenido cambió y con update/merge (sólo ese campo).
+   Los lados se asocian a su equipo TSC con la misma resolución que el resto
+   de Formación en vivo (plantilla publicada / pes5ClubIdx). */
+const _capturaAdmin = { prevEmpezado: null, prevPrevia: false, cola: Promise.resolve() };
+function selloServidorCaptura(){
+  try {
+    if (typeof firebase !== 'undefined' && firebase && firebase.firestore && firebase.firestore.FieldValue){
+      return firebase.firestore.FieldValue.serverTimestamp();
+    }
+  } catch(e){}
+  return new Date();
+}
+function emailCaptura(){
+  try {
+    if (typeof AUTH !== 'undefined' && AUTH){
+      if (AUTH.user && AUTH.user.email) return String(AUTH.user.email);
+      if (AUTH.email) return String(AUTH.email);
+    }
+  } catch(e){}
+  return '';
+}
+function arreglo32(val, fn, porDefecto){
+  const arr = Array.isArray(val) ? val : [];
+  const out = new Array(32);
+  for (let i = 0; i < 32; i++){
+    const n = num(arr[i]);
+    out[i] = n == null ? (porDefecto !== undefined ? porDefecto : null) : fn(n);
+  }
+  return out;
+}
+function mismoContenidoCondicion(a, b){
+  if (!a || !b) return false;
+  return igualLista(a.ids, b.ids) && igualLista(a.fatiga, b.fatiga)
+    && igualLista(a.fatigaOculta, b.fatigaOculta) && igualLista(a.estado, b.estado)
+    && igualLista(a.semanasLesion, b.semanasLesion);
+}
+function mismoContenidoUltimoPartido(a, b){
+  if (!a || !b) return false;
+  return igualLista(a.ids, b.ids) && igualLista(a.sEnd, b.sEnd) && igualLista(a.jugo, b.jugo);
+}
+async function equipoTscParaCaptura(eq){
+  if (!eq) return null;
+  try {
+    if (typeof equipoTscDeLectura === 'function'){
+      const r = equipoTscDeLectura(eq);
+      if (r && r.teamId != null) return r;
+    }
+  } catch(e){}
+  try {
+    if ((!Array.isArray(D.equiposTsc) || !D.equiposTsc.length) && typeof dbGetAll === 'function'){
+      const teams = await dbGetAll('teams');
+      if (Array.isArray(teams)) D.equiposTsc = teams;
+    }
+    if (typeof leerTodasPlantillasCache === 'function'){
+      const docs = await leerTodasPlantillasCache();
+      if (docs && typeof docs === 'object'){
+        const mapa = new Map((D.plantillasPublicadas || []).map(function(p){ return [String(p.teamId), p]; }));
+        Object.keys(docs).forEach(function(id){
+          if (docs[id]) mapa.set(String(id), { teamId: String(id), data: docs[id] });
+        });
+        D.plantillasPublicadas = Array.from(mapa.values());
+      }
+    }
+    if (typeof equipoTscDeLectura === 'function'){
+      const r2 = equipoTscDeLectura(eq);
+      if (r2 && r2.teamId != null) return r2;
+    }
+  } catch(e){}
+  return null;
+}
+async function escribirCampoPlantillaCaptura(teamId, campo, dato){
+  const fs = _fsPlantillas();
+  if (!fs) return false;
+  const id = String(teamId);
+  const payload = {};
+  payload[campo] = dato;
+  await fs.collection('pes5_plantillas').doc(id).set(payload, { merge: true });
+  const c = cachePlantillas();
+  if (!c.all && !Object.prototype.hasOwnProperty.call(c.docs || {}, id)) return true;
+  const prev = c.docs[id] && typeof c.docs[id] === 'object' ? c.docs[id] : {};
+  // La caché compartida no puede guardar el sentinel de serverTimestamp: se
+  // sustituye por Timestamp.now() (misma forma que una lectura de Firestore),
+  // como ya hace la publicación de plantillas (FVPUB).
+  let datoCache = dato;
+  try {
+    if (dato && typeof dato === 'object' && typeof firebase !== 'undefined' && firebase
+        && firebase.firestore && firebase.firestore.Timestamp
+        && typeof firebase.firestore.Timestamp.now === 'function'){
+      datoCache = Object.assign({}, dato, { capturadoEn: firebase.firestore.Timestamp.now() });
+    }
+  } catch(e){}
+  const payloadCache = {};
+  payloadCache[campo] = datoCache;
+  c.docs[id] = Object.assign({}, prev, payloadCache);
+  if (Array.isArray(D.plantillasPublicadas)){
+    let encontrado = false;
+    D.plantillasPublicadas.forEach(function(p){
+      if (p && String(p.teamId) === id){ p.data = c.docs[id]; encontrado = true; }
+    });
+    if (!encontrado) D.plantillasPublicadas.push({ teamId: id, data: c.docs[id] });
+  }
+  return true;
+}
+function condicionDesdeLectura(eq){
+  return {
+    ids: arreglo32(eq.ids, function(v){ return v; }),
+    fatiga: arreglo32(eq.fatiga, function(v){ return Math.max(0, Math.min(100, v)); }),
+    fatigaOculta: arreglo32(eq.fatigaOculta, function(v){ return Math.max(0, v); }),
+    estado: arreglo32(eq.estadoJugador, function(v){ return v; }),
+    semanasLesion: arreglo32(eq.semanasLesion, function(v){ return Math.max(0, v); }, 0),
+    capturadoEn: selloServidorCaptura(),
+    capturadoPor: emailCaptura(),
+  };
+}
+function ultimoPartidoDesdeLectura(eq){
+  const ids = arreglo32(eq.ids, function(v){ return v; });
+  const sEnd = new Array(32).fill(null);
+  const jugo = new Array(32).fill(false);
+  const res = Array.isArray(eq.resistencia) ? eq.resistencia : [];
+  for (let i = 0; i < 32; i++){
+    const r = res[i];
+    const ini = num(r && r.ini24), act = num(r && r.act24);
+    if (ini != null && ini > 0 && act != null){
+      sEnd[i] = Math.round((100 * act / ini) * 100) / 100;
+      jugo[i] = act < ini;
+    } else {
+      sEnd[i] = null;
+      jugo[i] = false;
+    }
+  }
+  return { ids: ids, sEnd: sEnd, jugo: jugo, capturadoEn: selloServidorCaptura() };
+}
+function encolarCapturaAdmin(fn){
+  _capturaAdmin.cola = _capturaAdmin.cola.then(fn, fn).catch(function(e){
+    console.warn('[formacion-vivo] captura admin:', e && e.message ? e.message : e);
+  });
+  return _capturaAdmin.cola;
+}
+async function capturarCondicionAdmin(eq, lado){
+  if (!eq) return;
+  const r = await equipoTscParaCaptura(eq);
+  if (!r || r.teamId == null){
+    console.warn('[formacion-vivo] condicion: no se pudo mapear el lado ' + (lado || eq.lado || '?') + ' a un equipo TSC');
+    return;
+  }
+  const teamId = String(r.teamId);
+  const doc = await leerPlantillaCache(teamId);
+  const dato = condicionDesdeLectura(eq);
+  if (doc && mismoContenidoCondicion(doc.condicion, dato)) return;
+  await escribirCampoPlantillaCaptura(teamId, 'condicion', dato);
+}
+async function capturarUltimoPartidoAdmin(eq, lado){
+  if (!eq) return;
+  const r = await equipoTscParaCaptura(eq);
+  if (!r || r.teamId == null){
+    console.warn('[formacion-vivo] ultimoPartido: no se pudo mapear el lado ' + (lado || eq.lado || '?') + ' a un equipo TSC');
+    return;
+  }
+  const teamId = String(r.teamId);
+  const doc = await leerPlantillaCache(teamId);
+  const dato = ultimoPartidoDesdeLectura(eq);
+  if (doc && mismoContenidoUltimoPartido(doc.ultimoPartido, dato)) return;
+  await escribirCampoPlantillaCaptura(teamId, 'ultimoPartido', dato);
+}
+async function capturarEquiposDeLectura(lectura, fn){
+  if (!lectura || !Array.isArray(lectura.equipos)) return;
+  for (let i = 0; i < lectura.equipos.length; i++){
+    const eq = lectura.equipos[i];
+    if (eq) await fn(eq, eq.lado);
+  }
+}
+async function leerFrescoParaCaptura(){
+  try {
+    const r = await pedirJson('/leer?lado=ambos');
+    if (r && r.ok !== false && Array.isArray(r.equipos) && r.equipos.length) return r;
+  } catch(e){}
+  return null;
+}
+/* Observa el estado que sondea la Tool (admin, fuente vivo). Detecta la
+   entrada en previa y el pitido final (1 -> 0) y encola una única captura
+   por equipo; el contenido repetido no se vuelve a escribir. */
+function observarCapturaAdmin(estado, lectura){
+  if (!esAdmin() || esDefecto() || esProgramado()) return;
+  const stBody = estado || (lectura && lectura.estado) || null;
+  const st = stBody && stBody.estado ? stBody.estado : stBody;
+  if (!st || typeof st !== 'object') return;
+  if (!st.partidoCargado){ _capturaAdmin.prevEmpezado = false; _capturaAdmin.prevPrevia = false; return; }
+  const empezado = !!st.partidoEmpezado;
+  const prev = _capturaAdmin.prevEmpezado;
+  _capturaAdmin.prevEmpezado = empezado;
+  const previa = !empezado && (String(st.momento || '').toLowerCase() === 'previa' || !!st.alineacionAbierta);
+  const entroPrevia = previa && !_capturaAdmin.prevPrevia;
+  _capturaAdmin.prevPrevia = previa;
+  if (empezado) return;
+  if (prev === true){
+    encolarCapturaAdmin(async function(){
+      let lect = lectura;
+      if (!lect || !Array.isArray(lect.equipos) || !lect.equipos.length) lect = await leerFrescoParaCaptura();
+      if (lect) await capturarEquiposDeLectura(lect, capturarUltimoPartidoAdmin);
+    });
+  }
+  if (previa){
+    const lectActual = lectura || D.lecturaPublicar || D.lecturaCruda;
+    const conEquipos = !!(lectActual && Array.isArray(lectActual.equipos) && lectActual.equipos.length);
+    if (conEquipos && !entroPrevia){
+      // Una lectura nueva durante la previa (cambio de alineación, relectura).
+      encolarCapturaAdmin(function(){ return capturarEquiposDeLectura(lectActual, capturarCondicionAdmin); });
+    } else if (entroPrevia || !conEquipos){
+      encolarCapturaAdmin(async function(){
+        const fresca = await leerFrescoParaCaptura();
+        const lect = fresca || lectActual;
+        if (lect) await capturarEquiposDeLectura(lect, capturarCondicionAdmin);
+      });
+    }
+  }
 }
 async function cargarPlantillaRivalVivo(){
   if (esAdmin() || !D.rival || D.rival.pes5ClubIdx == null) return false;
@@ -1783,20 +2134,23 @@ function condIcono(c, semanas){
   return '<span class="fv-cond c' + i + '" role="img" aria-label="Estado: ' + escA(texto) + '" title="Estado: ' + escA(texto) + '">'
     + '<svg viewBox="0 0 24 24" aria-hidden="true">' + SVG_COND[i] + '</svg></span>';
 }
-/* FV29/FV35/FV35D: el juego marca la lesión con un valor ≥ 8: 11 es la lesión
-   larga (cruz roja) y el resto ≥ 8 el lesionado de siempre (cruz amarilla; se
-   vio 10, y 8, 9 y ≥ 12 se tratan igual). El «vuelve de una lesión» es 5..7 (en
-   pantalla, flecha gris horizontal). 0..4 son las flechas; 5..7 se tratan como
-   gris y cuentan como COND_VUELTA.
-   COND_LESIONADO, COND_VUELTA y COND_LESION_LARGA son los índices de TEXTO_COND
-   y SVG_COND que se dibujan. */
+/* FV29/FV35/FV35D/FATIGA_WEB: el juego marca lesión y vuelta así:
+   11 = lesión larga (cruz roja); 10, 9 y ≥ 12 = lesionado (cruz amarilla);
+   8 = vuelve de lesión con flecha gris diagonal arriba; 5..7 = vuelve de
+   lesión con flecha gris horizontal; 0..4 = flechas. Se añadió el índice 8 a
+   TEXTO_COND/SVG_COND para conservar la flecha diagonal también en los mapas
+   que pasan sólo el índice (por ejemplo la fuente «defecto»).
+   COND_LESIONADO, COND_VUELTA, COND_VUELVE_LESION y COND_LESION_LARGA son los
+   índices de TEXTO_COND y SVG_COND que se dibujan. */
 const COND_LESIONADO = 5;
 const COND_VUELTA = 6;
 const COND_LESION_LARGA = 7;
+const COND_VUELVE_LESION = 8;
 function condicionDe(c){
   const n = num(c);
   if (n == null) return null;
   if (n === 11) return COND_LESION_LARGA;
+  if (n === 8) return COND_VUELVE_LESION;
   if (n >= 8) return COND_LESIONADO;
   if (n >= 5) return COND_VUELTA;
   return Math.max(0, n);
@@ -2076,7 +2430,9 @@ function puntosCanchaHTML(m, o){
     // FV49: el chip de condición (flecha o «?») parpadea con el círculo elegido.
     const selCond = [yo ? 'sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : ''].filter(Boolean).join(' ');
     const cond = D.capa === 'estado'
-      ? (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond))
+      ? ((m.condGuardada && m.cond && m.cond[idx] != null && typeof condMini === 'function')
+          ? condMini(m.cond[idx], posCond, m.sem ? m.sem[idx] : null, i, selCond)
+          : (esProgramado() ? condDesconocidaHTML(posCond, i, true, selCond) : condMini(m.cond ? m.cond[idx] : null, posCond, m.sem ? m.sem[idx] : null, i, selCond)))
       : '';
     const condVisible = enChip ? '' : cond;
     if (o.soloLectura){
@@ -2305,7 +2661,7 @@ function previewCapaHTML(m, v){
     let out = '<span class="fv-prev-prof fv-prev-ficha' + (clases ? ' ' + clases : '') + '" style="' + pos + '">'
       + '<span class="fv-prev-num">' + esc(pt.dorsal || '') + '</span></span>';
     // FV53B2: la condición lleva su casilla (data-fvcond) para viajar con la ficha.
-    if (esProgramado()) out += condDesconocidaHTML(pos, pt.casilla, true);
+    if (esProgramado() && !(m && m.condGuardada && pt.cond != null)) out += condDesconocidaHTML(pos, pt.casilla, true);
     else if (pt.cond != null && typeof condMini === 'function') out += condMini(pt.cond, pos, pt.sem, pt.casilla);
     return out;
   };
@@ -3151,7 +3507,9 @@ function individualHTML(){
     /* FV24B: la ficha del jugador (estadísticas, datos, posiciones y
        habilidades) vive dentro de su configuración, no en un popover. */
     const MC = window.MEJORAS_CAMBIO;
-    if (MC && jugador && jugador.stats) h += '<div class="fv-ind-ficha">' + MC.htmlFicha(jugador, { rol: 'sale' }) + '</div>';
+    if (MC && jugador && jugador.stats) h += '<div class="fv-ind-ficha">'
+      + lesionFichaHTML(m, idx) + fatigaFichaHTML(m, idx)
+      + MC.htmlFicha(jugador, { rol: 'sale' }) + '</div>';
   }
   return '<div class="fv-sub">' + h + '</div>';
 }
@@ -3525,7 +3883,10 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
     /* FV24D: si ningún jugador del plantel trae condición, la fila no reserva
        la celda de la flecha (sin hueco); si alguna trae, las demás mantienen el
        hueco para que los nombres sigan alineados. */
-    + (esProgramado() ? '<span class="fv-condbox">' + condDesconocidaHTML('', null, false) + '</span>'
+    + (esProgramado()
+      ? (m.condGuardada && cond != null
+        ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>'
+        : '<span class="fv-condbox">' + condDesconocidaHTML('', null, false) + '</span>')
       : (cond != null ? '<span class="fv-condbox">' + condIcono(cond, semanas) + '</span>' : (tieneCondiciones(m) ? '<span class="fv-sincond" aria-hidden="true"></span>' : '')))
     + '<span class="fv-fila-txt"><span class="ep-form-subname">' + esc(nombre) + '</span></span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
@@ -3548,27 +3909,130 @@ function dorsalTexto(jugador){
    - Interior marrón: cansancio acumulado (`fat[indice]`, 100 = fresco). Se
      llena con la misma escala de FV35/FV35B: llenadoFatiga = (100 - fat) / 40,
      limitada a 0..1 (llena a los 40 puntos gastados). */
+/* FATIGA_WEB: fórmulas medidas en tareas/REPORTE_FATIGA_FIN.md.
+   - g(a): Resistencia ajustada (attr327 en la tabla del partido; en la
+     formación programada se usa stats.res de la plantilla como aproximación).
+   - delta de flecha 0..4 = [+72000, +36000, 0, -36000, -72000].
+   - stamina inicial relativa al mismo jugador fresco con flecha neutra:
+     100 · (g(a) + delta) · F / 100 / g(a) = (g(a)+delta)·F/g(a).
+   - fatiga estimada del próximo partido:
+       no jugó: F >= 72 -> 100; si no, con H min(100, round(123.59 - 0.532·H));
+                sin H min(100, F + 15).
+       jugó:    clamp(60, 100, round(0.564·F + 0.193·S_end + 23.83));
+                sin S_end no se estima y se conserva F.
+   - S_end = 100 · act24 / ini24 (stamina al final del partido). */
+const DELTA_CONDICION = [72000, 36000, 0, -36000, -72000];
+function gResistencia(a){
+  const n = Number(a);
+  if (!Number.isFinite(n)) return 0;
+  return n <= 70 ? 44000 * n + 270000 : 300 * n * n + 64000 * n - 2600000;
+}
+function staminaInicialRelativa(attr, code, fatiga){
+  const a = num(attr), c = num(code), f = num(fatiga);
+  if (a == null || c == null || f == null) return null;
+  if (c < 0 || c > 4) return null;
+  const g = gResistencia(a);
+  if (!(g > 0)) return null;
+  return (g + DELTA_CONDICION[Math.round(c)]) * f / g;
+}
+/* Factor de partido k = ini24 / ((g + delta)·F/100) calculado con los
+   compañeros de flecha 0..4; sirve para derivar la stamina inicial guardada
+   de los códigos 8/10/11 (que no tienen un delta único). */
+function factorPartido(m){
+  if (!m || !Array.isArray(m.res)) return null;
+  let suma = 0, n = 0;
+  for (let i = 0; i < m.res.length; i++){
+    const c = num(m.cond ? m.cond[i] : null);
+    if (c == null || c < 0 || c > 4) continue;
+    const r = m.res[i];
+    if (!r) continue;
+    const ini = num(r.ini24), a = num(r.attr327), f = num(m.fat ? m.fat[i] : null);
+    if (!(ini > 0) || a == null || f == null || !(f > 0)) continue;
+    const g = gResistencia(a);
+    if (!(g > 0)) continue;
+    const den = (g + DELTA_CONDICION[Math.round(c)]) * f / 100;
+    if (!(den > 0)) continue;
+    suma += ini / den; n++;
+  }
+  return n ? suma / n : null;
+}
+function estimarFatigaSiguiente(F0, H0, jugo, sEnd){
+  const F = num(F0);
+  if (F == null) return null;
+  const f = Math.max(0, Math.min(100, F));
+  if (!jugo){
+    if (f >= 72) return { valor: 100, estimada: true };
+    const H = num(H0);
+    if (H != null) return { valor: Math.min(100, Math.round(123.59 - 0.532 * H)), estimada: true };
+    return { valor: Math.min(100, Math.round(f + 15)), estimada: true };
+  }
+  const se = num(sEnd);
+  if (se == null) return { valor: f, estimada: false };
+  const valor = Math.max(60, Math.min(100, Math.round(0.564 * f + 0.193 * se + 23.83)));
+  return { valor: valor, estimada: true };
+}
+/* Fase de la stamina en vivo: antes del saque la tabla está llena con
+   act24 == ini24 y se muestra la stamina inicial relativa; en el partido y
+   después (tabla congelada) se usa 100·act24/ini24. */
+function esPreviaVivo(m){
+  if (typeof esProgramado === 'function' && esProgramado()) return false;
+  if (typeof esDefecto === 'function' && esDefecto()) return false;
+  if (typeof enPartido === 'function' && enPartido()) return false;
+  const st = (typeof D !== 'undefined' && D) ? D.st : null;
+  if (!st) return false;
+  if (st.partidoEmpezado) return false;
+  return String(st.momento || '').toLowerCase() === 'previa' || !!st.alineacionAbierta;
+}
+function infoStamina(m, indice){
+  const i = Number(indice);
+  if (!m || !Number.isFinite(i) || i < 0) return { pct: null, real: null, tipo: null };
+  if (typeof esProgramado === 'function' && esProgramado()){
+    if (!m.condGuardada) return { pct: null, real: null, tipo: null };
+    const arr = Array.isArray(m.estInicial) ? m.estInicial : null;
+    const raw = arr ? num(arr[i]) : null;
+    if (raw == null) return { pct: null, real: null, tipo: 'inicialEstimada' };
+    return { pct: Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10, real: raw, tipo: 'inicialEstimada' };
+  }
+  const previa = typeof esPreviaVivo === 'function' && esPreviaVivo(m);
+  const r = (Array.isArray(m.res) ? m.res[i] : null);
+  if (!r) return { pct: null, real: null, tipo: previa ? 'inicial' : null };
+  const ini = num(r.ini24), act = num(r.act24), a = num(r.attr327);
+  if (ini != null && ini > 0 && act != null){
+    if (previa){
+      const c = num(m.cond ? m.cond[i] : null);
+      const f = num(m.fat ? m.fat[i] : null);
+      let raw = null;
+      if (c != null && c >= 0 && c <= 4){
+        raw = staminaInicialRelativa(a, c, f);
+      } else if (c === 8 || c === 10 || c === 11){
+        const k = factorPartido(m);
+        const g = a != null ? gResistencia(a) : 0;
+        if (k != null && k > 0 && g > 0) raw = 100 * ini / (k * g);
+      }
+      if (raw == null) return { pct: null, real: null, tipo: 'inicial' };
+      return { pct: Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10, real: raw, tipo: 'inicial' };
+    }
+    const raw = 100 * act / ini;
+    return { pct: Math.round(Math.max(0, Math.min(100, raw)) * 10) / 10, real: raw, tipo: 'actual' };
+  }
+  // Forma histórica del puente (sólo actual/max, sin u24).
+  if (ini == null && act == null){
+    const rv = num(r.actual);
+    if (rv != null && rv >= 0 && rv <= 100) return { pct: rv, real: rv, tipo: 'actual' };
+  }
+  return { pct: null, real: null, tipo: previa ? 'inicial' : null };
+}
 function valorStamina(m, indice){
-  const r = (m && Array.isArray(m.res)) ? m.res[indice] : null;
-  const v = r ? r.actual : null;
-  if (v === '' || v == null) return null;
-  const n = Number(v);
-  if (!Number.isFinite(n) || n < 0 || n > 100) return null;
-  return n;
+  return infoStamina(m, indice).pct;
 }
 function tituloAnillos(m, indice){
   const i = Number(indice);
   if (!m || !Number.isFinite(i) || i < 0) return '';
-  let stam = null;
-  if (typeof valorStamina === 'function'){
-    stam = valorStamina(m, i);
-  } else {
-    const r = Array.isArray(m.res) ? m.res[i] : null;
-    const rv = r ? r.actual : null;
-    if (rv !== '' && rv != null){
-      const rn = Number(rv);
-      if (Number.isFinite(rn) && rn >= 0 && rn <= 100) stam = rn;
-    }
+  const info = typeof infoStamina === 'function' ? infoStamina(m, i) : { pct: null, real: null, tipo: null };
+  let stam = info.pct;
+  if (typeof valorStamina === 'function' && info.tipo == null){
+    const v = valorStamina(m, i);
+    if (v != null) { stam = v; info.real = v; }
   }
   let fat = null;
   if (typeof fatigaValor === 'function'){
@@ -3591,9 +4055,25 @@ function tituloAnillos(m, indice){
       pctFat = Math.round(l * 1000) / 10;
     }
   }
-  const est = stam == null ? 'Estamina sin dato' : 'Estamina ' + stam + ' %';
-  const fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
-  return est + ' · ' + fatTxt;
+  let estTxt;
+  if (info.tipo === 'inicial'){
+    estTxt = 'Estamina inicial ' + (info.real == null ? 'sin dato' : Math.round(info.real) + ' %');
+  } else if (info.tipo === 'inicialEstimada'){
+    estTxt = 'Estamina inicial estimada ' + (info.real == null ? 'sin dato' : Math.round(info.real) + ' %');
+  } else {
+    estTxt = 'Estamina ' + (stam == null ? 'sin dato' : Math.round(info.real != null ? info.real : stam) + ' %');
+  }
+  const programado = typeof esProgramado === 'function' && esProgramado();
+  const conGuard = programado && !!m.condGuardada;
+  let fatTxt;
+  if (conGuard){
+    const estimada = Array.isArray(m.fatEstimada) ? m.fatEstimada[i] !== false : true;
+    if (estimada) fatTxt = fat == null ? 'Fatiga estimada sin dato' : 'Fatiga estimada ' + Math.round(pctFat) + ' %';
+    else fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
+  } else {
+    fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
+  }
+  return estTxt + ' · ' + fatTxt;
 }
 function anillosDorsalHTML(m, indice, modo){
   const i = Number(indice);
@@ -3705,7 +4185,11 @@ function lesionFichaHTML(m, indice){
   const i = condicionDe(crudo);
   if (!esLesion(i)) return '';
   const semanas = m.sem ? m.sem[indice] : null;
-  return '<p class="fv-lesion">' + condIcono(crudo, semanas) + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>';
+  let aviso = '';
+  if (typeof esProgramado === 'function' && esProgramado() && i === COND_LESIONADO && num(crudo) === 10){
+    aviso = '<p class="fv-lesion-nota">Si descansa este partido, vuelve recuperado</p>';
+  }
+  return '<p class="fv-lesion">' + condIcono(crudo, semanas) + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>' + aviso;
 }
 /* FV35/FV35B: la fatiga que da el juego es un byte de energía (100 = fresco, 0 =
    agotado; no la resistencia del partido). La barrita marrón NO mide esa energía
@@ -4235,6 +4719,10 @@ function rivalCardHTML(){
     puntos += '<span class="fv-rm-dot' + (i === 0 ? ' gk' : '') + '" style="left:' + left + '%;top:' + top + '%;">' + esc(dorsal) + '</span>';
     const pos = s.pos || '';
     const linea = SIGLA_LINEA[pos] || 'mid';
+    const condR = (R.condGuardada && R.cond) ? R.cond[idx] : null;
+    const semR = (R.condGuardada && R.sem) ? R.sem[idx] : null;
+    const icoCondR = condR != null && typeof condIcono === 'function' ? condIcono(condR, semR) : '';
+    const numR = (R.condGuardada && typeof dorsalHTML === 'function') ? dorsalHTML(jugador, R, idx) : esc(dorsal);
     let por = '—';
     const mio = D.mio;
     if (mio && Array.isArray(mio.slots) && Array.isArray(mio.orden)){
@@ -4247,9 +4735,12 @@ function rivalCardHTML(){
         }
       }
     }
+    const jugadorR = R.condGuardada
+      ? '<span class="fv-rival-jugador">' + icoCondR + '<span class="fv-rival-nombre-txt">' + esc(nombreDe(R, idx)) + '</span></span>'
+      : '<span class="fv-rival-jugador">' + esc(nombreDe(R, idx)) + '</span>';
     filas += '<div class="fv-rival-fila">'
-      + '<span class="fv-rival-num">' + esc(dorsal) + '</span>'
-      + '<span class="fv-rival-jugador">' + esc(nombreDe(R, idx)) + '</span>'
+      + '<span class="fv-rival-num">' + numR + '</span>'
+      + jugadorR
       + '<span class="fv-sigla-linea ep-line-' + linea + '">' + esc(pos) + '</span>'
       + '<span class="fv-rival-por' + (por === '—' ? ' sin' : '') + '">' + esc(por) + '</span>'
       + '</div>';
@@ -4368,7 +4859,7 @@ function panelHTML(){
     ? '<div class="fv-modo" role="group" aria-label="Modo de formación">'
       + '<button type="button" class="' + (esProgramado() ? 'on' : '') + '" aria-pressed="' + esProgramado() + '" data-onclick="fvModo(\'programado\')">Próximo partido vs ' + esc(D.nombreRival || 'Rival') + '</button>'
       + '<button type="button" class="' + (esDefecto() ? 'on' : '') + '" aria-pressed="' + esDefecto() + '" data-onclick="fvModo(\'defecto\')">Por defecto</button></div>' : '';
-  const cabecera = '<div class="fv-hd">'
+  let cabecera = '<div class="fv-hd">'
     + '<div class="fv-hd-t">' + ICONO.shield
     + '<div class="fv-hd-txt"><h2>' + titulo + '</h2>'
     + (esBaseDefecto() ? '' : estadoLineaHTML())
@@ -4383,6 +4874,9 @@ function panelHTML(){
     + '</div>'
     + '<button type="button" class="fv-cerrar" data-onclick="fvCerrar()" aria-label="Cerrar">' + ICONO.cerrar + '</button>'
     + '</div>';
+  if (esProgramado() && m && m.condGuardada && typeof subtituloProgramado === 'function'){
+    cabecera = cabecera.replace('Las flechas de condición se conocen al cargar el partido', subtituloProgramado(m));
+  }
   const panel = (!esDefecto() && D.panelConexion && puedeConfigurarConexion()) ? conexionPanelHTML() : '';
   const intercambiando = enModoIntercambio();
   let cuerpo, pie = '';
@@ -5672,7 +6166,10 @@ function pedirLecturaPublicar(huella){
   if (actual && huellasCoinciden(huella, actual.huella)) return Promise.resolve(false);
   _lecturaPublicarEnVuelo = true;
   return pedirJson('/leer?lado=ambos').then(function(r){
-    if (r && r.ok !== false) D.lecturaPublicar = r;
+    if (r && r.ok !== false){
+      D.lecturaPublicar = r;
+      if (typeof observarCapturaAdmin === 'function') observarCapturaAdmin(r.estado || D.estadoCrudo, r);
+    }
     return true;
   }, function(){
     return false;   // se reintenta en el próximo sondeo
@@ -6622,6 +7119,7 @@ async function consultar(forzar, soloEstado){
   if ((releyo || claveEstado() !== antes) && !escribiendo) pintar();
   refrescarEdad();
   publicarVivo();   // FV25: el admin publica lo que acaba de leer del puente
+  if (typeof observarCapturaAdmin === 'function') observarCapturaAdmin(D.estadoCrudo, D.lecturaPublicar || D.lecturaCruda);
   if (D.abierto && hayPartido() && puedeEditar() && D.sent.length && puedeEscribir() && !D.aplicando && !D.autoPausa) await aplicar(D.sent.slice());
 }
 async function leer(forzar){
@@ -6660,6 +7158,7 @@ async function leer(forzar){
   D.lecturaPublicar = r;   // FV40: se publica la lectura nueva del juego
   D.huellaLectura = r.huella || null;   // FV38: el panel ya muestra esta lectura
   D.avisoCambio = false;
+  if (typeof observarCapturaAdmin === 'function') observarCapturaAdmin({ ok: true, juego: true, estado: r.estado || D.st }, r);
   D.firmasPublicadas = usaLecturaPublicada() ? Object.assign({}, REMOTO.firmas) : null;
   asignarLados();
   if (!esAdmin()){
@@ -7693,7 +8192,9 @@ function autoCapaHTML(m, v){
       const clase = 'fv-prev-prof fv-prev-ficha' + (enFoco ? (enFoco.indexOf(c) >= 0 ? ' is-hl' : ' is-dim') : '');
       h += '<span class="' + clase + '" style="' + pos + '">'
         + '<span class="fv-prev-num">' + esc(dorsal) + '</span></span>';
-      if (esProgramado()) h += condDesconocidaHTML(pos, null, true);
+      if (m.condGuardada && typeof condMini === 'function' && idx != null && m.cond && m.cond[idx] != null){
+        h += condMini(m.cond[idx], pos, m.sem ? m.sem[idx] : null);
+      } else if (esProgramado()) h += condDesconocidaHTML(pos, null, true);
       else if (typeof condMini === 'function' && idx != null && m.cond){
         const cond = m.cond[idx];
         if (cond != null) h += condMini(cond, pos, m.sem ? m.sem[idx] : null);

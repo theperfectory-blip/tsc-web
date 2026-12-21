@@ -666,6 +666,93 @@ partidos 10–13; 4 partidos), solo lectura. Capturas en
   anómalas del partido 13 tenían la copia ajustada a 24). La fatiga
   (`rec-1742`, `leer_fatiga`) sigue siendo independiente y ya se lee bien.
 
+### Fatiga al final del partido y recuperación (FATIGA_FIN, 2026-12-19/20)
+
+Medido con el grabador pasivo `tareas/fatiga/recorder.py` en 12 partidos de
+liga de Jimbo (FK TUPADRE alternando local/visitante, 10 min, DT) y la previa
+P13 de `rec_match_014`; datos en `tareas/fatiga/` (`transitions_fk.csv`,
+`end_stamina.csv`, `hidden_fat.json`, `extract_all.json`), capturas en
+`docs/reportes/FATIGA_FIN/` y detalle en `tareas/REPORTE_FATIGA_FIN.md`.
+
+- **Cuándo se escribe la fatiga post-partido (`rec-1742`):** no se escribe en
+  el partido, ni en el pitido final, ni en el resultado, ni en el hub. Se
+  queda el valor previo (o, si se abre el menú `entretiempo` en el descanso,
+  como en el partido 2 a las 21:00:17, se sobreescribe ahí mismo con un valor
+  parcial para los que jugaron la 1.ª parte). El valor definitivo aparece al
+  cargar el **siguiente** partido, en la primera pantalla previa de
+  Alineación (`momento="previa"`, `partidoCargado=true`), antes del saque; ahí
+  es estable. `/leer` y la lectura directa de `rec-1742` devuelven el valor
+  viejo/parcial en resultado/hub y el definitivo solo en esa previa siguiente.
+- **Byte oculto de fatiga `H` (nuevo):** justo después de `rec-1742`, en
+  `rec-1710..rec-1679` (32 bytes, uno por índice de plantel; 0..94, **mayor =
+  más cansado**), hay otra tabla de fatiga. Direcciones: local `0x39568B0`,
+  visitante `0x395B504`; copia en `rec+1270` (local `0x3957454`, visitante
+  `0x395C0A8`); la entrada de la tabla de resistencia la refleja en el byte
+  `entry+121`. No cambia durante el partido ni en el `entretiempo`; se escribe
+  a la vez que `F` en la previa siguiente. Correlación con `F` r = −0.979 en
+  377 observaciones; no es determinista desde `H` (residuo ±1–3), pero explica
+  la recuperación desde el suelo: en un partido de descanso `H` baja 40–49
+  (rango observado; media 44,2 en 16 casos sin tope) y en los que juegan sube
+  proporcional a la stamina gastada.
+- **Fórmula de `ini24` en partido de 10 min:** `ini24 = 2 * (g(attr327) +
+  delta_arrow) * fatiga / 100`, con el mismo `g`, bit 327 y deltas de flecha
+  0..4 de arriba. El factor 2 es exacto (ratio 2,000000 en todas las filas
+  con flecha 0..4, local y visitante) cuando se usa el bit 327; no hace falta
+  reajustar flechas ni visitante. Excepción: los códigos 8 y 10 (vuelta de
+  lesión / lesionado) no siguen un `delta_arrow` único (delta implícito 0,
+  −36000, −72000 o +36000); para ellos vale el `ini24` guardado en la tabla.
+- **Stamina al final del partido:** `stamina % = 100 * act24 / ini24`
+  (`entry+116..118` = `ini24`, `entry+144..146` = `act24`). En el pitido
+  final `act24` se congela: el último registro con `partidoEmpezado=1` y el
+  primero con 0 son idénticos (0 diferencias en los 12 partidos); la tabla
+  sigue con esos valores en resultado/hub y se limpia/actualiza justo antes de
+  cargar el partido siguiente (p. ej. partido 1: congelada 20:42:43→20:45:33,
+  cambia a 1–3 s de la previa P2). El descanso del medio tiempo sube `act24`
+  en todos los partidos (264 saltos, 22 por partido): es ~23–34 % (media
+  ~29,4 %) del depósito sin fatiga (`ini24 * 100 / fatiga`), tope `ini24`;
+  en términos de `ini24` actual es ~30 % con fatiga 100 pero 36–45 % con
+  fatiga 60–69 (no es un +30 fijo del `ini24` actual). Se aplica en la
+  transición de descanso (`menu`, `partidoEmpezado=1`, `balonEnJuego=0`) antes
+  de abrir o no el menú `entretiempo`.
+- **Recuperación entre partidos (F y H):** comparar Pk → P(k+1) (previa antes
+  del partido k → previa antes del k+1, que ya trae el resultado del partido
+  k). `F` tiene piso 60. **Regla exacta para no convocados:** si `F >= 72`,
+  un partido de descanso devuelve `F = 100` exactamente (203/203 casos). Si
+  `F < 72` (12 casos) sube +9..+22 (media +14,3), no constante; con `H`:
+  `F' ≈ clamp(100, redondear(123,59 − 0,532·H))` (MAE 1,25, máx 3,4); sin `H`,
+  `F' ≈ min(100, F + 15)` (MAE 3,7). **Titulares (partido completo, 131
+  casos):** no se encontró regla exacta (±1) con resistencia, edad, `cond`,
+  flecha, posición/portero, local/visitante, minutos ni fatiga actual; el
+  mejor estimador práctico usa la stamina total gastada
+  `D = 100 * (act24 perdido en todo el partido) / (ini24 * 100 / F)`:
+  `F' ≈ clamp(60, 100, redondear(0,757·F − 0,233·D + 33,01))` (MAE 2,44,
+  máx 8, 78 % dentro de ±3); con `H`:
+  `F' ≈ clamp(60, 100, redondear(0,999·F + 0,106·H − 0,238·D + 9,56))`
+  (MAE 2,39, máx 7); usando solo `S_end = 100*act_final/ini24`:
+  `F' ≈ clamp(60, 100, redondear(0,564·F + 0,193·S_end + 23,83))`
+  (MAE 2,53). Porteros: pérdida 0–6 puntos en 12 titularidades (media 1,58),
+  `H` sube 0–7 (mucho más lento que jugadores de campo: media 7,85, máx 20).
+  Solo 2 casos de cambio: René Orozco (2.ª parte, partido 2) 100→90; Kurosawa
+  (1.ª parte, sustituido en el descanso) 100→100; insuficiente para una regla
+  por minutos. No se midieron días de calendario (partidos consecutivos de
+  liga).
+- **Lesiones:** `estadoJugador` `rec-1678` (local `0x39568D0`, visitante
+  `0x395B524`) y `semanasLesion` `rec-1454` (local `0x39569B0`, visitante
+  `0x395B604`) se escriben también en la previa siguiente (el código 10 de
+  Kurosawa se vio al abrir `entretiempo`, con semanas aún 0; en P3 ya 1).
+  Todas las lesiones vistas: código 10 con 1 semana; descansar un partido cura
+  en uno (10/1 → código normal/0). Si el lesionado sigue jugando: 10/1 → 8/0
+  → 2/0 (Keegan, partidos 8 y 9). Códigos 5, 6 y 7 no aparecieron en la serie
+  (recuento: 0:107, 1:163, 2:412, 3:57, 4:9, 8:1, 10:10); no hay captura de
+  flecha gris de 5–7. El 8 apareció en Keegan en P9 (captura
+  `cap_s0216_20261219_222046_previa.png`); la lista de esa pantalla no dibuja
+  el glifo de flecha, así que la forma se queda en la observación en vivo del
+  coordinador (gris diagonal arriba) y no se verificó por píxeles aquí.
+
+- **Dónde lo guarda la web:** la Tool PES5 (admin, pestaña «En vivo») escribe en
+  `pes5_plantillas/{teamId}` los campos `condicion` (en la previa) y
+  `ultimoPartido` (en el pitido final), asociados por id de jugador; «Publicar»
+  los conserva. La formación programada los lee desde ahí.
 ## Lo que reescribe cada menú
 
 | Acción | Bytes del registro que cambia | Notas |

@@ -117,7 +117,7 @@ const AFIN = {
 const REGLAS = [
   'Qué tan bueno es en cada puesto: se miran solo las estadísticas que importan en esa posición. Un central vale por defensa, cabezazo y salto; un delantero, por ataque, precisión y técnica de disparo. No se usa el promedio de todo.',
   'Puede ir según su posición: principal 100 %, posición habilitada 96 %, posición afín 88 %. Lo demás no puede ir. El arquero solo juega de arquero y un arquero nunca va al campo.',
-  'Estado y banda: el estado es el del partido en vivo (por eso esto solo funciona en la formación en vivo): roja +7, naranja +4, verde 0, azul −5, gris −9. Una flecha de vuelta de lesión cuenta como gris; un lesionado (flecha ≥ 8) nunca entra. La fatiga acumulada resta 0.5 punto cada 10 % de energía perdida (81 % → −0.95; 60 % → −2). En una banda, si el lado o el pie es el de esa banda suma 2; si es el contrario resta 5.',
+  'Estado y banda: el estado es el del partido en vivo (por eso esto solo funciona en la formación en vivo): roja +7, naranja +4, verde 0, azul −5, gris −9. Una flecha de vuelta de lesión cuenta como gris (5..8); un lesionado (9..11 o ≥ 12) nunca entra. La fatiga acumulada resta 0.5 punto cada 10 % de energía perdida (81 % → −0.95; 60 % → −2). En una banda, si el lado o el pie es el de esa banda suma 2; si es el contrario resta 5.',
   'Cuándo cambia: un suplente entra solo si supera al titular por 2 puntos o más, y dos titulares se intercambian solo si el total mejora 1 punto o más. Con el partido empezado solo entra alguien del banco, hasta los cambios que quedan, y el que salió no vuelve. En un empate se queda el que estaba.',
 ];
 
@@ -170,11 +170,12 @@ function nivelEn(j, sigla){
   return total ? suma / total : 0;
 }
 
-function lesionado(cond){ const n = num(cond); return n != null && n >= 8; }
+function lesionado(cond){ const n = num(cond); return n != null && n >= 8 && n !== 8; }
 function estadoPuntos(cond){
   const n = num(cond);
   if (n == null || n < 0) return 0;
-  if (n >= 5) return n >= 8 ? 0 : ESTADO_PUNTOS[4];   // vuelve de lesión = gris
+  if (n === 8) return ESTADO_PUNTOS[4];   // vuelve de lesión (diagonal) = gris
+  if (n >= 5) return n >= 8 ? 0 : ESTADO_PUNTOS[4];   // 5..7 vuelve de lesión = gris
   return ESTADO_PUNTOS[n];
 }
 /* FV35/FV47: fatiga acumulada (100 = fresco). −0.5 punto cada 10 % perdido;

@@ -1,0 +1,310 @@
+{
+  "ok": true,
+  "errors": [],
+  "preMatchWrites": [
+    {
+      "teamId": "61",
+      "campo": "condicion"
+    },
+    {
+      "teamId": "19",
+      "campo": "condicion"
+    }
+  ],
+  "preMatchOk": true,
+  "condicionWritesAfterWait": 2,
+  "noDuplicateCondicion": true,
+  "condicionDocs": {
+    "19": {
+      "len": 32,
+      "estado": [
+        2,
+        1,
+        2,
+        3,
+        2,
+        2,
+        1,
+        2,
+        10,
+        2,
+        8,
+        1
+      ],
+      "por": "admin@emu.test"
+    },
+    "61": {
+      "len": 32,
+      "estado": [
+        2,
+        1,
+        2,
+        3,
+        2,
+        2,
+        1,
+        2,
+        10,
+        2,
+        8,
+        1
+      ],
+      "fatOculta": [
+        0,
+        6,
+        12,
+        18,
+        0,
+        6,
+        12,
+        18,
+        0,
+        6,
+        12,
+        18
+      ],
+      "por": "admin@emu.test"
+    }
+  },
+  "debugPlaying": {
+    "abierto": true,
+    "conexion": "ok",
+    "st": {
+      "alineacionAbierta": 0,
+      "partidoEmpezado": 1,
+      "pausa": 0,
+      "balonEnJuego": 0,
+      "momento": "jugando",
+      "puedeEscribir": false,
+      "ladoAbierto": null,
+      "partidoCargado": true
+    },
+    "firma": "{\"alineacionAbierta\":0,\"partidoEmpezado\":1,\"pausa\":0,\"balonEnJuego\":0,\"momento\":",
+    "fuente": "vivo"
+  },
+  "finalWrites": [
+    {
+      "teamId": "61",
+      "campo": "condicion"
+    },
+    {
+      "teamId": "19",
+      "campo": "condicion"
+    },
+    {
+      "teamId": "61",
+      "campo": "ultimoPartido"
+    },
+    {
+      "teamId": "19",
+      "campo": "ultimoPartido"
+    }
+  ],
+  "finalOk": true,
+  "ultimoWritesAfterWait": 2,
+  "noDuplicateUltimo": true,
+  "ultimoDocs": {
+    "19": {
+      "len": 32,
+      "sEnd0": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        100
+      ],
+      "jugo": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    },
+    "61": {
+      "len": 32,
+      "sEnd0": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        100
+      ],
+      "jugo": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ]
+    }
+  },
+  "debugMenu": {
+    "abierto": true,
+    "conexion": "sin-partido",
+    "st": {
+      "alineacionAbierta": 0,
+      "partidoEmpezado": 0,
+      "pausa": 0,
+      "balonEnJuego": 0,
+      "momento": "menu",
+      "puedeEscribir": false,
+      "ladoAbierto": null,
+      "partidoCargado": true
+    },
+    "firma": "{\"alineacionAbierta\":0,\"partidoEmpezado\":0,\"pausa\":0,\"balonEnJuego\":0,\"momento\":",
+    "fuente": "vivo"
+  },
+  "bridgeLog": [
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "previa",
+      1797810313461
+    ],
+    [
+      "GET",
+      "/estado",
+      "previa",
+      1797810318007
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "previa",
+      1797810318016
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "previa",
+      1797810318016
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "previa",
+      1797810318027
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "previa",
+      1797810318461
+    ],
+    [
+      "GET",
+      "/estado",
+      "previa",
+      1797810319577
+    ],
+    [
+      "GET",
+      "/estado",
+      "previa",
+      1797810321088
+    ],
+    [
+      "GET",
+      "/estado",
+      "previa",
+      1797810322593
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "previa",
+      1797810323460
+    ],
+    [
+      "GET",
+      "/estado",
+      "playing",
+      1797810324100
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "playing",
+      1797810324121
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "playing",
+      1797810324122
+    ],
+    [
+      "GET",
+      "/estado",
+      "playing",
+      1797810325655
+    ],
+    [
+      "GET",
+      "/estado",
+      "menu",
+      1797810327168
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "menu",
+      1797810327179
+    ],
+    [
+      "GET",
+      "/leer?lado=ambos",
+      "menu",
+      1797810328472
+    ],
+    [
+      "GET",
+      "/estado",
+      "menu",
+      1797810328682
+    ],
+    [
+      "GET",
+      "/estado",
+      "menu",
+      1797810330189
+    ],
+    [
+      "GET",
+      "/estado",
+      "menu",
+      1797810331704
+    ]
+  ],
+  "totalBridgeWritesBlocked": 0,
+  "bridgeGets": 20
+}
