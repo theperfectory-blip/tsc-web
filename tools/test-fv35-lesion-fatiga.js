@@ -9,9 +9,9 @@
       una flecha ≥ 8 (incluido 11) nunca entra; a igualdad de todo, el más fresco
       gana; sin dato de fatiga el término vale 0.
    3. El motivo del cambio menciona la frescura cuando la diferencia pesa.
-   4. FV35B: la barra de la lista y de la ficha mide el CANSANCIO del juego
-      (llena a los 40 puntos de byte gastado) y siempre lleva el número del
-      byte; los textos dicen «Energía», no «Frescura»/«Fatiga acumulada».
+   4. FV35B/BARRA_FATIGA: la barra de la ficha mide la fatiga oculta H
+      (llenado = H / 100) y el verde «Energía» sigue siendo F; los textos
+      dicen «Energía», no «Frescura»/«Fatiga acumulada».
 
    node tools/test-fv35-lesion-fatiga.js
 */
@@ -94,7 +94,7 @@ vm.runInContext(
   + extraer('function condIcono(', 'const COND_LESIONADO = 5;')
   + extraer('const COND_LESIONADO = 5;', 'function textoCondicion(')
   + extraer('function textoCondicion(', 'function etiquetaCondicion(')
-  + extraer('function lesionFichaHTML(', '/* FV35/FV35B')
+  + extraer('function lesionFichaHTML(', '/* BARRA_FATIGA:')
   + '\nthis.texto = textoCondicion; this.icono = condIcono; this.ficha = lesionFichaHTML;', ctxFicha);
 
 assert.equal(ctxFicha.texto(5, 6), 'Lesionado · 6 semanas', 'FV35D · el 10 dice «Lesionado · 6 semanas»');
@@ -242,27 +242,29 @@ vm.runInContext(
   + '\nthis.llenado = llenadoFatiga; this.ancho = anchoFatiga;'
   + ' this.ficha = fatigaFichaHTML;', ctxBarra);
 
-/* El relleno mide el cansancio y se llena entero a los 40 puntos. */
-assert.equal(ctxBarra.llenado(100), 0, 'FV35B · byte 100 = barra vacía');
-assert.equal(ctxBarra.llenado(64), 0.9, 'FV35B · byte 64 = 90 % de cansancio');
-assert.equal(ctxBarra.llenado(61), 0.975, 'FV35B · byte 61 = 97.5 % de cansancio');
-assert.equal(ctxBarra.llenado(60), 1, 'FV35B · byte 60 llena la barra');
-assert.equal(ctxBarra.llenado(30), 1, 'FV35B · por debajo de 60 sigue llena');
-assert.equal(ctxBarra.llenado(null), 0, 'FV35B · sin dato la barra queda vacía');
-assert.equal(ctxBarra.llenado(undefined), 0, 'FV35B · byte ausente = barra vacía');
-assert.equal(ctxBarra.ancho(64), 90, 'FV35B · el ancho sale en % (90)');
-assert.equal(ctxBarra.ancho(61), 97.5, 'FV35B · el ancho sale en % (97.5)');
-assert.equal(ctxBarra.ancho(60), 100, 'FV35B · llena llega al 100 %');
-assert.equal(ctxBarra.ancho(30), 100, 'FV35B · llena no pasa del 100 %');
+/* BARRA_FATIGA: el relleno mide la fatiga oculta H (0 = fresco, 100 = agotado):
+   llenado = H / 100. Sin H no se dibuja nada (sin escala vieja de 40 puntos). */
+assert.equal(ctxBarra.llenado(0), 0, 'BARRA_FATIGA · H 0 = barra vacía');
+assert.equal(ctxBarra.llenado(10), 0.1, 'BARRA_FATIGA · H 10 = 10 %');
+assert.equal(ctxBarra.llenado(26), 0.26, 'BARRA_FATIGA · H 26 = 26 %');
+assert.equal(ctxBarra.llenado(100), 1, 'BARRA_FATIGA · H 100 llena la barra');
+assert.equal(ctxBarra.llenado(null), 0, 'BARRA_FATIGA · sin dato la barra queda vacía');
+assert.equal(ctxBarra.llenado(undefined), 0, 'BARRA_FATIGA · H ausente = barra vacía');
+assert.equal(ctxBarra.ancho(10), 10, 'BARRA_FATIGA · el ancho sale en % (10)');
+assert.equal(ctxBarra.ancho(26), 26, 'BARRA_FATIGA · el ancho sale en % (26)');
+assert.equal(ctxBarra.ancho(null), 0, 'BARRA_FATIGA · sin H el ancho es 0');
 
-/* Ficha: «Energía 61 %» con el relleno al 97.5 %. */
-const ficha61 = ctxBarra.ficha({ fat: [61] }, 0);
-assert.match(ficha61, /<span>Energía 61 %<\/span>/, 'FV35B · la ficha dice «Energía 61 %»: ' + ficha61);
-assert.match(ficha61, /class="fv-fat"[\s\S]*style="width:97\.5%"/,
-  'FV35B · la ficha rellena la barra al 97.5 % con byte 61');
-assert.match(ficha61, /title="Energía 61 %"/, 'FV35B · la ficha titula la barra «Energía»');
+/* Ficha: «Energía» (F, verde) con la barra en H. */
+const ficha61 = ctxBarra.ficha({ fat: [61], fatOculta: [10] }, 0);
+assert.match(ficha61, /<span>Energía 61 %<\/span>/, 'BARRA_FATIGA · la ficha dice «Energía 61 %»: ' + ficha61);
+assert.match(ficha61, /class="fv-fat"[\s\S]*style="width:10%"/,
+  'BARRA_FATIGA · la barra de la ficha va por H (10 %)');
+assert.match(ficha61, /title="Fatiga 10 %"/, 'BARRA_FATIGA · la ficha titula la barra «Fatiga 10 %»');
 assert.doesNotMatch(ficha61, /Frescura|Fatiga acumulada/, 'FV35B · no queda «Frescura» ni «Fatiga acumulada»');
-assert.equal(ctxBarra.ficha({ fat: [100] }, 0), '', 'FV35B · con el byte a 100 la ficha no agrega nada');
+const sinH = ctxBarra.ficha({ fat: [61] }, 0);
+assert.match(sinH, /title="Fatiga sin dato"/, 'BARRA_FATIGA · sin H la ficha dice «Fatiga sin dato», sin escala vieja');
+assert.match(sinH, /style="width:0%"/, 'BARRA_FATIGA · sin H la barra queda vacía');
+assert.equal(ctxBarra.ficha({ fat: [100] }, 0), '', 'FV35B · con el byte a 100 y sin H la ficha no agrega nada');
 
 /* Un solo texto para la escala: «Energía» (ya no «Frescura»/«Fatiga acumulada»). */
 assert.match(js, /llenadoFatiga: llenadoFatiga,/, 'FV35B · llenadoFatiga se exporta para las pruebas');

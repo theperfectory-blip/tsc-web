@@ -769,6 +769,8 @@ function estadoBotonDe(d, admin, presidente){
         semanas: Array.isArray(eq.sem) ? eq.sem.slice() : null,
         // FV35: energía acumulada por índice de plantel (100 = fresco).
         fatiga: Array.isArray(eq.fat) ? eq.fat.slice() : null,
+        // BARRA_FATIGA: fatiga oculta H por índice de plantel (0 = fresco).
+        fatigaOculta: Array.isArray(eq.fatOculta) ? eq.fatOculta.slice() : null,
       };
     }) : [],
   };
@@ -1271,8 +1273,12 @@ function instalarModeloProgramado(datosRival, partido){
   const compNomProg = (D.siguientePartido && D.siguientePartido.compName)
     ? String(D.siguientePartido.compName)
     : (partido && partido.compName ? String(partido.compName) : '');
+  const matchProg = partido && partido.id != null
+    ? String(partido.id)
+    : (D.siguientePartido && D.siguientePartido.match && D.siguientePartido.match.id != null
+      ? String(D.siguientePartido.match.id) : null);
   if (typeof aplicarDatosGuardados === 'function' && D.plantillaPropia){
-    aplicarDatosGuardados(D.mio, D.plantillaPropia, compProg, compNomProg);
+    aplicarDatosGuardados(D.mio, D.plantillaPropia, compProg, compNomProg, matchProg);
   }
   if (datosRival){
     const rival = modeloDefectoDe(datosRival);
@@ -1281,7 +1287,7 @@ function instalarModeloProgramado(datosRival, partido){
       D.nombreRival = datosRival.equipo && datosRival.equipo.name ? String(datosRival.equipo.name) : 'Equipo rival';
       (datosRival.players || []).forEach(function(p){ const id=reg(p && p.id); if(id!=null) D.nombresRival.set(id,jugadorPublicado(p)); });
       if (typeof aplicarDatosGuardados === 'function' && D.plantillaRival){
-        aplicarDatosGuardados(rival, D.plantillaRival, compProg, compNomProg);
+        aplicarDatosGuardados(rival, D.plantillaRival, compProg, compNomProg, matchProg);
       }
     }
   }
@@ -1303,7 +1309,15 @@ function instalarModeloProgramado(datosRival, partido){
    ultimoPartido). Si no hay ultimoPartido, es más viejo, o el jugador no está
    en `ultimoPartido.ids`, se conserva la F guardada como valor real (sin
    estimar, `fatEstimada = false`). */
-function aplicarDatosGuardados(m, doc, compId, compName){
+/* Tres casos para cada jugador (BARRA_FATIGA, correcciones del coordinador):
+     1. Hay pareja válida: `ultimoPartido` más nuevo que la condición, con el
+        mismo matchId (si ambos lo traen), con al menos un jugo = true y con el
+        jugador dentro -> F/H estimadas con estimarFatigaSiguiente (estimada).
+     2. Si no, y el partido que se muestra es el de `condicion.matchId` (la
+        previa todavía no jugada) -> F0/H0 reales (fatEstimada = false).
+     3. Si no -> «sin dato» (F y H null).
+   `matchId` es el partido programado que se muestra (partido.id). */
+function aplicarDatosGuardados(m, doc, compId, compName, matchId){
   if (!m || !Array.isArray(m.ids) || !doc || typeof doc !== 'object') return false;
   const clave = compId == null ? '' : String(compId);
   if (!clave) return false;
@@ -1343,7 +1357,14 @@ function aplicarDatosGuardados(m, doc, compId, compName){
   const ult = mapaUlt ? mapaUlt[clave] : null;
   const condMs = millisDeSello(cond.capturadoEn);
   const ultMs = ult ? millisDeSello(ult.capturadoEn) : null;
-  const ultimoValido = !!(ult && Array.isArray(ult.ids) && condMs != null && ultMs != null && ultMs > condMs);
+  // Un último partido sin ningún jugo = true es un partido abandonado (no
+  // jugado): no cuenta como pareja. Si ambos traen matchId, deben coincidir.
+  const ultimoConJugo = !!(ult && Array.isArray(ult.jugo) && ult.jugo.some(function(v){ return v === true; }));
+  const mismoPartido = !(ult && cond.matchId != null && ult.matchId != null)
+    || String(cond.matchId) === String(ult.matchId);
+  const ultimoValido = !!(ult && Array.isArray(ult.ids) && condMs != null && ultMs != null && ultMs > condMs
+    && ultimoConJugo && mismoPartido);
+  const partidoMostrado = matchId != null && cond.matchId != null && String(cond.matchId) === String(matchId);
   const idxUlt = new Map();
   if (ultimoValido) ult.ids.forEach(function(id, k){
     const n = num(id); if (n != null && !idxUlt.has(n)) idxUlt.set(n, k);
@@ -1358,6 +1379,7 @@ function aplicarDatosGuardados(m, doc, compId, compName){
   const semArr = new Array(32).fill(null);
   const fatArr = new Array(32).fill(null);
   const fatEstArr = new Array(32).fill(false);
+  const hArr = new Array(32).fill(null);
   const estIniArr = new Array(32).fill(null);
   let alguno = false;
   for (let i = 0; i < 32 && i < m.ids.length; i++){
@@ -1371,19 +1393,25 @@ function aplicarDatosGuardados(m, doc, compId, compName){
     condArr[i] = crudo;
     semArr[i] = sm != null && sm > 0 ? sm : 0;
     alguno = true;
+    // BARRA_FATIGA: sin lectura final de esta competición no hay estimación
+    // (fatiga «sin dato»), igual que una lectura sin pitido final.
     let est = null;
     if (ultimoValido && idxUlt.has(id)){
       const ku = idxUlt.get(id);
       const jugo = ult && ult.jugo ? !!ult.jugo[ku] : false;
       const sEnd = ult && Array.isArray(ult.sEnd) ? num(ult.sEnd[ku]) : null;
-      est = estimarFatigaSiguiente(F0, H0, jugo, sEnd);
-    } else if (F0 != null){
-      // Sin pareja válida o jugador ausente de ultimoPartido: F real, sin estimar.
-      est = { valor: Math.max(0, Math.min(100, F0)), estimada: false };
+      est = estimarFatigaSiguiente(F0, H0, jugo, sEnd, typeof esPortero === 'function' && esPortero(m, i));
+    } else if (partidoMostrado){
+      // Caso 2: la previa de este partido todavía no se jugó: F0/H0 son reales.
+      est = {
+        fatiga: F0 == null ? null : Math.max(0, Math.min(100, F0)),
+        fatigaOculta: H0 == null ? null : Math.max(0, Math.min(100, H0)),
+        estimada: false,
+      };
     }
-    if (!est) continue;
-    fatArr[i] = est.valor;
-    fatEstArr[i] = est.estimada;
+    fatArr[i] = est ? est.fatiga : null;
+    hArr[i] = est ? est.fatigaOculta : null;
+    fatEstArr[i] = est ? est.estimada : false;
     let attr = resPorId.has(id) ? resPorId.get(id) : null;
     if (attr == null){
       const jug = (typeof jugadorDe === 'function') ? jugadorDe(m, i) : null;
@@ -1391,12 +1419,13 @@ function aplicarDatosGuardados(m, doc, compId, compName){
     }
     // FATIGA_COMP_B: la flecha se sortea en cada partido, así que la estamina
     // inicial estimada usa siempre la flecha neutra (delta 0, código 2).
-    estIniArr[i] = staminaInicialRelativa(attr, 2, est.valor);
+    estIniArr[i] = staminaInicialRelativa(attr, 2, fatArr[i]);
   }
   if (!alguno) return false;
   m.cond = condArr;
   m.sem = semArr;
   m.fat = fatArr;
+  m.fatOculta = hArr;
   m.fatEstimada = fatEstArr;
   m.estInicial = estIniArr;
   m.condGuardada = true;
@@ -2016,6 +2045,31 @@ async function escribirCampoPlantillaCaptura(teamId, campo, compId, dato){
   }
   return true;
 }
+/* CAPTURA_FINAL: una previa real tiene la tabla de resistencia fresca
+   (act24 == ini24 en toda entrada con datos). Tras el pitido final el juego
+   sigue en momento 'previa' con partidoCargado y la tabla ya gastada. */
+function tablaResistenciaPostPartido(resistencia){
+  const arr = Array.isArray(resistencia) ? resistencia : [];
+  for (let i = 0; i < arr.length; i++){
+    const r = arr[i];
+    const ini = num(r && r.ini24), act = num(r && r.act24);
+    if (ini == null || !(ini > 0) || act == null) continue;
+    if (Math.abs(act - ini) > 1e-6) return true;
+  }
+  return false;
+}
+function tablaResistenciaFrescaPrevia(resistencia){
+  const arr = Array.isArray(resistencia) ? resistencia : [];
+  let con = 0;
+  for (let i = 0; i < arr.length; i++){
+    const r = arr[i];
+    const ini = num(r && r.ini24), act = num(r && r.act24);
+    if (ini == null || !(ini > 0) || act == null) continue;
+    if (Math.abs(act - ini) > 1e-6) return false;
+    con++;
+  }
+  return con > 0;
+}
 function condicionDesdeLectura(eq, res){
   return {
     ids: arreglo32(eq.ids, function(v){ return v; }),
@@ -2068,6 +2122,8 @@ async function capturarCondicionAdmin(eq, lado, res){
   const doc = await leerPlantillaCache(teamId);
   const prev = doc && doc.condicionPorComp && typeof doc.condicionPorComp === 'object'
     ? doc.condicionPorComp[compId] : null;
+  // CAPTURA_FINAL: sólo una previa real (tabla fresca) puede escribir la condición.
+  if (!tablaResistenciaFrescaPrevia(eq.resistencia)) return;
   const dato = condicionDesdeLectura(eq, res);
   if (prev && mismoContenidoCondicion(prev, dato)) return;
   await escribirCampoPlantillaCaptura(teamId, 'condicionPorComp', compId, dato);
@@ -2085,6 +2141,8 @@ async function capturarUltimoPartidoAdmin(eq, lado, res){
   const prev = doc && doc.ultimoPartidoPorComp && typeof doc.ultimoPartidoPorComp === 'object'
     ? doc.ultimoPartidoPorComp[compId] : null;
   const dato = ultimoPartidoDesdeLectura(eq, res);
+  // Partido abandonado (nadie jugó): no se guarda como «todos descansaron».
+  if (!dato.jugo.some(function(v){ return v === true; })) return;
   if (prev && mismoContenidoUltimoPartido(prev, dato)) return;
   await escribirCampoPlantillaCaptura(teamId, 'ultimoPartidoPorComp', compId, dato);
 }
@@ -2705,6 +2763,21 @@ function semanasDeEquipos(equipos){
 /* FV35: energía por registro, con el mismo mecanismo que las semanas
    (estadoBoton() la informa como `fatiga`, 100 = fresco). El resultado
    se arma con condicionesDefectoDe, igual que las condiciones. */
+function fatigaOcultaDeEquipos(equipos){
+  const mapa = new Map();
+  (equipos || []).forEach(function(eq){
+    const ids = eq && Array.isArray(eq.ids) ? eq.ids : [];
+    const oculta = eq && Array.isArray(eq.fatigaOculta) ? eq.fatigaOculta : null;
+    if (!oculta) return;
+    ids.forEach(function(id, i){
+      const registro = num(id);
+      const n = num(oculta[i]);
+      if (registro == null || n == null) return;
+      mapa.set(registro, Math.max(0, Math.min(100, n)));
+    });
+  });
+  return mapa;
+}
 function fatigaDeEquipos(equipos){
   const mapa = new Map();
   (equipos || []).forEach(function(eq){
@@ -2829,15 +2902,8 @@ function puntosCanchaHTML(m, o){
       const n = Number(rv);
       if (Number.isFinite(n) && n >= 0 && n <= 100) st = n;
     }
-    const fv = Array.isArray(m.fat) ? m.fat[k] : null;
-    let pct = null;
-    if (fv !== '' && fv != null){
-      const f = Number(fv);
-      if (Number.isFinite(f)){
-        const c = Math.max(0, Math.min(100, f));
-        pct = Math.round(Math.min(1, Math.max(0, (100 - c) / 40)) * 100);
-      }
-    }
+    const hv = typeof fatigaOcultaValor === 'function' ? fatigaOcultaValor(m, k) : null;
+    const pct = hv == null ? null : Math.round(hv);
     return (st == null ? 'Estamina sin dato' : 'Estamina ' + st + ' %')
       + ' · ' + (pct == null ? 'Fatiga sin dato' : 'Fatiga ' + pct + ' %');
   };
@@ -2865,6 +2931,7 @@ function puntosCanchaHTML(m, o){
   const selectorSwap = D.modoIntercambio ? D.modoIntercambio.casilla
     : (D.modoCambio && D.modoCambio.casilla != null ? D.modoCambio.casilla
       : (cmpInt ? cmpInt.a : (cmpCam ? cmpCam.casilla : null)));
+  const compCambio = typeof posicionCompatibleCambio === 'function' ? posicionCompatibleCambio(m) : null;
   return m.slots.map(function(s, i){
     const x = u.pctX(s.x, s.y, v), y = u.pctY(s.x, s.y, v);
     const idx = m.orden[i];
@@ -2878,7 +2945,9 @@ function puntosCanchaHTML(m, o){
     const yo = (D.sel === i && !enChip) || esSwap;
     const nombre = nombreDe(m, idx);
     const pos = (m.aj && Number(m.aj.sistema) === 1 && i > 0 && Number(m.aj.libero) === i) ? 'LIB' : s.pos;
-    const etiqueta = nombre + ', ' + pos;
+    // COMPATIBLES: titular que puede jugar de la casilla elegida para cambio.
+    const compat = !yo && !esSwap && !enChip && !!compCambio && typeof jugaCompatibleCambio === 'function' && jugaCompatibleCambio(m, idx, compCambio);
+    const etiqueta = nombre + ', ' + pos + (compat ? ', puede jugar de ' + compCambio.sigla : '');
     const dorsal = dorsalTexto(jugadorDe(m, idx));
     const anillos = (typeof anillosDorsalHTML === 'function') ? anillosDorsalHTML(m, idx, 'punto') : '';
     const dorsalHTMLPunto = dorsal ? '<span class="fv-dot-dorsal" aria-hidden="true">' + esc(dorsal) + '</span>' : '';
@@ -2899,7 +2968,7 @@ function puntosCanchaHTML(m, o){
     if (o.soloLectura){
       return '<span class="ep-pitch-dot ro' + (i === 0 ? ' gk' : '') + (viejo ? ' is-dim-prev' : '') + '" style="left:' + x + '%;top:' + y + '%;" data-fvslot="' + i + '">' + numero + '</span>' + condVisible;
     }
-    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : ''].filter(Boolean).join(' ');
+    const clase = ['ep-pitch-dot', yo ? 'me sel-vivo' : '', focoIndividual ? 'fv-ind-focus' : '', i === 0 ? 'gk' : '', viejo ? 'is-dim-prev' : '', compat ? 'compatible' : ''].filter(Boolean).join(' ');
     return '<button type="button" class="' + clase + '" style="left:' + x + '%;top:' + y + '%;padding:0" data-onclick="fvPunto(this)" data-slot="' + i + '" aria-label="' + escA(etiqueta) + '">' + numero + '</button>' + condVisible;
   }).join('');
 }
@@ -4297,6 +4366,31 @@ function menuHTML(soloRival){
 }
 
 /* ---------- lista ---------- */
+/* COMPATIBLES: al elegir a quién cambiar (barra «Cambiar a X») se marca a los
+   demás jugadores que pueden jugar de la posición de la casilla elegida, como
+   principal o secundaria. La posición es la de la casilla de la cancha (CCD,
+   CC…), no la natural del jugador elegido. Solo marca: no reordena, no oculta
+   y no bloquea. Sin datos de plantilla no hay marca. */
+function posicionCompatibleCambio(m){
+  if (!m || m !== D.mio || D.sel == null || D.banca != null || D.cmp || D.menu) return null;
+  if (!(D.modoCambio && D.modoCambio.casilla != null && D.sel === D.modoCambio.casilla)) return null;
+  const s = m.slots ? m.slots[D.sel] : null;
+  const MC = window.MEJORAS_CAMBIO;
+  if (!s || !MC || typeof MC.clavesDeCasilla !== 'function') return null;
+  const sigla = String(s.pos || (typeof CODIGO_SIGLA !== 'undefined' && s.codigo != null ? CODIGO_SIGLA[s.codigo] : '') || '').toUpperCase();
+  const claves = sigla ? MC.clavesDeCasilla(sigla) : [];
+  if (!claves.length) return null;
+  return { sigla: sigla, claves: claves, indice: m.orden[D.sel] };
+}
+function jugaCompatibleCambio(m, indice, comp){
+  if (!comp || indice == null || indice === comp.indice) return false;
+  const j = jugadorDe(m, indice);
+  // jugadorDe arma un jugador de respaldo sin plantilla (sin stats ni posiciones).
+  if (!j || (!j.stats && !(j.positions && Object.keys(j.positions).length))) return false;
+  const MC = window.MEJORAS_CAMBIO;
+  if (!MC || typeof MC.tienePosicion !== 'function') return false;
+  return comp.claves.some(function(k){ return MC.tienePosicion(j, k); });
+}
 function filaHTML(m, casilla, indice, seccion, soloLectura){
   const nombre = nombreDe(m, indice);
   const enOnce = casilla <= 10;
@@ -4326,7 +4420,10 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
   const armado = !soloLectura && (
     (D.sel != null && enOnce && casilla === D.sel)
     || bancaSel || swapSelTit || swapSelBanca);
+  const comp = !soloLectura && !armado && typeof posicionCompatibleCambio === 'function' ? posicionCompatibleCambio(m) : null;
+  const compatible = !!comp && typeof jugaCompatibleCambio === 'function' && jugaCompatibleCambio(m, indice, comp);
   const clase = ['ep-form-subbtn', 'fv-fila', 'es-' + seccion, armado ? 'armado sel-vivo' : '',
+    compatible ? 'compatible' : '',
     D.ver === indice ? 'ver' : '',
     enCola ? 'queued' : '', salio ? 'salio' : '', soloLectura ? 'ro' : ''].filter(Boolean).join(' ');
   const delta = (!soloLectura && D.sel != null && seccion !== 'titular' && !salio) ? deltaHTML(m, D.sel, indice) : '';
@@ -4355,6 +4452,7 @@ function filaHTML(m, casilla, indice, seccion, soloLectura){
     + '<span class="fv-fila-txt"><span class="ep-form-subname">' + esc(nombre) + '</span></span>'
     + '<span class="ep-form-cod ep-line-' + linea + '">' + esc(pos) + '</span>'
     + delta
+    + (compatible ? '<span class="fv-solo-sr">Puede jugar de ' + esc(comp.sigla) + '</span>' : '')
     + '</button>';
 }
 /* FV18: el dorsal va antes de la flecha de estado y del nombre; si el plantel no lo
@@ -4370,20 +4468,14 @@ function dorsalTexto(jugador){
      `res[indice].actual` % y se vacía al bajar; verde >= 75, amarillo >= 50,
      rojo < 50. Sin dato (null o fuera de 0..100) queda solo la pista tenue del
      anillo, sin arco ni número inventado.
-   - Interior marrón: cansancio acumulado (`fat[indice]`, 100 = fresco). Se
-     llena con la misma escala de FV35/FV35B: llenadoFatiga = (100 - fat) / 40,
-     limitada a 0..1 (llena a los 40 puntos gastados). */
-/* FATIGA_WEB: fórmulas medidas en tareas/REPORTE_FATIGA_FIN.md.
+   - Interior marrón: fatiga oculta H (`fatOculta[indice]`, 0 = fresca,
+     100 = agotada). Se llena con H / 100 (BARRA_FATIGA). Sin H, no se dibuja. */
+/* FATIGA_WEB: fórmulas medidas en tareas/REPORTE_FATIGA_FIN.md (stamina).
    - g(a): Resistencia ajustada (attr327 en la tabla del partido; en la
      formación programada se usa stats.res de la plantilla como aproximación).
    - delta de flecha 0..4 = [+72000, +36000, 0, -36000, -72000].
    - stamina inicial relativa al mismo jugador fresco con flecha neutra:
      100 · (g(a) + delta) · F / 100 / g(a) = (g(a)+delta)·F/g(a).
-   - fatiga estimada del próximo partido:
-       no jugó: F >= 72 -> 100; si no, con H min(100, round(123.59 - 0.532·H));
-                sin H min(100, F + 15).
-       jugó:    clamp(60, 100, round(0.564·F + 0.193·S_end + 23.83));
-                sin S_end no se estima y se conserva F.
    - S_end = 100 · act24 / ini24 (stamina al final del partido). */
 const DELTA_CONDICION = [72000, 36000, 0, -36000, -72000];
 function gResistencia(a){
@@ -4420,20 +4512,48 @@ function factorPartido(m){
   }
   return n ? suma / n : null;
 }
-function estimarFatigaSiguiente(F0, H0, jugo, sEnd){
-  const F = num(F0);
-  if (F == null) return null;
-  const f = Math.max(0, Math.min(100, F));
-  if (!jugo){
-    if (f >= 72) return { valor: 100, estimada: true };
-    const H = num(H0);
-    if (H != null) return { valor: Math.min(100, Math.round(123.59 - 0.532 * H)), estimada: true };
-    return { valor: Math.min(100, Math.round(f + 15)), estimada: true };
+/* BARRA_FATIGA: estimación de la fatiga del próximo partido. Coeficientes
+   medidos por el coordinador (tareas/fatiga/fit_h.py, fit_fh.py, fit_send.py;
+   leave-one-match-out). Un jugador que no jugó sigue la regla de descanso;
+   uno que jugó (jugo + sEnd del pitido final) usa las dos fórmulas de abajo.
+   Se marca como estimada: la lectura del juego, cuando existe, la reemplaza. */
+const FATIGA_DESCANSO_H = 40;        // H0 <= 40 -> 0 (exacto, 31/31)
+const FATIGA_DESCANSO_RESTA = 44;    // H0 > 40 -> H0 - 44 (error hasta ~5)
+const FATIGA_DESCANSO_F_MIN = 72;    // F >= 72 -> 100 (exacto, 203/203)
+const FATIGA_JUGO_H = [1.3838, -0.5007, 0.1407, -0.5672, -0.7812, 33.0187];
+const FATIGA_JUGO_F = [-0.2324, -0.6292, 0.1399, 0.0826, -0.0985, 0.3464, 104.921];
+const FATIGA_PORTERO_H = [1.22, 1.6];
+const FATIGA_PORTERO_F = [99.055, -0.6559, 0.2786];
+const FATIGA_H_MAX_JUGO = 94;
+function estimarFatigaSiguiente(F0, H0, jugo, sEnd, portero){
+  const F = num(F0), H0n = num(H0), se = num(sEnd);
+  const acotar = function(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); };
+  if (jugo){
+    if (se == null || F == null || H0n == null) return { fatiga: null, fatigaOculta: null, estimada: true };
+    const E = se * F / 100;
+    let H1, F1;
+    if (portero){
+      const [ha, hb] = FATIGA_PORTERO_H;
+      const [fa, fb, fc] = FATIGA_PORTERO_F;
+      H1 = acotar(Math.round(ha * H0n + hb), 0, FATIGA_H_MAX_JUGO);
+      F1 = acotar(Math.round(fa + fb * H1 + fc * H1 * H1 / 100), 60, 100);
+    } else {
+      const [a, b, c, d, e, f] = FATIGA_JUGO_H;
+      H1 = acotar(Math.round(a * H0n + b * E + c * E * E / 100 + d * H0n * E / 100 + e * H0n * H0n / 100 + f), 0, FATIGA_H_MAX_JUGO);
+      const [ga, gb, gc, gd, ge, gf, gg] = FATIGA_JUGO_F;
+      F1 = acotar(Math.round(ga * F + gb * H0n + gc * E + gd * E * E / 100 + ge * H0n * E / 100 + gf * H0n * H0n / 100 + gg), 60, 100);
+    }
+    return { fatiga: F1, fatigaOculta: H1, estimada: true };
   }
-  const se = num(sEnd);
-  if (se == null) return { valor: f, estimada: false };
-  const valor = Math.max(60, Math.min(100, Math.round(0.564 * f + 0.193 * se + 23.83)));
-  return { valor: valor, estimada: true };
+  const H1 = H0n == null ? null : (H0n <= FATIGA_DESCANSO_H ? 0 : Math.max(0, H0n - FATIGA_DESCANSO_RESTA));
+  let F1 = null;
+  if (F != null){
+    const f = acotar(F, 0, 100);
+    if (f >= FATIGA_DESCANSO_F_MIN) F1 = 100;
+    else if (H0n != null) F1 = Math.min(100, Math.round(123.59 - 0.532 * H0n));
+    else F1 = Math.min(100, Math.round(f + 15));
+  }
+  return { fatiga: F1, fatigaOculta: H1, estimada: true };
 }
 /* Fase de la stamina en vivo: antes del saque la tabla está llena con
    act24 == ini24 y se muestra la stamina inicial relativa; en el partido y
@@ -4445,6 +4565,8 @@ function esPreviaVivo(m){
   const st = (typeof D !== 'undefined' && D) ? D.st : null;
   if (!st) return false;
   if (st.partidoEmpezado) return false;
+  // CAPTURA_FINAL: tras el pitido final la tabla ya no es la de la previa.
+  if (m && tablaResistenciaPostPartido(m.res)) return false;
   return String(st.momento || '').toLowerCase() === 'previa' || !!st.alineacionAbierta;
 }
 function infoStamina(m, indice){
@@ -4507,27 +4629,8 @@ function tituloAnillos(m, indice){
     const v = valorStamina(m, i);
     if (v != null) { stam = v; info.real = v; }
   }
-  let fat = null;
-  if (typeof fatigaValor === 'function'){
-    fat = fatigaValor(m, i);
-  } else {
-    const fv = Array.isArray(m.fat) ? m.fat[i] : null;
-    if (fv !== '' && fv != null){
-      const fn = Number(fv);
-      if (Number.isFinite(fn)) fat = Math.max(0, Math.min(100, fn));
-    }
-  }
-  let pctFat = 0;
-  if (fat != null){
-    if (typeof anchoFatiga === 'function'){
-      pctFat = anchoFatiga(fat);
-    } else {
-      const l = typeof llenadoFatiga === 'function'
-        ? llenadoFatiga(fat)
-        : Math.min(1, Math.max(0, (100 - fat) / 40));
-      pctFat = Math.round(l * 1000) / 10;
-    }
-  }
+  const hOc = typeof fatigaOcultaValor === 'function' ? fatigaOcultaValor(m, i) : null;
+  const pctFat = hOc == null ? 0 : anchoFatiga(hOc);
   let estTxt;
   if (info.tipo === 'inicial'){
     estTxt = 'Estamina inicial ' + (info.real == null ? 'sin dato' : Math.round(info.real) + ' %');
@@ -4545,38 +4648,19 @@ function tituloAnillos(m, indice){
   let fatTxt;
   if (conGuard){
     const estimada = Array.isArray(m.fatEstimada) ? m.fatEstimada[i] !== false : true;
-    if (estimada) fatTxt = fat == null ? 'Fatiga estimada sin dato' : 'Fatiga estimada ' + Math.round(pctFat) + ' %';
-    else fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
+    if (estimada) fatTxt = hOc == null ? 'Fatiga estimada sin dato' : 'Fatiga estimada ' + Math.round(hOc) + ' %';
+    else fatTxt = hOc == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(hOc) + ' %';
   } else {
-    fatTxt = fat == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(pctFat) + ' %';
+    fatTxt = hOc == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(hOc) + ' %';
   }
   return estTxt + ' · ' + fatTxt;
 }
 function anillosDorsalHTML(m, indice, modo){
   const i = Number(indice);
   if (!m || !Number.isFinite(i) || i < 0) return '';
-  let fat = null;
-  if (typeof fatigaValor === 'function'){
-    fat = fatigaValor(m, i);
-  } else {
-    const fv = Array.isArray(m.fat) ? m.fat[i] : null;
-    if (fv !== '' && fv != null){
-      const fn = Number(fv);
-      if (Number.isFinite(fn)) fat = Math.max(0, Math.min(100, fn));
-    }
-  }
   const stam = valorStamina(m, i);
-  let pctFat = 0;
-  if (fat != null){
-    if (typeof anchoFatiga === 'function'){
-      pctFat = anchoFatiga(fat);
-    } else {
-      const l = typeof llenadoFatiga === 'function'
-        ? llenadoFatiga(fat)
-        : Math.min(1, Math.max(0, (100 - fat) / 40));
-      pctFat = Math.round(l * 1000) / 10;
-    }
-  }
+  const hOc = typeof fatigaOcultaValor === 'function' ? fatigaOcultaValor(m, i) : null;
+  const pctFat = hOc == null ? 0 : anchoFatiga(hOc);
   const nivel = stam == null ? '' : (stam >= 75 ? 'hi' : (stam >= 50 ? 'md' : 'lo'));
   const clase = 'fv-anillos' + (modo === 'punto' ? ' fv-anillos-punto' : (modo === 'lista' ? ' fv-anillos-lista' : ''));
   let h = '<svg class="' + clase + '" viewBox="0 0 36 36" fill="none" aria-hidden="true" focusable="false">';
@@ -4609,15 +4693,8 @@ function dorsalHTML(jugador, m, indice){
       const n = Number(rv);
       if (Number.isFinite(n) && n >= 0 && n <= 100) st = n;
     }
-    const fv = Array.isArray(m.fat) ? m.fat[k] : null;
-    let pct = null;
-    if (fv !== '' && fv != null){
-      const f = Number(fv);
-      if (Number.isFinite(f)){
-        const c = Math.max(0, Math.min(100, f));
-        pct = Math.round(Math.min(1, Math.max(0, (100 - c) / 40)) * 100);
-      }
-    }
+    const hv = typeof fatigaOcultaValor === 'function' ? fatigaOcultaValor(m, k) : null;
+    const pct = hv == null ? null : Math.round(hv);
     tip = (st == null ? 'Estamina sin dato' : 'Estamina ' + st + ' %')
       + ' · ' + (pct == null ? 'Fatiga sin dato' : 'Fatiga ' + pct + ' %');
   }
@@ -4672,30 +4749,51 @@ function lesionFichaHTML(m, indice){
     : condIcono(crudo, semanas);
   return '<p class="fv-lesion">' + icono + '<span>' + esc(textoCondicion(i, semanas)) + '</span></p>' + aviso;
 }
-/* FV35/FV35B: la fatiga que da el juego es un byte de energía (100 = fresco, 0 =
-   agotado; no la resistencia del partido). La barrita marrón NO mide esa energía
-   en 0..100: mide el CANSANCIO y se llena entera a los 40 puntos de gasto, así
-   que desde 60 hacia abajo queda llena y ya no cambia. Por eso el número del byte
-   va siempre al lado. Solo se muestra si el puente la informa y el byte es < 100. */
-function llenadoFatiga(byte){
-  const n = num(byte);
+/* BARRA_FATIGA: la barra y el anillo marrón miden la fatiga oculta H
+   (0 = fresco, 100 = agotado): llenado = H / 100. El verde (F, energía
+   visible, 100 = fresco) no cambia. Sin H (puente o publicación anterior) no
+   se dibuja nada y el texto dice «Fatiga sin dato»; no se vuelve a la escala
+   vieja de 40 puntos. */
+function llenadoFatiga(h){
+  const n = num(h);
   if (n == null) return 0;
-  return Math.min(1, Math.max(0, (100 - n) / 40));
+  return Math.min(1, Math.max(0, n / 100));
 }
-/* Ancho del relleno en % con un decimal: 100 → 0 · 64 → 90 · 61 → 97.5 · 60 → 100. */
-function anchoFatiga(byte){
-  return Math.round(llenadoFatiga(byte) * 1000) / 10;
+/* Ancho del relleno en % con un decimal: 0 → 0 · 10 → 10 · 100 → 100. */
+function anchoFatiga(h){
+  return Math.round(llenadoFatiga(h) * 1000) / 10;
+}
+/* CAPTURA_FINAL: en vivo, tras el pitido final el juego sigue en «previa» con
+   la tabla gastada. Ahí F y H son del partido que terminó, no de la previa:
+   no se muestran como fatiga de la previa. */
+function fatigaVivaTerminada(m){
+  if (!m || !Array.isArray(m.res)) return false;
+  if (typeof esProgramado === 'function' && esProgramado()) return false;
+  if (typeof esDefecto === 'function' && esDefecto()) return false;
+  const st = typeof D !== 'undefined' && D ? D.st : null;
+  if (!st || st.partidoEmpezado) return false;
+  if (String(st.momento || '').toLowerCase() !== 'previa') return false;
+  return tablaResistenciaPostPartido(m.res);
 }
 function fatigaValor(m, indice){
+  if (fatigaVivaTerminada(m)) return null;
   const n = num(m && m.fat ? m.fat[indice] : null);
+  return n == null ? null : Math.max(0, Math.min(100, n));
+}
+function fatigaOcultaValor(m, indice){
+  if (fatigaVivaTerminada(m)) return null;
+  const n = num(m && m.fatOculta ? m.fatOculta[indice] : null);
   return n == null ? null : Math.max(0, Math.min(100, n));
 }
 function fatigaFichaHTML(m, indice){
   const f = fatigaValor(m, indice);
-  if (f == null || f >= 100) return '';
-  const titulo = escA('Energía ' + f + ' %');
-  return '<p class="fv-fat"><span>Energía ' + esc(f + ' %') + '</span>'
-    + '<span class="fv-fat-bar" role="img" aria-label="' + titulo + '" title="' + titulo + '"><i style="width:' + anchoFatiga(f) + '%"></i></span></p>';
+  const h = fatigaOcultaValor(m, indice);
+  const muestra = (f != null && f < 100) || (h != null && h > 0);
+  if (!muestra) return '';
+  const titulo = h == null ? 'Fatiga sin dato' : 'Fatiga ' + Math.round(h) + ' %';
+  const energia = f == null ? 'Energía sin dato' : 'Energía ' + f + ' %';
+  return '<p class="fv-fat"><span>' + esc(energia) + '</span>'
+    + '<span class="fv-fat-bar" role="img" aria-label="' + escA(titulo) + '" title="' + escA(titulo) + '"><i style="width:' + anchoFatiga(h) + '%"></i></span></p>';
 }
 function fichaJugadorHTML(m, indice, ayuda){
   const p = jugadorDe(m, indice);
@@ -7507,10 +7605,13 @@ function aplicarCondicionesDefecto(){
   const cond = condicionesDefectoDe(m, condicionesDeEquipos(equipos));
   const sem = condicionesDefectoDe(m, semanasDeEquipos(equipos));
   const fat = condicionesDefectoDe(m, fatigaDeEquipos(equipos));
-  if (igualLista(m.cond, cond) && igualLista(m.sem, sem) && igualLista(m.fat, fat)) return false;
+  const hOculta = condicionesDefectoDe(m, fatigaOcultaDeEquipos(equipos));
+  if (igualLista(m.cond, cond) && igualLista(m.sem, sem) && igualLista(m.fat, fat)
+    && igualLista(m.fatOculta, hOculta)) return false;
   m.cond = cond;
   m.sem = sem;
   m.fat = fat;
+  m.fatOculta = hOculta;
   return true;
 }
 function claveEstado(){ return D.conexion + '|' + D.fallos + '|' + (D.error || '') + '|' + (D.firma || '') + '|' + (vivoDesactualizada() ? 1 : 0) + '|' + (D.avisoCambio ? 1 : 0) + '|' + (D.esperandoPublicacion ? 1 : 0); }

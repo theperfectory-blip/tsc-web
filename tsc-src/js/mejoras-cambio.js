@@ -630,5 +630,9 @@ function htmlPanel(sale, entra, opciones){
 
 return {
   promedio, delta, htmlDelta, htmlFicha, htmlPanel, htmlChipsPosicionesPrincipal,
+  /* COMPATIBLES: posiciones (claves del editor) de una casilla y prueba de
+     posición de un jugador; las usa Formación en vivo para marcar quién puede
+     ocupar la casilla elegida para cambio. */
+  clavesDeCasilla: _clavesDeCasilla, tienePosicion: _tienePosicion,
 };
 })();

@@ -37,6 +37,8 @@
   --fv-verde-fondo:#12261C;
   --fv-verde-borde:#2C6B4A;
   --fv-celeste:#8CC4F0;
+  --fv-compat-fondo:#13293D;
+  --fv-compat-borde:#7CC0F0;
   /* alias camelCase del prototipo */
   --fv-oroFondo:var(--fv-oro-fondo);
   --fv-oroBorde:var(--fv-oro-borde);
@@ -106,6 +108,8 @@
   --fv-verde-fondo:#E8F7EF;
   --fv-verde-borde:#9ED7B8;
   --fv-celeste:#1E5E9C;
+  --fv-compat-fondo:#E3F2FD;
+  --fv-compat-borde:#6FB0E0;
   --fv-cond-r:#E5484D;
   --fv-cond-n:#E8912D;
   --fv-cond-v:#2FA35A;
@@ -690,8 +694,14 @@
 .fv-root .fv-fila .ep-form-subname{font-family:'Barlow',sans-serif;font-weight:600;font-size:13px;
   line-height:1.15;letter-spacing:0;}
 .fv-root .fv-bench .fv-fila.es-titular .ep-form-subname{color:var(--fv-texto);}
-.fv-root .fv-bench .fv-fila.es-suplente .ep-form-subname,
-.fv-root .fv-bench .fv-fila.es-reserva .ep-form-subname{color:var(--fv-celeste);}
+.fv-root .fv-bench .fv-fila.es-suplente .ep-form-subname{color:var(--fv-celeste);}
+/* COMPATIBLES: en Reservas el nombre va en verde, como en el juego. */
+.fv-root .fv-bench .fv-fila.es-reserva .ep-form-subname{color:var(--fv-ok);}
+/* COMPATIBLES: quien puede jugar de la casilla elegida para cambio. Celeste
+   claro fijo (sin parpadeo), distinto del dorado del elegido. */
+.fv-root .fv-bench .ep-form-subbtn.fv-fila.compatible{background:var(--fv-compat-fondo);border-color:var(--fv-compat-borde);}
+.fv-root .ep-pitch-dot.compatible{box-shadow:0 0 0 3px var(--fv-compat-borde),0 1px 3px rgba(0,0,0,.5);}
+.fv-root .fv-solo-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 .fv-root .fv-fila .ep-form-cod{min-width:0;width:100%;height:20px;border-radius:5px;padding:2px 0;
   font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:12px;line-height:1;
   background:var(--fv-sig-mid-fondo);color:var(--fv-sig-mid-texto);}

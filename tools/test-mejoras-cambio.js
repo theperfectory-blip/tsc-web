@@ -70,7 +70,7 @@ function mitades(html, titulo) {
 
 test('expone los métodos públicos (incluye las píldoras de posiciones de la cabecera)', () => {
   assert.deepStrictEqual(Object.keys(MC).sort(),
-    ['delta', 'htmlChipsPosicionesPrincipal', 'htmlDelta', 'htmlFicha', 'htmlPanel', 'promedio']);
+    ['clavesDeCasilla', 'delta', 'htmlChipsPosicionesPrincipal', 'htmlDelta', 'htmlFicha', 'htmlPanel', 'promedio', 'tienePosicion']);
   for (const f of Object.values(MC)) assert.strictEqual(typeof f, 'function');
 });
 

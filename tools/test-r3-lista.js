@@ -64,8 +64,11 @@ assert.match(css, /\.fv-root \.fv-fila-txt\{display:flex;flex-direction:column;[
   'R3 · nombre apilado en la celda del nombre');
 assert.match(css, /\.fv-root \.fv-bench \.fv-fila\.es-titular \.ep-form-subname\{color:var\(--fv-texto\);\}/,
   'R3 · titular en texto normal');
-assert.match(css, /\.fv-root \.fv-bench \.fv-fila\.es-suplente \.ep-form-subname,\s*\.fv-root \.fv-bench \.fv-fila\.es-reserva \.ep-form-subname\{color:var\(--fv-celeste\);\}/,
-  'R3 · suplentes y reservas en celeste');
+assert.match(css, /\.fv-root \.fv-bench \.fv-fila\.es-suplente \.ep-form-subname\{color:var\(--fv-celeste\);\}/,
+  'R3 · suplentes en celeste');
+// COMPATIBLES: las reservas van en verde, como en el juego (los suplentes siguen en celeste).
+assert.match(css, /\.fv-root \.fv-bench \.fv-fila\.es-reserva \.ep-form-subname\{color:var\(--fv-ok\);\}/,
+  'COMPATIBLES · reservas en verde');
 assert.match(css, /\.fv-root \.fv-fila \.ep-form-cod\{[^}]*background:var\(--fv-sig-mid-fondo\);color:var\(--fv-sig-mid-texto\);\}/,
   'R3 · sigla con tokens de su línea');
 ['gk', 'def', 'mid', 'att'].forEach(function(linea){

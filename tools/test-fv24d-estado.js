@@ -138,6 +138,7 @@ const ctxAplicar = {
   condicionesDefectoDe: ctxCond.defecto,
   semanasDeEquipos: ctxCond.semanas,
   fatigaDeEquipos: () => new Map(),
+  fatigaOcultaDeEquipos: () => new Map(),
   igualLista: ctxCond.igual,
 };
 vm.createContext(ctxAplicar);

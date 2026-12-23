@@ -694,6 +694,15 @@ P13 de `rec_match_014`; datos en `tareas/fatiga/` (`transitions_fk.csv`,
   la recuperación desde el suelo: en un partido de descanso `H` baja 40–49
   (rango observado; media 44,2 en 16 casos sin tope) y en los que juegan sube
   proporcional a la stamina gastada.
+- **Escala de la barra marrón (BARRA_FATIGA, 2026-12-22):** Formación en vivo
+  dibuja la fatiga oculta `H` como `llenado = H / 100` (0 = fresco, 100 =
+  agotado), en el anillo de la cancha, de la lista, en la barra de la ficha y en
+  el texto «Fatiga N %». Queda descartada la escala anterior de 40 puntos
+  (`(100 − F) / 40`, calibrada a ojo sobre `F`). Sin `H` (puente o publicación
+  anterior) se muestra «Fatiga sin dato». El verde sigue siendo `F` (energía
+  visible). La estimación del próximo partido usa las fórmulas de
+  `tareas/fatiga/fit_h.py`, `fit_fh.py` y `fit_send.py` y se marca como
+  estimada hasta que el juego informa el valor real.
 - **Fórmula de `ini24` en partido de 10 min:** `ini24 = 2 * (g(attr327) +
   delta_arrow) * fatiga / 100`, con el mismo `g`, bit 327 y deltas de flecha
   0..4 de arriba. El factor 2 es exacto (ratio 2,000000 en todas las filas
