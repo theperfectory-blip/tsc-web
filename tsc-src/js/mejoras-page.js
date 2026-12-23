@@ -3587,6 +3587,7 @@ function closeFormacionNoDisponible(){
    después de este archivo); acá solo se abre. No necesita formación publicada:
    los datos salen del puente local (PES5), no del save. */
 function abrirFormacionVivo(){
+  if (_bloqueadoPorVersion()) return;
   if (!window.FORMACION_VIVO || typeof window.FORMACION_VIVO.abrir !== 'function'){
     showMiniToast('La Formación en vivo todavía no está disponible en esta página.');
     return;
@@ -3648,6 +3649,7 @@ function engancharEstrategia() {
 }
 
 async function abrirEstrategia() {
+  if (_bloqueadoPorVersion()) return;
   if (window.FORMACION_VIVO && typeof window.FORMACION_VIVO.consultar === 'function') {
     try {
       // LECT2 §3c: otra lectura puntual al pulsar, sin onSnapshot.
@@ -3719,7 +3721,10 @@ function cerrarDefecto(){
   if (typeof renderRoster === 'function') renderRoster();
 }
 function openFormationModal(){
-  if (_bloqueadoPorPausa()) return;
+  // PAUSA_VIVO: la pausa solo bloquea la edición del modo Por defecto dentro del panel;
+  // aquí se deja abrir para poder verlo y cambiar a Próximo partido. Solo el cliente
+  // desactualizado impide abrir la estrategia.
+  if (_bloqueadoPorVersion()) return;
   if (!_formacionPublicadaUsable()){ _avisarFormacionNoDisponible(); return; }
   if (!FORMACION_PUBLICADA || !FORMACION_PUBLICADA.formacionCompleta || !FORMACION_PUBLICADA.formacionCompleta.bloques){
     _avisarFormacionNoDisponible();
@@ -5022,7 +5027,7 @@ let _observers = [];      // MutationObserver de los contenedores de los modales
    El servidor tambien rechaza el pedido (regla de create). */
 let PAUSA = null;      // { pausado } de pes5_config/pausa; null hasta leerlo
 let _pausaUnsub = null;
-const MSG_PAUSA = 'Mejoras pausadas: Luis está actualizando el juego. Puedes mirar, pero no editar.';
+const MSG_PAUSA = 'Mejoras pausadas: Luis está actualizando el juego. La estrategia del partido sigue disponible.';
 /* MINVER: minimo de cliente que exige el servidor (pes5_config/app.minCliente). null hasta
    leerlo; si no hay documento, no hay minimo. Se lee en vivo, igual que la pausa. */
 let MIN_CLIENTE = null;
@@ -5053,11 +5058,13 @@ function _pausadasAhora(){ return !ADMIN_EMBED && !!(PAUSA && PAUSA.pausado); }
    llama al inicio de toda funcion que modifique el borrador del jugador, la formacion, la
    alineacion o la banca, o que mande un pedido. En la Tool del admin no aplica ninguno de los dos:
    _pausadasAhora() y _desactualizadoAhora() ya devuelven false con ADMIN_EMBED. */
+function _bloqueadoPorVersion(){
+  if (!_desactualizadoAhora()) return false;
+  showMiniToast(MSG_ACTUALIZA);
+  return true;
+}
 function _bloqueadoPorPausa(){
-  if (_desactualizadoAhora()){
-    showMiniToast(MSG_ACTUALIZA);
-    return true;
-  }
+  if (_bloqueadoPorVersion()) return true;
   if (!_pausadasAhora()) return false;
   showMiniToast(MSG_PAUSA);
   return true;
@@ -5083,12 +5090,25 @@ function iniciarVersion(){
       e => console.warn('[mejoras] version minima', e));
   } catch (e) { console.warn('[mejoras] version minima', e); }
 }
+/* PAUSA_VIVO: avisa a la Formación abierta para bloquear/desbloquear el modo Por defecto sin
+   recargar. Los modos en vivo y Próximo partido no se tocan. */
+function _avisarPausaFormacion(){
+  try {
+    if (window.FORMACION_VIVO && typeof window.FORMACION_VIVO.alCambiarPausa === 'function'){
+      window.FORMACION_VIVO.alCambiarPausa();
+    }
+  } catch(e){ /* el aviso no debe romper la pausa del editor */ }
+}
 function aplicarPausa(){
   const pausado = _pausadasAhora();
   const viejo = _desactualizadoAhora();
   const bloqueado = pausado || viejo;
   const raiz = _raiz();
-  if (raiz) raiz.classList.toggle('ep-pausado', bloqueado);
+  if (raiz){
+    raiz.classList.toggle('ep-pausado', bloqueado);
+    raiz.classList.toggle('ep-desactualizado', viejo);
+  }
+  _avisarPausaFormacion();
   let av = document.getElementById('ep-pausa-aviso');
   if (!bloqueado){ if (av) av.hidden = true; return; }
   if (!av){
@@ -5371,6 +5391,10 @@ return {
   desmontar: desmontar,
   borrador: borrador,
   vivo: VIVO_UTIL,
+  /* PAUSA_VIVO: estado de la pausa de mejoras para el bloqueo del modo Por defecto. */
+  pausa: {
+    activa: _pausadasAhora,
+  },
   /* FV24: fuente «defecto» del componente único. Prepara el borrador, entrega
      el modelo y vuelca el resultado con el pedido de siempre. */
   defecto: {

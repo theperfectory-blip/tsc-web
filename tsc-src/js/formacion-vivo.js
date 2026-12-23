@@ -485,6 +485,7 @@ function planPresetRapida(m, p){
     },
   };
 }
+const MSG_PAUSA_DEFECTO = 'Mejoras pausadas: la estrategia por defecto no se puede cambiar ahora. La del partido sí.';
 const TEXTO_MOMENTO = {
   previa: {
     reloj: 'Previa',
@@ -646,6 +647,16 @@ function baseUrl(){ return String(D.url || URL_POR_DEFECTO).replace(/\/+$/, '');
 function esDefecto(){ return D.fuente === 'defecto'; }
 function esProgramado(){ return D.fuente === 'programado'; }
 function esBaseDefecto(){ return esDefecto() || esProgramado(); }
+/* PAUSA_VIVO: con la pausa de mejoras solo se bloquea la edición y la confirmación del modo
+   Por defecto. Próximo partido y la vista en vivo siguen disponibles. */
+function defectoPausado(){
+  if (!esDefecto()) return false;
+  if (typeof esAdmin === 'function' && esAdmin()) return false;
+  try {
+    const m = (typeof window !== 'undefined' && window) ? window.MEJORAS_EDITOR : null;
+    return !!(m && m.pausa && typeof m.pausa.activa === 'function' && m.pausa.activa());
+  } catch(e){ return false; }
+}
 function enPartido(){ return !esDefecto() && !!(D.st && D.st.partidoEmpezado); }
 function esVivoActivo(){ return !esBaseDefecto() && !!(D.conexion === 'ok' && partidoActivo(D.st)); }
 
@@ -766,7 +777,10 @@ function estadoBotonDe(d, admin, presidente){
    su plantel publicado; cualquier otro caso queda en solo lectura. FV23B: con
    un pedido pendiente la cola queda bloqueada (solo se puede cancelar). */
 function puedeEditar(){
-  if (esBaseDefecto()) return !!D.mio && (!D.defectoExterno || (esProgramado() && esAdmin()));
+  if (esBaseDefecto()){
+    if (esDefecto() && defectoPausado()) return false;
+    return !!D.mio && (!D.defectoExterno || (esProgramado() && esAdmin()));
+  }
   if (bloqueadoPorPedido()) return false;
   if (!hayPartido()) return false;
   if (esAdmin()) return true;
@@ -5322,6 +5336,9 @@ function panelHTML(){
   const conPartido = hayPartido();
   const editable = conPartido && puedeEditar();
   const bloqueado = conPartido && bloqueadoPorPedido();
+  const pausadoDefecto = esDefecto() && defectoPausado();
+  const avisoPausaDefecto = pausadoDefecto
+    ? '<p class="fv-aviso-pausa" role="status">' + esc(MSG_PAUSA_DEFECTO) + '</p>' : '';
   const titulo = esProgramado()
     ? esc(nombreDeEquipo(m)) + ' · Próximo partido vs ' + esc(D.nombreRival || 'Rival')
     : (m ? esc(nombreDeEquipo(m)) + ' · ' : '') + (esDefecto() ? 'Formación' : 'Formación en vivo');
@@ -5366,7 +5383,8 @@ function panelHTML(){
         : '');
     cuerpo = '<div class="fv-body">'
       + panel
-      + (editable || bloqueado ? '' : avisoEquipoHTML())
+      + avisoPausaDefecto
+      + (editable || bloqueado || (esDefecto() && !D.defectoExterno) ? '' : avisoEquipoHTML())
     + (esBaseDefecto() ? '' : pedidosAdminHTML())
     + (esBaseDefecto() ? '' : capturaAdminHTML())
       + '<div class="fv-work' + (intercambiando ? ' fv-work-libre' : '') + (D.menu ? ' fv-work-menu' : '') + '">'
@@ -5387,7 +5405,7 @@ function panelHTML(){
   }
   /* R7: la ficha/comparación ya no vive dentro del panel angosto: se abre como
      ventana centrada con velo sobre toda la Formación. */
-  const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + '" role="dialog" aria-label="' + (esProgramado() ? 'Formación para el próximo partido' : (esDefecto() ? 'Formación' : 'Formación en vivo')) + '">'
+  const contenido = '<div class="fv-modal' + (D.inline ? ' fv-modal-inline' : '') + (pausadoDefecto ? ' fv-pausado-defecto' : '') + '" role="dialog" aria-label="' + (esProgramado() ? 'Formación para el próximo partido' : (esDefecto() ? 'Formación' : 'Formación en vivo')) + '">'
     + selectorModo + cabecera
     + (esBaseDefecto() ? '' : avisoCambioHTML())
     + cuerpo + pie + '</div>' + fichaHTML() + avisoVivoHTML() + confirmModoHTML();
@@ -6884,6 +6902,12 @@ async function fvRechazarPedido(el){
 
 async function enviarDefecto(){
   if (D.aplicando) return;
+  // PAUSA_VIVO: se lee la pausa en el momento de confirmar, no solo al abrir el panel.
+  if (typeof defectoPausado === 'function' && defectoPausado()){
+    msg(MSG_PAUSA_DEFECTO, true);
+    pintar();
+    return;
+  }
   const api = apiDefecto();
   if (!api || typeof api.confirmar !== 'function'){
     msg('La formación por defecto todavía no está disponible en esta página.', true);
@@ -7814,6 +7838,14 @@ async function montarPanel(contenedor, opciones){
   escucharPedidosAdmin();
 }
 function desmontarPanel(){ if (D.inline) cerrar(); }
+/* PAUSA_VIVO: si la pausa empieza o termina con la Formación abierta, el modo Por defecto
+   se bloquea o desbloquea sin recargar. En vivo y Próximo partido no se repintan ni se
+   cierran: su borrador y su pedido quedan intactos. */
+function alCambiarPausa(){
+  if (!D.abierto) return;
+  if (!esDefecto()) return;
+  pintar();
+}
 
 /* ---------- oyentes ---------- */
 function focoEnCampo(){
@@ -9339,6 +9371,7 @@ return {
   cerrar: cerrar,
   montar: montarPanel,
   desmontar: desmontarPanel,
+  alCambiarPausa: alCambiarPausa,
   consultar: function(forzar){ return consultarPublico(!!forzar); },
   sondearEstado: function(){ return consultarPublico(false); },
   /* FV28B: espera a que la lectura publicada (presidente) tenga su primer snapshot.

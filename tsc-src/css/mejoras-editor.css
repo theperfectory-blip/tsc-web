@@ -803,7 +803,8 @@ html.ep-lock body{overflow:hidden;}
 .ep-root.ep-pausado .ep-cart-go,                      /* «Revisar» / «Enviar» */
 .ep-root.ep-pausado .ep-carro-act,                    /* «Descartar» / «Revisar todo» */
 .ep-root.ep-pausado .ep-emparejar-btn,                /* «Emparejar» */
-.ep-root.ep-pausado .ep-acc.formation,                /* abrir la formacion */
+/* PAUSA_VIVO: «Estrategia» sigue disponible con la pausa (solo el cliente viejo la bloquea). */
+.ep-root.ep-desactualizado .ep-acc.formation,
 .ep-root.ep-pausado .ep-pitch-field,                  /* cancha: mover y elegir jugadores */
 .ep-root.ep-pausado .ep-pitch-possel,                 /* posicion del jugador en la cancha */
 /* FORM4: las flechas ‹ › quedan activas en pausa: cambian la ficha que se mira */
@@ -814,6 +815,29 @@ html.ep-lock body{overflow:hidden;}
 .ep-root.ep-pausado [data-onclick*="cancelarPedidoDesdeHistorial"],  /* cancelar desde el historial */
 .ep-root.ep-pausado [data-onclick*="resetFormationDraft"],
 .ep-root.ep-pausado [data-onclick*="confirmFormation"]{opacity:.45;pointer-events:none;cursor:not-allowed;}
+/* PAUSA_VIVO: el panel de Formación en vivo comparte clases (.ep-pitch-field, .ep-form-bench)
+   con el editor. Si se dibuja dentro de la raíz pausada, la pausa no lo bloquea; solo el modo
+   Por defecto en pausa (vista en solo lectura) lleva la clase .fv-pausado-defecto. */
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-casilla-btn,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-alt-btn,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-rstep,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-rfoot,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-hab-estrella,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-pos-star,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-hint-btn,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-cart-btn,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-cart-go,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-carro-act,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-emparejar-btn,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-pitch-field,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-pitch-possel,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .ep-form-bench,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) .mc-btn-go,
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) [data-onclick*="commitChanges"],
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) [data-onclick*="confirmarSolicitarEmparejar"],
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) [data-onclick*="cancelarPedidoDesdeHistorial"],
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) [data-onclick*="resetFormationDraft"],
+.ep-root.ep-pausado .fv-root .fv-modal:not(.fv-pausado-defecto) [data-onclick*="confirmFormation"]{opacity:1;pointer-events:auto;cursor:default;}
 
 /* «En revisión»: la línea y el botón Ver en la misma fila (Jimbo) */
 .ep-root .ep-pend-fila{display:flex;align-items:center;justify-content:space-between;gap:10px;}

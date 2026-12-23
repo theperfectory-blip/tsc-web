@@ -291,6 +291,10 @@
 .fv-root .fv-modo button:last-child{border-radius:0 8px 8px 0;}
 .fv-root .fv-modo button.on{background:var(--fv-oro-fondo);border-color:var(--fv-oro-borde);color:var(--fv-oro-texto);}
 .fv-root .fv-aviso-programado{margin:8px 0;padding:10px 12px;border:1px solid var(--fv-programado-borde);border-radius:8px;background:var(--fv-programado-fondo);color:var(--fv-programado);font-size:12.5px;line-height:1.4;}
+/* PAUSA_VIVO: la estrategia por defecto en pausa se puede ver pero no editar. */
+.fv-root .fv-aviso-pausa{margin:0;padding:10px 12px;border:1px solid var(--fv-oro-borde);border-radius:8px;background:var(--fv-oro-fondo);color:var(--fv-oro-texto);font-size:12.5px;line-height:1.4;}
+.fv-root .fv-modal.fv-pausado-defecto .ep-pitch-field,
+.fv-root .fv-modal.fv-pausado-defecto .ep-form-bench{opacity:.45;pointer-events:none;cursor:not-allowed;}
 .fv-root .fv-hd-chips .fv-chip{font-size:13px;padding:5px 10px;letter-spacing:.06em;}
 .fv-root .fv-msg{display:block;font-size:12.5px;line-height:1.4;color:var(--fv-ok);}
 .fv-root .fv-msg.wait{color:var(--fv-wait);}
